@@ -1,0 +1,43 @@
+import express, { Express, NextFunction, Request, Response } from 'express'
+import { ENV } from './utils/envConfig'
+import errorHandler from "./utils/errorHandler";
+import cors from 'cors'
+import morgan from 'morgan'
+import corsOptions from "./utils/corsOptions";
+import path, { join } from "path";
+import routes from "./routes"
+import { AppString } from './utils/common/AppString';
+
+export const app: Express = express()
+
+// Handling uncaught exceptions and unhandled rejections
+process.on("uncaughtException", errorHandler.uncaughtExceptionHandler);
+process.on("unhandledRejection", errorHandler.unhandledRejectionHandler);
+
+// Cors Options
+app.use(cors(corsOptions))
+
+// Morgan for logging
+app.use(morgan("dev"))
+
+// Manage JSON data
+app.use(express.json({ limit: "100mb" }))
+app.use(express.urlencoded({ extended: true, limit: "100mb" }))
+
+app.set("views", path.join(__dirname, "views"));
+app.set('view engine', 'ejs');
+
+
+app.use("/uploads", express.static(join(__dirname, "../uploads/")));
+
+// handle routes
+app.use("/", routes)
+
+// handle errors
+app.use((error: any, req: Request, res: Response, next: NextFunction) => {
+  errorHandler.errorHandler(error, req, res, next);
+})
+
+app.listen(() => {
+  console.log(AppString.app_connection_established + ENV.PORT)
+})

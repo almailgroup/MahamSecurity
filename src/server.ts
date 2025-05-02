@@ -1,0 +1,43 @@
+import { createServer } from "http";
+import { config } from "dotenv";
+// Summon Env variables
+config()
+import { bcryptPassword, verifyEnv } from "./utils/commonUtils";
+verifyEnv()
+import { app } from "./app";
+import { ENV } from "./utils/envConfig";
+import { AppString } from "./utils/common/AppString";
+import redisClient from "./utils/redisHelper";
+// import { Admin } from "./models/adminModel";
+import initializeCronjobs from "./controllers/common/cronJobController";
+import { Server } from "socket.io";
+import { socketConnectionHandler } from "./socket/socketHandler";
+
+// Create main App server
+const server = createServer(app)
+const io = new Server(server);
+
+// async function initializeSuperAdmin() {
+//     const admin = await Admin.findOne({ hasSubAdmin: 0 })
+//     if (!admin) {
+//         const hasPwd = bcryptPassword("Saas@123")
+//         await Admin.create({
+//             name: "Super Admin",
+//             email: "saas@admin.com",
+//             password: hasPwd,
+//         })
+//     }
+// }
+server.listen(ENV.PORT, () => {
+    redisClient.on('connect', () => console.log(AppString.redis_connection_established))
+    redisClient.on('error', () => console.error(AppString.failure_redis_connection))
+    // socketConnectionHandler(io)
+    import('./db/mongoDbClient')
+    console.log(AppString.server_connection_established)
+    // initializeSuperAdmin()
+    let env= ENV.NODE_ENV ?? '';
+    if(env=='production') initializeCronjobs()
+
+})
+
+export { server, io }

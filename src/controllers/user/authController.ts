@@ -1,0 +1,14 @@
+import { Request, Response } from "express";
+import { prepareSuccessResponse } from "../../utils/responseHandler";
+import { AppString } from "../../utils/common/AppString";
+
+// =============================== DOCTOR AUTH CONTROLLER =============================== //
+
+// Auth Ping
+async function ping(req: Request, res: Response) {
+    return res.json(await prepareSuccessResponse(req, res, AppString.doctor_ping))
+}
+
+export default {
+    ping,
+}
