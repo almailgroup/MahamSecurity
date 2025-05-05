@@ -1,6 +1,6 @@
 
 const modelConstants = {
-  User: "User",
+  UserModel: "User",
 };
 
 export default { modelConstants };
