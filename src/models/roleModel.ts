@@ -1,0 +1,31 @@
+import mongoose, { model, Schema } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+
+interface RoleModelDoc {
+  roleName: string;
+  permissionIds: mongoose.Types.ObjectId[];
+  status: number;
+  isDeleted: number;
+}
+
+const roleModelSchema = new Schema<RoleModelDoc>(
+  {
+    roleName: { type: String, trim: true, required: true },
+    permissionIds: {
+      type: [mongoose.Types.ObjectId],
+      ref: AppStatic.modelConstants.PermissionModel,
+    },
+    status: {
+      type: Number,
+      default: 1,
+      comment: "1 -> Active | 2 -> In-Active",
+    },
+    isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
+  },
+  { timestamps: true }
+);
+
+export const Role = model<RoleModelDoc>(
+  AppStatic.modelConstants.RoleModel,
+  roleModelSchema
+);

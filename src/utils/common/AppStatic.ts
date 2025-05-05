@@ -1,6 +1,8 @@
-
 const modelConstants = {
   UserModel: "User",
+  UserTypeModel: "UserType",
+  PermissionModel: "PermissionModel",
+  RoleModel: "RoleModel",
   GuardTypeModel: "GuardType",
   DutyTimeTypeModel: "DutyTimeType",
   DutyTimeModel: "DutyTime",
@@ -14,6 +16,7 @@ const modelConstants = {
   EmailSmtpSettingModel: "EmailSmtpSetting",
   IncidentModel: "Incident",
   ExpenseModel: "Expense",
+  
 };
 
 export default { modelConstants };
