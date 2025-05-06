@@ -6,7 +6,12 @@ import { AppString } from "../../utils/common/AppString";
 
 // Auth Ping
 async function ping(req: Request, res: Response) {
-    return res.json(await prepareSuccessResponse(req, res, AppString.doctor_ping))
+    return await prepareSuccessResponse(
+        200,
+        req,
+        res,
+        AppString.doctor_ping,
+    );
 }
 
 export default {
