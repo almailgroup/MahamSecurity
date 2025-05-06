@@ -620,6 +620,17 @@ export const AppString = {
     invoice_error: "Internal Server Error",
     appointment_invoice_appointment_error: "Appointment ID is required",
     appointment_invoice_appointment_found: "Appointment not found",
-    transaction_invoice_transaction_found: "transaction not found"
+    transaction_invoice_transaction_found: "transaction not found",
+
+    // all static messages(Guest)
+    GuardType_created: "GuardType created",
+    GuardType_read_all: "GuardType read all",
+    GuardType_single_read: "GuardType single read",
+    GuardType_updated: "GuardType updated",
+    GuardType_deleted: "GuardType deleted",
+    GuardType_not_found: "GuardType not found",
+    GuardType_already_exists: "GuardType already exists",
+    GuardType_invalid: "Invalid GuardType",
+    GuardType_server_error: "Server Error",
 
 };
