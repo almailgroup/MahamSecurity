@@ -1,0 +1,55 @@
+"use client"
+import Link from "next/link";
+import { PanelsTopLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Menu } from "@/components/layout/Menu";
+import { useState } from "react";
+import SidebarToggle from "@/components/layout/sidebarToggle";
+import { useGlobalContext } from "@/providers/GlobalContextProvider";
+import Loading from "@/components/common/loader";
+import MainLogo from "../icons/mainLogo";
+import LogoIcon from "../icons/logoIcon";
+
+interface SidebarProps {
+}
+
+export default function Sidebar({ }: SidebarProps) {
+  const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
+
+  return (
+    <>
+      {
+        loading ? <Loading /> : (
+          <aside
+            className={cn(
+              "fixed top-0 left-0 z-20 h-screen -translate-x-full lg:translate-x-0 transition-[width] ease-in-out duration-300 bg-sidebar",
+              !sidebarToogleFlag ? "w-[90px]" : "w-72"
+            )}
+          >
+            <SidebarToggle />
+            <div className="relative h-full flex flex-col px-3 py-4 overflow-y-auto shadow-md dark:shadow-zinc-800">
+              <Button
+                className={cn(
+                  "transition-transform ease-in-out duration-300 mb-1 text-white",
+                  !sidebarToogleFlag ? "translate-x-1" : "translate-x-0"
+                )}
+                variant="link"
+                asChild
+              >
+                <Link href="/dashboard" className="flex items-center gap-2">
+                  {
+                    sidebarToogleFlag ?
+                      <MainLogo className="h-10 text-[#d3d9d4]" />
+                      : <LogoIcon className="w-10 h-10" />
+                  }
+                </Link>
+              </Button>
+              <Menu />
+            </div>
+          </aside>
+        )
+      }
+    </>
+  );
+}

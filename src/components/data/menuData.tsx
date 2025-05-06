@@ -1,0 +1,416 @@
+import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon } from "lucide-react";
+import permissionProvider from "@/context/PermissionProvider";
+
+type Submenu = {
+  href: string;
+  label: string;
+  active: boolean;
+  nestedSubMenu?: Submenu[];
+};
+
+type Menu = {
+  href: string;
+  label: string;
+  active: boolean;
+  icon: LucideIcon
+  submenus: Submenu[];
+};
+
+type Group = {
+  groupLabel: string;
+  menus: Menu[];
+};
+
+export function getMenuList(pathname: string): Group[] {
+  const { admin, permissions, roleStatus } = permissionProvider();
+  const hasSubAdmin = admin == 1;
+
+
+  const payoutPermissions =
+    (permissions?.includes("pending_payout_list") ||
+      permissions?.includes("accept_payout_list") ||
+      permissions?.includes("reject_payout_list") ||
+      !hasSubAdmin) &&
+    roleStatus;
+
+  const cmsPermissions =
+    (permissions?.includes("doctor_cms_list") ||
+      permissions?.includes("patient_cms_list") ||
+      permissions?.includes("slider_list") ||
+      !hasSubAdmin) &&
+    roleStatus;
+
+
+  return [
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "/dashboard",
+          label: "Dashboard",
+          active: pathname.includes("/dashboard"),
+          icon: LayoutGrid,
+          submenus: []
+        }
+      ]
+    },
+
+   
+
+    // ...(payoutPermissions
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: "",
+    //           label: "Payout",
+    //           active: pathname.split('/')[1] == 'payout',
+    //           icon: HandCoins,
+    //           submenus: [
+    //             ...(permissions.includes("pending_payout_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/payout/pending-payout",
+    //                   label: "Pending Payout",
+    //                   active: pathname === "/payout/pending-payout"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("accept_payout_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/payout/accept-payout",
+    //                   label: "Accept Payout",
+    //                   active: pathname === "/payout/accept-payout"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("reject_payout_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/payout/reject-payout",
+    //                   label: "Reject Payout",
+    //                   active: pathname === "/payout/reject-payout"
+    //                 },
+    //               ]
+    //               : []),
+    //           ]
+    //         }
+    //       ]
+    //     },
+    //   ]
+    //   : []),
+
+    // ...(cmsPermissions
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: "",
+    //           label: "CMS",
+    //           active: pathname.split('/')[1] == 'cms',
+    //           icon: Bolt,
+    //           submenus: [
+    //             ...(permissions.includes("doctor_cms_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/cms/doctor",
+    //                   label: "Doctor Pages",
+    //                   active: pathname === "/cms/doctor"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("patient_cms_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/cms/patient",
+    //                   label: "Patient Pages",
+    //                   active: pathname === "/cms/patient"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             // ...(permissions.includes("slider_list") ||
+    //             //   !hasSubAdmin
+    //             //   ? [
+    //             //     {
+    //             //       href: "/slider/list",
+    //             //       label: "Slider",
+    //             //       active: pathname === "/slider/list"
+    //             //     },
+    //             //   ]
+    //             //   : []),
+    //           ]
+    //         }
+    //       ]
+    //     },
+    //   ]
+    //   : []),
+
+    // ...(notificationPermissions
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: "",
+    //           label: "Notification",
+    //           active: pathname.split('/')[1] == 'notification',
+    //           icon: BellRing,
+    //           submenus: [
+    //             ...(permissions.includes("notification_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/notification/list",
+    //                   label: "Notification",
+    //                   active: pathname === "/notification/list"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("push_notification_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/notification/send-list",
+    //                   label: "Push Notification",
+    //                   active: pathname === "/notification/send-list" || pathname === "/notification/send"
+    //                 },
+    //               ]
+    //               : []),
+
+    //           ]
+    //         }
+    //       ]
+    //     },
+    //   ]
+    //   : []),
+
+    // ...(adminSettingPermissions
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: "",
+    //           label: "Admin Setting",
+    //           // active: pathname.split('/')[1] == 'admin',
+    //           active: [
+    //             "/admin/list",
+    //             "/admin/role/list",
+    //             "/admin/role/add",
+    //             "/admin/role/edit",
+    //             "/admin/admin-activites",
+    //             "/admin/shipping-charge",
+    //             "/admin/setting",
+    //             "/doctor/admin-fees",
+    //             "/appointment/admin-fees",
+    //             "/doctor/consulation-charge",
+    //             "/order/admin-fees",
+    //           ].includes(pathname),
+
+    //           icon: Settings,
+    //           submenus: [
+    //             ...(permissions.includes("admin_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/admin/list",
+    //                   label: "Admin List",
+    //                   active: pathname === "/admin/list"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("role_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/admin/role/list",
+    //                   label: "Role List",
+    //                   active: pathname === "/admin/role/list" || pathname === "/admin/role/add" || pathname === "/admin/role/edit"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("admin_activities_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/admin/admin-activites",
+    //                   label: "Admin Activites",
+    //                   active: pathname === "/admin/admin-activites"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("shipping_changes_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/admin/shipping-charge",
+    //                   label: "Shipping Charge",
+    //                   active: pathname === "/admin/shipping-charge"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("coupon_setting_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/admin/setting",
+    //                   label: "Coupon Setting",
+    //                   active: pathname === "/admin/setting"
+    //                 },
+    //               ]
+    //               : []),
+
+    //               ...(permissions.includes("appointment_admin_fees_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/appointment/admin-fees",
+    //                   label: "Appointment Charge",
+    //                   active: pathname === "/appointment/admin-fees"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("doctor_admin_fees_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/doctor/admin-fees",
+    //                   label: "Withdraw Request Charge",
+    //                   active: pathname === "/doctor/admin-fees"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("order_cancel_charge_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/order/admin-fees",
+    //                   label: "Order Cancel Charge",
+    //                   active: pathname === "/order/admin-fees"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("doctor_consultation_charge_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/doctor/consulation-charge",
+    //                   label: "Doctor Consultation Charge",
+    //                   active: pathname === "/doctor/consulation-charge"
+    //                 },
+    //               ]
+    //               : []),
+
+    //           ]
+    //         }
+    //       ]
+    //     },
+    //   ]
+    //   : []),
+
+    // ...(resellerPermissions
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: "",
+    //           label: "Reseller",
+    //           active: pathname.split('/')[1] == 'reseller',
+    //           icon: Store,
+    //           submenus: [
+    //             ...(permissions.includes("reseller_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/reseller/reseller-list",
+    //                   label: "Reseller List",
+    //                   active: pathname === "/reseller/reseller-list" || pathname === "/reseller/coupon-list"
+    //                 },
+    //               ]
+    //               : []),
+
+    //             ...(permissions.includes("discount_coupon_list") ||
+    //               !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/reseller/discount-coupon",
+    //                   label: "Discount Coupons",
+    //                   active: pathname === "/reseller/discount-coupon"
+    //                 },
+    //               ]
+    //               : []),
+
+    //           ]
+    //         }
+    //       ]
+    //     },
+    //   ]
+    //   : []),
+
+    // ...(supportTicketPermissions
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: "",
+    //           label: "Support Ticket",
+    //           active: [
+    //             "/support-ticket/doctor",
+    //             "/support-ticket/patient",
+    //             "/support",
+    //           ].includes(pathname),
+    //           icon: Headphones,
+    //           submenus: [
+    //             ...(permissions.includes("doctor_support_ticket_list") || !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/support-ticket/doctor",
+    //                   label: "Doctor",
+    //                   active: pathname.includes("doctor") || 
+    //                          (pathname === "/support" && !window.location.href.includes("patient"))
+    //                 },
+    //               ]
+    //               : []),
+    
+    //             ...(permissions.includes("patient_support_ticket_list") || !hasSubAdmin
+    //               ? [
+    //                 {
+    //                   href: "/support-ticket/patient",
+    //                   label: "Patient",
+    //                   active: pathname.includes("patient") || 
+    //                          (pathname === "/support" && window.location.href.includes("patient"))
+    //                 },
+    //               ]
+    //               : []),
+    //           ]
+    //         }
+    //       ]
+    //     },
+    //   ]
+    //   : []),
+
+
+  ];
+}

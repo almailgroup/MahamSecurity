@@ -1,0 +1,215 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import "react-toastify/dist/ReactToastify.css";
+
+@layer base {
+  :root {
+    --font-poppins: "Poppins", sans-serif;
+    --font-roboto: "Roboto", sans-serif;
+    --font-opensans: "Open Sans", sans-serif;
+    --font-outfit: "Outfit", sans-serif;
+    --background: 130, 7%, 84%, 0.2;
+    --sidebar: 197 70% 24%;
+    --primary: 197 70% 24%;
+    --secondary: 206 20% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 100%;
+    --card-shadow: 251 46% 25%;
+    --heading-color: 180 68% 6%;
+    --footer-shadow: 216 16% 41%;
+    --foreground: 158 31% 5%;
+    --popover: 180 68% 6%;
+    --popover-foreground: 180, 68%, 6%, 0.8;
+    --primary-foreground: 150 40% 98%;
+    --secondary-foreground: 158 31% 5%;
+    --muted: 212 6% 46%;
+    --muted-foreground: 212 6% 46%;
+    --accent: 156 54% 43%;
+    --accent-foreground: 158 31% 5%;
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 158 31% 5%;
+    --border: 130 7% 84%;
+    --input: 150 39% 20%;
+    --ring: 156 54% 40%;
+    --radius: 0.5rem;
+    --chart-1: 197 70% 24%;
+    --chart-2: 206 20% 16%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+  }
+
+  .dark {
+    --background: 198, 72%, 7%;
+    --sidebar: 198 71% 9%;
+    --active: 0, 0%, 100%, 0.2;
+    --primary: 197 22% 62%;
+    --secondary: 212 5% 54%;
+    --footer-shadow: 216 16% 41%;
+    --card: 198, 71%, 9%;
+    --card-foreground: 0 0% 100%;
+    --card-shadow: 251 46% 25%;
+    --heading-color: 0 0% 100%;
+    --foreground: 0 0% 100%;
+    --popover: 150 40% 98%;
+    --popover-foreground: 158 31% 5%;
+    --primary-foreground: 150 40% 98%;
+    --secondary-foreground: 158 31% 5%;
+    --muted: 213 6% 61%;
+    --muted-foreground: 213 6% 61%;
+    --accent: 156 54% 43%;
+    --accent-foreground: 158 31% 5%;
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 158 31% 5%;
+    --border: 0, 0%, 100%, 0.1;
+    --input: 150 39% 20%;
+    --ring: 156 54% 40%;
+    --radius: 0.5rem;
+    --chart-1: 210, 20%, 22%;
+    --chart-2: 197 70% 24%;
+    --chart-3: 196, 48%, 32%;
+    --chart-4: 208, 6%, 45%;
+    --chart-5: 210, 13%, 30%;
+  }
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground !leading-[1.3];
+  }
+
+  .border-s-solid {
+    border-inline-start-style: solid !important;
+  }
+}
+
+.shim-green::after {
+  transform: translateX(-100%);
+  background-image: linear-gradient(90deg,
+      rgba(233, 233, 233, 1) 0,
+      rgba(233, 233, 233, 0.9) 50%,
+      rgba(233, 233, 233, 0.8) 100%);
+  animation: shimmer 3s ease-out infinite;
+  content: "";
+}
+
+.theme-scrollbar {
+  scrollbar-width: thin;
+}
+
+.select_icon_color {
+  color: gold;
+}
+
+.unselect_icon_color {
+  color: #d3d3d3b7;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+}
+
+.react-international-phone-country-selector-dropdown__list-item--focused {
+  @apply !bg-card;
+}
+
+.style-module_emptyIcons__Bg-FZ {
+  display: flex !important;
+  align-items: center !important;
+}
+
+div:where(.swal2-container) div:where(.swal2-popup) {
+  @apply dark:!bg-sidebar dark:!text-white
+}
+
+
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
+.imagePreview-modal .swiper-button-next {
+  @apply size-10 rounded-full bg-white/80;
+  background-image: url("../../public/assets/images/arrow-with-tail-next.svg") !important;
+  background-repeat: no-repeat;
+  background-size: 24px auto;
+  background-position: center;
+  top: 50% !important;
+  right: 0px !important;
+}
+
+.imagePreview-modal .swiper-button-prev {
+  @apply size-10 rounded-full bg-white/80;
+  background-image: url("../../public/assets/images/arrow-with-tail-prev.svg") !important;
+  background-repeat: no-repeat;
+  background-size: 24px auto;
+  background-position: center;
+  top: 50% !important;
+  left: 0px !important;
+}
+
+.imagePreview-modal .swiper-button-next:hover,
+.imagePreview-modal .swiper-button-prev:hover {
+  @apply bg-white
+}
+
+.imagePreview-modal.swiper-backface-hidden .swiper-slide {
+  height: auto;
+}
+
+.imagePreview-modal .swiper-button-next::after {
+  display: none;
+}
+
+.imagePreview-modal .swiper-button-prev::after {
+  display: none;
+}
+
+.react-datepicker {
+  @apply dark:bg-background dark:text-white dark:border-primary/40
+}
+.react-datepicker__header{
+  @apply dark:bg-primary/40
+}
+.react-datepicker__day-name, 
+.react-datepicker__day, 
+.react-datepicker__time-name,
+.react-datepicker__current-month, 
+.react-datepicker-time__header, 
+.react-datepicker-year-header{
+  @apply dark:text-white
+}
+
+.react-datepicker__day:not([aria-disabled=true]):hover, 
+.react-datepicker__month-text:not([aria-disabled=true]):hover, 
+.react-datepicker__quarter-text:not([aria-disabled=true]):hover, 
+.react-datepicker__year-text:not([aria-disabled=true]):hover{
+  @apply dark:bg-primary/20
+}
+
+.react-datepicker__day--keyboard-selected, 
+.react-datepicker__month-text--keyboard-selected, 
+.react-datepicker__quarter-text--keyboard-selected, 
+.react-datepicker__year-text--keyboard-selected{
+  @apply dark:!bg-primary
+}
