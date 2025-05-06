@@ -1,8 +1,11 @@
+import authValidator from "./user/authValidator";
 import guardTypeValidator from "./user/guardTypeValidator";
 import userValidator from "./user/userValidator";
 
 export default {
-  // Common
-  registerValidator: userValidator.registerValidator,
+  // User auth validator
+  loginValidator: authValidator.loginValidator,
+
+  // Guard type validator
   guardTypeValidator:guardTypeValidator.guardTypeValidator
 };

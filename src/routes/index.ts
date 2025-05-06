@@ -1,11 +1,10 @@
-import { Router } from "express"
+import { Router } from "express";
+import userRoutes from "./user";
+import adminRoutes from "./admin";
 
-import adminRoutes from './admin'
-import guardTypeRoutes from "./admin/guardTypeRoutes"
+const router = Router();
 
-const router = Router()
+router.use("/user", userRoutes);
+router.use("/admin", adminRoutes);
 
-router.use('/admin', adminRoutes)
-router.use('/user', guardTypeRoutes)
-
-export default router
+export default router;

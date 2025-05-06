@@ -1,7 +1,10 @@
 import { compareSync, genSaltSync, hashSync } from "bcrypt";
-import { sign } from "jsonwebtoken";
+import { sign, verify } from "jsonwebtoken";
 import { z } from "zod";
 import { ENV } from "./envConfig";
+import notification from "./firebaseConfig";
+import { throwError } from "./common";
+import { AppString } from "./common/AppString";
 
 // function for check env
 export async function verifyEnv() {
@@ -76,6 +79,17 @@ export function generateJwtRefreshToken(payload: any, isAdmin?: boolean) {
   return token;
 }
 
+export function verifyJwtToken(token: string): { id: string } {
+  try {
+    const decoded = verify(token, ENV.JWT_ACCESS_SECRET) as { id: string };
+    if (!decoded || !decoded.id)
+      return throwError(AppString.token_expired, 422);
+    return decoded;
+  } catch (error: any) {
+    return throwError(error.message, error?.statusCode);
+  }
+}
+
 // export function checkValidPhoneNumber(phoneNum: string) {
 //   const phoneCheck = phone(phoneNum);
 //   if (phoneCheck.isValid === false) {
@@ -85,20 +99,20 @@ export function generateJwtRefreshToken(payload: any, isAdmin?: boolean) {
 //   }
 // }
 
-// export async function subscribeNotificationTopic(
-//   notificationTokens: any,
-//   topicName: any
-// ): Promise<void> {
-//   const topic = topicName.toString();
-//   const registration_tokens = notificationTokens;
-//   try {
-//     const response = await notification
-//       .messaging()
-//       .subscribeToTopic(registration_tokens, topic);
-//   } catch (error) {
-//     console.error("Error subscribing to topic:", error);
-//   }
-// }
+export async function subscribeNotificationTopic(
+  notificationTokens: any,
+  topicName: any
+): Promise<void> {
+  const topic = topicName.toString();
+  const registration_tokens = notificationTokens;
+  try {
+    const response = await notification
+      .messaging()
+      .subscribeToTopic(registration_tokens, topic);
+  } catch (error) {
+    console.error("Error subscribing to topic:", error);
+  }
+}
 
 // export async function unsubscribeNotificationTopic(
 //   notificationTokens: any,

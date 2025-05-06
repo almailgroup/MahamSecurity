@@ -1,11 +1,8 @@
 import { Router } from "express"
-import authRoutes from "./authRoutes"
+import guardTypeRoutes from "./guardTypeRoutes"
 
 const router = Router()
 
-// Middleware for adding environment-based logic
-
-// Apply the middleware globally
-router.use('/auth', authRoutes)
+router.use('/gaurd', guardTypeRoutes)
 
 export default router
