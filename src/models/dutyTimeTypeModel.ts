@@ -10,7 +10,7 @@ export interface dutyTimeTypeModelDoc {
 }
 
 const dutyTimeTypeModelSchema = new Schema<dutyTimeTypeModelDoc>({
-    title: { type: String, trim: true },
+    title: { type: String, trim: true }, // Morning/Night
     startTime: { type: String },
     endTime: { type: String },
     isActive: { type: Number, default: 1, comment: '1 -> Active | 2 -> In-Active' },

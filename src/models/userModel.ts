@@ -3,7 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 import { UserType } from "../utils/enum";
 
 export enum roleEnum {}
-export interface UserModelDoc {
+export interface userModelDoc {
   firstName: string;
   lastName: string;
   userName: string;
@@ -25,9 +25,20 @@ export interface UserModelDoc {
     type: string;
     coordinates: [number, number];
   };
+  address: {
+    fullAddress: string;
+    country: string;
+    state: string;
+    city: string;
+    street: string;
+    zipCode: string;
+  };
+  countryId: mongoose.ObjectId;
+  stateId: mongoose.ObjectId;
+  cityId: mongoose.ObjectId;
 }
 
-const userModelSchema = new Schema<UserModelDoc>(
+const userModelSchema = new Schema<userModelDoc>(
   {
     firstName: { type: String },
     lastName: { type: String },
@@ -50,7 +61,7 @@ const userModelSchema = new Schema<UserModelDoc>(
     },
     roleId: {
       type: mongoose.Types.ObjectId,
-      ref: AppStatic.modelConstants.UserTypeModel,
+      ref: AppStatic.modelConstants.RoleModel,
       default: null,
     },
     userType: {
@@ -70,13 +81,33 @@ const userModelSchema = new Schema<UserModelDoc>(
         type: [Number],
       },
     },
+    address: {
+      fullAddress: String,
+      country: String,
+      state: String,
+      city: String,
+      street: String,
+      zipCode: String,
+    },
+    countryId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.CountriesModel,
+    },
+    stateId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.StateModel,
+    },
+    cityId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.CityModel,
+    },
   },
   { timestamps: true }
 );
 
 userModelSchema.index({ location: "2dsphere" });
 
-export const User = model<UserModelDoc>(
+export const User = model<userModelDoc>(
   AppStatic.modelConstants.UserModel,
   userModelSchema
 );
