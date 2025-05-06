@@ -7,7 +7,7 @@ import { Request, Response } from "express";
 import encryptedData from "../middlewares/secure/encryptData"
 
 
-const prepareSuccessResponse = async (statusCode: number = 200, req: Request, res: Response, data: any, message?: string) => {
+const prepareSuccessResponse = async (statusCode: number = 200, req: Request, res: Response, message: string,data?: any ) => {
     const isEnvTest = req.headers['env'] == 'test'
     if (isEnvTest) {
         return res.status(statusCode).json({ data, message });
