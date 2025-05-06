@@ -27,7 +27,6 @@ import { useMutation } from "react-query";
 import { logout } from "@/actions/authAction";
 import { ImagePath } from "@/Constant";
 import permissionProvider from "@/context/PermissionProvider";
-import useAxiosPrivateChat from "@/security/useAxiosPrivateChat";
 import Swal from "sweetalert2";
 type userMenuProps = {};
 
@@ -35,7 +34,6 @@ const UserMenu = ({ }: userMenuProps) => {
   const route = useRouter();
   const { removeAdminData, adminData } = authStore();
   const axiosPrivate = useAxiosPrivate();
-  const axiosPrivateChat = useAxiosPrivateChat();
   const { admin, permissions } = permissionProvider();
 
   const { mutateAsync: logoutApi } = useMutation(
