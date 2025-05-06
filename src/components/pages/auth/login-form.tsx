@@ -74,6 +74,7 @@ const LoginForm =()=>{
       initialValues: {
         email: "",
         password: "",
+        type: 2,
       },
       validateOnBlur: false,
       validate: async (values) => {

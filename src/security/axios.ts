@@ -1,7 +1,7 @@
 import axios from "axios";
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-const BASE_URL_NODE = BASE_URL + '/admin';
+const BASE_URL_NODE = BASE_URL + '/user';
 
 const axiosPrivate = axios.create({
   baseURL: BASE_URL_NODE,
@@ -16,7 +16,7 @@ function path(root: any, sublink: any) {
 // auth 
 const AUTH_API_URL = {
   login: path(BASE_URL_NODE, "/auth/login"),
-  logout: path(BASE_URL_NODE, "/auth/logout"),
+  logout: path(BASE_URL_NODE, "/auth/log-out"),
   google2faLogin: path(BASE_URL_NODE, "/auth/google2fa-login"),
   generateGoogle2faLogin: path(BASE_URL_NODE, "/auth/generate-google-2fa"),
   google2faCheck: path(BASE_URL_NODE, "/auth/google-2fa-check"),

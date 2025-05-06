@@ -10,7 +10,8 @@ export interface DataResponse {
 
 interface LoginPayload {
     email: string,
-    password: string
+    password: string,
+    type: number,
 }
 
 export async function login(payload: LoginPayload) {
