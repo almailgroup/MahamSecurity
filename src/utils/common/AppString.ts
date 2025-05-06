@@ -47,6 +47,8 @@ export const AppString = {
     login: (roleName: string) => `${roleName} login successfully.`,
     register: (roleName: string) => `${roleName} register successfully.`,
     logout: (roleName: string) => `${roleName} logout successfully.`,
+    invalid_type : "Invalid login type",
+    inactive_account : "Your account is inactive",
 
     // APPLE MESSAGE //
     apple_currently_in_progress:
@@ -105,6 +107,7 @@ export const AppString = {
     email_already_use: "Email is already in use by another admin.",
     mobile_already_use: "Mobile number is already in use by another admin.",
     password_mismatch: "Current password does not match.",
+    generate_google_2fa: "Generate google 2fa successfully.",
     google_2fa_disable: "Google 2fa disabled successfully.",
     google_2fa_enable: "Google 2fa enabled successfully.",
     invalid_otp: "Google 2fa otp is invalid.",

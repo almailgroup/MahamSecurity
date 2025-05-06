@@ -22,16 +22,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
     if (!userId) return throwError("Invalid token payload", 401);
 
     // Check token exists in Redis
-    const redisData = await redisClient.lrange(String(userId), 0, -1);
-    const tokenExists = redisData.some((entry) => {
-      try {
-        const parsed = JSON.parse(entry);
-        return parsed.accessToken === token;
-      } catch {
-        return false;
-      }
-    });
-
+    const tokenExists = await checkTokenInRedis(token, userId);
     if (!tokenExists) return throwError("Token expired or invalidated", 401);
 
     // Fetch user
@@ -57,34 +48,20 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
   };
 };
 
-export async function checkAdminTokenInRedis(
+export async function checkTokenInRedis(
   token: string,
   tokenKey: string
 ): Promise<boolean> {
-  const storedTokens = await redisClient.lrange(tokenKey, 0, -1);
-  let permission = false;
-  if (storedTokens?.length !== 0) {
-    storedTokens.forEach((tokenData: string) => {
-      const parsedTokenData = JSON.parse(tokenData);
-      if (parsedTokenData.accessToken.toString() === token.toString()) {
-        permission = true;
-      }
-    });
-  }
-  return permission;
-}
-
-export async function checkToeknInRedis(
-  token: string,
-  tokenKey: string
-): Promise<boolean> {
-  const storedTokens = await redisClient.get(tokenKey);
-  if (!storedTokens) return false;
-  const parsedTokenData = JSON.parse(storedTokens);
-  if (parsedTokenData.accessToken.toString() === token.toString()) {
-    return true;
-  }
-  return false;
+  const redisData = await redisClient.lrange(String(tokenKey), 0, -1);
+  const tokenExists = redisData.some((entry) => {
+    try {
+      const parsed = JSON.parse(entry);
+      return parsed.accessToken === token;
+    } catch {
+      return false;
+    }
+  });
+  return tokenExists;
 }
 
 export function getAccessToken(req: Request): string {

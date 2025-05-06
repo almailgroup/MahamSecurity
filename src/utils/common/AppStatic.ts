@@ -1,9 +1,9 @@
 const modelConstants = {
   UserModel: "User",
-  PermissionModel: "PermissionModel",
-  RoleModel: "RoleModel",
+  PermissionModel: "Permission",
+  RoleModel: "Role",
   UserActivities: "UserActivities",
-  PushTokenModel: "PushTokenModel",
+  PushTokenModel: "PushToken",
   CountriesModel: "Countries",
   StateModel: "States",
   CityModel: "Cities",
