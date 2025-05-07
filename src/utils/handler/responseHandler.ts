@@ -1,29 +1,49 @@
 interface Metadata {
-    page: number
-    perPage: number
-    total: number
+    page: number;
+    perPage: number;
+    total: number;
 }
 import { Request, Response } from "express";
-import encryptedData from "../../middlewares/secure/encryptData"
+import encryptedData from "../../middlewares/secure/encryptData";
 
+const prepareSuccessResponse = async (
+    statusCode: number = 200,
+    req: Request,
+    res: Response,
+    messageKey: string,
+    data?: any,
+    options: any = {}
+) => {
+    const isEnvTest = req.headers["env"] === "test";
 
-const prepareSuccessResponse = async (statusCode: number = 200, req: Request, res: Response, message: string, data?: any) => {
-    const isEnvTest = req.headers['env'] == 'test'
-    if (isEnvTest) {
-        return res.status(statusCode).json({ data, message });
+    // Localize the message using req.t()
+    const localizedMessage = req.t(messageKey, options);
+    const responsePayload: any = { message: localizedMessage };
+    if (data !== undefined && data !== "" && data !== null) {
+        responsePayload.data = data;
     }
-    let encData = await encryptedData.EncryptedData({ data, message })
-    return res.status(statusCode).send(encData);
-}
 
-const preparePaginationResponse = async (statusCode: number = 200, req: Request, res: Response, data: any, meta: any) => {
-    const isEnvTest = req.headers['env'] == 'test'
+    if (isEnvTest) {
+        return res.status(statusCode).json(responsePayload);
+    }
+
+    const encData = await encryptedData.EncryptedData(responsePayload);
+    return res.status(statusCode).send(encData);
+};
+
+const preparePaginationResponse = async (
+    statusCode: number = 200,
+    req: Request,
+    res: Response,
+    data: any,
+    meta: any
+) => {
+    const isEnvTest = req.headers["env"] == "test";
     if (isEnvTest) {
         return res.status(statusCode).json({ data, meta });
     }
-    let encData = await encryptedData.EncryptedData({ data, meta })
+    let encData = await encryptedData.EncryptedData({ data, meta });
     return res.status(statusCode).send(encData);
-}
+};
 
-
-export { prepareSuccessResponse, preparePaginationResponse }
+export { prepareSuccessResponse, preparePaginationResponse };

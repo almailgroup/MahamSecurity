@@ -36,6 +36,7 @@ export interface userModelDoc {
   countryId: mongoose.ObjectId;
   stateId: mongoose.ObjectId;
   cityId: mongoose.ObjectId;
+  language: string;
 }
 
 const userModelSchema = new Schema<userModelDoc>(
@@ -101,6 +102,7 @@ const userModelSchema = new Schema<userModelDoc>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CityModel,
     },
+    language: { type: String, default: "en" },
   },
   { timestamps: true }
 );

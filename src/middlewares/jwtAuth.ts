@@ -28,7 +28,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
 
     // Fetch user
     const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
-      "_id firstName lastName email userType isActive"
+      "_id firstName lastName userName mobile email userType isActive language"
     );
     if (!user) return throwError(AppString.not_found("User"), 404);
     if (user.isActive !== 1) return throwError("Your account is inactive", 403);
@@ -41,6 +41,11 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
         `Access denied. Required roles: [${allowed}], but your role is: ${currentRole}`,
         403
       );
+    }
+
+    // Set language
+    if (user.language) {
+      req.i18n.changeLanguage(user.language);
     }
 
     // Attach user to request
@@ -78,6 +83,5 @@ export function verifyJwtToken(token: string): { id: string } {
     return throwError(error.message, error?.statusCode);
   }
 }
-
 
 export default JwtAuth;

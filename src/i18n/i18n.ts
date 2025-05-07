@@ -1,0 +1,42 @@
+import i18next from "i18next";
+import Backend from "i18next-fs-backend";
+import middleware from "i18next-http-middleware";
+import path from "path";
+
+export const fallbackLng = "en";
+export const languages = ["en", "de"];
+export const cookieName = "i18next";
+export const defaultNS = "translation";
+
+export const initI18n = async () => {
+    await i18next
+        .use(Backend)
+        .use(middleware.LanguageDetector)
+        .init({
+            backend: {
+                loadPath: path.join(process.cwd(), "src/i18n/locales/{{lng}}/{{ns}}.json"),
+            },
+            fallbackLng: fallbackLng,
+            supportedLngs: languages,
+            preload: languages,
+            ns: ["translation", "validation"],
+            defaultNS,
+            fallbackNS: defaultNS,
+            detection: {
+                order: ["header"],
+                lookupCookie: "i18next",
+                lookupHeader: "accept-language",
+                caches: ["cookie"],
+            },
+            interpolation: {
+                escapeValue: false,
+            },
+        });
+
+    return i18next;
+};
+
+
+export const t = (key: string, ns: string = "translation", options = {}) => {
+    return i18next.t(key, { lng: i18next.language, ns, ...options });
+};

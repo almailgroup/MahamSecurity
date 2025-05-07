@@ -1,0 +1,18 @@
+{
+  "auth": {
+    "login": "Welcome back, {{name}}",
+    "generate_google_2fa": "Generate google 2fa successfully.",
+    "google_2fa_disable": "Google 2fa disabled successfully.",
+    "google_2fa_enable": "Google 2fa enabled successfully.",
+    "otp_send": "OTP resent to your {{type}} successfully.",
+    "password_updated": "Password updated successfully.",
+    "generate_refresh_token": "Generatre refresh token sucessfully.",
+    "logout": "{{roleName}} logout successfully.",
+    "invalid_type" : "Invalid login type"
+  },
+  "common": {
+    "mobile": "mobile",
+    "email": "email",
+    "user" : "User" 
+  }
+}

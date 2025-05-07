@@ -1,0 +1,17 @@
+{
+  "auth": {
+    "login": "Willkommen zurück, {{name}}",
+    "generate_google_2fa": "Google 2FA erfolgreich generiert.",
+    "google_2fa_disable": "Google 2FA wurde erfolgreich deaktiviert.",
+    "google_2fa_enable": "Google 2FA wurde erfolgreich aktiviert.",
+    "otp_send": "OTP wurde erfolgreich an deine {{type}} gesendet.",
+    "password_updated": "Passwort wurde erfolgreich aktualisiert.",
+    "generate_refresh_token": "Aktualisierungstoken erfolgreich generiert.",
+    "logout": "{{roleName}} wurde erfolgreich abgemeldet."
+  },
+  "common": {
+    "mobile": "Handy",
+    "email": "E-Mail",
+    "user" : "Benutzerin"
+  }
+}

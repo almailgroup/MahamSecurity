@@ -42,7 +42,12 @@ const detector = new DeviceDetector({
 
 // Auth Ping
 async function ping(req: Request, res: Response) {
-  return await prepareSuccessResponse(200, req, res, AppString.doctor_ping);
+  return await prepareSuccessResponse(
+    StatusCodes.OK,
+    req,
+    res,
+    AppString.doctor_ping
+  );
 }
 
 // Login User
@@ -54,7 +59,7 @@ async function loginUser(req: Request, res: Response) {
   else if (type === 2) filter.email = email;
   else return throwError(AppString.invalid_type, 400);
 
-  const user = await User.findOne({ ...filter, isDeleted: 0 }).select(
+  const user = await User.findOne({ ...filter }).select(
     "_id password firstName lastName userName mobile email profileImage google2faStatus userType isActive"
   );
 
@@ -119,8 +124,9 @@ async function loginUser(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res,
-    AppString.login(user.userName),
-    { accessToken, refreshToken, user: responseUserData }
+    "auth.login",
+    { accessToken, refreshToken, user: responseUserData },
+    { name: user.userName }
   );
 }
 
@@ -146,7 +152,7 @@ async function generateGoogle2fa(req: Request, res: Response) {
         StatusCodes.OK,
         req,
         res,
-        AppString.generate_google_2fa,
+        "auth.generate_google_2fa",
         {
           data_url,
           secret: secret.base32,
@@ -191,9 +197,7 @@ async function google2faCheck(req: Request, res: Response) {
       StatusCodes.OK,
       req,
       res,
-      newStatus === 0
-        ? AppString.google_2fa_disable
-        : AppString.google_2fa_enable
+      newStatus === 0 ? "auth.google_2fa_disable" : "auth.google_2fa_enable"
     );
   } else {
     return throwError(AppString.invalid_otp);
@@ -249,8 +253,9 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
       StatusCodes.OK,
       req,
       res,
-      AppString.login(user.userName),
-      { accessToken, refreshToken, user: responseUserData }
+      "auth.login",
+      { accessToken, refreshToken, user: responseUserData },
+      { name: user.userName }
     );
   } else {
     return throwError(AppString.invalid("OTP"), 400);
@@ -283,8 +288,9 @@ async function forgotPassword(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res,
-    AppString.otp_send(type == 1 ? "mobile" : "email"),
-    { token }
+    "auth.otp_send",
+    { token },
+    { type: type == 1 ? "common.mobile" : "common.email" }
   );
 }
 
@@ -340,7 +346,7 @@ async function resetPassword(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res,
-    AppString.password_updated
+    "auth.password_updated"
   );
 }
 
@@ -365,7 +371,7 @@ async function changePassword(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res,
-    AppString.password_updated
+    "auth.password_updated"
   );
 }
 
@@ -416,7 +422,7 @@ async function refreshToken(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res,
-    AppString.generate_refresh_token,
+    "auth.generate_refresh_token",
     {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
@@ -455,7 +461,9 @@ async function logOut(req: Request, res: Response) {
     StatusCodes.OK,
     req,
     res,
-    AppString.logout("User")
+    "auth.logout",
+    null,
+    { roleName: "User" }
   );
 }
 

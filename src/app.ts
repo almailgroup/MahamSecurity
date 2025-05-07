@@ -7,8 +7,14 @@ import path, { join } from "path";
 import routes from "./routes"
 import { AppString } from './utils/common/AppString';
 import errorHandler from './utils/handler/errorHandler';
+import i18nextMiddleware from "i18next-http-middleware";
+import i18next, { t } from "i18next"
+import { initI18n } from './i18n/i18n';
+initI18n().catch((e) => console.log(e));
 
 export const app: Express = express()
+
+app.use(i18nextMiddleware.handle(i18next));
 
 // Handling uncaught exceptions and unhandled rejections
 process.on("uncaughtException", errorHandler.uncaughtExceptionHandler);
