@@ -1,5 +1,5 @@
 import { AppString } from "../utils/common/AppString"
-import { ENV } from "../utils/envConfig"
+import { ENV } from "../utils/config/envConfig"
 import mongoose from "mongoose"
 
 mongoose.connect(ENV.DATABASE_URL)

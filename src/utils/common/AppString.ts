@@ -40,6 +40,7 @@ export const AppString = {
     token_miss_match: "Invalid auth token.",
     token_expired: "Auth token expired.",
     refresh_token_expired: "Token expired.",
+    generate_refresh_token: "Generatre refresh token sucessfully",
     password_miss_match: "Password does not match.",
     authentication_failed: "Authentication failed: Server error.",
 

@@ -40,4 +40,18 @@ const errorHandler = (error: any, req: Request, res: Response, next: NextFunctio
     if (error instanceof Error) return commonErrorHandlers(error, res)
 }
 
+
+export const throwError = (message: string, statusCode?: number, data?: any) => {
+    if (!statusCode) statusCode = 500
+    const error = new Error(message);
+    (error as any).statusCode = statusCode;
+    (error as any).data = data;
+
+    throw error;
+};
+
+export const use = (fn: any) => (req: Request, res: Response, next: any) => {
+    Promise.resolve(fn(req, res, next)).catch(next)
+}
+
 export default { uncaughtExceptionHandler, unhandledRejectionHandler, errorHandler };

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
-import apiRouteHandler from "../../utils/routehandler";
+import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import { createGuardType, deleteGuardType, getGuardTypes, updateGuardType } from "../../controllers/user/guardTypeController";
 import { createGuard, deleteGuard, getAllGuards, updateGuard } from "../../controllers/user/guardController";

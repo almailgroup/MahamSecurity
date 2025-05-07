@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express"
-import { throwError } from "../../utils/common";
-import { ENV } from "../../utils/envConfig";
+import { ENV } from "../../utils/config/envConfig";
 import crypto from "crypto"
+import { throwError } from "../../utils/handler/errorHandler";
 
 const API_KEY_DEC = ENV.API_KEY_DEC
 const API_DECRYPT_VI_KEY = ENV.API_DECRYPT_VI_KEY
