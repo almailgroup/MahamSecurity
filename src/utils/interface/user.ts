@@ -1,18 +1,38 @@
 import { Types } from "mongoose";
 
-export interface UserPayload {
-    _id: Types.ObjectId
-    email?: string
-    mobile?: string
-    firstName?: string
-    lastName?: string
-    role?: number
+export interface SignInBodyPayload {
+  type: number; // 1 for mobile, 2 for email
+  mobile: string;
+  email: string;
+  password: string;
+  pushToken: string;
+  deviceId: string;
 }
 
+export interface UserPayload {
+  _id: Types.ObjectId;
+  email?: string;
+  mobile?: string;
+  firstName?: string;
+  lastName?: string;
+  role?: number;
+}
 
 export interface SendMobileOtpBodyPayload {
-    email: string
+  email: string;
 }
 
+export interface GenerateGoogle2faBodyPayload {
+  email: string;
+}
 
+export interface google2faCheckPayload {
+  email: string;
+  otp: string;
+}
 
+export interface ForgotPasswordBodyPayload {
+  mobile?: string;
+  email?: string;
+  type: number;
+}

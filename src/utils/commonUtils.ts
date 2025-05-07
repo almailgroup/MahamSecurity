@@ -5,6 +5,8 @@ import { ENV } from "./envConfig";
 import notification from "./firebaseConfig";
 import { throwError } from "./common";
 import { AppString } from "./common/AppString";
+import { UserActivities } from "../models/userActivitiesModel";
+import redisClient from "./redisHelper";
 
 // function for check env
 export async function verifyEnv() {
@@ -67,6 +69,32 @@ export function generateUniqueToken(serviceType?: number): string {
     : `${datePart}-${randomPart}`;
 }
 
+export async function generateOtpToken(
+  data: string,
+  type?: number,
+  serviceType?: number,
+  verifyType?: number
+): Promise<string | null> {
+  const otp = sendOtp(data);
+
+  // if (type == 1 && serviceType !== 3) {
+  //   await smsController.sendSMS(data, otp);
+  // }
+
+  if (type == 2) {
+    // await sendMailOtp(data, otp, serviceType)
+  }
+
+  const token: string = generateUniqueToken(serviceType);
+  if (token) {
+    let dataString = JSON.stringify({ data, otp, type, verifyType });
+    // let time = 86400 it will 24 hours × 60 minutes × 60 seconds = 86,400 seconds
+    let time = 10 * 60;
+    await redisClient.set(token, dataString, "EX", time as number);
+  }
+  return token ?? null;
+}
+
 export function generateJwtAccessToken(payload: any, isAdmin?: boolean) {
   const options: any = { expiresIn: ENV.JWT_ACCESS_TIME };
   const token = sign(payload, ENV.JWT_ACCESS_SECRET, options);
@@ -111,6 +139,23 @@ export async function subscribeNotificationTopic(
       .subscribeToTopic(registration_tokens, topic);
   } catch (error) {
     console.error("Error subscribing to topic:", error);
+  }
+}
+
+export async function createUserActivity(
+  userId: any,
+  title: string,
+  description: string
+) {
+  try {
+    await UserActivities.create({
+      userId,
+      title,
+      description,
+    });
+    return true;
+  } catch (error) {
+    return false;
   }
 }
 
