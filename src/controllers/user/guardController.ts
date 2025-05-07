@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
-import { prepareSuccessResponse } from "../../utils/responseHandler";
 import { AppString } from "../../utils/common/AppString";
+import { prepareSuccessResponse } from "../../utils/handler/responseHandler";
 
 export const createGuard = async (req: Request, res: Response) => {
     try {
