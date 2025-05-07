@@ -3,14 +3,14 @@ import AppStatic from "../utils/common/AppStatic";
 
 interface stateModelDoc {
   name: string;
-  country_id: String;
+  countryId: String;
   isActive: number;
 }
 
 const stateModelSchema = new Schema<stateModelDoc>(
   {
     name: { type: String, required: false },
-    country_id: {
+    countryId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CountriesModel,
       required: false,
