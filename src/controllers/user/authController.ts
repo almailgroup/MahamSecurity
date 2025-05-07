@@ -36,7 +36,7 @@ async function loginUser(req: Request, res: Response) {
   else return throwError("Invalid login type", 400);
 
   const user = await User.findOne({ ...filter, isDeleted: 0 }).select(
-    "_id password firstName lastName email profileImage google2faStatus userType isActive"
+    "_id password firstName lastName email mobile profileImage google2faStatus userType isActive"
   );
 
   if (!user) return throwError(AppString.not_found("User"), 404);
