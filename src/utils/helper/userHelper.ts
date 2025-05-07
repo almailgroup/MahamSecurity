@@ -1,0 +1,69 @@
+import { Types } from "mongoose";
+import { UserActivities } from "../../models/userActivitiesModel";
+import { User } from "../../models/userModel";
+import { throwError } from "../handler/errorHandler";
+import { AppString } from "../common/AppString";
+import { isEmpty } from "lodash";
+
+export async function findUser(_id: string) {
+  const user = await User.findOne({
+    _id: new Types.ObjectId(_id),
+    isActive: 1,
+    isDeleted: 0,
+  })
+    .select("_id mobile email firstName lastName userName")
+    .lean();
+  if (isEmpty(user))
+    throwError(AppString.not_found("User"), 401);
+  return user;
+}
+
+export async function createUserActivity(
+  userId: any,
+  title: string,
+  description: string
+) {
+  try {
+    await UserActivities.create({
+      userId,
+      title,
+      description,
+    });
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+// export const checkPermission = (permissionNames: string[] = []) => {
+//   return async (req: Request, res: Response, next: NextFunction) => {
+//     try {
+//       const adminId = req.user?._id;
+//       const admin = await Admin.findById(adminId);
+
+//       if (admin.hasSubAdmin === 0) {
+//         return next(); // Super Admin bypasses permission check
+//       }
+
+//       const role = await Role.findById(admin.roleId);
+
+//       if (!role) {
+//         return res.status(403).json({ error: "Not assign role." });
+//       }
+
+//       const hasPermission = await Permission.exists({
+//         _id: { $in: role.permissionIds },
+//         permissionName: { $in: permissionNames },
+//       });
+
+//       if (!hasPermission) {
+//         return res.status(403).json({ error: AppString.permission_denied });
+//       }
+
+//       next(); // Proceed to the next middleware
+//     } catch (error) {
+//       console.error("Permission check error:", error);
+//       return res.status(500).json({ error: "Internal Server Error: Permission check failed." });
+//     }
+//   };
+// };

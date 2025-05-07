@@ -1,12 +1,12 @@
 import express, { Express, NextFunction, Request, Response } from 'express'
-import { ENV } from './utils/envConfig'
-import errorHandler from "./utils/errorHandler";
+import { ENV } from './utils/config/envConfig'
 import cors from 'cors'
 import morgan from 'morgan'
 import corsOptions from "./utils/corsOptions";
 import path, { join } from "path";
 import routes from "./routes"
 import { AppString } from './utils/common/AppString';
+import errorHandler from './utils/handler/errorHandler';
 
 export const app: Express = express()
 

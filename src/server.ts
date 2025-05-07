@@ -2,12 +2,12 @@ import { createServer } from "http";
 import { config } from "dotenv";
 // Summon Env variables
 config()
-import { bcryptPassword, verifyEnv } from "./utils/commonUtils";
+import { verifyEnv } from "./utils/config/envValidator";
 verifyEnv()
 import { app } from "./app";
-import { ENV } from "./utils/envConfig";
+import { ENV } from "./utils/config/envConfig";
 import { AppString } from "./utils/common/AppString";
-import redisClient from "./utils/redisHelper";
+import redisClient from "./utils/helper/redisHelper";
 // import { Admin } from "./models/adminModel";
 import initializeCronjobs from "./controllers/common/cronJobController";
 import { Server } from "socket.io";

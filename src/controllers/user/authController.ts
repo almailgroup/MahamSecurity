@@ -1,31 +1,38 @@
 import { Request, Response } from "express";
-import { prepareSuccessResponse } from "../../utils/responseHandler";
 import { AppString } from "../../utils/common/AppString";
 import { User } from "../../models/userModel";
-import { throwError } from "../../utils/common";
 import { compare } from "bcrypt";
 import DeviceDetector from "node-device-detector";
 import Os from "os";
-import {
-  createUserActivity,
-  generateJwtAccessToken,
-  generateJwtRefreshToken,
-  generateOtpToken,
-  subscribeNotificationTopic,
-} from "../../utils/commonUtils";
-import redisClient from "../../utils/redisHelper";
-import { UserActivities } from "../../models/userActivitiesModel";
+import redisClient from "../../utils/helper/redisHelper";
 import { PushToken } from "../../models/pushTokenModel";
-import { Types } from "mongoose";
 import QRCode from "qrcode";
 import speakeasy from "speakeasy";
 import {
+  ChangePasswordBodyPayload,
   ForgotPasswordBodyPayload,
-  GenerateGoogle2faBodyPayload,
   google2faCheckPayload,
   SignInBodyPayload,
 } from "../../utils/interface/user";
 import * as twofactor from "node-2fa";
+import { isEmpty } from "lodash";
+import {
+  generateJwtAccessToken,
+  generateJwtRefreshToken,
+  getAccessToken,
+} from "../../middlewares/jwtAuth";
+import {
+  deleteAndUnsubscribeNotifcation,
+  subscribeNotificationTopic,
+} from "../../utils/helper/notificationHelper";
+import { generateOtpToken } from "../../utils/helper/otpHelper";
+import { bcryptPassword } from "../../utils/helper/passwordHelper";
+import { createUserActivity, findUser } from "../../utils/helper/userHelper";
+import { prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { throwError } from "../../utils/handler/errorHandler";
+import { verify } from "jsonwebtoken";
+import { ENV } from "../../utils/config/envConfig";
+import { StatusCodes } from "http-status-codes";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -40,9 +47,7 @@ async function ping(req: Request, res: Response) {
 
 // Login User
 async function loginUser(req: Request, res: Response) {
-  const { type, email, mobile, password, pushToken, deviceId } = <
-    SignInBodyPayload
-  >req.body;
+  const { type, email, mobile, password, pushToken, deviceId } = <SignInBodyPayload>req.body;
 
   const filter: any = { isDeleted: 0 };
   if (type === 1) filter.mobile = mobile;
@@ -53,18 +58,20 @@ async function loginUser(req: Request, res: Response) {
     "_id password firstName lastName userName mobile email profileImage google2faStatus userType isActive"
   );
 
-  if (!user) return throwError(AppString.not_found("User"), 404);
+  if (isEmpty(user)) return throwError(AppString.not_found("User"), 404);
   if (user.isActive !== 1) return throwError(AppString.inactive_account, 403);
 
   const isPasswordMatch = await compare(password, user.password);
   if (!isPasswordMatch) return throwError(AppString.password_miss_match, 409);
 
+  // Get user's IP and browser details
   const ipAdd = req.ip.split(":").pop();
   const userAgent = req.get("User-Agent") || "";
   const result = detector.detect(userAgent);
   const browserName = `${result.os.name} ${result.client.name}`;
   const systemData = Os.type();
 
+  // Generate access and refresh tokens
   const accessToken = generateJwtAccessToken(
     { id: user._id, userType: user.userType },
     true
@@ -75,6 +82,7 @@ async function loginUser(req: Request, res: Response) {
     true
   );
 
+  // If Google 2FA is enabled, return response with 2FA status
   if (user.google2faStatus === 1) {
     return res.json(await prepareSuccessResponse(200, req, res, "2fa_enable"));
   }
@@ -86,11 +94,11 @@ async function loginUser(req: Request, res: Response) {
   );
 
   // Add User Activity
-  await UserActivities.create({
-    userId: user._id,
-    title: "Sign in success",
-    description: `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`,
-  });
+  await createUserActivity(
+    user._id,
+    "Sign in success",
+    `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`
+  );
 
   const responseUserData = {
     _id: user._id,
@@ -108,19 +116,20 @@ async function loginUser(req: Request, res: Response) {
   }
 
   return await prepareSuccessResponse(
-    200,
+    StatusCodes.OK,
     req,
     res,
-    AppString.login(`${user.firstName} ${user.lastName}`),
+    AppString.login(user.userName),
     { accessToken, refreshToken, user: responseUserData }
   );
 }
 
 async function generateGoogle2fa(req: Request, res: Response) {
-  const { email } = <GenerateGoogle2faBodyPayload>req.body;
+  const email = req.user.email;
   const user = await User.findOne({ email: email, isDeleted: 0 });
-  if (!user) return throwError(AppString.not_found("User"), 404);
+  if (isEmpty(user)) return throwError(AppString.not_found("User"), 404);
 
+  // Generate 2FA secret and QR code
   const secret = speakeasy.generateSecret({ length: 20 });
   QRCode.toDataURL(secret.otpauth_url, async (err: any, data_url: any) => {
     if (err) {
@@ -132,17 +141,15 @@ async function generateGoogle2fa(req: Request, res: Response) {
         google2faSecret: secret.base32,
       });
 
-      return res.json(
-        await prepareSuccessResponse(
-          200,
-          req,
-          res,
-          AppString.generate_google_2fa,
-          {
-            data_url,
-            secret: secret.base32,
-          }
-        )
+      return await prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        AppString.generate_google_2fa,
+        {
+          data_url,
+          secret: secret.base32,
+        }
       );
     }
   });
@@ -153,9 +160,9 @@ async function google2faCheck(req: Request, res: Response) {
   const { email, otp } = <google2faCheckPayload>req.body;
 
   const user = await User.findOne({ email: email, isDeleted: 0 });
-  if (!Types.ObjectId.isValid(user._id))
-    return throwError(AppString.not_found("User"), 404);
+  if (isEmpty(user)) return throwError(AppString.not_found("User"), 404);
 
+  // Verify the OTP
   const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
   if (isCodeValid && isCodeValid.delta == 0) {
     const newStatus = user.google2faStatus === 0 ? 1 : 0;
@@ -178,15 +185,13 @@ async function google2faCheck(req: Request, res: Response) {
     }
     await User.findByIdAndUpdate(user._id, { google2faStatus: newStatus });
 
-    return res.json(
-      await prepareSuccessResponse(
-        200,
-        req,
-        res,
-        newStatus === 0
-          ? AppString.google_2fa_disable
-          : AppString.google_2fa_enable
-      )
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      newStatus === 0
+        ? AppString.google_2fa_disable
+        : AppString.google_2fa_enable
     );
   } else {
     return throwError(AppString.invalid_otp);
@@ -198,20 +203,29 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
   const user = await User.findOne({ email }).select(
     "_id password userName email google2faStatus google2faSecret"
   );
-  if (!user) return throwError(AppString.not_found("User"), 404);
+  if (isEmpty(user)) return throwError(AppString.not_found("User"), 404);
 
   const ipAdd = req.ip.split(":").pop();
   const userAgent = req.get("User-Agent");
   const result = detector.detect(userAgent);
   const browserName = `${result.os.name} ${result.client.type} ${result.client.name}`;
 
+  // Verify OTP
   const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
   if (isCodeValid && isCodeValid.delta == 0) {
-    const token = generateJwtAccessToken({ id: user._id });
+    const accessToken = generateJwtAccessToken(
+      { id: user._id, userType: user.userType },
+      true
+    );
+
+    const refreshToken = generateJwtRefreshToken(
+      { id: user._id, userType: user.userType },
+      true
+    );
     const systemData = Os.type();
     await redisClient.lpush(
       String(user._id),
-      JSON.stringify({ accessToken: token, systemData })
+      JSON.stringify({ accessToken, refreshToken, systemData, ip: ipAdd })
     );
     await createUserActivity(
       user._id,
@@ -219,20 +233,21 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
       `Successful sign in from IP "${ipAdd}" and device is "${browserName}"`
     );
 
-    return res.json(
-      await prepareSuccessResponse(
-        200,
-        req,
-        res,
-        AppString.login(user.userName),
-        {
-          _id: user._id,
-          userName: user.userName,
-          email: user.email,
-          google2faStatus: user.google2faStatus,
-          accessToken: token,
-        }
-      )
+    const responseUserData = {
+      _id: user._id,
+      userName: user.userName,
+      email: user.email,
+      mobile: user.mobile,
+      profileImage: user.profileImage,
+      userType: user.userType,
+    };
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      AppString.login(user.userName),
+      { accessToken, refreshToken, user: responseUserData }
     );
   } else {
     return throwError(AppString.invalid("OTP"), 400);
@@ -254,25 +269,186 @@ async function forgotPassword(req: Request, res: Response) {
 
   let isValidUser = await User.findOne(filter);
 
-  if (!isValidUser?._id && !isValidUser?._id)
+  if (isEmpty(isValidUser))
     return throwError(
       AppString.please_enter(`valid ${type == 1 ? "mobile" : "email"}`)
     );
   const token = await generateOtpToken(data, type, 2);
 
-  return res.json(
-    await prepareSuccessResponse(
-      200,
-      req,
-      res,
-      AppString.otp_send(type == 1 ? "mobile" : "email"),
-      { token }
-    )
+  return await prepareSuccessResponse(
+    StatusCodes.OK,
+    req,
+    res,
+    AppString.otp_send(type == 1 ? "mobile" : "email"),
+    { token }
+  );
+}
+
+async function resetPassword(req: Request, res: Response) {
+  const { password, token, type } = <ChangePasswordBodyPayload>req.body;
+  let filter: any = {};
+
+  // Get the token data from Redis
+  const tokenData = await redisClient.get(token);
+  if (!tokenData) return throwError(AppString.not_found("Token"));
+
+  const { data, type: tokenType, serviceType, userId } = JSON.parse(tokenData);
+
+  // Token validation
+  if (tokenType !== type)
+    return throwError(AppString.something_went_wrong("choose type"));
+  if (serviceType !== 2)
+    return throwError(AppString.something_went_wrong("reset password"));
+
+  // Determine search field
+  if (type === 1) {
+    filter.mobile = data;
+  }
+  if (type === 2) {
+    filter.email = data;
+  }
+
+  const user = await User.findOne(filter);
+  if (isEmpty(user)) return throwError(AppString.not_found("User"));
+
+  // Prevent reusing same password
+  const isPasswordMatch = await compare(password, user.password);
+  if (isPasswordMatch) return throwError(AppString.same_password, 409);
+
+  // Hash and update password
+  const hazedPassword = bcryptPassword(password);
+  await User.findOneAndUpdate(filter, { $set: { password: hazedPassword } });
+
+  // Remove only the specific token from Redis list
+  // if (userId) {
+  //   const storedTokens = await redisClient.lrange(String(userId), 0, -1);
+  //   for (const storedToken of storedTokens) {
+  //     const parsedToken = JSON.parse(storedToken);
+  //     if (parsedToken?.refreshToken === token || parsedToken?.accessToken === token) {
+  //       await redisClient.lrem(String(userId), 1, storedToken);
+  //       break;
+  //     }
+  //   }
+  // }
+
+  return await prepareSuccessResponse(
+    StatusCodes.OK,
+    req,
+    res,
+    AppString.password_updated
+  );
+}
+
+async function changePassword(req: Request, res: Response) {
+  let userId = req.user._id;
+  let { currentPassword, newPassword } = req.body;
+
+  let findData = await User.findById(userId);
+
+  const PasswordMatch = await compare(currentPassword, findData.password);
+  if (!PasswordMatch) return throwError(AppString.password_mismatch, 409);
+
+  const isPasswordMatch = await compare(newPassword, findData.password);
+  if (isPasswordMatch) return throwError(AppString.same_password, 409);
+
+  const hazedPassword = bcryptPassword(newPassword);
+
+  await User.findByIdAndUpdate(userId, { $set: { password: hazedPassword } });
+
+  return await prepareSuccessResponse(
+    StatusCodes.OK,
+    req,
+    res,
+    AppString.password_updated
+  );
+}
+
+async function refreshToken(req: Request, res: Response) {
+  const token = getAccessToken(req);
+
+  let decoded: { id: string };
+  try {
+    decoded = verify(token, ENV.JWT_REFRESH_SECRET) as { id: string };
+  } catch (error) {
+    return throwError(AppString.refresh_token_expired, 401);
+  }
+
+  if (!decoded || !decoded.id) {
+    return throwError(AppString.token_expired, 401);
+  }
+  const storedTokens = await redisClient.lrange(String(decoded.id), 0, -1);
+  if (!storedTokens.length) {
+    return throwError(AppString.invalid("or expired refresh token"), 401);
+  }
+
+  const tokenIndex = storedTokens.findIndex((storedToken) => {
+    const parsedToken = JSON.parse(storedToken);
+    return parsedToken.refreshToken === token;
+  });
+
+  if (tokenIndex === -1) {
+    return throwError(AppString.invalid("or expired refresh token"), 401);
+  }
+
+  let userInDb = await findUser(decoded?.id);
+  if (isEmpty(userInDb)) return throwError(AppString.not_found("User"), 401);
+
+  // Generate new access token and refresh token
+  const newAccessToken = generateJwtAccessToken({ id: decoded.id });
+  const newRefreshToken = generateJwtRefreshToken({ id: decoded.id });
+
+  // Add the new token
+  const newTokenData = JSON.stringify({
+    accessToken: newAccessToken,
+    refreshToken: newRefreshToken,
+  });
+  await redisClient.lrem(String(decoded.id), 1, storedTokens[tokenIndex]);
+  await redisClient.lpush(String(decoded.id), newTokenData);
+
+  return await prepareSuccessResponse(
+    StatusCodes.OK,
+    req,
+    res,
+    AppString.generate_refresh_token,
+    {
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    }
   );
 }
 
 async function logOut(req: Request, res: Response) {
-  return await prepareSuccessResponse(200, req, res, AppString.logout("User"));
+  const ipAdd = req.ip.split(":").pop();
+  const userAgent = req.get("User-Agent");
+  const result = detector.detect(userAgent);
+  const browserName = `${result.os.name} ${result.client.type} ${result.client.name}`;
+
+  const userId = req.user._id;
+  const token = getAccessToken(req);
+
+  const storedTokens = await redisClient.lrange(String(req?.user?._id), 0, -1);
+  if (!storedTokens.length) return throwError(AppString.token_not_found, 404);
+
+  const tokenIndex = storedTokens.findIndex((storedToken) => {
+    const parsedToken = JSON.parse(storedToken);
+    return parsedToken.accessToken === token;
+  });
+  if (tokenIndex === -1) return throwError(AppString.token_not_found, 404);
+
+  await redisClient.lrem(String(req?.user?._id), 1, storedTokens[tokenIndex]);
+  await createUserActivity(
+    userId,
+    "Logout success",
+    `Successful logout from IP "${ipAdd}" and device is "${browserName}"`
+  );
+
+  await deleteAndUnsubscribeNotifcation(userId);
+  return await prepareSuccessResponse(
+    StatusCodes.OK,
+    req,
+    res,
+    AppString.logout("User")
+  );
 }
 
 export default {
@@ -282,5 +458,8 @@ export default {
   google2faCheck,
   google2faCheckLoginTime,
   forgotPassword,
+  resetPassword,
+  changePassword,
+  refreshToken,
   logOut,
 };

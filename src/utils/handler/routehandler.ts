@@ -1,5 +1,5 @@
-import { use } from "./common"
-import decryptedData from "../middlewares/secure/decryptData";
+import decryptedData from "../../middlewares/secure/decryptData";
+import { use } from "./errorHandler";
 
 const apiRouteHandler = (routes: any, prefix: any, isAdmin: boolean) => {
 

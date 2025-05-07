@@ -38,13 +38,6 @@ const loginValidator = z
     }
   });
 
-const generateGoogle2faValidator = z.object({
-  email: z
-    .string({ required_error: "Email is required!" })
-    .email({ message: "Please enter a valid email address" })
-    .min(1, "Email is required!"),
-});
-
 const google2faCheckValidator = z.object({
   email: z
     .string({ required_error: "Email is required!" })
@@ -98,9 +91,81 @@ const forgotPasswordValidator = z
     }
   });
 
+const resetPatientPasswordValidator = z
+  .object({
+    password: z
+      .string({ required_error: "Password is required." })
+      .min(8, "Password must be at least 8 characters long")
+      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+      .regex(/\d/, "Password must contain at least one number")
+      .regex(
+        /[!@#$%^&*(),.?":{}|<>]/,
+        "Password must contain at least one special character"
+      ),
+    token: z.string({ required_error: "Token is required." }),
+    confirmPassword: z.string({
+      required_error: "Confirm password is required.",
+    }),
+    type: z.number({ required_error: "Type is required." }).int().min(1).max(2),
+  })
+  .superRefine((data, ctx: any) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        path: ["confirmPassword"],
+        message: "Passwords must match.",
+      });
+    }
+  });
+
+const changePasswordValidator = z
+  .object({
+    currentPassword: z.string().optional(),
+    isPasswordSet: z.boolean().optional(),
+    newPassword: z
+      .string({ required_error: "New password is required." })
+      .min(8, "Password must be at least 8 characters long")
+      .max(50, "Password cannot exceed 50 characters")
+      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+      .regex(/\d/, "Password must contain at least one number")
+      .regex(
+        /[!@#$%^&*(),.?":{}|<>]/,
+        "Password must contain at least one special character"
+      ),
+    confirmPassword: z.string({
+      required_error: "Confirm password is required.",
+    }),
+  })
+  .superRefine((data, ctx: any) => {
+    if (
+      !data.isPasswordSet &&
+      (!data.currentPassword || data.currentPassword.trim() === "")
+    ) {
+      ctx.addIssue({
+        path: ["currentPassword"],
+        message: "Current password is required.",
+      });
+    }
+    if (data.currentPassword == data.newPassword) {
+      ctx.addIssue({
+        path: ["newPassword"],
+        message: "New password must be different from the old password.",
+      });
+    }
+
+    if (data.newPassword != data.confirmPassword) {
+      ctx.addIssue({
+        path: ["confirmPassword"],
+        message: "Confirm passwords do not match new password.",
+      });
+    }
+  });
+
 export default {
   loginValidator,
-  generateGoogle2faValidator,
   google2faCheckValidator,
   forgotPasswordValidator,
+  resetPatientPasswordValidator,
+  changePasswordValidator,
 };

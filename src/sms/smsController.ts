@@ -1,4 +1,4 @@
-import { ENV } from "../utils/envConfig";
+import { ENV } from "../utils/config/envConfig";
 import { throwError } from "../utils/common";
 import { AppString } from "../utils/common/AppString";
 

@@ -1,5 +1,5 @@
 import crypto from "crypto"
-import { ENV } from "../../utils/envConfig";
+import { ENV } from "../../utils/config/envConfig";
 
 const API_KEY_ENC = ENV.API_KEY_ENC
 const API_ENCRYPT_VI_KEY = ENV.API_ENCRYPT_VI_KEY

@@ -1,10 +1,11 @@
 import { NextFunction, Request, Response } from "express";
-import { throwError } from "../utils/common";
 import { AppString } from "../utils/common/AppString";
-import redisClient from "../utils/redisHelper";
+import { checkTokenInRedis } from "../utils/helper/redisHelper";
 import { UserType } from "../utils/enum";
 import { User } from "../models/userModel";
-import { verifyJwtToken } from "../utils/commonUtils";
+import { ENV } from "../utils/config/envConfig";
+import { sign, verify } from "jsonwebtoken";
+import { throwError } from "../utils/handler/errorHandler";
 
 const JwtAuth = (allowedRoles: UserType[] = []) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -48,27 +49,35 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
   };
 };
 
-export async function checkTokenInRedis(
-  token: string,
-  tokenKey: string
-): Promise<boolean> {
-  const redisData = await redisClient.lrange(String(tokenKey), 0, -1);
-  const tokenExists = redisData.some((entry) => {
-    try {
-      const parsed = JSON.parse(entry);
-      return parsed.accessToken === token;
-    } catch {
-      return false;
-    }
-  });
-  return tokenExists;
-}
-
 export function getAccessToken(req: Request): string {
   const authHeader = req.get("Authorization");
   if (!authHeader) throwError(AppString.token_not_found, 401);
   const token = authHeader.split(" ")[1];
   return token;
 }
+
+export function generateJwtAccessToken(payload: any, isAdmin?: boolean) {
+  const options: any = { expiresIn: ENV.JWT_ACCESS_TIME };
+  const token = sign(payload, ENV.JWT_ACCESS_SECRET, options);
+  return token;
+}
+
+export function generateJwtRefreshToken(payload: any, isAdmin?: boolean) {
+  const options: any = { expiresIn: ENV.JWT_REFRESH_TIME };
+  const token = sign(payload, ENV.JWT_REFRESH_SECRET, options);
+  return token;
+}
+
+export function verifyJwtToken(token: string): { id: string } {
+  try {
+    const decoded = verify(token, ENV.JWT_ACCESS_SECRET) as { id: string };
+    if (!decoded || !decoded.id)
+      return throwError(AppString.token_expired, 422);
+    return decoded;
+  } catch (error: any) {
+    return throwError(error.message, error?.statusCode);
+  }
+}
+
 
 export default JwtAuth;

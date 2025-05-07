@@ -1,6 +1,6 @@
 import path from "path";
 import ejs from 'ejs';
-import { ENV } from "../utils/envConfig";
+import { ENV } from "../utils/config/envConfig";
 const url = ENV.MAIL_URL;
 const token = ENV.MAIL_TOKEN;
 const zeptomail = require("zeptomail");

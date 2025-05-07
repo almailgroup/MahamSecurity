@@ -22,10 +22,6 @@ export interface SendMobileOtpBodyPayload {
   email: string;
 }
 
-export interface GenerateGoogle2faBodyPayload {
-  email: string;
-}
-
 export interface google2faCheckPayload {
   email: string;
   otp: string;
@@ -34,5 +30,12 @@ export interface google2faCheckPayload {
 export interface ForgotPasswordBodyPayload {
   mobile?: string;
   email?: string;
+  type: number;
+}
+
+export interface ChangePasswordBodyPayload {
+  password: string;
+  confirmPassword: string;
+  token: string;
   type: number;
 }

@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { GuardType } from "../../models/guardTypeModel";
-import { prepareSuccessResponse } from "../../utils/responseHandler";
 import { AppString } from "../../utils/common/AppString";
+import { prepareSuccessResponse } from "../../utils/handler/responseHandler";
 
 
 // CREATE GuardType
