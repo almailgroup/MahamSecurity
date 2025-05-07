@@ -124,6 +124,7 @@ async function loginUser(req: Request, res: Response) {
   );
 }
 
+// Generate google 2fa
 async function generateGoogle2fa(req: Request, res: Response) {
   const email = req.user.email;
   const user = await User.findOne({ email: email, isDeleted: 0 });
@@ -155,6 +156,7 @@ async function generateGoogle2fa(req: Request, res: Response) {
   });
 }
 
+// Check google 2fa
 async function google2faCheck(req: Request, res: Response) {
   const userId = req.user._id;
   const { email, otp } = <google2faCheckPayload>req.body;
@@ -198,6 +200,7 @@ async function google2faCheck(req: Request, res: Response) {
   }
 }
 
+// Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   const { email, otp } = <google2faCheckPayload>req.body;
   const user = await User.findOne({ email }).select(
@@ -254,6 +257,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
   }
 }
 
+// Forgot password
 async function forgotPassword(req: Request, res: Response) {
   const { type, email, mobile } = <ForgotPasswordBodyPayload>req.body;
 
@@ -284,6 +288,7 @@ async function forgotPassword(req: Request, res: Response) {
   );
 }
 
+// Reset password
 async function resetPassword(req: Request, res: Response) {
   const { password, token, type } = <ChangePasswordBodyPayload>req.body;
   let filter: any = {};
@@ -339,6 +344,7 @@ async function resetPassword(req: Request, res: Response) {
   );
 }
 
+// Change password
 async function changePassword(req: Request, res: Response) {
   let userId = req.user._id;
   let { currentPassword, newPassword } = req.body;
@@ -363,6 +369,7 @@ async function changePassword(req: Request, res: Response) {
   );
 }
 
+// Get refresh token
 async function refreshToken(req: Request, res: Response) {
   const token = getAccessToken(req);
 
@@ -417,6 +424,7 @@ async function refreshToken(req: Request, res: Response) {
   );
 }
 
+// Logout
 async function logOut(req: Request, res: Response) {
   const ipAdd = req.ip.split(":").pop();
   const userAgent = req.get("User-Agent");
