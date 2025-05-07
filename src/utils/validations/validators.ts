@@ -1,5 +1,5 @@
 import authValidator from "./user/authValidator";
-import guardTypeValidator from "./user/guardTypeValidator";
+import guardTypeValidator from "./guard/guardTypeValidator";
 
 export default {
   // User auth validator
