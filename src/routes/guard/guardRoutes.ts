@@ -3,6 +3,7 @@ import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import { createGuardType, deleteGuardType, getGuardTypes, updateGuardType } from "../../controllers/user/guardTypeController";
+import { createGuard, deleteGuard, getAllGuards, updateGuard } from "../../controllers/user/guardController";
 
 
 const guardRoutesArray: RouteProps[] = [
@@ -28,6 +29,28 @@ const guardRoutesArray: RouteProps[] = [
         path: "/delete-guard-type",
         handler: deleteGuardType,
     },
+    {
+        method: "post",
+        path: "/add-guard",
+        handler: createGuard,
+        validation: validation("guardValidator"),
+    },
+    {
+        method: "get",
+        path: "/guard-list",
+        handler: getAllGuards
+    },
+    {
+        method: "put",
+        path: "/update-guard",
+        handler: updateGuard,
+        validation: validation("guardupdateValidator"),
+    },
+    {
+        method: "delete",
+        path: "/delete-guard",
+        handler: deleteGuard
+    }
     
 ];
 

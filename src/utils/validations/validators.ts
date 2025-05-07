@@ -11,4 +11,6 @@ export default {
 
   // Guard type validator
   guardTypeValidator: guardTypeValidator.guardTypeValidator,
+  guardValidator: guardTypeValidator.guardValidator,
+  guardupdateValidator: guardTypeValidator.guardupdateValidator
 };

@@ -8,6 +8,7 @@ const modelConstants = {
   StateModel: "States",
   CityModel: "Cities",
   GuardTypeModel: "GuardType",
+  GuardModel: "Guard",
   DutyTimeTypeModel: "DutyTimeType",
   DutyTimeModel: "DutyTime",
   NoticeBoardModel: "NoticeBoard",

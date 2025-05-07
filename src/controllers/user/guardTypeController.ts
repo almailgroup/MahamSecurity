@@ -52,9 +52,6 @@ export const getGuardTypes = async (req: Request, res: Response) => {
 export const updateGuardType = async (req: Request, res: Response) => {
     try {
         const { id, title, isActive } = req.body;
-        if (!id) {
-            return res.status(400).json({ message: "ID is required in the request body" });
-        }
         const updateData: Partial<{ title: string; isActive: number }> = {};
         if (title) updateData.title = title;
         if (isActive !== undefined) updateData.isActive = isActive;
@@ -63,9 +60,6 @@ export const updateGuardType = async (req: Request, res: Response) => {
             updateData,
             { new: true, runValidators: true }
         );
-        if (!updated || updated.isDeleted) {
-            return await prepareSuccessResponse(404, req, res, AppString.GuardType_not_found );
-        }
         return await prepareSuccessResponse(200, req, res, 
            AppString.GuardType_updated
         );
