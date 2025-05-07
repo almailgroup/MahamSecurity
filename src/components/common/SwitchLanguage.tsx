@@ -53,13 +53,9 @@ export function SwitchLanguage() {
                                 variant="lightSecondary"
                                 className="relative h-8 w-8 rounded-full"
                             >
-                                <Image
-                                    src={getCurrentLanguage().flag}
-                                    alt={getCurrentLanguage().title}
-                                    width={20}
-                                    height={20}
-                                    className="rounded-sm"
-                                />
+                                <span className="text-sm font-semibold text-primary">
+                                    {getCurrentLanguage().code.toUpperCase()}
+                                </span>
                             </Button>
                         </DropdownMenuTrigger>
                     </TooltipTrigger>
@@ -80,13 +76,6 @@ export function SwitchLanguage() {
                             className="hover:cursor-pointer focus:bg-primary"
                         >
                             <div className="flex items-center gap-3">
-                                <Image
-                                    src={language.code}
-                                    alt={language.code}
-                                    width={20}
-                                    height={20}
-                                    className="rounded-sm"
-                                />
                                 <span>{language.title}</span>
                                 {language.code === currentLang && (
                                     <span className="ml-auto text-primary">✓</span>
