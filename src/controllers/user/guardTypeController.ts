@@ -75,17 +75,11 @@ export const updateGuardType = async (req: Request, res: Response) => {
 export const deleteGuardType = async (req: Request, res: Response) => {
     try {
         const { id } = req.body;  
-        if (!id) {
-            return res.status(400).json({ message: "ID is required in the request body" });
-        }
         const deleted = await GuardType.findByIdAndUpdate(
             id,
             { isDeleted: 1 }, // Soft delete by setting isDeleted to 1
             { new: true }
         );
-        if (!deleted) {
-            return await prepareSuccessResponse(404, req, res,  AppString.GuardType_not_found );
-        }
         return await prepareSuccessResponse(200, req, res,  AppString.GuardType_deleted );
     } catch (error) {
         console.error(error);
