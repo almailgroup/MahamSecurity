@@ -1,5 +1,7 @@
 import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon } from "lucide-react";
 import permissionProvider from "@/context/PermissionProvider";
+import { useParams } from "next/navigation";
+import { useTranslation } from "@/i18n/client";
 
 type Submenu = {
   href: string;
@@ -25,6 +27,8 @@ export function getMenuList(pathname: string): Group[] {
   const { admin, permissions, roleStatus } = permissionProvider();
   const hasSubAdmin = admin == 1;
 
+  const { lng } = useParams();
+  const { t } = useTranslation(lng);
 
   const payoutPermissions =
     (permissions?.includes("pending_payout_list") ||
@@ -47,7 +51,7 @@ export function getMenuList(pathname: string): Group[] {
       menus: [
         {
           href: "/dashboard",
-          label: "Dashboard",
+          label: t("general_module.dashboard"),
           active: pathname.includes("/dashboard"),
           icon: LayoutGrid,
           submenus: []
@@ -55,7 +59,7 @@ export function getMenuList(pathname: string): Group[] {
       ]
     },
 
-   
+
 
     // ...(payoutPermissions
     //   ? [
@@ -393,7 +397,7 @@ export function getMenuList(pathname: string): Group[] {
     //                 },
     //               ]
     //               : []),
-    
+
     //             ...(permissions.includes("patient_support_ticket_list") || !hasSubAdmin
     //               ? [
     //                 {

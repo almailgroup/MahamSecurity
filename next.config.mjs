@@ -1,10 +1,14 @@
-/** @type {import('next').NextConfig} */
+/** @type {import("next").NextConfig} */
 const nextConfig = {
     images: {
-        domains: ['localhost'],
+        domains: ["localhost"],
     },
-    // reactStrictMode: true,
-    basePath: '/secureAdmin',
+    output: "standalone",
+    reactStrictMode: false,
+    eslint: {
+        ignoreDuringBuilds: true,
+    },
 };
 
 export default nextConfig;
+

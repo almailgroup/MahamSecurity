@@ -1,0 +1,101 @@
+{
+  "general_module": {
+    "dashboard": "Armaturenbrett",
+    "tables": "Tabellen",
+    "simple_table": "Einfacher Tisch",
+    "data_table": "Datentabelle",
+    "pages": "Seiten",
+    "chart": "Diagramm",
+    "form": "Formular",
+    "chat": "Chat",
+    "calendar": "Kalender",
+    "payment_card": "Zahlungskarte",
+    "order_list": "Bestellliste",
+    "order_details": "Bestelldetails",
+    "miscellaneous": "Verschiedenes",
+    "role": "Rolle",
+    "notification": "Benachrichtigung",
+    "support_ticket": "Support-Ticket",
+    "google_authenticator": "Google Authenticator",
+    "settings": "Einstellungen",
+    "sign_out": "Abmelden"
+  },
+  "auth": {
+    "login": "Anmelden",
+    "title": "Melden Sie sich bei Ihrem Konto an",
+    "text": "Vielen Dank, dass Sie zu Elaunch zurückgekehrt sind. Lassen Sie uns auf die besten Empfehlungen für Sie zugreifen.",
+    "otp": {
+      "title": "Mit OTP verifizieren",
+      "text": "Um Ihre Sicherheit zu gewährleisten, geben Sie bitte das Einmalpasswort (OTP) ein, das an Ihre registrierte Mobilnummer gesendet wurde."
+    }
+  },
+  "main": {
+    "dashboard": "Armaturenbrett",
+    "finished_projects": {
+      "title": "Abgeschlossene Projekte",
+      "text": "Diesen Monat abgeschlossen"
+    },
+    "delayed_project": {
+      "title": "Verzögertes Projekt",
+      "text": "Diesen Monat verzögert"
+    },
+    "all_projects": {
+      "title": "Alle Projekte",
+      "text": "Alle Projekte diesen Monat"
+    },
+    "pending": {
+      "title": "Ausstehend",
+      "text": "Diesen Monat ausstehend"
+    },
+    "bar_chart": {
+      "title": "Balkendiagramm - Mehrere",
+      "description": "Januar - Juni 2024"
+    },
+    "area_chart": {
+      "title": "Flächendiagramm - Gestapelt",
+      "description": "Zeigt die Gesamtbesucher der letzten 6 Monate"
+    },
+    "order_table": {
+      "payment_history": "Zahlungsverlauf"
+    },
+    "transactions_history": {
+      "title": "Transaktionsverlauf",
+      "content": {
+        "refund_bill_payment": "Rückerstattung der Rechnungszahlung",
+        "bank_transfer": "Banküberweisung",
+        "master_card": "Mastercard",
+        "wallet": "Geldbörse",
+        "cash_withdrawal": "Bargeldabhebung",
+        "payment": "Zahlung"
+      }
+    },
+    "chart": {
+      "pie": {
+        "title": "Kreisdiagramm - Donut mit Text",
+        "description": "Januar - Juni 2024"
+      },
+      "radial": {
+        "title": "Radialdiagramm - Text",
+        "description": "Januar - Juni 2024",
+        "footer_title": "Im Trend mit 5,2% Anstieg diesen Monat",
+        "footer_text": "Zeigt die Gesamtbesucher der letzten 6 Monate"
+      },
+      "area": {
+        "title": "Flächendiagramm - Interaktiv",
+        "description": "Zeigt die Gesamtbesucher der letzten 3 Monate"
+      },
+      "line": {
+        "title": "Liniendiagramm - Mehrfach"
+      },
+      "pie_label": {
+        "title": "Kreisdiagramm - Beschriftungsliste"
+      },
+      "radial_label": {
+        "title": "Radialdiagramm - Beschriftung"
+      },
+      "line_custom": {
+        "title": "Liniendiagramm - Benutzerdefinierte Beschriftung"
+      }
+    }
+  }
+}
