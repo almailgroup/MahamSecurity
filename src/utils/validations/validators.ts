@@ -7,5 +7,5 @@ export default {
   loginValidator: authValidator.loginValidator,
 
   // Guard type validator
-  guardTypeValidator:guardTypeValidator.guardTypeValidator
+  guardTypeValidator: guardTypeValidator.guardTypeValidator,
 };

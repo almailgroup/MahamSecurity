@@ -632,5 +632,7 @@ export const AppString = {
     GuardType_already_exists: "GuardType already exists",
     GuardType_invalid: "Invalid GuardType",
     GuardType_server_error: "Server Error",
-
+    Guard_created: "Guard created",
+    Guard_server_error: "Internal Server Error",
+    User_already_exists: "User already exists",
 };
