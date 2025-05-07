@@ -1,44 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// List of supported languages
 const languages = ['en', 'de'];
 const defaultLanguage = 'en';
 
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-
+  const cookies = request.cookies;
+  
+  // Get language from cookie if exists, otherwise use default
+  const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
+  
   // Check if pathname already has a locale
   const matchResult = pathname.match(/^\/([a-z]{2})(\/|$)/);
   const hasLanguage = matchResult !== null;
-  const lng = hasLanguage ? matchResult[1] : defaultLanguage;
+  const pathLanguage = hasLanguage ? matchResult[1] : preferredLanguage;
 
   // Get the path without the language prefix
-  const path = hasLanguage ? pathname : `/${lng}${pathname}`;
+  const path = hasLanguage ? pathname : `/${pathLanguage}${pathname}`;
 
   // Check authentication status
-  const isAuthenticated = request.cookies.has("access_token");
+  const isAuthenticated = cookies.has("access_token");
 
   // Handle language redirect if needed
   if (!hasLanguage) {
-    const url = new URL(`/${defaultLanguage}${pathname}`, request.url);
+    const url = new URL(`/${pathLanguage}${pathname}`, request.url);
     return NextResponse.redirect(url);
   }
 
   // Authentication logic
-  if (path !== `/${lng}/auth/login` && !isAuthenticated) {
-    console.log(`/${lng}/auth/login`, "redirecting to login");
-    return NextResponse.redirect(new URL(`/${lng}/auth/login`, request.url));
+  if (path !== `/${pathLanguage}/auth/login` && !isAuthenticated) {
+    // Redirect to login page with the same language
+    const loginUrl = new URL(`/${pathLanguage}/auth/login`, request.url);
+    return NextResponse.redirect(loginUrl);
   }
 
-  if (path === `/${lng}/auth/login` && isAuthenticated) {``
-    console.log("Redirecting to dashboard", lng);
-    return NextResponse.redirect(new URL(`/${lng}/dashboard`, request.url));
+  if (path === `/${pathLanguage}/auth/login` && isAuthenticated) {
+    // Redirect to dashboard with the same language
+    return NextResponse.redirect(new URL(`/${pathLanguage}/dashboard`, request.url));
   }
 
   return NextResponse.next();
 }
 
-// Match all paths except for api routes, static files, etc.
 export const config = {
   matcher: [
     '/((?!api|_next|fonts|images|favicon.ico).*)',

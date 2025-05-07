@@ -7,10 +7,8 @@ import {
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Image from "next/image";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import i18next, { changeLanguage } from "i18next";
 import {
@@ -19,7 +17,6 @@ import {
     TooltipTrigger,
     TooltipProvider,
 } from "@/components/ui/tooltip";
-import enFlag from "@/public/assets/images/flags/en-flag.svg";
 
 const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
@@ -33,10 +30,10 @@ export function SwitchLanguage() {
     const [currentLang, setCurrentLang] = React.useState<string>(
         (params?.lng as string) || "en"
     );
-
     const handleLanguageChange = (langCode: string) => {
         setCurrentLang(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
+        document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
         const newPath = pathname.replace(`/${params.lng}`, `/${langCode}`);
         router.push(newPath);
     };
