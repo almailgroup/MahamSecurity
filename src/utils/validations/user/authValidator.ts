@@ -1,166 +1,156 @@
 import { z } from "zod";
+import { Request } from "express";
 
-const loginValidator = z
-  .object({
-    type: z.number({ required_error: "Type is required!" }).int().min(1).max(2),
-    password: z
-      .string({ required_error: "Password is required!" })
-      .min(1, "Password is required!"),
-    mobile: z.preprocess((value) => {
-      return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
-    }, z.string().optional()),
-    email: z.string().email("Invalid email format").optional(),
-  })
-  .superRefine((data, ctx: any) => {
-    if (data?.type == 1 && !data?.mobile) {
-      ctx.addIssue({
-        path: ["mobile"],
-        message: "Mobile number is required!",
-      });
-    }
-    if (data?.type == 1 && data?.mobile && data.mobile.length < 8) {
-      ctx.addIssue({
-        path: ["mobile"],
-        message: "Mobile number must be at least 8 digits",
-      });
-    }
-    if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
-      ctx.addIssue({
-        path: ["mobile"],
-        message: "Mobile number cannot exceed 14 digits",
-      });
-    }
-    if (data.type === 2 && !data?.email) {
-      ctx.addIssue({
-        path: ["email"],
-        message: "Email address is required!",
-      });
-    }
-  });
-
-const google2faCheckValidator = z.object({
-  email: z
-    .string({ required_error: "Email is required!" })
-    .email({ message: "Please enter a valid email address" })
-    .min(1, "Email is required!"),
-  otp: z
-    .string({ required_error: "Otp is required!" })
-    .min(1, "Otp is required!"),
-});
-
-const forgotPasswordValidator = z
-  .object({
-    type: z.number({ required_error: "Type is required!" }).int().min(1).max(2),
-    mobile: z.string().optional(),
-    email: z.string().optional(),
-  })
-  .superRefine((data, ctx: any) => {
-    if (data?.type == 1 && !data?.mobile) {
-      ctx.addIssue({
-        path: ["mobile"],
-        message: "Mobile number is required.",
-      });
-    }
-    if (data?.type == 1 && data?.mobile && data.mobile.length < 8) {
-      ctx.addIssue({
-        path: ["mobile"],
-        message: "Mobile number must be at least 8 digits",
-      });
-    }
-    if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
-      ctx.addIssue({
-        path: ["mobile"],
-        message: "Mobile number cannot exceed 14 digits",
-      });
-    }
-    if (data.type === 2 && !data?.email) {
-      ctx.addIssue({
-        path: ["email"],
-        message: "Email address is required.",
-      });
-    }
-    if (data.type === 2 && data?.email) {
-      try {
-        z.string().email().parse(data.email);
-      } catch (e) {
+export const loginValidator = (req: Request) =>
+  z
+    .object({
+      type: z
+        .number({ required_error: req.t("validation.type_required") })
+        .int()
+        .min(1)
+        .max(2),
+      password: z
+        .string({ required_error: req.t("validation.password_required") })
+        .min(1, req.t("validation.password_required")),
+      mobile: z.preprocess((value) => {
+        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
+      }, z.string().optional()),
+      email: z.string().email(req.t("validation.invalid_email")).optional(),
+    })
+    .superRefine((data, ctx: any) => {
+      if (data?.type == 1 && !data?.mobile) {
         ctx.addIssue({
-          path: ["email"],
-          message: "Invalid email format.",
+          path: ["mobile"],
+          message: req.t("validation.mobile_required"),
         });
       }
-    }
+      if (data?.type == 1 && data?.mobile && data.mobile.length < 8) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_min"),
+        });
+      }
+      if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_max"),
+        });
+      }
+      if (data.type === 2 && !data?.email) {
+        ctx.addIssue({
+          path: ["email"],
+          message: req.t("validation.email_required"),
+        });
+      }
+    });
+
+export const google2faCheckValidator = (req: Request) =>
+  z.object({
+    email: z
+      .string({ required_error: req.t("validation.email_required") })
+      .email(req.t("validation.email_invalid"))
+      .min(1, req.t("validation.email_required")),
+    otp: z
+      .string({ required_error: req.t("validation.otp_required") })
+      .min(1, req.t("validation.otp_required")),
   });
 
-const resetPatientPasswordValidator = z
-  .object({
-    password: z
-      .string({ required_error: "Password is required." })
-      .min(8, "Password must be at least 8 characters long")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-      .regex(/\d/, "Password must contain at least one number")
-      .regex(
-        /[!@#$%^&*(),.?":{}|<>]/,
-        "Password must contain at least one special character"
-      ),
-    token: z.string({ required_error: "Token is required." }),
-    confirmPassword: z.string({
-      required_error: "Confirm password is required.",
-    }),
-    type: z.number({ required_error: "Type is required." }).int().min(1).max(2),
-  })
-  .superRefine((data, ctx: any) => {
-    if (data.password !== data.confirmPassword) {
-      ctx.addIssue({
-        path: ["confirmPassword"],
-        message: "Passwords must match.",
-      });
-    }
-  });
+export const forgotPasswordValidator = (req: Request) =>
+  z
+    .object({
+      type: z
+        .number({ required_error: req.t("validation.type_required") })
+        .int()
+        .min(1)
+        .max(2),
+      mobile: z.string().optional(),
+      email: z.string().optional(),
+    })
+    .superRefine((data, ctx: any) => {
+      if (data?.type == 1 && !data.mobile) {
+        ctx.addIssue({ path: ["mobile"], message: req.t("validation.mobile_required") });
+      }
+      if (data?.mobile?.length < 8) {
+        ctx.addIssue({ path: ["mobile"], message: req.t("validation.mobile_min") });
+      }
+      if (data.mobile?.length > 14) {
+        ctx.addIssue({ path: ["mobile"], message: req.t("validation.mobile_max") });
+      }
+      if (data.type === 2 && !data.email) {
+        ctx.addIssue({ path: ["email"], message: req.t("validation.email_required") });
+      }
+    });
 
-const changePasswordValidator = z
-  .object({
-    currentPassword: z.string().optional(),
-    isPasswordSet: z.boolean().optional(),
-    newPassword: z
-      .string({ required_error: "New password is required." })
-      .min(8, "Password must be at least 8 characters long")
-      .max(50, "Password cannot exceed 50 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-      .regex(/\d/, "Password must contain at least one number")
-      .regex(
-        /[!@#$%^&*(),.?":{}|<>]/,
-        "Password must contain at least one special character"
-      ),
-    confirmPassword: z.string({
-      required_error: "Confirm password is required.",
-    }),
-  })
-  .superRefine((data, ctx: any) => {
-    if (
-      !data.isPasswordSet &&
-      (!data.currentPassword || data.currentPassword.trim() === "")
-    ) {
-      ctx.addIssue({
-        path: ["currentPassword"],
-        message: "Current password is required.",
-      });
-    }
-    if (data.currentPassword == data.newPassword) {
-      ctx.addIssue({
-        path: ["newPassword"],
-        message: "New password must be different from the old password.",
-      });
-    }
+export const resetPatientPasswordValidator = (req: Request) =>
+  z
+    .object({
+      password: z
+        .string({ required_error: req.t("validation.password_required") })
+        .min(8, req.t("validation.password_min"))
+        .regex(/[A-Z]/, req.t("validation.password_uppercase"))
+        .regex(/[a-z]/, req.t("validation.password_lowercase"))
+        .regex(/\d/, req.t("validation.password_number"))
+        .regex(/[!@#$%^&*(),.?":{}|<>]/, req.t("validation.password_special")),
+      token: z.string({ required_error: req.t("validation.token_required") }),
+      confirmPassword: z.string({
+        required_error: req.t("validation.confirm_password_required"),
+      }),
+      type: z
+        .number({ required_error: req.t("validation.type_required") })
+        .int()
+        .min(1)
+        .max(2),
+    })
+    .superRefine((data, ctx: any) => {
+      if (data.password !== data.confirmPassword) {
+        ctx.addIssue({
+          path: ["confirmPassword"],
+          message: req.t("validation.password_mismatch"),
+        });
+      }
+    });
 
-    if (data.newPassword != data.confirmPassword) {
-      ctx.addIssue({
-        path: ["confirmPassword"],
-        message: "Confirm passwords do not match new password.",
-      });
-    }
-  });
+export const changePasswordValidator = (req: Request) =>
+  z
+    .object({
+      currentPassword: z.string().optional(),
+      isPasswordSet: z.boolean().optional(),
+      newPassword: z
+        .string({ required_error: req.t("validation.new_password_required") })
+        .min(8, req.t("validation.password_min"))
+        .max(50, req.t("validation.password_max"))
+        .regex(/[A-Z]/, req.t("validation.password_uppercase"))
+        .regex(/[a-z]/, req.t("validation.password_lowercase"))
+        .regex(/\d/, req.t("validation.password_number"))
+        .regex(/[!@#$%^&*(),.?":{}|<>]/, req.t("validation.password_special")),
+      confirmPassword: z.string({
+        required_error: req.t("validation.confirm_password_required"),
+      }),
+    })
+    .superRefine((data, ctx: any) => {
+      if (
+        !data.isPasswordSet &&
+        (!data.currentPassword || data.currentPassword.trim() === "")
+      ) {
+        ctx.addIssue({
+          path: ["currentPassword"],
+          message: req.t("validation.current_password_required"),
+        });
+      }
+      if (data.currentPassword === data.newPassword) {
+        ctx.addIssue({
+          path: ["newPassword"],
+          message: req.t("validation.new_password_different"),
+        });
+      }
+
+      if (data.newPassword !== data.confirmPassword) {
+        ctx.addIssue({
+          path: ["confirmPassword"],
+          message: req.t("validation.password_mismatch"),
+        });
+      }
+    });
 
 export default {
   loginValidator,

@@ -39,10 +39,10 @@ const authRoutesArray: RouteProps[] = [
     method: "post",
     path: "/google2fa-login",
     handler: authController.google2faCheckLoginTime,
-    validation: validation("google2faCheckValidator"),
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
-    ],
+    // validation: validation("google2faCheckValidator"),
+    // middleware: [
+    //   JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
+    // ],
   },
   {
     method: "post",
