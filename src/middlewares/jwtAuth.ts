@@ -6,51 +6,62 @@ import { User } from "../models/userModel";
 import { ENV } from "../utils/config/envConfig";
 import { sign, verify } from "jsonwebtoken";
 import { throwError } from "../utils/handler/errorHandler";
+import { prepareErrorResponse } from "../utils/handler/responseHandler";
 
 const JwtAuth = (allowedRoles: UserType[] = []) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const token = getAccessToken(req);
-    if (!token) return throwError("Access token missing", 401);
-
-    let decodedToken: any;
     try {
-      decodedToken = verifyJwtToken(token);
-    } catch (err: any) {
-      return throwError("Invalid token", 401);
-    }
+      const token = getAccessToken(req);
+      if (!token) return throwError("Access token missing", 401);
 
-    const userId = decodedToken.id;
-    if (!userId) return throwError("Invalid token payload", 401);
+      let decodedToken: any;
+      try {
+        decodedToken = verifyJwtToken(token);
+      } catch (err: any) {
+        return throwError("Invalid token", 401);
+      }
 
-    // Check token exists in Redis
-    const tokenExists = await checkTokenInRedis(token, userId);
-    if (!tokenExists) return throwError("Token expired or invalidated", 401);
+      const userId = decodedToken.id;
+      if (!userId) return throwError("Invalid token payload", 401);
 
-    // Fetch user
-    const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
-      "_id firstName lastName userName mobile email userType isActive language"
-    );
-    if (!user) return throwError(AppString.not_found("User"), 404);
-    if (user.isActive !== 1) return throwError("Your account is inactive", 403);
+      // Check token exists in Redis
+      const tokenExists = await checkTokenInRedis(token, userId);
+      if (!tokenExists) return throwError("Token expired or invalidated", 401);
 
-    // Check role permission
-    if (allowedRoles.length > 0 && !allowedRoles.includes(user.userType)) {
-      const allowed = allowedRoles.map((role) => UserType[role]).join(", ");
-      const currentRole = UserType[user.userType];
-      return throwError(
-        `Access denied. Required roles: [${allowed}], but your role is: ${currentRole}`,
-        403
+      // Fetch user
+      const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
+        "_id firstName lastName userName mobile email userType isActive language"
+      );
+      if (!user) return throwError(AppString.not_found("User"), 404);
+      if (user.isActive !== 1)
+        return throwError("Your account is inactive", 403);
+
+      // Check role permission
+      if (allowedRoles.length > 0 && !allowedRoles.includes(user.userType)) {
+        const allowed = allowedRoles.map((role) => UserType[role]).join(", ");
+        const currentRole = UserType[user.userType];
+        return throwError(
+          `Access denied. Required roles: [${allowed}], but your role is: ${currentRole}`,
+          403
+        );
+      }
+
+      // Set language
+      if (user.language) {
+        req.i18n.changeLanguage(user.language);
+      }
+
+      // Attach user to request
+      req.user = user;
+      next();
+    } catch (error: any) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        error?.message,
+        error?.statusCode
       );
     }
-
-    // Set language
-    if (user.language) {
-      req.i18n.changeLanguage(user.language);
-    }
-
-    // Attach user to request
-    req.user = user;
-    next();
   };
 };
 

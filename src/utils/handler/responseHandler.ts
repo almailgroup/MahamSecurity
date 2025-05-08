@@ -10,15 +10,20 @@ const prepareSuccessResponse = async (
     statusCode: number = 200,
     req: Request,
     res: Response,
-    messageKey: string,
+    messageKey?: string,
     data?: any,
     options: any = {}
 ) => {
     const isEnvTest = req.headers["env"] === "test";
 
-    // Localize the message using req.t()
-    const localizedMessage = req.t(messageKey, options);
-    const responsePayload: any = { message: localizedMessage };
+    const responsePayload: any = {};
+
+    // Set message if messageKey is provided
+    if (messageKey) {
+        const localizedMessage = req.t(messageKey, options);
+        responsePayload.message = localizedMessage;
+    }
+
     if (data !== undefined && data !== "" && data !== null) {
         responsePayload.data = data;
     }
@@ -46,4 +51,18 @@ const preparePaginationResponse = async (
     return res.status(statusCode).send(encData);
 };
 
-export { prepareSuccessResponse, preparePaginationResponse };
+async function prepareErrorResponse(
+    req: Request,
+    res: Response,
+    messageKey: any,
+    statusCode: any
+) {
+    const localizedMessage = req.t(messageKey);
+    return res.status(statusCode).send({ error: localizedMessage });
+}
+
+export {
+    prepareSuccessResponse,
+    preparePaginationResponse,
+    prepareErrorResponse,
+};
