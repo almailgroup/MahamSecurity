@@ -88,6 +88,9 @@ interface Google2faCheckLoginPayload {
 export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
     try {
         const response = await axiosPrivate.post(AUTH_API_URL.google2faCheckLoginTime, payload);
+
+        console.log("google2faCheckLoginTime", response);
+        
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -102,7 +105,7 @@ interface generateGoogle2faLoginPayload {
 
 export async function generateGoogle2faLogin(payload: generateGoogle2faLoginPayload) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.generateGoogle2faLogin, payload);
+        const response = await axiosPrivate.put(AUTH_API_URL.generateGoogle2faLogin, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

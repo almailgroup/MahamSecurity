@@ -44,6 +44,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next|fonts|images|favicon.ico).*)',
+    "/((?!api|_next/static|_next/image|favicon.ico|public|images|assets).*)",
   ],
 };

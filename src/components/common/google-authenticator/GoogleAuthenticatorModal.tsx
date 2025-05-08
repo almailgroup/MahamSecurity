@@ -37,7 +37,7 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, message
         },
         {
             onSuccess: async (data) => {
-                toast.success(data.data);
+                toast.success(data.message);
                 queryClient.invalidateQueries(["adminProfile"]);
                 setIsOpen(false);
             },

@@ -1,4 +1,18 @@
 {
+  "auth": {
+    "login": "Anmelden",
+    "title": "Melden Sie sich bei Ihrem Konto an",
+    "text": "Danke, dass Sie zu Elaunch zurückgekehrt sind. Greifen Sie auf unsere besten empfohlenen Inhalte zu.",
+    "login_description": "Stellen Sie Ihre Partner",
+    "login_description1": "Rekrutierung auf Autopilot",
+    "Password": "Passwort",
+    "email_or_phone": "E-Mail oder Handynummer",
+    "Admin": "Administrator",
+    "otp": {
+      "title": "Mit OTP verifizieren",
+      "text": "Um Ihre Sicherheit zu gewährleisten, geben Sie bitte das Einmalpasswort (OTP) ein, das an Ihre registrierte Mobilnummer gesendet wurde."
+    }
+  },
   "general_module": {
     "dashboard": "Armaturenbrett",
     "tables": "Tabellen",
@@ -19,15 +33,6 @@
     "google_authenticator": "Google Authenticator",
     "settings": "Einstellungen",
     "sign_out": "Abmelden"
-  },
-  "auth": {
-    "login": "Anmelden",
-    "title": "Melden Sie sich bei Ihrem Konto an",
-    "text": "Vielen Dank, dass Sie zu Elaunch zurückgekehrt sind. Lassen Sie uns auf die besten Empfehlungen für Sie zugreifen.",
-    "otp": {
-      "title": "Mit OTP verifizieren",
-      "text": "Um Ihre Sicherheit zu gewährleisten, geben Sie bitte das Einmalpasswort (OTP) ein, das an Ihre registrierte Mobilnummer gesendet wurde."
-    }
   },
   "main": {
     "dashboard": "Armaturenbrett",

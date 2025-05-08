@@ -1,4 +1,18 @@
 {
+  "auth": {
+    "login": "Login",
+    "title": "Login to your account",
+    "text": "Thank you for getting back to Elaunch. Let's access our best recommendation content for you.",
+    "login_description": "Set your Partner",
+    "login_description1": "Recruitment on Auto Pilot",
+    "Password": "Password",
+    "email_or_phone": "Email or Mobile Number",
+    "Admin": "Admin",
+    "otp": {
+      "title": "Verify With OTP",
+      "text": "To ensure your security, please enter the One-Time Password (OTP) sens to your registered mobile numberlemall below."
+    }
+  },
   "general_module": {
     "dashboard": "Dashboard",
     "tables": "Tables",
@@ -19,15 +33,6 @@
     "google_authenticator": "Google Authenticator",
     "settings": "Settings",
     "sign_out": "Sign out"
-  },
-  "auth": {
-    "login": "Login",
-    "title": "login to your account",
-    "text": "Thank you for getting back to Elaunch, Lets access our the best recommendation contact for you.",
-    "otp": {
-      "title": "Verify With OTP",
-      "text": "To ensure your security, please enter the One-Time Password (OTP) sens to your registered mobile numberlemall below."
-    }
   },
   "main": {
     "dashboard": "Dashboard",

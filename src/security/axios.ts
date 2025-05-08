@@ -21,7 +21,7 @@ const AUTH_API_URL = {
   generateGoogle2faLogin: path(BASE_URL_NODE, "/auth/generate-google-2fa"),
   google2faCheck: path(BASE_URL_NODE, "/auth/google-2fa-check"),
   google2faCheckLoginTime: path(BASE_URL_NODE, "/auth/google2fa-login"),
-  profile: path(BASE_URL_NODE, "/auth/profile"),
+  profile: path(BASE_URL_NODE, "/auth/get-profile"),
   updateProfile: path(BASE_URL_NODE, "/auth/update-profile"),
   changePassword: path(BASE_URL_NODE, "/auth/change-password"),
 };

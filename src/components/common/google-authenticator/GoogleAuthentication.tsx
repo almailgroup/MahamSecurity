@@ -51,7 +51,7 @@ const GoogleAuthentication = () => {
         useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
-            return response?.data.data;
+            return response?.data?.data;
         },
         {
             enabled: true,

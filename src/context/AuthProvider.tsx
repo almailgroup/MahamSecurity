@@ -15,9 +15,10 @@ interface AuthStoreProps {
 }
 
 const middleware_ = (f: (set: any, get: any) => AuthStoreProps) =>
-  create(devtools(persist(f, { name: "i-medica-storage" })));
+  create(devtools(persist(f, { name: "security-saas-storage" })));
 
 const authStore = middleware_((set: any, get: any) => ({
+  
   isAuthenticated: false,
   adminData: "",
   accessToken: "",
@@ -31,12 +32,12 @@ const authStore = middleware_((set: any, get: any) => ({
         accessToken: data?.accessToken,
         refreshToken: data?.refreshToken,
         adminData: {
-          id: data?._id,
-          name: data?.name,
-          email: data?.email,
-          google2faStatus: data?.google2faStatus,
-          mobile: data?.mobile,
-          image: data?.image,
+          id: data?.user?._id,
+          userName: data?.user?.userName,
+          email: data?.user?.email,
+          google2faStatus: data?.user?.google2faStatus,
+          mobile: data?.user?.mobile,
+          profileImage: data?.user?.image,
         },
         isAuthenticated: true,
       });
@@ -56,12 +57,12 @@ const authStore = middleware_((set: any, get: any) => ({
   updateAdminData: (data: any) => {
     set({
       adminData: {
-        id: data?._id,
-        name: data?.name,
-        email: data?.email,
-        google2faStatus: data?.google2faStatus,
-        mobile: data?.mobile,
-        image: data?.image
+        id: data?.user?._id,
+        userName: data?.user?.userName,
+        email: data?.user?.email,
+        google2faStatus: data?.user?.google2faStatus,
+        mobile: data?.user?.mobile,
+        profileImage: data?.user?.image,
       },
     });
   },
@@ -72,5 +73,6 @@ const authStore = middleware_((set: any, get: any) => ({
   },
   destroy: () => {},
 }));
+
 
 export { authStore };

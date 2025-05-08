@@ -21,12 +21,16 @@ import { loginValidationSchema } from "@/validation/validations";
 import Cookies from "js-cookie";
 import { ImagePath, AdminBasePath } from "@/Constant";
 import Google2fa from "@/app/[lng]/(authLayout)/auth/login/google2fa";
-
-const LoginForm = () => {
+import { useTranslation } from "@/i18n/client";
+interface LoginFormProps {
+  lng: string;
+}
+const LoginForm = ({ lng }: LoginFormProps) => {
   const [btnLoading, setBtnLoading] = useState(false);
   const [goofle2fa, setGoofle2fa] = useState(false);
   const { setAdminData } = authStore();
   const router = useRouter();
+  const { t } = useTranslation(lng);
 
   // Util to check if input is email or mobile
   const detectLoginType = (input: string): 1 | 2 => {
@@ -41,6 +45,8 @@ const LoginForm = () => {
     },
     {
       onSuccess: async (data) => {
+        console.log(data, "shital");
+        
         const message = data?.message;
         if (message === "2fa_enable") {
           setGoofle2fa(true);
@@ -90,7 +96,7 @@ const LoginForm = () => {
         }, {});
       }
     },
-    
+
     onSubmit: async (values) => {
       setBtnLoading(true);
       try {
@@ -123,8 +129,8 @@ const LoginForm = () => {
               className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between"
             >
               <H2 className={"text-white !leading-normal mt-auto"}>
-                Set your Partner <br />
-                Recruitment on Auto Pilot
+                {t('auth.login_description')} <br />
+                {t('auth.login_description1')}
               </H2>
             </div>
           </div>
@@ -135,14 +141,13 @@ const LoginForm = () => {
               </Link>
               <div className="lg:pt-16 xl:pt-20 ">
                 <H1 variant="h2" className="mb-5 text-primary">
-                  Login
+                  {t('auth.login')}
                 </H1>
                 <H3 variant="h4" className="mb-3">
-                  Login to your account
+                  {t('auth.title')}
                 </H3>
                 <p className="text-muted">
-                  Thank you for getting back to Elaunch. Let's access our best
-                  recommendation content for you.
+                  {t('auth.text')}
                 </p>
                 <Divider />
                 <FormikProvider value={formik}>
@@ -150,7 +155,7 @@ const LoginForm = () => {
                     <div className="grid grid-cols-1 gap-5 mb-3">
                       <div>
                         <Input
-                          labelText="Email or Mobile Number"
+                          labelText={t('auth.email_or_phone')}
                           type="text"
                           placeholder="Enter your email or mobile"
                           {...getFieldProps("emailOrMobile")}
@@ -163,7 +168,7 @@ const LoginForm = () => {
                       </div>
                       <div>
                         <InputPassWord
-                          labelText="Password"
+                          labelText={t('auth.Password')}
                           type="password"
                           {...getFieldProps("password")}
                           size="lg"
@@ -177,7 +182,7 @@ const LoginForm = () => {
                         />
                       </div>
                       <Button type="submit" disabled={btnLoading} size={"sm"}>
-                        {btnLoading ? <Loader /> : "Login"}
+                        {btnLoading ? <Loader /> : t('auth.login')}
                       </Button>
                     </div>
                   </form>
