@@ -45,13 +45,11 @@ const LoginForm = ({ lng }: LoginFormProps) => {
     },
     {
       onSuccess: async (data) => {
-        console.log(data, "shital");
-        
         const message = data?.message;
         if (message === "2fa_enable") {
           setGoofle2fa(true);
         } else {
-          setAdminData(data);
+          setAdminData(data?.data);
           Cookies.set("access_token", JSON.stringify(data?.data.accessToken));
           toast.success(message);
           setBtnLoading(false);
@@ -97,7 +95,7 @@ const LoginForm = ({ lng }: LoginFormProps) => {
       }
     },
 
-    onSubmit: async (values) => {
+    onSubmit: async (values) => { 
       setBtnLoading(true);
       try {
         const loginType = detectLoginType(values?.emailOrMobile);
