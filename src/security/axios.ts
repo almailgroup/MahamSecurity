@@ -17,13 +17,12 @@ function path(root: any, sublink: any) {
 const AUTH_API_URL = {
   login: path(BASE_URL_NODE, "/auth/login"),
   logout: path(BASE_URL_NODE, "/auth/log-out"),
-  google2faLogin: path(BASE_URL_NODE, "/auth/google2fa-login"),
   generateGoogle2faLogin: path(BASE_URL_NODE, "/auth/generate-google-2fa"),
   google2faCheck: path(BASE_URL_NODE, "/auth/google-2fa-check"),
   google2faCheckLoginTime: path(BASE_URL_NODE, "/auth/google2fa-login"),
-  profile: path(BASE_URL_NODE, "/auth/get-profile"),
-  updateProfile: path(BASE_URL_NODE, "/auth/update-profile"),
   changePassword: path(BASE_URL_NODE, "/auth/change-password"),
+  profile: path(BASE_URL_NODE, "/get-profile"),
+  updateProfile: path(BASE_URL_NODE, "/update-personal-profile"),
 };
 
 const ADMIN_API_URL = {

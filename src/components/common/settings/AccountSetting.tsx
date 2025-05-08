@@ -33,8 +33,8 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
         ["adminProfile"],
         async () => {
             const response = await getProfile();
-            updateAdminData(response?.data.data);
-            return response?.data.data;
+            updateAdminData(response?.data);
+            return response?.data;
         },
         {
             enabled: true,
@@ -45,7 +45,8 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
     const form = useForm<z.infer<typeof accountSchema>>({
         resolver: zodResolver(accountSchema),
         values: profileData || {
-            name: "",
+            firstName: "",
+            lastName: "",
             email: "",
             mobile: "",
         },
@@ -114,15 +115,33 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
                             <FormField
                                 control={form.control}
-                                name="name"
+                                name="firstName"
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormControl>
                                             <InputIcon
                                                 type="text"
                                                 prefixIcon={<User className="text-primary" />}
-                                                labelText="Name"
-                                                placeholder="Enter Name"
+                                                labelText="First Name"
+                                                placeholder="Enter First Name"
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="lastName"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <InputIcon
+                                                type="text"
+                                                prefixIcon={<User className="text-primary" />}
+                                                labelText="Last Name"
+                                                placeholder="Enter Last Name"
                                                 {...field}
                                             />
                                         </FormControl>

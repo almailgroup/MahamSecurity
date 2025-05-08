@@ -24,7 +24,6 @@ const authStore = middleware_((set: any, get: any) => ({
   accessToken: "",
   refreshToken: "",
   mobile: "",
-  image: "",
   setAccessToken: (data) => set({ accessToken: data }),
   setAdminData: async (data: any) => {    
     try {      
@@ -37,7 +36,7 @@ const authStore = middleware_((set: any, get: any) => ({
           email: data?.user?.email,
           google2faStatus: data?.user?.google2faStatus,
           mobile: data?.user?.mobile,
-          profileImage: data?.user?.image,
+          profileImage: data?.user?.profileImage,
         },
         isAuthenticated: true,
       });
@@ -62,7 +61,7 @@ const authStore = middleware_((set: any, get: any) => ({
         email: data?.user?.email,
         google2faStatus: data?.user?.google2faStatus,
         mobile: data?.user?.mobile,
-        profileImage: data?.user?.image,
+        profileImage: data?.user?.profileImage,
       },
     });
   },

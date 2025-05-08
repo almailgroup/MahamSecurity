@@ -125,7 +125,7 @@ const UserMenu = ({ }: userMenuProps) => {
       >
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-semibold leading-none">{adminData.name}</p>
+            <p className="text-sm font-semibold leading-none">{adminData.userName}</p>
             <p className="text-xs leading-none ">{adminData.email}</p>
           </div>
         </DropdownMenuLabel>

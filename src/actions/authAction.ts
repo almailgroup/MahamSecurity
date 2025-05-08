@@ -60,7 +60,7 @@ interface UpdateProfilePayload {
 
 export async function updateProfile(payload: UpdateProfilePayload) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.updateProfile, payload)
+        const response = await axiosPrivate.put(AUTH_API_URL.updateProfile, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

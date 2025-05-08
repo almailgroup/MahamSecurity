@@ -27,7 +27,8 @@ export const twoFaValidationSchema = z.object({
 });
 
 export const accountSchema = z.object({
-  name: z.string().nonempty({ message: "Name is required." }).regex(/^[A-Za-z\s]+$/, { message: "First name must contain only letters." }).min(2).max(50),
+  firstName: z.string().nonempty({ message: "First Name is required." }).regex(/^[A-Za-z\s]+$/, { message: "First name must contain only letters." }).min(2).max(50),
+  lastName: z.string().nonempty({ message: "Last Name is required." }).regex(/^[A-Za-z\s]+$/, { message: "Last name must contain only letters." }).min(2).max(50),
   email: z.string().nonempty({ message: "Email is required." }).email('Invalid email address'),
   mobile: z.string().nonempty({ message: "Contact Number is required." }).min(8, "Mobile number minimum length should be at least 8 digits.")
     .max(16, "Mobile number maximum length should be at least 16 digits.")
