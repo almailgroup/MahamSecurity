@@ -56,12 +56,12 @@ const authStore = middleware_((set: any, get: any) => ({
   updateAdminData: (data: any) => {
     set({
       adminData: {
-        id: data?.user?._id,
-        userName: data?.user?.userName,
-        email: data?.user?.email,
-        google2faStatus: data?.user?.google2faStatus,
-        mobile: data?.user?.mobile,
-        profileImage: data?.user?.profileImage,
+        id: data?._id,
+        userName: data?.userName,
+        email: data?.email,
+        google2faStatus: data?.google2faStatus,
+        mobile: data?.mobile,
+        profileImage: data?.profileImage,
       },
     });
   },

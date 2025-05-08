@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
+import Cookies from "js-cookie";
 
 type Google2faProps = {
   values: any;
@@ -35,10 +36,13 @@ export default function Google2fa({ values }: Google2faProps) {
     {
       onSuccess: async (data) => {
         const message = data?.message;
+        Cookies.set("access_token", JSON.stringify(data?.data.accessToken));
         setAdminData(data?.data);
         toast.success(message);
         setBtnLoading(false);
-        router.push("/dashboard");
+        // router.push("/en/dashboard");
+        window.location.href = `/dashboard`;
+
       },
       onError: (error: any) => {
         const errorData = error?.data?.error;
@@ -52,7 +56,7 @@ export default function Google2fa({ values }: Google2faProps) {
     enableReinitialize: true,
     initialValues: {
       otp: "",
-      email: values.email ?? "",
+      email: values.emailOrMobile ?? "",
     },
     validateOnBlur: false,
     validate: async (values) => {

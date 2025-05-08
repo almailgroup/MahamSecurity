@@ -51,7 +51,7 @@ const LoginForm = ({ lng }: LoginFormProps) => {
         if (message === "2fa_enable") {
           setGoofle2fa(true);
         } else {
-          setAdminData(data?.data);
+          setAdminData(data);
           Cookies.set("access_token", JSON.stringify(data?.data.accessToken));
           toast.success(message);
           setBtnLoading(false);

@@ -51,14 +51,17 @@ const GoogleAuthentication = () => {
         useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
-            return response?.data?.data;
+            console.log("getProfile", response);
+            
+            return response?.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
         }
     );
-
+    console.log({profileData});
+    
     const { mutateAsync: generate2FAQ } = useMutation(
         async (data: any) => {
             const response = await generateGoogle2faLogin(data);

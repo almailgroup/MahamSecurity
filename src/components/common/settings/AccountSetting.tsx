@@ -147,7 +147,7 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
-                                )}
+                                )}   
                             />
                             <FormField
                                 control={form.control}
