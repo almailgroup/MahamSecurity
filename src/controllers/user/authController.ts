@@ -112,6 +112,7 @@ async function loginUser(req: Request, res: Response) {
     mobile: user.mobile,
     profileImage: user.profileImage,
     userType: user.userType,
+    google2faStatus: user.google2faStatus,
   };
 
   // Handle push token (if applicable)
