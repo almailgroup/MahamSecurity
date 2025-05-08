@@ -195,9 +195,9 @@ export const getGeneralSettings = async (req: Request, res: Response) => {
             .lean(); 
 
         if (!company) {
-            return res.status(StatusCodes.NOT_FOUND).json(
-                prepareErrorResponse("Company not found")
-            );
+            // return res.status(StatusCodes.NOT_FOUND).json(
+            //     prepareErrorResponse("Company not found")
+            // );
         }
 
         // Access settings based on the actual structure of the company object
@@ -211,9 +211,9 @@ export const getGeneralSettings = async (req: Request, res: Response) => {
         return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Company_settings_fetched, { settings });
     } catch (error) {
         console.error(error);
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-            prepareErrorResponse("An error occurred while fetching the company settings")
-        );
+        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        //     prepareErrorResponse("An error occurred while fetching the company settings")
+        // );
     }
 };
 
@@ -272,9 +272,9 @@ export const updateGeneralSettings = async (req: Request, res: Response) => {
         return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.General_settings_updated, { settings: responseData });
     } catch (error) {
         console.error(error);
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-            prepareErrorResponse("An error occurred while updating the company settings")
-        );
+        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        //     prepareErrorResponse("An error occurred while updating the company settings")
+        // );
     }
 };
 
@@ -301,36 +301,36 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         const companyId = req.body.companyId || req.user?._id;
         
         if (!companyId) {
-            return res.status(StatusCodes.BAD_REQUEST).json(
-                prepareErrorResponse("Company ID is required")
-            );
+            // return res.status(StatusCodes.BAD_REQUEST).json(
+            //     prepareErrorResponse("Company ID is required")
+            // );
         }
 
         // Validate references exist
         if (timezone) {
             const tzExists = await Timezone.exists({ _id: timezone, isDeleted: 0 });
             if (!tzExists) {
-                return res.status(StatusCodes.BAD_REQUEST).json(
-                    prepareErrorResponse("Invalid timezone selected")
-                );
+                // return res.status(StatusCodes.BAD_REQUEST).json(
+                //     prepareErrorResponse("Invalid timezone selected")
+                // );
             }
         }
 
         if (systemDateFormat) {
             const dfExists = await DateFormat.exists({ _id: systemDateFormat, isDeleted: 0 });
             if (!dfExists) {
-                return res.status(StatusCodes.BAD_REQUEST).json(
-                    prepareErrorResponse("Invalid date format selected")
-                );
+                // return res.status(StatusCodes.BAD_REQUEST).json(
+                //     prepareErrorResponse("Invalid date format selected")
+                // );
             }
         }
 
         if (systemTimeFormat) {
             const tfExists = await TimeFormat.exists({ _id: systemTimeFormat, isDeleted: 0 });
             if (!tfExists) {
-                return res.status(StatusCodes.BAD_REQUEST).json(
-                    prepareErrorResponse("Invalid time format selected")
-                );
+                // return res.status(StatusCodes.BAD_REQUEST).json(
+                //     prepareErrorResponse("Invalid time format selected")
+                // );
             }
         }
 
@@ -363,9 +363,9 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         ]);
 
         if (!updatedCompany) {
-            return res.status(StatusCodes.NOT_FOUND).json(
-                prepareErrorResponse("Company not found")
-            );
+            // return res.status(StatusCodes.NOT_FOUND).json(
+            //     prepareErrorResponse("Company not found")
+            // );
         }
 
         return await prepareSuccessResponse(
@@ -377,9 +377,9 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         );
     } catch (error) {
         console.error(error);
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-            prepareErrorResponse("An error occurred while updating the company settings")
-        );
+        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        //     prepareErrorResponse("An error occurred while updating the company settings")
+        // );
     }
 }
 
@@ -389,9 +389,9 @@ export const getCompanySettings = async (req: Request, res: Response) => {
         
         // Validate companyId exists
         if (!companyId) {
-            return res.status(StatusCodes.BAD_REQUEST).json(
-                prepareErrorResponse("Company ID is required")
-            );
+            // return res.status(StatusCodes.BAD_REQUEST).json(
+            //     prepareErrorResponse("Company ID is required")
+            // );
         }
 
 
@@ -417,9 +417,9 @@ export const getCompanySettings = async (req: Request, res: Response) => {
         ]).select('company');
 
         if (!company) {
-            return res.status(StatusCodes.NOT_FOUND).json(
-                prepareErrorResponse("Company not found or has been deleted")
-            );
+            // return res.status(StatusCodes.NOT_FOUND).json(
+            //     prepareErrorResponse("Company not found or has been deleted")
+            // );
         }
 
         // Handle cases where referenced documents might be null due to match conditions
@@ -439,9 +439,9 @@ export const getCompanySettings = async (req: Request, res: Response) => {
         );
     } catch (error) {
         console.error('Error fetching company settings:', error);
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-            prepareErrorResponse("An error occurred while fetching the company settings")
-        );
+        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        //     prepareErrorResponse("An error occurred while fetching the company settings")
+        // );
     }
 }
 
@@ -493,9 +493,9 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
         }
 
         await Promise.all(validationPromises).catch(error => {
-            return res.status(StatusCodes.BAD_REQUEST).json(
-                prepareErrorResponse(error)
-            );
+            // return res.status(StatusCodes.BAD_REQUEST).json(
+            //     prepareErrorResponse(error)
+            // );
         });
 
         // Prepare update object
@@ -549,9 +549,9 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
 
     } catch (error) {
         console.error('Error updating company settings:', error);
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-            prepareErrorResponse("An error occurred while updating the company settings")
-        );
+        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        //     prepareErrorResponse("An error occurred while updating the company settings")
+        // );
     }
 }
 

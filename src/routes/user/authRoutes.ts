@@ -39,10 +39,7 @@ const authRoutesArray: RouteProps[] = [
     method: "post",
     path: "/google2fa-login",
     handler: authController.google2faCheckLoginTime,
-    // validation: validation("google2faCheckValidator"),
-    // middleware: [
-    //   JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
-    // ],
+    validation: validation("google2faCheckValidator"),
   },
   {
     method: "post",
@@ -54,10 +51,22 @@ const authRoutesArray: RouteProps[] = [
     ],
   },
   {
+    method: 'post',
+    path: '/verify-otp',
+    handler: authController.verifyOtp,
+    validation: validation('verifyOtpValidator'),
+  },
+  {
+    method: 'post',
+    path: '/resend-otp',
+    handler: authController.resendOtp,
+    validation: validation('resendOtpValidator'),
+  },
+  {
     method: "put",
     path: "/reset-password",
     handler: authController.resetPassword,
-    validation: validation("resetPatientPasswordValidator"),
+    validation: validation("resetPasswordValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
     ],
@@ -66,7 +75,7 @@ const authRoutesArray: RouteProps[] = [
     method: "put",
     path: "/change-password",
     handler: authController.changePassword,
-    validation: validation("changePatientPasswordValidator"),
+    validation: validation("changePasswordValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
     ],

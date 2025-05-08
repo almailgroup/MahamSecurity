@@ -4,7 +4,6 @@
     "generate_google_2fa": "Google 2FA erfolgreich generiert.",
     "google_2fa_disable": "Google 2FA wurde erfolgreich deaktiviert.",
     "google_2fa_enable": "Google 2FA wurde erfolgreich aktiviert.",
-    "otp_send": "OTP wurde erfolgreich an Ihre {{type}} gesendet.",
     "invalid_otp": "Google 2FA OTP ist ungültig.",
     "generate_refresh_token": "Refresh-Token erfolgreich generiert.",
     "logout": "{{roleName}} wurde erfolgreich abgemeldet.",
@@ -22,6 +21,9 @@
     "mobile": "Handy",
     "email": "E-Mail",
     "user": "Benutzer"
+  },
+  "error":{
+    "internal_server_error": "Ein Fehler ist aufgetreten."
   },
   "validation": {
     "email_required": "E-Mail ist erforderlich!",
@@ -46,7 +48,6 @@
     "password_special": "Das Passwort muss mindestens ein Sonderzeichen enthalten",
     "token_required": "Token ist erforderlich.",
     "new_password_required": "Neues Passwort ist erforderlich.",
-    "password_max": "Das Passwort darf maximal 50 Zeichen enthalten",
-    "new_password_different": "Das neue Passwort muss sich vom alten unterscheiden."
+    "password_max": "Das Passwort darf maximal 50 Zeichen enthalten"
   }
 }

@@ -7,8 +7,10 @@ export default {
   loginValidator: authValidator.loginValidator,
   google2faCheckValidator: authValidator.google2faCheckValidator,
   forgotPasswordValidator: authValidator.forgotPasswordValidator,
-  resetPatientPasswordValidator: authValidator.resetPatientPasswordValidator,
-  changePatientPasswordValidator: authValidator.changePasswordValidator,
+  verifyOtpValidator: authValidator.verifyOtpValidator,
+  resendOtpValidator: authValidator.resendOtpValidator,
+  resetPasswordValidator: authValidator.resetPasswordValidator,
+  changePasswordValidator: authValidator.changePasswordValidator,
 
   // Guard type validator
   guardTypeValidator: guardTypeValidator.guardTypeValidator,

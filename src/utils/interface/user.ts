@@ -38,6 +38,20 @@ export interface ForgotPasswordBodyPayload {
   type: number;
 }
 
+export interface VerifyOtpBodyPayload {
+  type: number,
+  serviceType: number,
+  otp: number
+  token: string
+  mainToken: string
+}
+
+export interface ResendOtpBodyPayload {
+  type: number,
+  preToken: string
+  serviceType: number
+}
+
 export interface ChangePasswordBodyPayload {
   password: string;
   confirmPassword: string;

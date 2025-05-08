@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import { AppString } from "../../utils/common/AppString";
 import { User } from "../../models/userModel";
 import { compare } from "bcrypt";
 import DeviceDetector from "node-device-detector";
@@ -12,8 +11,10 @@ import {
   ChangePasswordBodyPayload,
   ForgotPasswordBodyPayload,
   google2faCheckPayload,
+  ResendOtpBodyPayload,
   SignInBodyPayload,
   SignInHeaderPayload,
+  VerifyOtpBodyPayload,
 } from "../../utils/interface/user";
 import * as twofactor from "node-2fa";
 import { isEmpty } from "lodash";
@@ -26,7 +27,11 @@ import {
   deleteAndUnsubscribeNotifcation,
   subscribeNotificationTopic,
 } from "../../utils/helper/notificationHelper";
-import { generateOtpToken } from "../../utils/helper/otpHelper";
+import {
+  generateOtpToken,
+  resendOTP,
+  verifyOtpByType,
+} from "../../utils/helper/otpHelper";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import { createUserActivity, findUser } from "../../utils/helper/userHelper";
 import {
@@ -49,8 +54,8 @@ async function ping(req: Request, res: Response) {
   return await prepareSuccessResponse(
     StatusCodes.OK,
     req,
-    res,
-    AppString.doctor_ping
+    res
+    // AppString.doctor_ping
   );
 }
 
@@ -59,7 +64,6 @@ async function loginUser(req: Request, res: Response) {
   try {
     const { language } = <SignInHeaderPayload>req.headers;
     if (language) req.i18n.changeLanguage(language);
-    
     const { type, email, mobile, password, pushToken, deviceId } = <SignInBodyPayload>req.body;
 
     const filter: any = { isDeleted: 0 };
@@ -145,8 +149,8 @@ async function loginUser(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -187,8 +191,8 @@ async function generateGoogle2fa(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -239,8 +243,8 @@ async function google2faCheck(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -248,8 +252,6 @@ async function google2faCheck(req: Request, res: Response) {
 // Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
-    console.log(req.body);
-    
     const { email, otp } = <google2faCheckPayload>req.body;
     const user = await User.findOne({ email }).select(
       "_id password userName email google2faStatus google2faSecret"
@@ -309,8 +311,8 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -334,8 +336,7 @@ async function forgotPassword(req: Request, res: Response) {
 
     if (isEmpty(isValidUser))
       return throwError(
-        `${
-          type == 1 ? "validation.mobile_invalid" : "validation.email_invalid"
+        `${type == 1 ? "validation.mobile_invalid" : "validation.email_invalid"
         }`,
         StatusCodes.BAD_REQUEST
       );
@@ -345,9 +346,98 @@ async function forgotPassword(req: Request, res: Response) {
       StatusCodes.OK,
       req,
       res,
-      "auth.otp_send",
+      type == 1 ? "mobile_otp_send" : "email_otp_send",
       { token },
-      { type: type == 1 ? "common.mobile" : "common.email" }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+// Verify OTP
+async function verifyOtp(req: Request, res: Response) {
+  const { otp, token, type, mainToken, serviceType } = <VerifyOtpBodyPayload>(
+    req.body
+  );
+
+  try {
+    let parsedTokenData: any;
+
+    if (mainToken) {
+      const isValidToken = await redisClient.get(mainToken);
+      parsedTokenData = JSON.parse(isValidToken || "null");
+      if (!parsedTokenData)
+        throwError(
+          "auth.fail_otp_verification",
+          StatusCodes.UNPROCESSABLE_ENTITY
+        );
+    }
+
+    let verifiedToken = null;
+    let isVerified = false;
+
+    const isEmail = parsedTokenData?.email;
+    const isMobile = parsedTokenData?.mobile;
+
+    if (!isEmail && !isMobile) {
+      const result = await verifyOtpByType(otp, token, type, serviceType);
+      if (result.error) throwError(result.error, 422);
+      verifiedToken = result.data;
+      isVerified = true;
+    }
+
+    if (isEmail || isMobile) {
+      const tokenDataRaw = await redisClient.get(token);
+      if (!tokenDataRaw)
+        throwError(
+          "auth.fail_otp_verification",
+          StatusCodes.UNPROCESSABLE_ENTITY
+        );
+
+      const { otp: redisOtp, type: redisType, data } = JSON.parse(tokenDataRaw);
+
+      if (type !== redisType || otp != redisOtp)
+        throwError("invalid_otp", StatusCodes.BAD_REQUEST);
+
+      const mainTokenDataRaw = await redisClient.get(mainToken!);
+      if (!mainTokenDataRaw)
+        throwError(
+          "auth.fail_otp_verification",
+          StatusCodes.UNPROCESSABLE_ENTITY
+        );
+
+      const mainTokenData = JSON.parse(mainTokenDataRaw);
+      const updatedData = {
+        ...mainTokenData,
+        ...(isEmail ? { isMobileVerified: true, mobile: data } : {}),
+        ...(isMobile ? { isEmailVerified: true, email: data } : {}),
+      };
+
+      await redisClient.set(mainToken!, JSON.stringify(updatedData));
+      await redisClient.del(token);
+      isVerified = true;
+    }
+
+    const finalToken = mainToken || verifiedToken;
+    if (!isVerified)
+      throwError(
+        "auth.fail_otp_verification",
+        StatusCodes.UNPROCESSABLE_ENTITY
+      );
+
+    return res.json(
+      await prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "auth.otp_verified",
+        { token: finalToken }
+      )
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -355,6 +445,32 @@ async function forgotPassword(req: Request, res: Response) {
       res,
       error?.message,
       error?.statusCode
+    );
+  }
+}
+
+// Resend OTP
+async function resendOtp(req: Request, res: Response) {
+  try {
+    const { type, preToken } = <ResendOtpBodyPayload>req.body;
+    const serviceType = Number(preToken.split("-")[2]);
+    let token: string = "";
+    // Sign up service 1 | Forgot password service 2
+    token = await resendOTP(preToken, type, serviceType);
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      type === 1 ? "mobile_otp_resend" : "email_otp_resend",
+      { token },
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -426,8 +542,8 @@ async function resetPassword(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -462,8 +578,8 @@ async function changePassword(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -527,8 +643,8 @@ async function refreshToken(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -579,8 +695,8 @@ async function logOut(req: Request, res: Response) {
     return await prepareErrorResponse(
       req,
       res,
-      error?.message,
-      error?.statusCode
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 }
@@ -592,6 +708,8 @@ export default {
   google2faCheck,
   google2faCheckLoginTime,
   forgotPassword,
+  verifyOtp,
+  resendOtp,
   resetPassword,
   changePassword,
   refreshToken,

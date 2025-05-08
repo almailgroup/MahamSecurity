@@ -9,3 +9,8 @@ export interface RouteProps {
     isEncrypt?: boolean;
     isPublic?: boolean;
 }
+
+export interface VerifyOtpFunctionPayload {
+    otp: number;
+    token: string;
+  }

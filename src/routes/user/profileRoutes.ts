@@ -20,6 +20,18 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.updatePersonalDetails,
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
     },
+    {
+        method: 'post',
+        path: '/send-otp-old-cred',
+        handler: profileController.sendOtpToOldCredential,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+    },
+    {
+        method: 'post',
+        path: '/change-credential',
+        handler: profileController.changeCredential,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+    },
 ];
 
 const router = Router();

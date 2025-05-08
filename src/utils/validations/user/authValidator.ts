@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 
-export const loginValidator = (req: Request) =>
+const loginValidator = (req: Request) =>
   z
     .object({
       type: z
@@ -44,7 +44,7 @@ export const loginValidator = (req: Request) =>
       }
     });
 
-export const google2faCheckValidator = (req: Request) =>
+const google2faCheckValidator = (req: Request) =>
   z.object({
     email: z
       .string({ required_error: req.t("validation.email_required") })
@@ -55,7 +55,7 @@ export const google2faCheckValidator = (req: Request) =>
       .min(1, req.t("validation.otp_required")),
   });
 
-export const forgotPasswordValidator = (req: Request) =>
+const forgotPasswordValidator = (req: Request) =>
   z
     .object({
       type: z
@@ -68,20 +68,63 @@ export const forgotPasswordValidator = (req: Request) =>
     })
     .superRefine((data, ctx: any) => {
       if (data?.type == 1 && !data.mobile) {
-        ctx.addIssue({ path: ["mobile"], message: req.t("validation.mobile_required") });
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_required"),
+        });
       }
       if (data?.mobile?.length < 8) {
-        ctx.addIssue({ path: ["mobile"], message: req.t("validation.mobile_min") });
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_min"),
+        });
       }
       if (data.mobile?.length > 14) {
-        ctx.addIssue({ path: ["mobile"], message: req.t("validation.mobile_max") });
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_max"),
+        });
       }
       if (data.type === 2 && !data.email) {
-        ctx.addIssue({ path: ["email"], message: req.t("validation.email_required") });
+        ctx.addIssue({
+          path: ["email"],
+          message: req.t("validation.email_required"),
+        });
       }
     });
 
-export const resetPatientPasswordValidator = (req: Request) =>
+const verifyOtpValidator = (req: Request) =>
+  z.object({
+    serviceType: z
+      .number({ required_error: req.t("validation.service_type_required") })
+      .int()
+      .min(1, req.t("validation.service_type_invalid"))
+      .max(2, req.t("validation.service_type_invalid")),
+    type: z
+      .number({ required_error: req.t("validation.type_required") })
+      .int()
+      .min(1, req.t("validation.type_invalid"))
+      .max(2, req.t("validation.type_invalid")),
+    otp: z.union([
+      z.string().refine((val) => /^\d{4}$/.test(val), {
+        message: req.t("validation.otp_invalid"),
+      }),
+      z.number().refine((val) => val >= 1000 && val <= 9999, {
+        message: req.t("validation.otp_invalid"),
+      }),
+    ]),
+    token: z.string({ required_error: req.t("validation.token_required") }),
+    mainToken: z.string().optional(),
+  });
+
+export const resendOtpValidator = (req: Request) =>
+  z.object({
+    preToken: z.string({
+      required_error: req.t("validation.pretoken_required"),
+    }),
+  });
+
+const resetPasswordValidator = (req: Request) =>
   z
     .object({
       password: z
@@ -110,7 +153,7 @@ export const resetPatientPasswordValidator = (req: Request) =>
       }
     });
 
-export const changePasswordValidator = (req: Request) =>
+const changePasswordValidator = (req: Request) =>
   z
     .object({
       currentPassword: z.string().optional(),
@@ -140,7 +183,7 @@ export const changePasswordValidator = (req: Request) =>
       if (data.currentPassword === data.newPassword) {
         ctx.addIssue({
           path: ["newPassword"],
-          message: req.t("validation.new_password_different"),
+          message: req.t("validation.new_password_same"),
         });
       }
 
@@ -156,6 +199,8 @@ export default {
   loginValidator,
   google2faCheckValidator,
   forgotPasswordValidator,
-  resetPatientPasswordValidator,
+  verifyOtpValidator,
+  resendOtpValidator,
+  resetPasswordValidator,
   changePasswordValidator,
 };

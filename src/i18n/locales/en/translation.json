@@ -6,8 +6,13 @@
     "google_2fa_enable": "Google 2fa enabled successfully.",
     "2fa_enable": "Your 2fa is enabled.",
 
-    "otp_send": "OTP resent to your {{type}} successfully.",
+    "email_otp_send": "OTP resent to your email successfully.",
+    "mobile_otp_send": "OTP resent to your mobile successfully.",
     "invalid_otp": "Google 2fa otp is invalid.",
+    "fail_otp_verification": "Something went wrong during otp verification.",
+    "otp_verified": "OTP verified successfully.",
+    "email_otp_resend": "OTP resent to your email successfully.",
+    "mobile_otp_resend": "OTP resent to your mobile successfully.",
 
     "token_not_found": "Token not found.",
     "generate_refresh_token": "Generatre refresh token sucessfully.",
@@ -32,19 +37,29 @@
     "email": "email",
     "user": "User"
   },
+  "error":{
+    "internal_server_error": "Internal server error."
+  },
   "validation": {
     "token_required": "Token is required.",
     "type_required": "Type is required.",
+    "service_type_required": "Service Type is required.",
+    "service_type_invalid": "Invalid service type.",
+    "type_invalid": "Invalid type.",
+
     "otp_required": "OTP is required!",
+    "otp_invalid": "OTP must be exactly 4 digits.",
 
     "email_required": "Email is required!",
     "invalid_email": "Invalid email format!",
     "email_invalid": "Please enter a valid email address",
+    "email_already_exist": "Email already exist.",
 
     "mobile_invalid": "Please enter a valid mobile number",
     "mobile_required": "Mobile number is required.",
     "mobile_min": "Mobile number must be at least 8 digits",
     "mobile_max": "Mobile number cannot exceed 14 digits",
+    "mobile_already_exist": "Mobile number already exist.",
 
     "password_required": "Password is required.",
     "password_weak": "Password must meet complexity requirements",
@@ -59,7 +74,6 @@
     "password_number": "Password must contain at least one number",
     "password_special": "Password must contain at least one special character",
     "new_password_required": "New password is required.",
-    "password_max": "Password cannot exceed 50 characters",
-    "new_password_different": "New password must be different from the old password."
+    "password_max": "Password cannot exceed 50 characters"
   }
 }

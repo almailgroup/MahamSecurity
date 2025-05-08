@@ -18,6 +18,25 @@ export async function findUser(_id: string) {
   return user;
 }
 
+export async function checkAvailable(
+  data: string,
+  type: number
+): Promise<{ status: boolean }> {
+  // type: 1 = mobile, 2 = email
+  try {
+    const filter =
+      type === 1 ? { mobile: data, isDeleted: 0 } : { email: data, isDeleted: 0 };
+
+    const user = await User.findOne(filter);
+
+    if (user) return { status: true };
+    return { status: false };
+  } catch (error) {
+    return { status: false };
+  }
+}
+
+
 export async function createUserActivity(
   userId: any,
   title: string,
