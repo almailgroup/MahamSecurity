@@ -15,7 +15,8 @@
   },
   "user": {
     "user_not_found": "Benutzer nicht gefunden.",
-    "inactive_account": "Ihr Konto ist inaktiv"
+    "inactive_account": "Ihr Konto ist inaktiv",
+    "profile_updated":"Profil erfolgreich aktualisiert."
   },
   "common": {
     "mobile": "Handy",
