@@ -100,7 +100,7 @@ async function loginUser(req: Request, res: Response) {
     // If Google 2FA is enabled, return response with 2FA status
     if (user.google2faStatus === 1) {
       return res.json(
-        await prepareSuccessResponse(200, req, res, "auth.2fa_enable")
+        await prepareSuccessResponse(200, req, res, "2fa_enable")
       );
     }
 
@@ -248,6 +248,8 @@ async function google2faCheck(req: Request, res: Response) {
 // Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
+    console.log(req.body);
+    
     const { email, otp } = <google2faCheckPayload>req.body;
     const user = await User.findOne({ email }).select(
       "_id password userName email google2faStatus google2faSecret"
