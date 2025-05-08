@@ -43,7 +43,7 @@ interface ChangePasswordPayload {
 
 export async function changePassword(payload: ChangePasswordPayload) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.changePassword, payload)
+        const response = await axiosPrivate.put(AUTH_API_URL.changePassword, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
