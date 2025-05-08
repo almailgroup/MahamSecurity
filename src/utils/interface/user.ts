@@ -1,5 +1,9 @@
 import { Types } from "mongoose";
 
+export interface SignInHeaderPayload {
+  language?: string
+}
+
 export interface SignInBodyPayload {
   type: number; // 1 for mobile, 2 for email
   mobile: string;

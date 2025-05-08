@@ -46,4 +46,18 @@ const preparePaginationResponse = async (
     return res.status(statusCode).send(encData);
 };
 
-export { prepareSuccessResponse, preparePaginationResponse };
+async function prepareErrorResponse(
+    req: Request,
+    res: Response,
+    messageKey: any,
+    statusCode: any
+) {
+    const localizedMessage = req.t(messageKey);
+    return res.status(statusCode).send({ error: localizedMessage });
+}
+
+export {
+    prepareSuccessResponse,
+    preparePaginationResponse,
+    prepareErrorResponse,
+};
