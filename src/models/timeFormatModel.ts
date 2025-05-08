@@ -14,3 +14,34 @@ const timeFormatModelSchema = new Schema<timeFormatModelDoc>({
 }, { timestamps: true });
 
 export const TimeFormat = model<timeFormatModelDoc>(AppStatic.modelConstants.TimeFormatModel, timeFormatModelSchema);
+
+export async function insertTimeFormats() {
+
+  const existingCount = await TimeFormat.countDocuments();
+  if (existingCount > 0) {
+    // console.log(`Time formats already exist (${existingCount}). Skipping.`);
+    return
+  }
+
+  const formats = [
+    "h:mm A",
+    "hh:mm A",
+    "H:mm",
+    "HH:mm",
+    "h:mm a",
+    "hh:mm a",
+    "h:mm:ss A",
+    "HH:mm:ss"
+  ];
+
+  const docs = formats.map(format => ({
+    format,
+    isActive: 1,
+    isDeleted: 0
+  }));
+
+  await TimeFormat.insertMany(docs);
+//   console.log("Time formats inserted successfully.");
+}
+
+

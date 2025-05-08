@@ -12,6 +12,9 @@ import redisClient from "./utils/helper/redisHelper";
 import initializeCronjobs from "./controllers/common/cronJobController";
 import { Server } from "socket.io";
 import { socketConnectionHandler } from "./socket/socketHandler";
+import { insertTimezones } from "./models/timezoneModel";
+import { insertTimeFormats } from "./models/timeFormatModel";
+import { insertDateFormats } from "./models/dateFormatModel";
 
 // Create main App server
 const server = createServer(app)
@@ -28,6 +31,12 @@ const io = new Server(server);
 //         })
 //     }
 // }
+(async () => {
+    await insertTimezones();
+    await insertTimeFormats();
+    await insertDateFormats();
+})();
+
 server.listen(ENV.PORT, () => {
     redisClient.on('connect', () => console.log(AppString.redis_connection_established))
     redisClient.on('error', () => console.error(AppString.failure_redis_connection))

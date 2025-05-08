@@ -48,8 +48,8 @@ export const AppString = {
     login: (roleName: string) => `${roleName} login successfully.`,
     register: (roleName: string) => `${roleName} register successfully.`,
     logout: (roleName: string) => `${roleName} logout successfully.`,
-    invalid_type : "Invalid login type",
-    inactive_account : "Your account is inactive",
+    invalid_type: "Invalid login type",
+    inactive_account: "Your account is inactive",
 
     // APPLE MESSAGE //
     apple_currently_in_progress:
@@ -442,15 +442,15 @@ export const AppString = {
 
     // all static messages (admin)
     appointment_cancel_reason_added: "Appointment cancel reason added",
-    appointment_edit_cancel_reason:"Update appointment cancel reason",
+    appointment_edit_cancel_reason: "Update appointment cancel reason",
     appointment_update_cancel_reason_status: "Appointment cancel reason status updated",
-    appointment_update_cancel_reason_success:(reason: string)=>`The appointment cancel reason "${reason}" was successfully added`,
+    appointment_update_cancel_reason_success: (reason: string) => `The appointment cancel reason "${reason}" was successfully added`,
     appointment_delete_cancel_reason: "Appointment cancel reason deleted",
     appointment_delete_cancel_reason_success: (reason: string) => `The Appointment cancel reason "${reason}" has been successfully deleted`,
     
     appointment_Lateness_fees_failed: "Failed to create appointment lateness fees",
     appointment_Lateness_fees_failed_list: "Failed to fetch appointment lateness fees list",
-    appointment_Lateness_fees_failed_update:"Failed to update lateness fees",
+    appointment_Lateness_fees_failed_update: "Failed to update lateness fees",
     appointment_update_Lateness_fees: "Appointment lateness fees status updated",
     appointment_Lateness_fees_failed_delete: "Failed to delete lateness fees",
     
@@ -561,7 +561,7 @@ export const AppString = {
     terms_condition_updated_add: "The terms & condition content was successfully added",
 
     // all static messages (doctor)
-    doctor_ping :'Doctor Auth pong..',
+    doctor_ping: 'Doctor Auth pong..',
     appointment_change_status: "Please, First start the appointment to complete!",
     appointment_advice_add: 'Medical Info added successfully',
     appointment_patient_edit: "Medical Info updated successfully",
@@ -582,7 +582,7 @@ export const AppString = {
     profile_update_doctor_availability_success: "You can update setting",
 
     create_holiday_error: "Invalid or missing timezone.",
-    create_holiday_server_error :"Internal server error.",
+    create_holiday_server_error: "Internal server error.",
 
     // all static messages (patient)
     appointment_ping: "Patient Auth pong..",
@@ -593,10 +593,10 @@ export const AppString = {
     give_appointment_review_rating: "You already have given rating!",
 
     device_record_delete: "Record deleted successfully",
-    get_health_internal_error:"Internal server error.",
+    get_health_internal_error: "Internal server error.",
 
     place_order_error_coupon: "Invalid or already redeemed coupon code",
-    remove_item_from_card_coupon_expired:"Coupon is expired!",
+    remove_item_from_card_coupon_expired: "Coupon is expired!",
     cancel_order_error: "It is already cancelled order!",
     
     profile_add_fund_to_wallet_success: "Deposit added successfully.",
@@ -616,7 +616,7 @@ export const AppString = {
     payment_status_appointment_error: "No appointment found!",
     payment_status_success: "Payment completed successfully!",
     payment_status_order_error: "No order found!",
-    payment_status_failed_error:"Payment failed!",
+    payment_status_failed_error: "Payment failed!",
     payment_status_initiate_error: 'Failed to initiate payment checkout',
 
     subscription_invoice_package_error: "Invalid package ID",
@@ -636,6 +636,8 @@ export const AppString = {
     GuardType_already_exists: "GuardType already exists",
     GuardType_invalid: "Invalid GuardType",
     GuardType_server_error: "Server Error",
+    GuardType_fetched: "GuardType fetched",
+    GuardType_already_deleted: "GuardType already deleted",
     Guard_created: "Guard created successfully",
     Guard_server_error: "Internal Server Error",
     User_already_exists: "User already exists",
@@ -643,4 +645,23 @@ export const AppString = {
     Guard_found: "Guard found",
     Guard_updated: "Guard updated successfully",
     Guard_deleted: "Guard deleted successfully",
+
+    //all static messages(company)
+    Company_created: "Company created",
+    Company_read_all: "Company read all",
+    Company_single_read: "Company single read",
+    Company_updated: "Company updated",
+    Company_deleted: "Company deleted",
+    Company_not_found: "Company not found",
+    Company_already_exists: "Company already exists",
+    Company_invalid: "Invalid Company",
+    Company_server_error: "Server Error",
+    Company_fetched: "Company fetched",
+    General_settings_updated: "General settings updated successfully",
+    Company_settings_fetched: "Company settings fetched successfully",
+    Company_already_deleted: "Company already deleted",
+    Company_settings_updated: "Company settings updated successfully",
+    Timezones_retrieved: "Timezones retrieved successfully",
+    Time_formats_retrieved: "Time formats retrieved successfully",
+    Date_formats_retrieved: "Date formats retrieved successfully",
 };

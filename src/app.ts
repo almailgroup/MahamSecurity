@@ -10,6 +10,7 @@ import errorHandler from './utils/handler/errorHandler';
 import i18nextMiddleware from "i18next-http-middleware";
 import i18next, { t } from "i18next"
 import { initI18n } from './i18n/i18n';
+import { createDirectoryIfNotExists } from './utils/common';
 initI18n().catch((e) => console.log(e));
 
 export const app: Express = express()
@@ -33,7 +34,7 @@ app.use(express.urlencoded({ extended: true, limit: "100mb" }))
 app.set("views", path.join(__dirname, "views"));
 app.set('view engine', 'ejs');
 
-
+createDirectoryIfNotExists(join(__dirname, "../uploads/"));
 app.use("/uploads", express.static(join(__dirname, "../uploads/")));
 
 // handle routes

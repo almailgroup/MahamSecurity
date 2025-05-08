@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { AppString } from "../../utils/common/AppString";
-import { prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { StatusCodes } from "http-status-codes";
 
 
 // CREATE GuardType
@@ -10,7 +11,7 @@ export const createGuardType = async (req: Request, res: Response) => {
         const { title } = req.body;
         const newGuardType = new GuardType({ title });
         await newGuardType.save();
-        return await prepareSuccessResponse(200,req, res, AppString.GuardType_created );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.GuardType_created);
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: AppString.GuardType_server_error, error });
@@ -33,15 +34,7 @@ export const getGuardTypes = async (req: Request, res: Response) => {
             GuardType.countDocuments(query),
         ]);
         const totalPages = Math.ceil(totalCount / limit);
-        return await prepareSuccessResponse(200, req, res, AppString.GuardType_read_all, {
-            items: guardTypes,
-            pagination: {
-                totalItems: totalCount,
-                totalPages,
-                currentPage: page,
-                pageSize: limit,
-            },
-        });
+        return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, { totalItems: totalCount, totalPages, currentPage: page, pageSize: limit, });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: AppString.GuardType_server_error, error });
@@ -52,17 +45,22 @@ export const getGuardTypes = async (req: Request, res: Response) => {
 export const updateGuardType = async (req: Request, res: Response) => {
     try {
         const { id, title, isActive } = req.body;
-        const updateData: Partial<{ title: string; isActive: number }> = {};
+
+        const updateData: Record<string, any> = {};
         if (title) updateData.title = title;
         if (isActive !== undefined) updateData.isActive = isActive;
+
         const updated = await GuardType.findByIdAndUpdate(
             id,
-            updateData,
+            { $set: updateData },
             { new: true, runValidators: true }
         );
-        return await prepareSuccessResponse(200, req, res, 
-           AppString.GuardType_updated
-        );
+
+        if (!updated) {
+            return res.status(404).json({ message: AppString.GuardType_not_found });
+        }
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.GuardType_updated, updated);
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: AppString.GuardType_server_error, error });
@@ -71,16 +69,32 @@ export const updateGuardType = async (req: Request, res: Response) => {
 
 
 
+
 // DELETE GuardType by ID (Soft Delete)
 export const deleteGuardType = async (req: Request, res: Response) => {
     try {
-        const { id } = req.body;  
-        const deleted = await GuardType.findByIdAndUpdate(
-            id,
-            { isDeleted: 1 }, // Soft delete by setting isDeleted to 1
-            { new: true }
-        );
-        return await prepareSuccessResponse(200, req, res,  AppString.GuardType_deleted );
+        const { id } = req.body;
+        const guardType = await GuardType.findById(id);
+        if (!guardType) {
+            return res.status(404).json({ message: AppString.GuardType_not_found });
+        }
+        if(guardType.isDeleted === 1){
+            return res.status(400).json({ message: AppString.GuardType_already_deleted });
+        }
+        guardType.isDeleted = 1;
+        await guardType.save();
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.GuardType_deleted);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: AppString.GuardType_server_error, error });
+    }
+};
+
+// GET all Active and Non-Deleted GuardTypes
+export const activeGuardTypes = async (req: Request, res: Response) => {
+    try {
+        const activeTypes = await GuardType.find({ isActive: 1, isDeleted: 0 });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.GuardType_fetched, activeTypes);
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: AppString.GuardType_server_error, error });
@@ -92,5 +106,6 @@ export default {
     createGuardType,
     getGuardTypes,
     updateGuardType,
-    deleteGuardType
+    deleteGuardType,
+    activeGuardTypes
 }

@@ -46,4 +46,6 @@ const preparePaginationResponse = async (
     return res.status(statusCode).send(encData);
 };
 
-export { prepareSuccessResponse, preparePaginationResponse };
+const prepareErrorResponse = (error: string,data?:any) => { return { error,data } }
+
+export { prepareSuccessResponse, preparePaginationResponse,prepareErrorResponse };

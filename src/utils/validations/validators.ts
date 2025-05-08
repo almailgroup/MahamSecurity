@@ -1,5 +1,6 @@
 import authValidator from "./user/authValidator";
 import guardTypeValidator from "./guard/guardTypeValidator";
+import companyValidator from "./company/companyValidator";
 
 export default {
   // User auth validator
@@ -12,5 +13,10 @@ export default {
   // Guard type validator
   guardTypeValidator: guardTypeValidator.guardTypeValidator,
   guardValidator: guardTypeValidator.guardValidator,
-  guardupdateValidator: guardTypeValidator.guardupdateValidator
+  guardupdateValidator: guardTypeValidator.guardupdateValidator,
+
+  //company validator
+  companyValidator: companyValidator.companyValidator,
+  companyUpdateValidator: companyValidator.companyUpdateValidator,
+
 };

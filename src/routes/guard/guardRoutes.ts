@@ -2,7 +2,7 @@ import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
-import { createGuardType, deleteGuardType, getGuardTypes, updateGuardType } from "../../controllers/guard/guardTypeController";
+import { activeGuardTypes, createGuardType, deleteGuardType, getGuardTypes, updateGuardType } from "../../controllers/guard/guardTypeController";
 import { createGuard, deleteGuard, getAllGuards, updateGuard } from "../../controllers/guard/guardController";
 
 
@@ -30,6 +30,11 @@ const guardRoutesArray: RouteProps[] = [
         handler: deleteGuardType,
     },
     {
+        method: "get",
+        path: "/active-guard-types",
+        handler: activeGuardTypes,
+    },
+    {
         method: "post",
         path: "/add-guard",
         handler: createGuard,
@@ -51,7 +56,7 @@ const guardRoutesArray: RouteProps[] = [
         path: "/delete-guard",
         handler: deleteGuard
     }
-    
+
 ];
 
 const router = Router();
