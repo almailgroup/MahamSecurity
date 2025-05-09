@@ -4,6 +4,7 @@ import guardRoutes from "./guard/guardRoutes";
 import companyRouter from "./company/companyRouter";
 import { use } from "../utils/common";
 import uploadHelper from "../utils/helper/uploadHelper";
+import emailSmtpRouter from "./company/emailSmtpRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFile))
@@ -12,5 +13,6 @@ router.post('/upload-multi-file', use(uploadHelper.uploadMultipleFile))
 router.use("/user", userRoutes);
 router.use('/gaurd', guardRoutes)
 router.use('/company', companyRouter)
+router.use('/email-smtp',emailSmtpRouter)
 
 export default router;

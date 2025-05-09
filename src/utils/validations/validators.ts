@@ -1,6 +1,8 @@
 import authValidator from "./user/authValidator";
 import guardTypeValidator from "./guard/guardTypeValidator";
 import companyValidator from "./company/companyValidator";
+import emailSmtpController from "../../controllers/company/emailSmtpController";
+import emailSmtpValidator from "./company/emailSmtpValidator";
 
 export default {
   // User auth validator
@@ -26,6 +28,7 @@ export default {
   updateGeneralSettingsValidator: companyValidator.updateGeneralSettingsValidator,
   companySettingsValidator: companyValidator.companySettingsValidator,
   getCompanySettingsValidator: companyValidator.getCompanySettingsValidator,
-  updateCompanySettingsValidator: companyValidator.updateCompanySettingsValidator
+  updateCompanySettingsValidator: companyValidator.updateCompanySettingsValidator,
+  emailSmtpValidator: emailSmtpValidator.emailSmtpValidator,
 
 };

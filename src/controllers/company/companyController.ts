@@ -316,9 +316,9 @@ export const createcompanySettings = async (req: Request, res: Response) => {
             currencyIcon,
             guardNumberPrefix,
             clientNumberPrefix,
-            timezone,
-            systemDateFormat,
-            systemTimeFormat
+            // timezone,
+            // systemDateFormat,
+            // systemTimeFormat
         } = req.body;
 
         const companyId = req.body.companyId || req.user?._id;
@@ -328,26 +328,26 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         }
 
         // Validate references exist
-        if (timezone) {
-            const tzExists = await Timezone.exists({ _id: timezone, isDeleted: 0 });
-            if (!tzExists) {
-                return throwError("companySettings.Invalid_timezone_selected", StatusCodes.BAD_REQUEST);
-            }
-        }
+        // if (timezone) {
+        //     const tzExists = await Timezone.exists({ _id: timezone, isDeleted: 0 });
+        //     if (!tzExists) {
+        //         return throwError("companySettings.Invalid_timezone_selected", StatusCodes.BAD_REQUEST);
+        //     }
+        // }
 
-        if (systemDateFormat) {
-            const dfExists = await DateFormat.exists({ _id: systemDateFormat, isDeleted: 0 });
-            if (!dfExists) {
-                return throwError("companySettings.Invalid_date_format_selected", StatusCodes.BAD_REQUEST);
-            }
-        }
+        // if (systemDateFormat) {
+        //     const dfExists = await DateFormat.exists({ _id: systemDateFormat, isDeleted: 0 });
+        //     if (!dfExists) {
+        //         return throwError("companySettings.Invalid_date_format_selected", StatusCodes.BAD_REQUEST);
+        //     }
+        // }
 
-        if (systemTimeFormat) {
-            const tfExists = await TimeFormat.exists({ _id: systemTimeFormat, isDeleted: 0 });
-            if (!tfExists) {
-                return throwError("companySettings.Invalid_time_format_selected", StatusCodes.BAD_REQUEST);
-            }
-        }
+        // if (systemTimeFormat) {
+        //     const tfExists = await TimeFormat.exists({ _id: systemTimeFormat, isDeleted: 0 });
+        //     if (!tfExists) {
+        //         return throwError("companySettings.Invalid_time_format_selected", StatusCodes.BAD_REQUEST);
+        //     }
+        // }
 
         const updateData: any = {
             company: {
@@ -358,9 +358,9 @@ export const createcompanySettings = async (req: Request, res: Response) => {
                 ...(currencyIcon && { currencyIcon }),
                 ...(guardNumberPrefix && { guardNumberPrefix }),
                 ...(clientNumberPrefix && { clientNumberPrefix }),
-                ...(timezone && { timezone }),
-                ...(systemDateFormat && { systemDateFormat }),
-                ...(systemTimeFormat && { systemTimeFormat })
+                // ...(timezone && { timezone }),
+                // ...(systemDateFormat && { systemDateFormat }),
+                // ...(systemTimeFormat && { systemTimeFormat })
             }
         };
 
@@ -436,9 +436,9 @@ export const getCompanySettings = async (req: Request, res: Response) => {
         // Handle cases where referenced documents might be null due to match conditions
         const settings = {
             ...company.company,
-            timezone: company.company.timezone || { name: '', value: '' },
-            systemDateFormat: company.company.systemDateFormat || { format: '' },
-            systemTimeFormat: company.company.systemTimeFormat || { format: '' }
+            // timezone: company.company.timezone || { name: '', value: '' },
+            // systemDateFormat: company.company.systemDateFormat || { format: '' },
+            // systemTimeFormat: company.company.systemTimeFormat || { format: '' }
         };
 
         return await prepareSuccessResponse(
@@ -468,9 +468,9 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
             currencyIcon,
             guardNumberPrefix,
             clientNumberPrefix,
-            timezone,
-            systemDateFormat,
-            systemTimeFormat
+            // timezone,
+            // systemDateFormat,
+            // systemTimeFormat
         } = req.body;
 
         const companyId = req.body.companyId || req.user?._id;
@@ -482,37 +482,37 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
         });
 
         // Validate references exist and not deleted
-        const validationPromises = [];
+        // const validationPromises = [];
 
-        if (timezone) {
-            validationPromises.push(
-                Timezone.findOne({ _id: timezone, isDeleted: 0 })
-                    .then(tz => !tz ? Promise.reject("Invalid timezone") : null)
-            );
-        }
+        // if (timezone) {
+        //     validationPromises.push(
+        //         Timezone.findOne({ _id: timezone, isDeleted: 0 })
+        //             .then(tz => !tz ? Promise.reject("Invalid timezone") : null)
+        //     );
+        // }
 
-        if (systemDateFormat) {
-            validationPromises.push(
-                DateFormat.findOne({ _id: systemDateFormat, isDeleted: 0 })
-                    .then(df => !df ? Promise.reject("Invalid date format") : null)
-            );
-        }
+        // if (systemDateFormat) {
+        //     validationPromises.push(
+        //         DateFormat.findOne({ _id: systemDateFormat, isDeleted: 0 })
+        //             .then(df => !df ? Promise.reject("Invalid date format") : null)
+        //     );
+        // }
 
-        if (systemTimeFormat) {
-            validationPromises.push(
-                TimeFormat.findOne({ _id: systemTimeFormat, isDeleted: 0 })
-                    .then(tf => !tf ? Promise.reject("Invalid time format") : null)
-            );
-        }
+        // if (systemTimeFormat) {
+        //     validationPromises.push(
+        //         TimeFormat.findOne({ _id: systemTimeFormat, isDeleted: 0 })
+        //             .then(tf => !tf ? Promise.reject("Invalid time format") : null)
+        //     );
+        // }
 
-        await Promise.all(validationPromises).catch(error => {
-            return prepareErrorResponse(
-                req,
-                res,
-                error?.message || "error.internal_server_error",
-                error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-            );
-        });
+        // await Promise.all(validationPromises).catch(error => {
+        //     return prepareErrorResponse(
+        //         req,
+        //         res,
+        //         error?.message || "error.internal_server_error",
+        //         error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        //     );
+        // });
 
         // Prepare update object
         const updateData = {
@@ -524,9 +524,9 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
                 ...(currencyIcon && { currencyIcon }),
                 ...(guardNumberPrefix && { guardNumberPrefix }),
                 ...(clientNumberPrefix && { clientNumberPrefix }),
-                ...(timezone && { timezone }),
-                ...(systemDateFormat && { systemDateFormat }),
-                ...(systemTimeFormat && { systemTimeFormat })
+                // ...(timezone && { timezone }),
+                // ...(systemDateFormat && { systemDateFormat }),
+                // ...(systemTimeFormat && { systemTimeFormat })
             }
         };
 
@@ -548,9 +548,9 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
         // Prepare response data
         const responseData = {
             ...updatedCompany?.company,
-            timezone: updatedCompany?.company.timezone || null,
-            systemDateFormat: updatedCompany?.company.systemDateFormat || null,
-            systemTimeFormat: updatedCompany?.company.systemTimeFormat || null
+            // timezone: updatedCompany?.company.timezone || null,
+            // systemDateFormat: updatedCompany?.company.systemDateFormat || null,
+            // systemTimeFormat: updatedCompany?.company.systemTimeFormat || null
         };
 
         return await prepareSuccessResponse(

@@ -74,15 +74,15 @@ export const companySettingsValidator = (req: Request) =>
     clientNumberPrefix: z.string({
       required_error: req.t("validation.clientPrefix_required"),
     }).min(1, req.t("validation.clientPrefix_required")),
-    timezone: z.string({
-      required_error: req.t("validation.timeZone_required"),
-    }).min(1, req.t("validation.timeZone_required")),
-    systemDateFormat: z.string({
-      required_error: req.t("validation.dateFormat_required"),
-    }).min(1, req.t("validation.dateFormat_required")),
-    systemTimeFormat: z.string({
-      required_error: req.t("validation.timeFormat_required"),
-    }).min(1, req.t("validation.timeFormat_required")),
+    // timezone: z.string({
+    //   required_error: req.t("validation.timeZone_required"),
+    // }).min(1, req.t("validation.timeZone_required")),
+    // systemDateFormat: z.string({
+    //   required_error: req.t("validation.dateFormat_required"),
+    // }).min(1, req.t("validation.dateFormat_required")),
+    // systemTimeFormat: z.string({
+    //   required_error: req.t("validation.timeFormat_required"),
+    // }).min(1, req.t("validation.timeFormat_required")),
   });
 
 export const getCompanySettingsValidator = (req: Request) =>

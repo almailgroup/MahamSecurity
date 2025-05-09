@@ -164,8 +164,19 @@
     "userId_invalid_type": "User ID must be a string.",
 
     "guardType_required": "Guard type is required.",
-    "guardType_invalid_type": "Guard type must be a string."
+    "guardType_invalid_type": "Guard type must be a string.",
 
+    "senderName_required": "Sender name is required.",
+    "senderEmail_required": "Sender email is required.",
+    "senderEmail_invalid":"Sender email is invalid.",
+    "smtpDriver_required": "SMTP driver is required.",
+    "smtpHost_required": "SMTP host is required.",
+    "smtpUsername_required": "SMTP username is required.",
+    "smtpPassword_required": "SMTP password is required.",
+    "smtpPort_required": "SMTP port is required.",
+    "smtpEncryption_required": "SMTP encryption is required.",
+    "smtpPort_must_be_number": "SMTP port must be a number.",
+    "smtpPort_integer": "SMTP port must be an integer."
   },
   "guardType":{
       "GuardType_created": "Guard type created successfully.",
@@ -216,5 +227,13 @@
       "something_went_wrong": "Something went wrong.",
       "No_files_uploaded": "No files uploaded.",
       "Files_uploaded": "Files uploaded successfully."
+  },
+  "emailSettings":{
+      "SMTP_settings_already_exist":"SMTP settings already exist. Cannot create another.",
+      "SMTP_settings_created": "SMTP settings created successfully.",
+      "SMTP_settings_not_found": "SMTP settings not found.",
+      "SMTP_settings_updated": "SMTP settings updated successfully.",
+      "SMTP_settings_fetched": "SMTP settings fetched successfully.",
+      "_id_required_to_update_settings": "_id is required to update settings."
   }
 }
