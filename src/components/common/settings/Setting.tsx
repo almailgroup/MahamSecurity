@@ -11,11 +11,15 @@ import { authStore } from "@/context/AuthProvider"
 import { toast } from "react-toastify"
 import { ImagePath } from "@/Constant"
 import permissionProvider from "@/context/PermissionProvider"
+import { useParams } from "next/navigation"
+import { useTranslation } from "@/i18n/client"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type Props = {}
 
 function Setting({ }: Props) {
+    const { lng } = useParams();
+    const { t } = useTranslation(lng);
     const { adminData } = authStore();
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
@@ -101,10 +105,10 @@ function Setting({ }: Props) {
 
                             <TabsList className="h-[unset] flex flex-col gap-3 p-2">
                                 <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="account">
-                                    <span className="me-2">Account Settings</span>
+                                    <span className="me-2">{t("general_module.account_settings")}</span>
                                 </TabsTrigger>
                                 <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="password">
-                                    <span className="me-2">Change Password</span>
+                                    <span className="me-2">{t("general_module.change_password")}</span>
                                 </TabsTrigger>
                             </TabsList>
 

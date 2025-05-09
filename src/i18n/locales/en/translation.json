@@ -7,100 +7,27 @@
     "login_description1": "Recruitment on Auto Pilot",
     "Password": "Password",
     "email_or_phone": "Email or Mobile Number",
-    "Admin": "Admin",
-    "otp": {
-      "title": "Verify With OTP",
-      "text": "To ensure your security, please enter the One-Time Password (OTP) sens to your registered mobile numberlemall below."
-    }
+    "Admin": "Admin"
   },
   "general_module": {
     "dashboard": "Dashboard",
-    "tables": "Tables",
-    "simple_table": "Simple Table",
-    "data_table": "Data Table",
-    "pages": "Pages",
-    "chart": "Chart",
-    "form": "Form",
-    "chat": "Chat",
-    "calendar": "Calendar",
-    "payment_card": "Payment Card",
-    "order_list": "Order List",
-    "order_details": "Order Details",
-    "miscellaneous": "Miscellaneous",
-    "role": "Role",
-    "notification": "Notification",
-    "support_ticket": "Support Ticket",
-    "google_authenticator": "Google Authenticator",
+    "authenticator": "Authenticator",
     "settings": "Settings",
-    "sign_out": "Sign out"
-  },
-  "main": {
-    "dashboard": "Dashboard",
-    "finished_projects": {
-      "title": "Finished Projects",
-      "text": "Finished This Month"
-    },
-    "delayed_project": {
-      "title": "Delayed Project",
-      "text": "Delayed This Month"
-    },
-    "all_projects": {
-      "title": "All Projects",
-      "text": "All Projects This Month"
-    },
-    "pending": {
-      "title": "Pending",
-      "text": "Pending This Month"
-    },
-    "bar_chart": {
-      "title": "Bar Chart - Multiple",
-      "description": "January - June 2024"
-    },
-    "area_chart": {
-      "title": "Area Chart - Stacked",
-      "description": "Showing total visitors for the last 6 months"
-    },
-    "order_table": {
-      "payment_history": "Payment History"
-    },
-    "transactions_history": {
-      "title": "Transactions History",
-      "content": {
-        "refund_bill_payment": "Refund Bill payment",
-        "bank_transfer": "Bank Transfer",
-        "master_card": "Master Card",
-        "wallet": "wallet",
-        "cash_withdrawal": "Cash Withdrawal",
-        "payment": "Payment"
-      }
-    },
-    "chart": {
-      "pie": {
-        "title": "Pie Chart - Donut with Text",
-        "description": "January - June 2024"
-      },
-      "radial": {
-        "title": "Radial Chart - Text",
-        "description": "January - June 2024",
-        "footer_title": "Trending up by 5.2% this month",
-        "footer_text": " Showing total visitors for the last 6 months"
-      },
-      "area": {
-        "title": "Area Chart - Interactive",
-        "description": "Showing total visitors for the last 3 months"
-      },
-      "line": {
-        "title": "Line Chart - Multiple"
-      },
-      "pie_label": {
-        "title": "Pie Chart - Label List"
-      },
-      "radial_label": {
-        "title": "Radial Chart - Label"
-      },
-      "line_custom": {
-        "title": "Line Chart - Custom Label"
-      }
-    }
+    "sign_out": "Sign Out",
+    "profile": "Profile",
+    "account_settings": "Account Settings",
+    "account_setting": "Account Setting",
+    "change_password": "Change Password",
+    "first_name": "First Name",
+    "last_name": "Last Name",
+    "email_address": "Email Address",
+    "contact_number": "Contact Number",
+    "update_profile": "Update Profile",
+    "enter_first_name": "Enter First Name",
+    "enter_last_name": "Enter Last Name",
+    "enter_email_address": "Enter Email Address"
+
+
+
   }
 }

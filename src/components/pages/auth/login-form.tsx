@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import H1 from "@/components/ui/h1";
@@ -22,14 +22,13 @@ import Cookies from "js-cookie";
 import { ImagePath, AdminBasePath } from "@/Constant";
 import Google2fa from "@/app/[lng]/(authLayout)/auth/login/google2fa";
 import { useTranslation } from "@/i18n/client";
-interface LoginFormProps {
-  lng: string;
-}
-const LoginForm = ({ lng }: LoginFormProps) => {
+
+const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
   const [goofle2fa, setGoofle2fa] = useState(false);
   const { setAdminData } = authStore();
   const router = useRouter();
+  const { lng } = useParams();
   const { t } = useTranslation(lng);
 
   // Util to check if input is email or mobile
@@ -53,7 +52,7 @@ const LoginForm = ({ lng }: LoginFormProps) => {
           Cookies.set("access_token", JSON.stringify(data?.data.accessToken));
           toast.success(message);
           setBtnLoading(false);
-          window.location.href = `/dashboard`;
+          window.location.href = `/${lng}/dashboard`;
         }
       },
       onError: (error: any) => {
@@ -95,7 +94,7 @@ const LoginForm = ({ lng }: LoginFormProps) => {
       }
     },
 
-    onSubmit: async (values) => { 
+    onSubmit: async (values) => {
       setBtnLoading(true);
       try {
         const loginType = detectLoginType(values?.emailOrMobile);
@@ -134,7 +133,7 @@ const LoginForm = ({ lng }: LoginFormProps) => {
           </div>
           <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
             <div className="flex flex-col max-w-md mx-auto h-full">
-              <Link href={"/dashboard"} className="hidden lg:block">
+              <Link href={`/${lng}/dashboard`} className="hidden lg:block">
                 <MainLogo className="h-10 text-primary dark:text-white" />
               </Link>
               <div className="lg:pt-16 xl:pt-20 ">

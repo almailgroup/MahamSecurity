@@ -18,12 +18,16 @@ import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import { accountSchema } from "@/validation/validations";
 import permissionProvider from "@/context/PermissionProvider";
+import { useParams } from "next/navigation";
+import { useTranslation } from "@/i18n/client";
 
 type AccountSettingProps = {
     uploadedImage: string;
 };
 
 function AccountSetting({ uploadedImage }: AccountSettingProps) {
+    const { lng } = useParams();
+    const { t } = useTranslation(lng);
     const { updateAdminData } = authStore();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -107,7 +111,7 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
     return (
         <Card>
             <CardHeader className="pb-0 xl:pb-0">
-                <H5>Account Setting</H5>
+                <H5>{t("general_module.account_setting")}</H5>
             </CardHeader>
             <CardContent>
                 <Form {...form}>
@@ -122,8 +126,8 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                                             <InputIcon
                                                 type="text"
                                                 prefixIcon={<User className="text-primary" />}
-                                                labelText="First Name"
-                                                placeholder="Enter First Name"
+                                                labelText={t("general_module.first_name")}
+                                                placeholder={t("general_module.enter_first_name")}
                                                 {...field}
                                             />
                                         </FormControl>
@@ -140,14 +144,14 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                                             <InputIcon
                                                 type="text"
                                                 prefixIcon={<User className="text-primary" />}
-                                                labelText="Last Name"
-                                                placeholder="Enter Last Name"
+                                                labelText={t("general_module.last_name")}
+                                                placeholder={t("general_module.enter_last_name")}
                                                 {...field}
                                             />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
-                                )}   
+                                )}
                             />
                             <FormField
                                 control={form.control}
@@ -156,7 +160,7 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                                     <FormItem>
                                         <FormControl>
                                             <div className="">
-                                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">Contact Number</Label>
+                                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">{t("general_module.contact_number")}</Label>
                                                 <PhoneInput field={field} />
                                             </div>
                                         </FormControl>
@@ -173,8 +177,8 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                                             <InputIcon
                                                 type="email"
                                                 prefixIcon={<Mail className="text-primary" />}
-                                                labelText="Email Address"
-                                                placeholder="Enter Email Address"
+                                                labelText={t("general_module.email_address")}
+                                                placeholder={t("general_module.enter_email_address")}
                                                 {...field}
                                             />
                                         </FormControl>
@@ -187,7 +191,7 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
                             (admin == 1 &&
                                 permissions.includes("admin_update_profile"))) && (
                                 <Button disabled={btnLoading} type="submit" className="w-full">
-                                    {btnLoading ? <Loader /> : "Update Profile"}
+                                    {btnLoading ? <Loader /> : t("general_module.update_profile")}
                                 </Button>
                             )}
                     </form>

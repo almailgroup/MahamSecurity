@@ -20,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { authStore } from "@/context/AuthProvider";
 import useAxiosPrivate from "@/security/useAxiosPrivate";
 import { useMutation } from "react-query";
@@ -28,9 +28,12 @@ import { logout } from "@/actions/authAction";
 import { ImagePath } from "@/Constant";
 import permissionProvider from "@/context/PermissionProvider";
 import Swal from "sweetalert2";
+import { useTranslation } from "@/i18n/client";
 type userMenuProps = {};
 
 const UserMenu = ({ }: userMenuProps) => {
+  const { lng } = useParams();
+  const { t } = useTranslation(lng);
   const route = useRouter();
   const { removeAdminData, adminData } = authStore();
   const axiosPrivate = useAxiosPrivate();
@@ -44,7 +47,7 @@ const UserMenu = ({ }: userMenuProps) => {
       onSuccess: (res) => {
         const message = res?.message;
         removeAdminData();
-        route.push("/auth/login");
+        route.push(`/${lng}/auth/login`);
         toast.success(message);
       },
       onError: (error: any) => {
@@ -113,7 +116,7 @@ const UserMenu = ({ }: userMenuProps) => {
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="bottom">Profile</TooltipContent>
+          <TooltipContent side="bottom">{t("general_module.profile")}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
 
@@ -135,18 +138,18 @@ const UserMenu = ({ }: userMenuProps) => {
             className="hover:cursor-pointer focus:bg-primary"
             asChild
           >
-            <Link href="/dashboard" className="flex items-center">
+            <Link href={`/${lng}/dashboard`} className="flex items-center">
               <LayoutGrid className="w-4 h-4 mr-3" />
-              Dashboard
+              {t("general_module.dashboard")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
             className="hover:cursor-pointer focus:bg-primary"
             asChild
           >
-            <Link href="/google_authenticator" className="flex items-center">
+            <Link href={`/${lng}/google_authenticator`} className="flex items-center">
               <User className="w-4 h-4 mr-3" />
-              Authenticator
+              {t("general_module.authenticator")}
             </Link>
           </DropdownMenuItem>
           {(admin == 0 || (admin == 1 && permissionGranted)) && (
@@ -154,28 +157,19 @@ const UserMenu = ({ }: userMenuProps) => {
               className="hover:cursor-pointer focus:bg-primary"
               asChild
             >
-              <Link href="/settings" className="flex items-center">
+              <Link href={`/${lng}/settings`} className="flex items-center">
                 <User className="w-4 h-4 mr-3" />
-                Setting
+                {t("general_module.settings")}
               </Link>
             </DropdownMenuItem>
           )}
-          {/* <DropdownMenuItem
-            className="hover:cursor-pointer focus:bg-primary"
-            asChild
-          >
-            <Link href="/account" className="flex items-center">
-              <User className="w-4 h-4 mr-3" />
-              Setting
-            </Link>
-          </DropdownMenuItem> */}
         </DropdownMenuGroup>
         <DropdownMenuItem
           className="hover:cursor-pointer focus:bg-primary"
           onClick={LogOutUser}
         >
           <LogOut className="w-4 h-4 mr-3" />
-          Sign Out
+          {t("general_module.sign_out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

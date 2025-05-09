@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useGlobalContext } from "@/providers/GlobalContextProvider";
 import { Ellipsis, LogOut } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { authStore } from "@/context/AuthProvider";
 import { useMutation } from "react-query";
@@ -23,12 +23,15 @@ import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import Swal from "sweetalert2";
+import { useTranslation } from "@/i18n/client";
 
 interface MenuProps {
   isOpen?: boolean
 }
 
 export function Menu({ isOpen }: MenuProps) {
+  const { lng } = useParams();
+  const { t } = useTranslation(lng);
   const pathname = usePathname();
   const route = useRouter();
   const menuList = getMenuList(pathname);
@@ -46,7 +49,7 @@ export function Menu({ isOpen }: MenuProps) {
       onSuccess: (res) => {
         const message = res?.message;
         removeAdminData();
-        route.push("/auth/login");
+        route.push(`/${lng}/auth/login`);
         toast.success(message);
       },
       onError: (error: any) => {
@@ -128,7 +131,7 @@ export function Menu({ isOpen }: MenuProps) {
                               className={cn("w-full justify-start h-10 mb-1 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30", active ? "text-white" : "")}
                               asChild
                             >
-                              <Link href={href}>
+                              <Link href={`/${lng}/${href}`}>
                                 <span
                                   className={cn(sidebarToogleFlag === false ? "" : "me-4")}
                                 >
@@ -191,12 +194,12 @@ export function Menu({ isOpen }: MenuProps) {
                         sidebarToogleFlag === false ? "opacity-0 hidden" : "opacity-100"
                       )}
                     >
-                      Sign Out
+                      {t("general_module.sign_out")}
                     </p>
                   </Button>
                 </TooltipTrigger>
                 {sidebarToogleFlag === false && (
-                  <TooltipContent side="right">Sign Out</TooltipContent>
+                  <TooltipContent side="right">{t("general_module.sign_out")}</TooltipContent>
                 )}
               </Tooltip>
             </TooltipProvider>

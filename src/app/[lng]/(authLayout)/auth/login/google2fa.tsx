@@ -13,7 +13,7 @@ import { twoFaValidationSchema } from "@/validation/validations";
 import { useFormik } from "formik";
 import { Loader } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
@@ -24,6 +24,7 @@ type Google2faProps = {
 };
 
 export default function Google2fa({ values }: Google2faProps) {
+  const { lng } = useParams();
   const [btnLoading, setBtnLoading] = useState(false);
   const { setAdminData } = authStore();
   const router = useRouter();
@@ -40,8 +41,7 @@ export default function Google2fa({ values }: Google2faProps) {
         setAdminData(data?.data);
         toast.success(message);
         setBtnLoading(false);
-        // router.push("/en/dashboard");
-        window.location.href = `/dashboard`;
+        window.location.href = `/${lng}/dashboard`;
 
       },
       onError: (error: any) => {
@@ -86,7 +86,7 @@ export default function Google2fa({ values }: Google2faProps) {
     <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3">
       <div className="lg:col-span-3 xl:col-span-2 right-part">
         <div style={{ backgroundImage: `url(${ImagePath}/auth/login-bg.webp)` }} className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between">
-          <Link href={"/dashboard"} className="lg:hidden block mb-6">
+          <Link href={`/${lng}/dashboard`} className="lg:hidden block mb-6">
             <MainLogo className="h-10 text-primary dark:text-white" />
           </Link>
           <H2 className={"text-white !leading-normal mt-auto"}>
@@ -97,7 +97,7 @@ export default function Google2fa({ values }: Google2faProps) {
       </div>
       <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
         <div className="flex flex-col max-w-md mx-auto h-full">
-          <Link href={"/dashboard"} className="hidden lg:block">
+          <Link href={`/${lng}/dashboard`} className="hidden lg:block">
             <MainLogo className="h-10 text-primary dark:text-white" />
           </Link>
           <div className="lg:pt-16 xl:pt-20 ">
