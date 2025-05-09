@@ -1,6 +1,7 @@
 import { z } from "zod";
 import DOMPurify from "dompurify"
 
+
 export const loginValidationSchema = z.object({
   emailOrMobile: z
     .string()
@@ -19,31 +20,60 @@ export const loginValidationSchema = z.object({
     .min(1, { message: "Password is required" }),
 });
 
-export const twoFaValidationSchema = z.object({
+export const twoFaValidationSchema = (t: any) => z.object({
   otp: z
     .string()
     .trim()
-    .nonempty({ message: "OTP is required" }),
+    .nonempty({ message: t("account.otp_required") }),
 });
 
-export const accountSchema = z.object({
-  firstName: z.string().nonempty({ message: "First Name is required." }).regex(/^[A-Za-z\s]+$/, { message: "First name must contain only letters." }).min(2).max(50),
-  lastName: z.string().nonempty({ message: "Last Name is required." }).regex(/^[A-Za-z\s]+$/, { message: "Last name must contain only letters." }).min(2).max(50),
-  email: z.string().nonempty({ message: "Email is required." }).email('Invalid email address'),
-  mobile: z.string().nonempty({ message: "Contact Number is required." }).min(8, "Mobile number minimum length should be at least 8 digits.")
-    .max(16, "Mobile number maximum length should be at least 16 digits.")
+export const getAccountSchema = (t: any) => z.object({
+  firstName: z
+    .string()
+    .nonempty({ message: t("account.first_name_required") })
+    .regex(/^[A-Za-z\s]+$/, { message: t("account.first_name_only_letters") })
+    .min(2, { message: t("account.first_name_min") })
+    .max(50, { message: t("account.first_name_max") }),
+  lastName: z
+    .string()
+    .nonempty({ message: t("account.last_name_required") })
+    .regex(/^[A-Za-z\s]+$/, { message: t("account.last_name_only_letters") })
+    .min(2, { message: t("account.last_name_min") })
+    .max(50, { message: t("account.last_name_max") }),
+  email: z
+    .string()
+    .nonempty({ message: t("account.email_required") })
+    .email({ message: t("account.email_invalid") }),
+  mobile: z
+    .string()
+    .nonempty({ message: t("account.mobile_required") })
+    .min(8, { message: t("account.mobile_min") })
+    .max(16, { message: t("account.mobile_max") }),
 });
 
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().nonempty({ message: "Current password is required." }),
-  newPassword: z.string()
-    .min(6, { message: "Password must be at least 6 characters long." })
-    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, { message: "New password must contain at least one special character." }),
-  confirmPassword: z.string().nonempty({ message: "Confirm password is required." })
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords do not match.",
-  path: ["confirmPassword"],
-}).refine((data) => data.newPassword !== data.currentPassword, { // New validation rule
-  message: "New password must be different from the current password.",
-  path: ["newPassword"],
-});
+export const getChangePasswordSchema = (t: any) => {
+  return z.object({
+    currentPassword: z
+      .string()
+      .nonempty({ message: t("change_password.current_required") }),
+    newPassword: z
+      .string()
+      .nonempty({ message: t("change_password.new_password_required") })
+      .min(6, { message: t("change_password.new_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("change_password.new_format"),
+      }),
+    confirmPassword: z
+      .string()
+      .nonempty({ message: t("change_password.confirm_required") }),
+  })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t("change_password.mismatch"),
+      path: ["confirmPassword"],
+    })
+    .refine((data) => data.newPassword !== data.currentPassword, {
+      message: t("change_password.same_as_old"),
+      path: ["newPassword"],
+    });
+};
+

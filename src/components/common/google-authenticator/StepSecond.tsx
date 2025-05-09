@@ -6,9 +6,10 @@ import Image from "next/image"
 
 interface StepSecondProps {
   google2faData: Google2faDataprops;
+  t: (key: string) => string;
 }
 
-const StepSecond = ({ google2faData }: StepSecondProps) => {
+const StepSecond = ({ google2faData, t }: StepSecondProps) => {
   const [pageLoading, setPageLoading] = useState(true);
   const [imageLoading, setImageLoading] = useState(true);
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -44,7 +45,7 @@ const StepSecond = ({ google2faData }: StepSecondProps) => {
   return (
     <div className="flex flex-col items-center gap-4 max-w-[320px] mx-auto text-center px-4">
       <p className="md:text-base text-sm font-400 text-muted">
-        Scan this QR code in the Google Authenticator App
+        {t("authenticator.scan_instruction")}
       </p>
 
       <div className="relative md:max-w-[280px] max-w-[200px] aspect-square flex justify-center items-center">
@@ -67,9 +68,9 @@ const StepSecond = ({ google2faData }: StepSecondProps) => {
       </div>
 
       <p className="md:text-base text-sm font-400 text-muted pb-5">
-        If you are unable to scan the QR code, please enter this code manually into the app.
+        {t("authenticator.manual_entry_instruction")}
       </p>
-      <CopyInput google2faData={google2faData} />
+      <CopyInput t={t} google2faData={google2faData} />
     </div>
   );
 };

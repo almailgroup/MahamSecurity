@@ -1,21 +1,15 @@
 import { google2faCheck } from "@/actions/authAction";
-import { Button } from "@/components/ui/button"
 import CustomInputOtp from "@/components/ui/custom-input-otp";
 import {
     Dialog,
-    DialogClose,
     DialogContent,
-    DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { authStore } from "@/context/AuthProvider";
+import { useTranslation } from "@/i18n/client";
 import { twoFaValidationSchema } from "@/validation/validations";
-import { fail } from "assert";
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
+import { useParams } from "next/navigation";
 import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 
@@ -25,9 +19,11 @@ type GoogleAuthenticatorModalProps = {
     setIsOpen: any;
     adminData: any;
     messageStatus: number;
+    t: (key: string) => string;
 }
 
-export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, messageStatus }: GoogleAuthenticatorModalProps) {
+export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, messageStatus, t }: GoogleAuthenticatorModalProps) {
+    const schema = twoFaValidationSchema(t);
     const queryClient = useQueryClient();
 
     const { mutateAsync: google2faCheckApi } = useMutation(
@@ -52,7 +48,6 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, message
         }
     );
 
-
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -62,7 +57,7 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, message
         validateOnBlur: false,
         validate: async (values) => {
             try {
-                twoFaValidationSchema.parse(values);
+                schema.parse(values);
                 return {};
             } catch (error: any) {
                 return error.errors.reduce((acc: any, curr: any) => {
@@ -87,10 +82,10 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, message
                 <DialogHeader>
                     <DialogTitle>
                         {messageStatus == 0
-                            ? "Enable Google Authenticator"
+                            ? t("authenticator.enable")
                             : messageStatus == 1
-                                ? "Disable Google Authenticator"
-                                : "Enter Your Authenticator Code"}
+                                ? t("authenticator.disable")
+                                : t("authenticator.enter_code")}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="">

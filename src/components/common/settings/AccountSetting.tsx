@@ -16,10 +16,10 @@ import { InputIcon } from "@/components/ui/input-icon";
 import PhoneInput from "@/components/ui/phone-input";
 import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
-import { accountSchema } from "@/validation/validations";
 import permissionProvider from "@/context/PermissionProvider";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
+import { getAccountSchema } from "@/validation/validations";
 
 type AccountSettingProps = {
     uploadedImage: string;
@@ -27,11 +27,12 @@ type AccountSettingProps = {
 
 function AccountSetting({ uploadedImage }: AccountSettingProps) {
     const { lng } = useParams();
-    const { t } = useTranslation(lng);
+    const { t } = useTranslation(lng, "validations");
     const { updateAdminData } = authStore();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const { admin, permissions } = permissionProvider();
+    const schema = getAccountSchema(t);
 
     const { data: profileData, isFetching: profileLoading } = useQuery(
         ["adminProfile"],
@@ -46,8 +47,8 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
         }
     );
 
-    const form = useForm<z.infer<typeof accountSchema>>({
-        resolver: zodResolver(accountSchema),
+    const form = useForm<z.infer<typeof schema>>({
+        resolver: zodResolver(schema),
         values: profileData || {
             firstName: "",
             lastName: "",

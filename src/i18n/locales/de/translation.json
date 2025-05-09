@@ -17,6 +17,7 @@
     "dashboard": "Instrumententafel",
     "authenticator": "Authentifikator",
     "settings": "Einstellungen",
+    "setting:": "Einstellung",
     "sign_out": "Abmelden",
     "profile": "Profil",
     "account_settings": "Kontoeinstellungen",
@@ -29,6 +30,33 @@
     "update_profile": "Profil aktualisieren",
     "enter_first_name": "Vorname eingeben",
     "enter_last_name": "Nachname eingeben",
-    "enter_email_address": "E-Mail-Adresse eingeben"
+    "enter_email_address": "E-Mail-Adresse eingeben",
+    "old_password": "Altes Passwort",
+    "new_password": "Neues Passwort",
+    "confirm_password": "Passwort bestätigen",
+    "enter_old_password": "Altes Passwort eingeben",
+    "enter_new_password": "Neues Passwort eingeben",
+    "enter_confirm_password": "Passwort erneut eingeben",
+    "save_password": "Passwort speichern"
+  },
+  "authenticator": {
+    "title": "Google-Authenticator",
+    "subtitle": "Zwei-Faktor-Authentifizierung",
+    "download_app": "App herunterladen",
+    "scan_qr": "QR-Code scannen",
+    "backup_key": "Sicherungsschlüssel",
+    "install_instruction": "Laden Sie die Google Authenticator-App herunter und installieren Sie sie",
+    "scan_instruction": "Scannen Sie diesen QR-Code in der Google Authenticator-App",
+    "manual_entry_instruction": "Wenn Sie den QR-Code nicht scannen können, geben Sie diesen Code manuell in die App ein.",
+    "copied": "Kopiert!",
+    "save_key_warning": "Bitte bewahren Sie diesen Schlüssel auf Papier auf. Er ermöglicht es Ihnen, den Google Authenticator bei Verlust des Telefons wiederherzustellen.",
+    "reset_warning": "Das Zurücksetzen der Google-Authentifizierung erfordert ein Support-Ticket und dauert mindestens 7 Tage.",
+    "enable": "Google Authenticator aktivieren",
+    "disable_notice": "Sie können die Zwei-Faktor-Authentifizierung deaktivieren",
+    "disable": "Google Authenticator deaktivieren",
+    "enter_code": "Geben Sie Ihren Authentifizierungscode ein",
+    "next": "Weiter",
+    "previous": "Zurück"
   }
+  
 }

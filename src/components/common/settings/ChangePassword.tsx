@@ -1,26 +1,31 @@
 "use client";
 import { changePassword } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import H5 from "@/components/ui/h5";
 import { InputPassWord } from "@/components/ui/input-password";
-import { changePasswordSchema } from "@/validation/validations";
+import { getChangePasswordSchema } from "@/validation/validations";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Lock, Loader } from "lucide-react";
+import { Loader } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { z } from "zod";
+import { useParams } from "next/navigation";
+import { useTranslation } from "@/i18n/client";
 
 type Props = {};
 
 function ChangePassword({ }: Props) {
+    const { lng } = useParams();
+    const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
+    const schema = getChangePasswordSchema(t);
 
-    const form = useForm<z.infer<typeof changePasswordSchema>>({
-        resolver: zodResolver(changePasswordSchema),
+    const form = useForm<z.infer<typeof schema>>({
+        resolver: zodResolver(schema),
         reValidateMode: "onChange",
         mode: "onChange",
         defaultValues: {
@@ -49,12 +54,12 @@ function ChangePassword({ }: Props) {
                 }
             },
             onSettled: () => {
-                setBtnLoading(false); // Stop the loader after API response
+                setBtnLoading(false);
             },
         }
     );
 
-    async function onSubmit(values: z.infer<typeof changePasswordSchema>) {
+    async function onSubmit(values: z.infer<typeof schema>) {
         try {
             setBtnLoading(true); // Start the loader
             await updateProfile(values);
@@ -68,7 +73,7 @@ function ChangePassword({ }: Props) {
         <Card>
             <CardHeader className="pb-0 xl:pb-0">
                 <CardTitle>
-                    <H5>Change Password</H5>
+                    <H5>{t("general_module.change_password")}</H5>
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -83,8 +88,8 @@ function ChangePassword({ }: Props) {
                                         <FormControl>
                                             <InputPassWord
                                                 type="password"
-                                                labelText={"Old Password"}
-                                                placeholder="Enter old password"
+                                                labelText={t("general_module.old_password")}
+                                                placeholder={t("general_module.enter_old_password")}
                                                 {...field}
                                             />
                                         </FormControl>
@@ -100,8 +105,8 @@ function ChangePassword({ }: Props) {
                                         <FormControl>
                                             <InputPassWord
                                                 type="password"
-                                                labelText={"New Password"}
-                                                placeholder="Enter new password"
+                                                labelText={t("general_module.new_password")}
+                                                placeholder={t("general_module.enter_new_password")}
                                                 {...field}
                                             />
                                         </FormControl>
@@ -118,8 +123,8 @@ function ChangePassword({ }: Props) {
                                             <InputPassWord
                                                 type="password"
                                                 groupClassName="md:col-span-2"
-                                                labelText={"Confirm Password"}
-                                                placeholder="Enter confirm password"
+                                                labelText={t("general_module.confirm_password")}
+                                                placeholder={t("general_module.enter_confirm_password")}
                                                 {...field}
                                             />
                                         </FormControl>
@@ -130,7 +135,7 @@ function ChangePassword({ }: Props) {
                         </div>
 
                         <Button disabled={btnLoading} type="submit" className="w-full">
-                            {btnLoading ? <Loader /> : "Save password"}
+                            {btnLoading ? <Loader /> : t("general_module.save_password")}
                         </Button>
                     </form>
                 </Form>

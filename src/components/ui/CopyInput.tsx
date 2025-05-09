@@ -7,9 +7,10 @@ import IcnCopy from '../icons/IcnCopy';
 
 interface CopyInputProps {
     google2faData: Google2faDataprops;
+    t: (key: string) => string;
 }
 
-const CopyInput: React.FC<CopyInputProps> = ({ google2faData }) => {
+const CopyInput: React.FC<CopyInputProps> = ({ google2faData, t }) => {
     const [copy, setCopy] = useState(false);
 
     const handleCopy = async () => {
@@ -29,7 +30,7 @@ const CopyInput: React.FC<CopyInputProps> = ({ google2faData }) => {
             <div className="relative">
                 {copy && (
                     <div className="bg-theme-800 rounded-[6px] text-dark-900 px-1 absolute -top-6 right-2.5 md:text-sm text-[12px]">
-                        Copied!
+                        {t("authenticator.copied")}
                     </div>
                 )}
                 <InputIcon

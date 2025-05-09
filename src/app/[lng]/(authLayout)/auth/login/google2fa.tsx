@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import Cookies from "js-cookie";
+import { useTranslation } from "@/i18n/client";
 
 type Google2faProps = {
   values: any;
@@ -25,6 +26,8 @@ type Google2faProps = {
 
 export default function Google2fa({ values }: Google2faProps) {
   const { lng } = useParams();
+  const { t } = useTranslation(lng, "validations");
+  const schema = twoFaValidationSchema(t);
   const [btnLoading, setBtnLoading] = useState(false);
   const { setAdminData } = authStore();
   const router = useRouter();
@@ -61,7 +64,7 @@ export default function Google2fa({ values }: Google2faProps) {
     validateOnBlur: false,
     validate: async (values) => {
       try {
-        twoFaValidationSchema.parse(values);
+        schema.parse(values);
         return {};
       } catch (error: any) {
         return error.errors.reduce((acc: any, curr: any) => {
