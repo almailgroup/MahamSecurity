@@ -1,7 +1,5 @@
 import { Request, Response } from "express";
-
 import { StatusCodes } from "http-status-codes";
-import { AppString } from "../../utils/common/AppString";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import { Company } from "../../models/companyModel";
@@ -10,6 +8,7 @@ import dotenv from 'dotenv';
 import { Timezone } from "../../models/timezoneModel";
 import { DateFormat } from "../../models/dateFormatModel";
 import { TimeFormat } from "../../models/timeFormatModel";
+import { throwError } from "../../utils/handler/errorHandler";
 dotenv.config();
 
 
@@ -19,13 +18,19 @@ export const createCompany = async (req: Request, res: Response) => {
         const { name, email, password, phoneNumber } = req.body;
         const existingCompany = await Company.findOne({ email });
         if (existingCompany) {
-            return res.status(400).json({ message: "Company with this email already exists." });
+            return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
         }
         const hashedPassword = bcryptPassword(password); // Synchronous call
-        const company = await Company.create({ name, email, password: hashedPassword, phoneNumber });
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Company_created, company);
-    } catch (error) {
-        res.status(500).json({ message: "Error creating company", error });
+         const profileImage = req.file ? `companyProfile/${req.file.filename}` : "";
+        const company = await Company.create({ name, email, password: hashedPassword, phoneNumber, profileImage });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created", company);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
@@ -54,8 +59,13 @@ export const getAllCompany = async (req: Request, res: Response) => {
             .limit(limitNumber);
 
         return await preparePaginationResponse(StatusCodes.OK, req, res, companies, { total: totalCompanies, page: pageNumber, limit: limitNumber });
-    } catch (error) {
-        res.status(500).json({ message: "Error fetching companies", error });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
@@ -65,14 +75,14 @@ export const updateCompany = async (req: Request, res: Response) => {
 
         const company = await Company.findById(companyId);
         if (!company) {
-            return res.status(404).json({ message: "Company not found." });
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
         // If email is being updated, check for uniqueness
         if (email && email !== company.email) {
             const existingCompany = await Company.findOne({ email });
             if (existingCompany) {
-                return res.status(400).json({ message: "Company with this email already exists." });
+                return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
             }
         }
 
@@ -87,9 +97,14 @@ export const updateCompany = async (req: Request, res: Response) => {
 
         await company.save();
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Company_updated, company);
-    } catch (error) {
-        res.status(500).json({ message: "Error updating company", error });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated", company);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
@@ -99,19 +114,24 @@ export const deleteCompany = async (req: Request, res: Response) => {
 
         const company = await Company.findById(companyId);
         if (!company) {
-            return res.status(404).json({ message: "Company not found." });
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
         if (company.isDeleted === 1) {
-            return res.status(400).json({ message: "Company is already deleted." });
+            return throwError("company.Company_already_deleted", StatusCodes.BAD_REQUEST);
         }
 
         company.isDeleted = 1;
         await company.save();
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Company_deleted);
-    } catch (error) {
-        res.status(500).json({ message: "Error deleting company", error });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_deleted");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
@@ -122,13 +142,13 @@ export const createGeneralSettings = async (req: Request, res: Response) => {
 
         // Check if companyId is provided
         if (!companyId) {
-            return res.status(400).json({ message: "companyId is required" });
+            return throwError("generalSettings.Company_id_required", StatusCodes.BAD_REQUEST);
         }
 
         // Fetch the company by ID
         const company = await Company.findById(companyId);
         if (!company) {
-            return res.status(404).json({ message: "Company not found." });
+            return throwError("generalSettings.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
         // Initialize the update data with the appName
@@ -152,7 +172,7 @@ export const createGeneralSettings = async (req: Request, res: Response) => {
             appName,
             email: company.email,
             companyId: company._id,
-            logo: updateData.logo ? `uploads/company/${updateData.logo}`: null,
+            logo: updateData.logo ? `uploads/company/${updateData.logo}` : null,
             lightLogo: updateData.lightLogo ? `uploads/company/${updateData.lightLogo}` : null,
             favicon: updateData.favicon ? `uploads/company/${updateData.favicon}` : null,
         };
@@ -176,50 +196,51 @@ export const createGeneralSettings = async (req: Request, res: Response) => {
             companyId: updatedCompany?._id,
             settings: updatedCompany?.settings,
         };
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.General_settings_updated, responseData);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_updated", responseData);
 
-    } catch (error) {
-        // Handle any errors
-        return res.status(500).json({
-            message: "Error updating general settings",
-            error: error
-        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
 export const getGeneralSettings = async (req: Request, res: Response) => {
     try {
-        const companyId = req.body.companyId; 
+        const companyId = req.body.companyId;
         const company = await Company.findById(companyId)
-            .select('appName logo lightLogo favicon settings') 
-            .lean(); 
+            .select('appName logo lightLogo favicon settings')
+            .lean();
 
         if (!company) {
-            // return res.status(StatusCodes.NOT_FOUND).json(
-            //     prepareErrorResponse("Company not found")
-            // );
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
         // Access settings based on the actual structure of the company object
         const settings = {
-            appName: company.settings?.appName, 
+            appName: company.settings?.appName,
             logo: company.settings?.logo ? `${company.settings?.logo}` : null,
             lightLogo: company.settings?.lightLogo ? `${company.settings?.lightLogo}` : null,
             favicon: company.settings?.favicon ? `${company.settings?.favicon}` : null
         };
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Company_settings_fetched, { settings });
-    } catch (error) {
-        console.error(error);
-        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        //     prepareErrorResponse("An error occurred while fetching the company settings")
-        // );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.Company_settings_fetched", { settings });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
 export const updateGeneralSettings = async (req: Request, res: Response) => {
     try {
-         const { appName } = req.body;
+        const { appName } = req.body;
         const companyId = req.body.companyId || req.user?._id;
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
@@ -269,12 +290,14 @@ export const updateGeneralSettings = async (req: Request, res: Response) => {
             favicon: updatedCompany.settings?.favicon ? `uploads/company/${updatedCompany.settings.favicon}` : null
         };
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.General_settings_updated, { settings: responseData });
-    } catch (error) {
-        console.error(error);
-        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        //     prepareErrorResponse("An error occurred while updating the company settings")
-        // );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched", { settings: responseData });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 
@@ -299,38 +322,30 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         } = req.body;
 
         const companyId = req.body.companyId || req.user?._id;
-        
+
         if (!companyId) {
-            // return res.status(StatusCodes.BAD_REQUEST).json(
-            //     prepareErrorResponse("Company ID is required")
-            // );
+            return throwError("companySettings.Company_id_required", StatusCodes.NOT_FOUND);
         }
 
         // Validate references exist
         if (timezone) {
             const tzExists = await Timezone.exists({ _id: timezone, isDeleted: 0 });
             if (!tzExists) {
-                // return res.status(StatusCodes.BAD_REQUEST).json(
-                //     prepareErrorResponse("Invalid timezone selected")
-                // );
+                return throwError("companySettings.Invalid_timezone_selected", StatusCodes.BAD_REQUEST);
             }
         }
 
         if (systemDateFormat) {
             const dfExists = await DateFormat.exists({ _id: systemDateFormat, isDeleted: 0 });
             if (!dfExists) {
-                // return res.status(StatusCodes.BAD_REQUEST).json(
-                //     prepareErrorResponse("Invalid date format selected")
-                // );
+                return throwError("companySettings.Invalid_date_format_selected", StatusCodes.BAD_REQUEST);
             }
         }
 
         if (systemTimeFormat) {
             const tfExists = await TimeFormat.exists({ _id: systemTimeFormat, isDeleted: 0 });
             if (!tfExists) {
-                // return res.status(StatusCodes.BAD_REQUEST).json(
-                //     prepareErrorResponse("Invalid time format selected")
-                // );
+                return throwError("companySettings.Invalid_time_format_selected", StatusCodes.BAD_REQUEST);
             }
         }
 
@@ -352,7 +367,7 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         const updatedCompany = await Company.findByIdAndUpdate(
             companyId,
             { $set: updateData },
-            { 
+            {
                 new: true,
                 select: 'company.companyName company.companyEmail company.mobile company.address company.currencyIcon company.guardNumberPrefix company.clientNumberPrefix company.timezone company.systemDateFormat company.systemTimeFormat'
             }
@@ -363,35 +378,33 @@ export const createcompanySettings = async (req: Request, res: Response) => {
         ]);
 
         if (!updatedCompany) {
-            // return res.status(StatusCodes.NOT_FOUND).json(
-            //     prepareErrorResponse("Company not found")
-            // );
+            return throwError("companySettings.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
         return await prepareSuccessResponse(
-            StatusCodes.OK, 
-            req, 
-            res, 
-            AppString.Company_settings_updated, 
+            StatusCodes.OK,
+            req,
+            res,
+            "companySettings.Company_settings_updated",
             updatedCompany.company
         );
-    } catch (error) {
-        console.error(error);
-        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        //     prepareErrorResponse("An error occurred while updating the company settings")
-        // );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 
 export const getCompanySettings = async (req: Request, res: Response) => {
     try {
         const companyId = req.body.companyId || req.user?._id;
-        
+
         // Validate companyId exists
         if (!companyId) {
-            // return res.status(StatusCodes.BAD_REQUEST).json(
-            //     prepareErrorResponse("Company ID is required")
-            // );
+            return throwError("companySettings.Company_id_required", StatusCodes.BAD_REQUEST);
         }
 
 
@@ -399,27 +412,25 @@ export const getCompanySettings = async (req: Request, res: Response) => {
             _id: companyId,
             isDeleted: 0
         }).populate([
-            { 
-                path: 'company.timezone', 
+            {
+                path: 'company.timezone',
                 select: 'name value',
-                match: { isDeleted: 0 } 
+                match: { isDeleted: 0 }
             },
-            { 
-                path: 'company.systemDateFormat', 
+            {
+                path: 'company.systemDateFormat',
                 select: 'format',
-                match: { isDeleted: 0 } 
+                match: { isDeleted: 0 }
             },
-            { 
-                path: 'company.systemTimeFormat', 
+            {
+                path: 'company.systemTimeFormat',
                 select: 'format',
-                match: { isDeleted: 0 } 
+                match: { isDeleted: 0 }
             }
         ]).select('company');
 
         if (!company) {
-            // return res.status(StatusCodes.NOT_FOUND).json(
-            //     prepareErrorResponse("Company not found or has been deleted")
-            // );
+            return throwError("companySettings.Company_not_found_or_deleted", StatusCodes.NOT_FOUND);
         }
 
         // Handle cases where referenced documents might be null due to match conditions
@@ -431,17 +442,19 @@ export const getCompanySettings = async (req: Request, res: Response) => {
         };
 
         return await prepareSuccessResponse(
-            StatusCodes.OK, 
-            req, 
-            res, 
-            AppString.Company_settings_fetched, 
+            StatusCodes.OK,
+            req,
+            res,
+            "companySettings.Company_settings_fetched",
             settings
         );
-    } catch (error) {
-        console.error('Error fetching company settings:', error);
-        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        //     prepareErrorResponse("An error occurred while fetching the company settings")
-        // );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 
@@ -470,7 +483,7 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
 
         // Validate references exist and not deleted
         const validationPromises = [];
-        
+
         if (timezone) {
             validationPromises.push(
                 Timezone.findOne({ _id: timezone, isDeleted: 0 })
@@ -493,9 +506,12 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
         }
 
         await Promise.all(validationPromises).catch(error => {
-            // return res.status(StatusCodes.BAD_REQUEST).json(
-            //     prepareErrorResponse(error)
-            // );
+            return prepareErrorResponse(
+                req,
+                res,
+                error?.message || "error.internal_server_error",
+                error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+            );
         });
 
         // Prepare update object
@@ -518,7 +534,7 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
         const updatedCompany = await Company.findByIdAndUpdate(
             companyId,
             { $set: updateData },
-            { 
+            {
                 new: true,
                 select: 'company',
                 runValidators: true
@@ -536,107 +552,92 @@ export const updateCompanySettings = async (req: Request, res: Response) => {
             systemDateFormat: updatedCompany?.company.systemDateFormat || null,
             systemTimeFormat: updatedCompany?.company.systemTimeFormat || null
         };
-        console.log(responseData);
-        
 
         return await prepareSuccessResponse(
-            StatusCodes.OK, 
-            req, 
-            res, 
-            AppString.Company_settings_updated, 
+            StatusCodes.OK,
+            req,
+            res,
+            "companySettings.Company_settings_updated",
             responseData
         );
 
-    } catch (error) {
-        console.error('Error updating company settings:', error);
-        // return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        //     prepareErrorResponse("An error occurred while updating the company settings")
-        // );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 
 export const getTimezones = async (req: Request, res: Response) => {
-  try {
-    // Fetch all active timezones that are not deleted
-    const timezones = await Timezone.find({
-      isActive: 1,
-      isDeleted: 0
-    }).select('name value'); // Only select the name and value fields
+    try {
+        // Fetch all active timezones that are not deleted
+        const timezones = await Timezone.find({
+            isActive: 1,
+            isDeleted: 0
+        }).select('name value'); // Only select the name and value fields
 
-    if (!timezones.length) {
-      return res.status(404).json({
-        message: "No timezones found."
-      });
+        if (!timezones.length) {
+            // return res.status(404).json({
+            //     message: "No timezones found."
+            // });
+            return throwError("companySettings.Timezones_not_found", StatusCodes.NOT_FOUND);
+        }
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Timezones_retrieved", timezones);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    // return res.status(200).json({
-    //   message: "Timezones retrieved successfully",
-    //   data: timezones
-      // });
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Timezones_retrieved, timezones);
-  } catch (error) {
-    console.error("Error fetching timezones:", error);
-    return res.status(500).json({
-      message: "An error occurred while fetching timezones.",
-      error: error
-    });
-  }
 };
 
 export const getTimeFormats = async (req: Request, res: Response) => {
-  try {
-    // Fetch all active time formats that are not deleted
-    const timeFormats = await TimeFormat.find({
-      isActive: 1,
-      isDeleted: 0
-    }).select('format'); // Only select the format field
+    try {
+        // Fetch all active time formats that are not deleted
+        const timeFormats = await TimeFormat.find({
+            isActive: 1,
+            isDeleted: 0
+        }).select('format'); // Only select the format field
 
-    if (!timeFormats.length) {
-      return res.status(404).json({
-        message: "No time formats found."
-      });
+        if (!timeFormats.length) {
+            return throwError("companySettings.TimeFormats_not_found", StatusCodes.NOT_FOUND);
+        }
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.TimeFormats_retrieved", timeFormats);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    // return res.status(200).json({
-    //   message: "Time formats retrieved successfully",
-    //   data: timeFormats
-      // });
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Time_formats_retrieved, timeFormats);
-  } catch (error) {
-    console.error("Error fetching time formats:", error);
-    return res.status(500).json({
-      message: "An error occurred while fetching time formats.",
-      error: error
-    });
-  }
 };
 
 export const getDateFormats = async (req: Request, res: Response) => {
-  try {
-    // Fetch all active date formats that are not deleted
-    const dateFormats = await DateFormat.find({
-      isActive: 1,
-      isDeleted: 0
-    }).select('format'); // Only select the 'format' field
+    try {
+        // Fetch all active date formats that are not deleted
+        const dateFormats = await DateFormat.find({
+            isActive: 1,
+            isDeleted: 0
+        }).select('format'); // Only select the 'format' field
 
-    if (!dateFormats.length) {
-      return res.status(404).json({
-        message: "No date formats found."
-      });
+        if (!dateFormats.length) {
+            return throwError("companySettings.DateFormats_not_found", StatusCodes.NOT_FOUND);
+        }
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.DateFormats_retrieved", dateFormats);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    // return res.status(200).json({
-    //   message: "Date formats retrieved successfully",
-    //   data: dateFormats
-      // });
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, AppString.Date_formats_retrieved, dateFormats);
-  } catch (error) {
-    console.error("Error fetching date formats:", error);
-    return res.status(500).json({
-      message: "An error occurred while fetching date formats.",
-      error: error
-    });
-  }
 };
 
 export default {

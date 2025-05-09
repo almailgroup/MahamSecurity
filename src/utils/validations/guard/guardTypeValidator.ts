@@ -1,148 +1,161 @@
+import { Request } from "express";
 import { z } from "zod";
 
 // Validator for creating or updating GuardType
-const guardTypeValidator = z.object({
-  title: z
-    .string({
-      required_error: "Title is required",
-      invalid_type_error: "Title must be a string",
-    })
-    .min(2, "Title must be at least 2 characters long")
-    .max(100, "Title must be less than 100 characters"),
-});
+export const guardTypeValidator = (req: Request) =>
+  z.object({
+    title: z
+      .string({
+        required_error: req.t("validation.title_required"),
+        invalid_type_error: req.t("validation.title_string"),
+      })
+      .min(2, req.t("validation.title_min"))
+      .max(100, req.t("validation.title_max")),
+  });
+
+export const updateGuardTypeValidator = (req: Request) =>
+  z.object({
+    guardTypeId: z
+      .string({
+        required_error: req.t("validation.guardTypeId_required"),
+        invalid_type_error: req.t("validation.guardTypeId_string"),
+      })
+      .min(24, req.t("validation.invalid_guardTypeId")),
+
+    title: z
+      .string({
+        required_error: req.t("validation.title_required"),
+        invalid_type_error: req.t("validation.title_string"),
+      })
+      .min(2, req.t("validation.title_min"))
+      .max(100, req.t("validation.title_max")),
+  });
+
+
+
 
 // Validator for creating or updating Guard
-const guardValidator = z.object({
-  user: z
-    .string()
-    .min(24, "User ID must be a valid ObjectId")
-    .max(24, "User ID must be a valid ObjectId"),
-  name: z
-    .string({
-    required_error: "Name is required",
-    invalid_type_error: "Name must be a string",
-    })
-    .min(2, "Name must be at least 2 characters long")
-    .max(100, "Name must be less than 100 characters"),
-  email: z
-    .string({
-    required_error: "Email is required",
-    invalid_type_error: "Email must be a string",
-    })
-    .min(5, "Email must be at least 5 characters long")
-    .max(100, "Email must be less than 100 characters"),
-  mobile: z
-    .string({
-      required_error: "Phone is required",
-      invalid_type_error: "Phone must be a string",
-    })
-    .min(5, "Phone must be at least 5 characters long")
-    .max(20, "Phone must be less than 20 characters"),
+export const guardValidator = (req: Request) =>
+  z.object({
+    user: z
+      .string({
+        required_error: req.t("validation.user_id_required"),
+        invalid_type_error: req.t("validation.user_id_string"),
+      })
+      .min(24, req.t("validation.user_id_invalid")),
+    name: z.string({
+      required_error: req.t("validation.name_required"),
+      invalid_type_error: req.t("validation.name_string"),
+    }).min(2, req.t("validation.name_min")).max(100, req.t("validation.name_max")),
 
-  gender: z.enum(["male", "female", "other"], {
-    required_error: "Gender is required",
-    invalid_type_error: "Gender must be one of: male, female, or other",
-  }),
+    email: z.string({
+      required_error: req.t("validation.email_required"),
+      invalid_type_error: req.t("validation.email_string"),
+    }).min(5, req.t("validation.email_min")).max(100, req.t("validation.email_max")),
 
-  dateOfBirth: z
-    .string()
-    .refine((val) => !isNaN(Date.parse(val)), {
-      message: "Invalid date format for dateOfBirth",
-    })
-    .transform((val) => new Date(val)),
+    mobile: z.string({
+      required_error: req.t("validation.phone_required"),
+      invalid_type_error: req.t("validation.phone_string"),
+    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max")),
 
-  height: z.string().optional(),
+    gender: z.enum(["male", "female", "other"], {
+      required_error: req.t("validation.gender_required"),
+      invalid_type_error: req.t("validation.gender_enum"),
+    }),
 
-  weight: z.string().optional(),
+    dateOfBirth: z
+      .string({
+        required_error: req.t("validation.dateOfBirth_required"),
+        invalid_type_error: req.t("validation.dateOfBirth_invalid_type"),
+      })
+      .min(1, req.t("validation.dateOfBirth_required")) // handles empty strings
+      .refine((val) => !isNaN(Date.parse(val)), {
+        message: req.t("validation.dateOfBirth_invalid"),
+      })
+      .transform((val) => new Date(val)),
 
-  language: z
-    .string({
-      required_error: "Language is required",
-      invalid_type_error: "Language must be a string",
-    })
-    .min(2, "Language must be at least 2 characters long")
-    .max(100, "Language must be less than 100 characters"),
 
-  guardType: z
-    .string()
-    .min(24, "GuardType ID must be a valid ObjectId")
-    .max(24, "GuardType ID must be a valid ObjectId"),
+    height: z.string().optional(),
+    weight: z.string().optional(),
 
-  joinDate: z
-    .string()
-    .refine((val) => !isNaN(Date.parse(val)), {
-      message: "Invalid date format for joinDate",
-    })
-    .transform((val) => new Date(val)),
-  
-  address: z
-    .string({
-      required_error: "Address is required",
-      invalid_type_error: "Address must be a string",
-    })
-    .min(2, "Address must be at least 2 characters long")
-    .max(100, "Address must be less than 100 characters"),
-  
-  city: z
-    .string({
-      required_error: "City is required",
-      invalid_type_error: "City must be a string",
-    })
-    .min(2, "City must be at least 2 characters long")
-    .max(100, "City must be less than 100 characters"),
-  
-  state: z
-    .string({
-      required_error: "State is required",
-      invalid_type_error: "State must be a string",
-    })
-    .min(2, "State must be at least 2 characters long")
-    .max(100, "State must be less than 100 characters"),
-  
-  country: z
-    .string({
-      required_error: "Country is required",
-      invalid_type_error: "Country must be a string",
-    })
-    .min(2, "Country must be at least 2 characters long")
-    .max(100, "Country must be less than 100 characters"),
-  
-  zipcode: z
-    .string({
-      required_error: "Zipcode is required",
-      invalid_type_error: "Zipcode must be a string",
-    })
-    .min(2, "Zipcode must be at least 2 characters long")
-    .max(100, "Zipcode must be less than 100 characters"),
+    language: z.string({
+      required_error: req.t("validation.language_required"),
+      invalid_type_error: req.t("validation.language_string"),
+    }).min(2, req.t("validation.language_min")).max(100, req.t("validation.language_max")),
 
-  notes: z
-    .string({
-      required_error: "Notes are required",
-      invalid_type_error: "Notes must be a string",
-    })
-    .min(2, "Notes must be at least 2 characters long")
-    .max(100, "Notes must be less than 100 characters"),
-});
+    guardType: z.string({
+      required_error: req.t("validation.guard_type_required"),
+      invalid_type_error: req.t("validation.guard_type_string"),
+    }).min(24, req.t("validation.guard_type_id_invalid")).max(24, req.t("validation.guard_type_id_invalid")),
 
-const guardupdateValidator = z.object({
-   guardId: z.string()
-    .min(24, "Guard ID must be a valid ObjectId")
-    .max(24, "Guard ID must be a valid ObjectId"),
-  
-  user: z
-    .string()
-    .min(24, "User ID must be a valid ObjectId")
-    .max(24, "User ID must be a valid ObjectId"),
-  
+    joinDate: z.string({
+      required_error: req.t("validation.join_date_required"),
+    }).refine((val) => !isNaN(Date.parse(val)), {
+      message: req.t("validation.join_date_invalid"),
+    }).transform((val) => new Date(val)),
+
+    address: z.string({
+      required_error: req.t("validation.address_required"),
+      invalid_type_error: req.t("validation.address_string"),
+    }).min(2, req.t("validation.address_min")).max(100, req.t("validation.address_max")),
+
+    city: z.string({
+      required_error: req.t("validation.city_required"),
+      invalid_type_error: req.t("validation.city_string"),
+    }).min(2, req.t("validation.city_min")).max(100, req.t("validation.city_max")),
+
+    state: z.string({
+      required_error: req.t("validation.state_required"),
+      invalid_type_error: req.t("validation.state_string"),
+    }).min(2, req.t("validation.state_min")).max(100, req.t("validation.state_max")),
+
+    country: z.string({
+      required_error: req.t("validation.country_required"),
+      invalid_type_error: req.t("validation.country_string"),
+    }).min(2, req.t("validation.country_min")).max(100, req.t("validation.country_max")),
+
+    zipcode: z.string({
+      required_error: req.t("validation.zipcode_required"),
+      invalid_type_error: req.t("validation.zipcode_string"),
+    }).min(2, req.t("validation.zipcode_min")).max(100, req.t("validation.zipcode_max")),
+
+    notes: z.string({
+      required_error: req.t("validation.notes_required"),
+      invalid_type_error: req.t("validation.notes_string"),
+    }).min(2, req.t("validation.notes_min")).max(100, req.t("validation.notes_max")),
+  });
+
+export const guardupdateValidator = (req: Request) =>
+  z.object({
+    guardId: z
+      .string({
+        required_error: req.t("validation.guardId_required"),
+        invalid_type_error: req.t("validation.guardId_invalid_type"),
+      })
+      .min(24, req.t("validation.guard_id_invalid"))
+      .max(24, req.t("validation.guard_id_invalid")),
+
+    user: z
+      .string({
+        required_error: req.t("validation.userId_required"),
+        invalid_type_error: req.t("validation.userId_invalid_type"),
+      })
+      .min(24, req.t("validation.user_id_invalid"))
+      .max(24, req.t("validation.user_id_invalid")),
+
     guardType: z
-    .string()
-    .min(24, "GuardType ID must be a valid ObjectId")
-    .max(24, "GuardType ID must be a valid ObjectId"),
+      .string({
+        required_error: req.t("validation.guardType_required"),
+        invalid_type_error: req.t("validation.guardType_invalid_type"),
+      })
+      .min(24, req.t("validation.guard_type_id_invalid"))
+      .max(24, req.t("validation.guard_type_id_invalid")),
+  });
 
-})
 
 export default {
   guardTypeValidator,
+  updateGuardTypeValidator,
   guardValidator,
-  guardupdateValidator
+  guardupdateValidator,
 };

@@ -14,11 +14,18 @@ export default {
 
   // Guard type validator
   guardTypeValidator: guardTypeValidator.guardTypeValidator,
+  updateGuardTypeValidator: guardTypeValidator.updateGuardTypeValidator,
   guardValidator: guardTypeValidator.guardValidator,
   guardupdateValidator: guardTypeValidator.guardupdateValidator,
 
   //company validator
   companyValidator: companyValidator.companyValidator,
   companyUpdateValidator: companyValidator.companyUpdateValidator,
+  companyDeleteValidator: companyValidator.companyDeleteValidator,
+  generalSettingsValidator: companyValidator.generalSettingsValidator,
+  updateGeneralSettingsValidator: companyValidator.updateGeneralSettingsValidator,
+  companySettingsValidator: companyValidator.companySettingsValidator,
+  getCompanySettingsValidator: companyValidator.getCompanySettingsValidator,
+  updateCompanySettingsValidator: companyValidator.updateCompanySettingsValidator
 
 };

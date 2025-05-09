@@ -3,7 +3,6 @@ import { writeFileSync } from "fs";
 import multer from "multer";
 import path from "path";
 import { commonFileStorage, createDirectoryIfNotExists, fileFilter, isRemoveImageFromStorage, throwError } from "../../utils/common";
-import { AppString } from "../../utils/common/AppString";
 import { prepareErrorResponse, prepareSuccessResponse } from "../handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 const ffmpeg = require("fluent-ffmpeg");
@@ -36,27 +35,34 @@ const uploadFile = async (req: Request, res: Response, next: NextFunction) => {
 
             // Extract and validate base64 data
             const matches = base64Image.match(/^data:(.+);base64,(.+)$/);
-            // if (!matches) {
-            //     return res
-            //         .status(400)
-            //         .json(prepareErrorResponse("Invalid base64 image format"));
-            // }
+            if (!matches) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "error.invalid_base64_image_format",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
 
             const [_, mimeType, base64Data] = matches;
             const allowedMimeTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"]; // Extend as needed
             if (!allowedMimeTypes.includes(mimeType)) {
-                // return res
-                //     .status(400)
-                //     .json(prepareErrorResponse("Unsupported image format"));
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "error.Unsupported_image_format",
+                    StatusCodes.BAD_REQUEST
+                );
             }
 
             const buffer = Buffer.from(base64Data, "base64");
             if (buffer.length > fileSizeLimit) {
-                // return res.status(400).json(
-                //     prepareErrorResponse(
-                //         `File size is too large, please upload under ${fileSizeInMB} MB`
-                //     )
-                // );
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "error.File_size_too_large",
+                    StatusCodes.BAD_REQUEST
+                );
             }
 
             // Save the base64 image to the destination directory
@@ -76,7 +82,7 @@ const uploadFile = async (req: Request, res: Response, next: NextFunction) => {
                     StatusCodes.OK,
                     req,
                     res,
-                    AppString.uploaded("File"),
+                    "upload.File_uploaded",
                     { file: fileDetails[0] }
                 )
             );
@@ -85,20 +91,23 @@ const uploadFile = async (req: Request, res: Response, next: NextFunction) => {
         image_(req, res, async (err: any) => {
             const { oldImage } = req.body;
             if (oldImage) await handleOldImage(oldImage, destination);
-            // if (err) {
-            //     if (err.message == "File too large")
-            //         res.json(
-            //             prepareErrorResponse(
-            //                 `File size is too large please upload under ${fileSizeInMB} MB`
-            //             )
-            //         );
-            //     res.json(prepareErrorResponse(err.message));
-            // }
-            // if (!req.file) {
-            //     res
-            //         .status(409)
-            //         .json(prepareErrorResponse(AppString.failed("No files uploaded")));
-            // }
+            if (err) {
+                if (err.message == "File too large")
+                    return await prepareErrorResponse(
+                        req,
+                        res,
+                        "error.File_size_too_large",
+                        StatusCodes.BAD_REQUEST
+                    );
+            }
+            if (!req.file) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "error.No_files_uploaded",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
 
             const file = req.file as Express.Multer.File;
             const fileDetails = await processFileData(
@@ -111,7 +120,7 @@ const uploadFile = async (req: Request, res: Response, next: NextFunction) => {
                     StatusCodes.OK,
                     req,
                     res,
-                    AppString.uploaded("File"),
+                    "upload.File_uploaded",
                     { file: fileDetails[0] },
                 )
             );
@@ -152,11 +161,12 @@ export const uploadMultipleFile = async (req: Request, res: Response) => {
                 const isDocument = /pdf|doc|docx/.test(file.mimetype);
                 const maxSizeInBytes = isVideo || isDocument ? 30 * 1024 * 1024 : 5 * 1024 * 1024; // 30 MB for videos/Document, 5 MB for images
                 if (file.size > maxSizeInBytes) {
-                    // return res.status(400).json(
-                    //     prepareErrorResponse(
-                    //         `File size exceeds the maximum limit, please upload ${isVideo ? "videos under 30 MB" : "images under 5 MB"}`
-                    //     )
-                    // );
+                    return await prepareErrorResponse(
+                        req,
+                        res,
+                        "error.File_size_exceeds_the_maximum_limit",
+                        StatusCodes.BAD_REQUEST
+                    )
                 }
             }
             const fileDetails = await processFileData(
@@ -170,16 +180,17 @@ export const uploadMultipleFile = async (req: Request, res: Response) => {
                     StatusCodes.OK,
                     req,
                     res,
-                    AppString.uploaded("Files"),
+                    "upload.File_uploaded",
                     { fileDetails },
-
                 )
             );
         } catch (error: any) {
-            console.log(error)
-            // return res
-            //     .status(error?.statusCode)
-            //     .json(prepareErrorResponse(error.message));
+            return await prepareErrorResponse(
+                req,
+                res,
+                error?.message || "error.internal_server_error",
+                error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+            );
         }
     });
 };
@@ -242,7 +253,7 @@ async function handleOldImage(
     const isRemoved = isRemoveImageFromStorage(oldImage, filePath);
 
     if (!isRemoved) {
-        throw throwError(AppString.something_went_wrong("Uploading Image"));
+        return throwError("upload.something_went_wrong",StatusCodes.INTERNAL_SERVER_ERROR);
     }
 }
 
@@ -259,9 +270,7 @@ function handleFileUploadErrors(
     }
 
     if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
-        // return res
-        //     .status(409)
-        //     .json(prepareErrorResponse(AppString.failed("No files uploaded")));
+        return prepareErrorResponse(req, res, "error.No_files_uploaded", StatusCodes.BAD_REQUEST);
     }
 }
 

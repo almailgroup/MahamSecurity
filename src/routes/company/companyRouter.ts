@@ -3,24 +3,10 @@
 import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
-import {
-  createCompany,
-  deleteCompany,
-  getAllCompany,
-  updateCompany,
-  getGeneralSettings,
-  updateGeneralSettings,
-  createGeneralSettings,
-  getCompanySettings,
-  createcompanySettings,
-  updateCompanySettings,
-  getTimezones,
-  getTimeFormats,
-  getDateFormats,
-} from "../../controllers/company/companyController";
 import { validation } from "../../utils/validations/validateRequest";
 import multer from "multer";
 import { commonFileStorage, fileFilter } from "../../utils/common";
+import companyController from "../../controllers/company/companyController";
 
 // Configure multer for file uploads (e.g., general settings logos)
 const upload = multer({
@@ -37,34 +23,39 @@ const companyRoutesArray: RouteProps[] = [
   {
     method: "post",
     path: "/create-company",
-    handler: createCompany,
+    handler: companyController.createCompany,
     validation: validation("companyValidator"),
+    middleware: [
+      upload.single("profileImage")
+    ],
   },
   {
     method: "get",
     path: "/get-company",
-    handler: getAllCompany,
+    handler: companyController.getAllCompany,
   },
   {
     method: "put",
     path: "/update-company",
-    handler: updateCompany,
+    handler: companyController.updateCompany,
     validation: validation("companyUpdateValidator"),
   },
   {
     method: "delete",
     path: "/delete-company",
-    handler: deleteCompany,
+    handler: companyController.deleteCompany,
+    validation: validation("companyDeleteValidator"),
   },
   {
     method: "get",
     path: "/get-general-settings",
-    handler: getGeneralSettings,
+    handler: companyController.getGeneralSettings,
   },
   {
     method: "put",
     path: "/update-general-settings",
-    handler: updateGeneralSettings,
+    handler: companyController.updateGeneralSettings,
+    validation: validation("updateGeneralSettingsValidator"),
     middleware: [
       upload.fields([
         { name: "logo", maxCount: 1 },
@@ -76,7 +67,9 @@ const companyRoutesArray: RouteProps[] = [
   {
     method: "post",
     path: "/create-general-settings",
-    handler: createGeneralSettings,
+    handler: companyController.createGeneralSettings,
+    validation: validation("generalSettingsValidator"),
+
     middleware: [
       upload.fields([
         { name: "logo", maxCount: 1 },
@@ -88,32 +81,35 @@ const companyRoutesArray: RouteProps[] = [
   {
     method: "post",
     path: "/create-company-settings",
-    handler: createcompanySettings,
+    handler: companyController.createcompanySettings,
+    validation: validation("companySettingsValidator"),
   },
   {
     method: "get",
-    path:"/get-company-settings",
-    handler:getCompanySettings
+    path: "/get-company-settings",
+    handler: companyController.getCompanySettings,
+    validation: validation("getCompanySettingsValidator"),
   },
   {
     method: "put",
     path: "/update-company-settings",
-    handler: updateCompanySettings,
+    handler: companyController.updateCompanySettings,
+    validation: validation("updateCompanySettingsValidator"),
   },
   {
     method: "get",
     path: "/get-time-zone",
-    handler: getTimezones,
+    handler: companyController.getTimezones,
   },
   {
     method: "get",
     path: "/get-time-format",
-    handler: getTimeFormats,
+    handler: companyController.getTimeFormats,
   },
   {
     method: "get",
-    path:"/get-date-format",
-    handler:getDateFormats
+    path: "/get-date-format",
+    handler: companyController.getDateFormats
   },
 ];
 

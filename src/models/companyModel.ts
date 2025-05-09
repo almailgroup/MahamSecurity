@@ -6,6 +6,7 @@ export interface companyModelDoc {
   email: string;
   password?: string;
   phoneNumber: string;
+  profileImage: string;
   isDeleted: number;
   company: {
     companyName: string;
@@ -33,6 +34,7 @@ const companyModelSchema = new Schema<companyModelDoc>(
     email: { type: String, unique: true, trim: true, lowercase: true },
     password: { type: String },
     phoneNumber: { type: String },
+    profileImage: { type: String },
     isDeleted: { type: Number, default: 0 },
     company: {
       companyName: { type: String },

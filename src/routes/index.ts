@@ -2,12 +2,12 @@ import { Router } from "express";
 import userRoutes from "./user";
 import guardRoutes from "./guard/guardRoutes";
 import companyRouter from "./company/companyRouter";
-import commonController from "../utils/helper/commonController";
 import { use } from "../utils/common";
+import uploadHelper from "../utils/helper/uploadHelper";
 
 const router = Router();
-router.post('/upload-file', use(commonController.uploadFile))
-router.post('/upload-multi-file', use(commonController.uploadMultipleFile))
+router.post('/upload-file', use(uploadHelper.uploadFile))
+router.post('/upload-multi-file', use(uploadHelper.uploadMultipleFile))
 
 router.use("/user", userRoutes);
 router.use('/gaurd', guardRoutes)
