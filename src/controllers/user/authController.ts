@@ -81,7 +81,7 @@ async function loginUser(req: Request, res: Response) {
 
     const isPasswordMatch = await compare(password, user.password);
     if (!isPasswordMatch)
-      return throwError("auth.password_miss_match", StatusCodes.UNAUTHORIZED);
+      return throwError("validation.password_miss_match", StatusCodes.UNAUTHORIZED);
 
     // Get user's IP and browser details
     const ipAdd = req.ip.split(":").pop();
@@ -103,9 +103,7 @@ async function loginUser(req: Request, res: Response) {
 
     // If Google 2FA is enabled, return response with 2FA status
     if (user.google2faStatus === 1) {
-      return res.json(
-        await prepareSuccessResponse(200, req, res, "2fa_enable")
-      );
+      return await prepareSuccessResponse(200, req, res, "2fa_enable")
     }
 
     // Store tokens in Redis
@@ -340,7 +338,7 @@ async function forgotPassword(req: Request, res: Response) {
         }`,
         StatusCodes.BAD_REQUEST
       );
-    const token = await generateOtpToken(data, type, 2);
+    const token = await generateOtpToken(data, type);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -361,84 +359,31 @@ async function forgotPassword(req: Request, res: Response) {
 
 // Verify OTP
 async function verifyOtp(req: Request, res: Response) {
-  const { otp, token, type, mainToken, serviceType } = <VerifyOtpBodyPayload>(
-    req.body
-  );
+  const { otp, token, type } = <VerifyOtpBodyPayload>(req.body);
 
   try {
-    let parsedTokenData: any;
-
-    if (mainToken) {
-      const isValidToken = await redisClient.get(mainToken);
-      parsedTokenData = JSON.parse(isValidToken || "null");
-      if (!parsedTokenData)
-        throwError(
-          "auth.fail_otp_verification",
-          StatusCodes.UNPROCESSABLE_ENTITY
-        );
-    }
-
     let verifiedToken = null;
     let isVerified = false;
 
-    const isEmail = parsedTokenData?.email;
-    const isMobile = parsedTokenData?.mobile;
+    const result = await verifyOtpByType(otp, token, type);
+    if (result.error) throwError(result.error, 422);
+    verifiedToken = result.data;
+    isVerified = true;
 
-    if (!isEmail && !isMobile) {
-      const result = await verifyOtpByType(otp, token, type, serviceType);
-      if (result.error) throwError(result.error, 422);
-      verifiedToken = result.data;
-      isVerified = true;
-    }
-
-    if (isEmail || isMobile) {
-      const tokenDataRaw = await redisClient.get(token);
-      if (!tokenDataRaw)
-        throwError(
-          "auth.fail_otp_verification",
-          StatusCodes.UNPROCESSABLE_ENTITY
-        );
-
-      const { otp: redisOtp, type: redisType, data } = JSON.parse(tokenDataRaw);
-
-      if (type !== redisType || otp != redisOtp)
-        throwError("invalid_otp", StatusCodes.BAD_REQUEST);
-
-      const mainTokenDataRaw = await redisClient.get(mainToken!);
-      if (!mainTokenDataRaw)
-        throwError(
-          "auth.fail_otp_verification",
-          StatusCodes.UNPROCESSABLE_ENTITY
-        );
-
-      const mainTokenData = JSON.parse(mainTokenDataRaw);
-      const updatedData = {
-        ...mainTokenData,
-        ...(isEmail ? { isMobileVerified: true, mobile: data } : {}),
-        ...(isMobile ? { isEmailVerified: true, email: data } : {}),
-      };
-
-      await redisClient.set(mainToken!, JSON.stringify(updatedData));
-      await redisClient.del(token);
-      isVerified = true;
-    }
-
-    const finalToken = mainToken || verifiedToken;
     if (!isVerified)
       throwError(
         "auth.fail_otp_verification",
         StatusCodes.UNPROCESSABLE_ENTITY
       );
 
-    return res.json(
-      await prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "auth.otp_verified",
-        { token: finalToken }
-      )
-    );
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "auth.otp_verified",
+      { token: verifiedToken }
+    )
+
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -453,10 +398,8 @@ async function verifyOtp(req: Request, res: Response) {
 async function resendOtp(req: Request, res: Response) {
   try {
     const { type, preToken } = <ResendOtpBodyPayload>req.body;
-    const serviceType = Number(preToken.split("-")[2]);
     let token: string = "";
-    // Sign up service 1 | Forgot password service 2
-    token = await resendOTP(preToken, type, serviceType);
+    token = await resendOTP(preToken, type);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -489,15 +432,20 @@ async function resetPassword(req: Request, res: Response) {
     const {
       data,
       type: tokenType,
-      serviceType,
-      userId,
+      isEmailVerified,
+      isMobileVerified
     } = JSON.parse(tokenData);
 
     // Token validation
     if (tokenType !== type)
       return throwError("auth.invalid_type", StatusCodes.BAD_REQUEST);
-    if (serviceType !== 2)
-      return throwError("auth.invalid_type", StatusCodes.BAD_REQUEST);
+
+    if (type == 1 && !isMobileVerified) {
+      return throwError("auth.mobile_not_verified", StatusCodes.BAD_REQUEST);
+    }
+    if (type == 2 && !isEmailVerified) {
+      return throwError("auth.email_not_verified", StatusCodes.BAD_REQUEST);
+    }
 
     // Determine search field
     if (type === 1) {
@@ -510,27 +458,28 @@ async function resetPassword(req: Request, res: Response) {
     const user = await User.findOne(filter);
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+    const userId = user._id
 
     // Prevent reusing same password
     const isPasswordMatch = await compare(password, user.password);
     if (isPasswordMatch)
-      return throwError("auth.same_password", StatusCodes.CONFLICT);
+      return throwError("validation.same_password", StatusCodes.CONFLICT);
 
     // Hash and update password
     const hazedPassword = bcryptPassword(password);
     await User.findOneAndUpdate(filter, { $set: { password: hazedPassword } });
 
     // Remove only the specific token from Redis list
-    // if (userId) {
-    //   const storedTokens = await redisClient.lrange(String(userId), 0, -1);
-    //   for (const storedToken of storedTokens) {
-    //     const parsedToken = JSON.parse(storedToken);
-    //     if (parsedToken?.refreshToken === token || parsedToken?.accessToken === token) {
-    //       await redisClient.lrem(String(userId), 1, storedToken);
-    //       break;
-    //     }
-    //   }
-    // }
+    if (userId) {
+      const storedTokens = await redisClient.lrange(String(userId), 0, -1);
+      for (const storedToken of storedTokens) {
+        const parsedToken = JSON.parse(storedToken);
+        if (parsedToken?.refreshToken === token || parsedToken?.accessToken === token) {
+          await redisClient.lrem(String(userId), 1, storedToken);
+          break;
+        }
+      }
+    }
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -558,11 +507,11 @@ async function changePassword(req: Request, res: Response) {
 
     const PasswordMatch = await compare(currentPassword, findData.password);
     if (!PasswordMatch)
-      return throwError("auth.password_miss_match", StatusCodes.BAD_REQUEST);
+      return throwError("validation.current_password_wrong", StatusCodes.BAD_REQUEST);
 
     const isPasswordMatch = await compare(newPassword, findData.password);
     if (isPasswordMatch)
-      return throwError("auth.same_password", StatusCodes.CONFLICT);
+      return throwError("validation.same_password", StatusCodes.CONFLICT);
 
     const hazedPassword = bcryptPassword(newPassword);
 
