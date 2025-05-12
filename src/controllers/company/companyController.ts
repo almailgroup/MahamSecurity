@@ -164,70 +164,204 @@ export const deleteCompany = async (req: Request, res: Response) => {
     }
 };
 
-export const createGeneralSettings = async (req: Request, res: Response) => {
-    try {
-        const { appName, companyId } = req.body;
-        const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+// export const createGeneralSettings = async (req: Request, res: Response) => {
+//     try {
+//         const { appName, companyId } = req.body;
+//         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
-        // Check if companyId is provided
-        if (!companyId) {
-            return throwError("generalSettings.Company_id_required", StatusCodes.BAD_REQUEST);
-        }
+//         // Check if companyId is provided
+//         if (!companyId) {
+//             return throwError("generalSettings.Company_id_required", StatusCodes.BAD_REQUEST);
+//         }
 
-        // Fetch the company by ID
-        const company = await Company.findById(companyId);
-        if (!company) {
-            return throwError("generalSettings.Company_not_found", StatusCodes.NOT_FOUND);
-        }
+//         // Fetch the company by ID
+//         const company = await Company.findById(companyId);
+//         if (!company) {
+//             return throwError("generalSettings.Company_not_found", StatusCodes.NOT_FOUND);
+//         }
 
-        // Initialize the update data with the appName
-        const updateData: any = { appName };
+//         // Initialize the update data with the appName
+//         const updateData: any = { appName };
 
-        // Handle file uploads (logo, lightLogo, favicon)
-        if (files?.logo) {
-            updateData.logo = files.logo[0].filename;
-        }
+//         // Handle file uploads (logo, lightLogo, favicon)
+//         if (files?.logo) {
+//             updateData.logo = files.logo[0].filename;
+//         }
 
-        if (files?.lightLogo) {
-            updateData.lightLogo = files.lightLogo[0].filename;
-        }
+//         if (files?.lightLogo) {
+//             updateData.lightLogo = files.lightLogo[0].filename;
+//         }
 
-        if (files?.favicon) {
-            updateData.favicon = files.favicon[0].filename;
-        }
+//         if (files?.favicon) {
+//             updateData.favicon = files.favicon[0].filename;
+//         }
 
-        // Prepare the updated settings object
-        const updatedSettings = {
-            appName,
-            email: company.email,
-            companyId: company._id,
-            logo: updateData.logo ? `uploads/company/${updateData.logo}` : null,
-            lightLogo: updateData.lightLogo ? `uploads/company/${updateData.lightLogo}` : null,
-            favicon: updateData.favicon ? `uploads/company/${updateData.favicon}` : null,
-        };
+//         // Prepare the updated settings object
+//         const updatedSettings = {
+//             appName,
+//             email: company.email,
+//             companyId: company._id,
+//             logo: updateData.logo ? `uploads/company/${updateData.logo}` : null,
+//             lightLogo: updateData.lightLogo ? `uploads/company/${updateData.lightLogo}` : null,
+//             favicon: updateData.favicon ? `uploads/company/${updateData.favicon}` : null,
+//         };
 
-        // Update the company with new settings
-        const updatedCompany = await Company.findByIdAndUpdate(
-            companyId,
-            {
-                $set: {
-                    ...updateData,
-                    settings: updatedSettings, // Save the updated settings
-                }
-            },
-            { new: true }
-        );
+//         // Update the company with new settings
+//         const updatedCompany = await Company.findByIdAndUpdate(
+//             companyId,
+//             {
+//                 $set: {
+//                     ...updateData,
+//                     settings: updatedSettings, // Save the updated settings
+//                 }
+//             },
+//             { new: true }
+//         );
 
-        // Prepare the response data
-        const responseData = {
-            appName: updatedCompany?.settings?.appName,
-            email: updatedCompany?.email,
-            companyId: updatedCompany?._id,
-            settings: updatedCompany?.settings,
-        };
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_updated", responseData);
+//         // Prepare the response data
+//         const responseData = {
+//             appName: updatedCompany?.settings?.appName,
+//             email: updatedCompany?.email,
+//             companyId: updatedCompany?._id,
+//             settings: updatedCompany?.settings,
+//         };
+//         return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_updated", responseData);
 
-    } catch (error: any) {
+//     } catch (error: any) {
+//         return await prepareErrorResponse(
+//             req,
+//             res,
+//             error?.message || "error.internal_server_error",
+//             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+//         );
+//     }
+// };
+
+// export const getGeneralSettings = async (req: Request, res: Response) => {
+//     try {
+//         const companyId = req.body.companyId;
+//         const company = await Company.findById(companyId)
+//             .select('appName logo lightLogo favicon settings')
+//             .lean();
+
+//         if (!company) {
+//             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+//         }
+
+//         // Access settings based on the actual structure of the company object
+//         const settings = {
+//             appName: company.settings?.appName,
+//             logo: company.settings?.logo ? `${company.settings?.logo}` : null,
+//             lightLogo: company.settings?.lightLogo ? `${company.settings?.lightLogo}` : null,
+//             favicon: company.settings?.favicon ? `${company.settings?.favicon}` : null
+//         };
+
+//         return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.Company_settings_fetched", { settings });
+//     } catch (error: any) {
+//         return await prepareErrorResponse(
+//             req,
+//             res,
+//             error?.message || "error.internal_server_error",
+//             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+//         );
+//     }
+// };
+
+// export const updateGeneralSettings = async (req: Request, res: Response) => {
+//     try {
+//         const { appName } = req.body;
+//         const companyId = req.body.companyId || req.user?._id;
+//         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+
+//         // Get current settings to handle file deletions
+//         const currentSettings = await Company.findById(companyId)
+//             .select('settings logo lightLogo favicon') // Ensure the current settings are fetched
+//             .lean();
+
+//         const updateData: any = {};
+//         if (appName) updateData.appName = appName;
+
+//         // Handle each file upload and deletion of old files
+//         if (files?.logo) {
+//             if (currentSettings?.settings?.logo) {
+//                 await deleteOldFile(currentSettings.settings.logo, 'company');
+//             }
+//             updateData.logo = files.logo[0].filename;
+//         }
+
+//         if (files?.lightLogo) {
+//             if (currentSettings?.settings?.lightLogo) {
+//                 await deleteOldFile(currentSettings.settings.lightLogo, 'company');
+//             }
+//             updateData.lightLogo = files.lightLogo[0].filename;
+//         }
+
+//         if (files?.favicon) {
+//             if (currentSettings?.settings?.favicon) {
+//                 await deleteOldFile(currentSettings.settings.favicon, 'company');
+//             }
+//             updateData.favicon = files.favicon[0].filename;
+//         }
+
+//         // Update the company settings with the new files and appName
+//         const updatedCompany = await Company.findByIdAndUpdate(
+//             companyId,
+//             { $set: { ...updateData, settings: { ...currentSettings?.settings, ...updateData } } },
+//             { new: true, select: 'appName logo lightLogo favicon settings' }
+//         );
+
+
+//         // Construct response with full URLs
+//         const responseData = {
+//             appName: updatedCompany.settings?.appName,
+//             logo: updatedCompany.settings?.logo ? `uploads/company/${updatedCompany.settings.logo}` : null,
+//             lightLogo: updatedCompany.settings?.lightLogo ? `uploads/company/${updatedCompany.settings.lightLogo}` : null,
+//             favicon: updatedCompany.settings?.favicon ? `uploads/company/${updatedCompany.settings.favicon}` : null
+//         };
+
+//         return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched", { settings: responseData });
+//     } catch (error: any) {
+//         return await prepareErrorResponse(
+//             req,
+//             res,
+//             error?.message || "error.internal_server_error",
+//             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+//         );
+//     }
+// };
+
+// async function deleteOldFile(filename: string, type: string) {
+//     const filePath = `./uploads/${type}/${filename}`;
+//     return isRemoveImageFromStorage(filename, filePath);
+// }
+
+export const createGeneralSetting = async (req: Request, res: Response) => {
+  try {
+    const {
+      company,
+      appName,
+      logo,
+      lightLogo,
+      favicon
+    } = req.body;
+
+    const updated = await Company.findOneAndUpdate(
+  { company: company, isDeleted: 0 },
+  {
+    $set: {
+      appName,
+      logo,
+      lightLogo,
+      favicon,
+      company // ← include this to ensure it's saved if inserted
+    }
+  },
+  { new: true, upsert: true }
+);
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched");
+      
+  } catch (error: any) {
         return await prepareErrorResponse(
             req,
             res,
@@ -237,27 +371,22 @@ export const createGeneralSettings = async (req: Request, res: Response) => {
     }
 };
 
-export const getGeneralSettings = async (req: Request, res: Response) => {
-    try {
-        const companyId = req.body.companyId;
-        const company = await Company.findById(companyId)
-            .select('appName logo lightLogo favicon settings')
-            .lean();
+export const getGeneralSetting = async (req: Request, res: Response) => {
+  try {
+    const { company } = req.params;
 
-        if (!company) {
-            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
-        }
+    const settings = await Company.findOne({
+      company: company,
+      isDeleted: 0
+    });
 
-        // Access settings based on the actual structure of the company object
-        const settings = {
-            appName: company.settings?.appName,
-            logo: company.settings?.logo ? `${company.settings?.logo}` : null,
-            lightLogo: company.settings?.lightLogo ? `${company.settings?.lightLogo}` : null,
-            favicon: company.settings?.favicon ? `${company.settings?.favicon}` : null
-        };
+    if (!settings) {
+      return res.status(404).json({ message: "Settings not found" });
+    }
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.Company_settings_fetched", { settings });
-    } catch (error: any) {
+   return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.Company_settings_fetched", { settings });
+
+  } catch (error: any) {
         return await prepareErrorResponse(
             req,
             res,
@@ -266,74 +395,6 @@ export const getGeneralSettings = async (req: Request, res: Response) => {
         );
     }
 };
-
-export const updateGeneralSettings = async (req: Request, res: Response) => {
-    try {
-        const { appName } = req.body;
-        const companyId = req.body.companyId || req.user?._id;
-        const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-
-        // Get current settings to handle file deletions
-        const currentSettings = await Company.findById(companyId)
-            .select('settings logo lightLogo favicon') // Ensure the current settings are fetched
-            .lean();
-
-        const updateData: any = {};
-        if (appName) updateData.appName = appName;
-
-        // Handle each file upload and deletion of old files
-        if (files?.logo) {
-            if (currentSettings?.settings?.logo) {
-                await deleteOldFile(currentSettings.settings.logo, 'company');
-            }
-            updateData.logo = files.logo[0].filename;
-        }
-
-        if (files?.lightLogo) {
-            if (currentSettings?.settings?.lightLogo) {
-                await deleteOldFile(currentSettings.settings.lightLogo, 'company');
-            }
-            updateData.lightLogo = files.lightLogo[0].filename;
-        }
-
-        if (files?.favicon) {
-            if (currentSettings?.settings?.favicon) {
-                await deleteOldFile(currentSettings.settings.favicon, 'company');
-            }
-            updateData.favicon = files.favicon[0].filename;
-        }
-
-        // Update the company settings with the new files and appName
-        const updatedCompany = await Company.findByIdAndUpdate(
-            companyId,
-            { $set: { ...updateData, settings: { ...currentSettings?.settings, ...updateData } } },
-            { new: true, select: 'appName logo lightLogo favicon settings' }
-        );
-
-
-        // Construct response with full URLs
-        const responseData = {
-            appName: updatedCompany.settings?.appName,
-            logo: updatedCompany.settings?.logo ? `uploads/company/${updatedCompany.settings.logo}` : null,
-            lightLogo: updatedCompany.settings?.lightLogo ? `uploads/company/${updatedCompany.settings.lightLogo}` : null,
-            favicon: updatedCompany.settings?.favicon ? `uploads/company/${updatedCompany.settings.favicon}` : null
-        };
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched", { settings: responseData });
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-};
-
-async function deleteOldFile(filename: string, type: string) {
-    const filePath = `./uploads/${type}/${filename}`;
-    return isRemoveImageFromStorage(filename, filePath);
-}
 
 export const createcompanySettings = async (req: Request, res: Response) => {
     try {
@@ -674,9 +735,11 @@ export default {
     getAllCompany,
     updateCompany,
     deleteCompany,
-    createGeneralSettings,
-    getGeneralSettings,
-    updateGeneralSettings,
+    createGeneralSetting,
+    getGeneralSetting,
+    // createGeneralSettings,
+    // getGeneralSettings,
+    // updateGeneralSettings,
     createcompanySettings,
     getCompanySettings,
     updateCompanySettings,
