@@ -59,6 +59,7 @@ const companyRoutesArray: RouteProps[] = [
     method: "post",
     path: "/create-general-settings",
     handler: companyController.createGeneralSetting,
+    validation: validation("generalSettingsValidator"),
     middleware: [
       JwtAuth([  UserType.COMPANY,UserType.SUPERVISOR]),
     ],
@@ -71,31 +72,6 @@ const companyRoutesArray: RouteProps[] = [
       JwtAuth([  UserType.COMPANY,UserType.SUPERVISOR]),
     ],
   },
-  // {
-  //   method: "get",
-  //   path: "/get-general-settings",
-  //   handler: companyController.getGeneralSettings,
-  // },
-  // {
-  //   method: "put",
-  //   path: "/update-general-settings",
-  //   handler: companyController.updateGeneralSettings,
-  //   validation: validation("updateGeneralSettingsValidator"),
-  // },
-  // {
-  //   method: "post",
-  //   path: "/create-general-settings",
-  //   handler: companyController.createGeneralSettings,
-  //   validation: validation("generalSettingsValidator"),
-
-  //   middleware: [
-  //     upload.fields([
-  //       { name: "logo", maxCount: 1 },
-  //       { name: "lightLogo", maxCount: 1 },
-  //       { name: "favicon", maxCount: 1 },
-  //     ]),
-  //   ],
-  // },
   {
     method: "post",
     path: "/create-company-settings",
