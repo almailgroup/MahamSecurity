@@ -13,14 +13,8 @@ import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { z } from "zod";
-import { useParams } from "next/navigation";
-import { useTranslation } from "@/i18n/client";
 
-type Props = {};
-
-function ChangePassword({ }: Props) {
-    const { lng } = useParams();
-    const { t } = useTranslation(lng, "validations");
+const ChangePassword = ({ t }: { t: (key: string) => string }) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const schema = getChangePasswordSchema(t);
 

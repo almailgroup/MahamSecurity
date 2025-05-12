@@ -14,16 +14,12 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { toast } from 'react-toastify';
 import { generateGoogle2faLogin, getProfile } from '@/actions/authAction';
-import { useParams } from 'next/navigation';
-import { useTranslation } from '@/i18n/client';
 export interface Google2faDataprops {
     secret: string
     data_url: string,
 }
 
-const GoogleAuthentication = () => {
-    const { lng } = useParams();
-    const { t } = useTranslation(lng, "validations");
+const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
     const [step, setStep] = useState(1);
     const [isOpen, setIsOpen] = useState(false);
     const [get2faGoogleStatus, set2faGoogleStatus] = useState(0);
@@ -49,8 +45,6 @@ const GoogleAuthentication = () => {
         useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
-            console.log("getProfile", response);
-
             return response?.data;
         },
         {
@@ -58,7 +52,6 @@ const GoogleAuthentication = () => {
             refetchOnWindowFocus: false,
         }
     );
-    console.log({ profileData });
 
     const { mutateAsync: generate2FAQ } = useMutation(
         async (data: any) => {
@@ -121,7 +114,7 @@ const GoogleAuthentication = () => {
                             </li>
                         </ul>
                         <div className="min-h-[410px] flex items-center justify-center">
-                            {step == 1 ? <StepFirst t={t}/> : step == 2 ? <StepSecond  t={t} google2faData={google2faData} /> : <StepThird  t={t} google2faData={google2faData} />}
+                            {step == 1 ? <StepFirst t={t} /> : step == 2 ? <StepSecond t={t} google2faData={google2faData} /> : <StepThird t={t} google2faData={google2faData} />}
                         </div>
 
                     </div>

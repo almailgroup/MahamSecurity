@@ -1,12 +1,17 @@
+"use client";
 import GoogleAuthentication from "@/components/common/google-authenticator/GoogleAuthentication"
 import { ContentLayout } from "@/components/layout/contentLayout"
+import { useTranslation } from "@/i18n/client"
+import { useParams } from "next/navigation"
 
 type Props = {}
 
-export default function page({}: Props) {
+export default function page({ }: Props) {
+  const { lng } = useParams()
+  const { t } = useTranslation(lng, "validations")
   return (
-    <ContentLayout title="Google 2FA Authentication">
-        <GoogleAuthentication />
+    <ContentLayout title={t("authenticator.google_2fa_authentication")}>
+      <GoogleAuthentication t={t} />
     </ContentLayout>
   )
 }

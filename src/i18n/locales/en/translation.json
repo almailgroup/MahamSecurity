@@ -15,7 +15,7 @@
     "dashboard": "Dashboard",
     "authenticator": "Authenticator",
     "settings": "Settings",
-    "setting:": "Setting",
+    "setting_header:": "Setting",
     "sign_out": "Sign Out",
     "profile": "Profile",
     "account_settings": "Account Settings",
@@ -56,6 +56,9 @@
     "disable": "Disable Google Authenticator",
     "enter_code": "Enter Your Authenticator Code",
     "next": "Next",
-    "previous": "Previous"
+    "previous": "Previous",
+    "google_2fa_authentication": "Google 2FA Authentication"
+
+
   }
 }

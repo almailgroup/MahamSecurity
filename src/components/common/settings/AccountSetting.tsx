@@ -17,17 +17,13 @@ import PhoneInput from "@/components/ui/phone-input";
 import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import permissionProvider from "@/context/PermissionProvider";
-import { useParams } from "next/navigation";
-import { useTranslation } from "@/i18n/client";
 import { getAccountSchema } from "@/validation/validations";
 
 type AccountSettingProps = {
     uploadedImage: string;
+    t: (key: string) => string
 };
-
-function AccountSetting({ uploadedImage }: AccountSettingProps) {
-    const { lng } = useParams();
-    const { t } = useTranslation(lng, "validations");
+const AccountSetting = ({ uploadedImage, t }: AccountSettingProps) => {
     const { updateAdminData } = authStore();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -62,6 +58,9 @@ function AccountSetting({ uploadedImage }: AccountSettingProps) {
     const { mutateAsync: updateProfileApi } = useMutation(
         async (data: any) => {
             const response = await updateProfile(data);
+            console.log(response,"response");
+            
+            
             return response;
         },
         {

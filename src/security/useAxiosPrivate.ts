@@ -3,6 +3,7 @@ import { authStore } from "@/context/AuthProvider";
 import { useEffect } from "react";
 import { axiosPrivate } from "./axios";
 import { usePathname, useRouter } from "next/navigation";
+import Security from "./Security";
 
 const useAxiosPrivate = () => {
   const path = usePathname();
@@ -15,6 +16,10 @@ const useAxiosPrivate = () => {
         if (isAuthenticated) {
           config.headers["Authorization"] = `Bearer ${accessToken}`;
         }
+        // if (config.method !== "get" && config.data && !config.data._encrypted && config.headers["Content-Type"] !== "multipart/form-data") {
+        //   config.data = new Security().encrypt(config.data);
+        //   config.data._encrypted = true;
+        // }
         return config;
       },
       (error) => Promise.reject(error)
@@ -22,6 +27,12 @@ const useAxiosPrivate = () => {
 
     const responseIntercept = axiosPrivate.interceptors.response.use(
       (response) => response,
+      // function (response) {
+      //   if (response?.data?.mac !== undefined) {
+      //     response.data = new Security().decrypt(response.data);
+      //   }
+      //   return response;
+      // },
       async (error) => {
         const prevRequest = error?.config;
         if (error?.response?.status === 403 && path !== "/dashboard") {
@@ -38,7 +49,7 @@ const useAxiosPrivate = () => {
       axiosPrivate.interceptors.request.eject(requestIntercept);
       axiosPrivate.interceptors.response.eject(responseIntercept);
     };
-  }, [accessToken, refreshToken, isAuthenticated,path]);
+  }, [accessToken, refreshToken, isAuthenticated, path]);
 
   return axiosPrivate;
 };

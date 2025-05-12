@@ -15,7 +15,7 @@
     "dashboard": "Instrumententafel",
     "authenticator": "Authentifikator",
     "settings": "Einstellungen",
-    "setting:": "Einstellung",
+    "setting_header:": "Einstellung",
     "sign_out": "Abmelden",
     "profile": "Profil",
     "account_settings": "Kontoeinstellungen",
@@ -56,6 +56,8 @@
     "disable": "Google Authenticator deaktivieren",
     "enter_code": "Geben Sie Ihren Authentifizierungscode ein",
     "next": "Weiter",
-    "previous": "Zurück"
+    "previous": "Zurück",
+    "google_2fa_authentication": "Google 2FA-Authentifizierung"
+
   }
 }
