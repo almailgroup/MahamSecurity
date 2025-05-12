@@ -10,12 +10,14 @@ import { useGlobalContext } from "@/providers/GlobalContextProvider";
 import Loading from "@/components/common/loader";
 import MainLogo from "../icons/mainLogo";
 import LogoIcon from "../icons/logoIcon";
+import { useParams } from "next/navigation";
 
 interface SidebarProps {
 }
 
 export default function Sidebar({ }: SidebarProps) {
   const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
+  const { lng } = useParams();
 
   return (
     <>
@@ -37,7 +39,7 @@ export default function Sidebar({ }: SidebarProps) {
                 variant="link"
                 asChild
               >
-                <Link href="/dashboard" className="flex items-center gap-2">
+                <Link href={`/${lng}/dashboard`} className="flex items-center gap-2">
                   {
                     sidebarToogleFlag ?
                       <MainLogo className="h-10 text-[#d3d9d4]" />

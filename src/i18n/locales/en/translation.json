@@ -7,7 +7,9 @@
     "login_description1": "Recruitment on Auto Pilot",
     "Password": "Password",
     "email_or_phone": "Email or Mobile Number",
-    "Admin": "Admin"
+    "Admin": "Admin",
+    "enter_email_or_phone": "Enter your email or mobile number",
+    "enter_password": "Enter your password"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -33,7 +35,9 @@
     "enter_old_password": "Enter Old Password",
     "enter_new_password": "Enter New Password",
     "enter_confirm_password": "Enter Confirm Password",
-    "save_password": "Save Password"
+    "save_password": "Save Password",
+    "logout_confirmation_title": "Are you sure?",
+    "logout_confirmation_message": "You want to log out?"
   },
   "authenticator": {
     "title": "Google Authenticator",

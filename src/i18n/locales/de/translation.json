@@ -8,10 +8,8 @@
     "Password": "Passwort",
     "email_or_phone": "E-Mail oder Handynummer",
     "Admin": "Administrator",
-    "otp": {
-      "title": "Mit OTP verifizieren",
-      "text": "Um Ihre Sicherheit zu gewährleisten, geben Sie bitte das Einmalpasswort (OTP) ein, das an Ihre registrierte Mobilnummer gesendet wurde."
-    }
+    "enter_email_or_phone": "Geben Sie Ihre E-Mail-Adresse oder Telefonnummer ein",
+    "enter_password": "Geben Sie Ihr Passwort ein"
   },
   "general_module": {
     "dashboard": "Instrumententafel",
@@ -37,7 +35,9 @@
     "enter_old_password": "Altes Passwort eingeben",
     "enter_new_password": "Neues Passwort eingeben",
     "enter_confirm_password": "Passwort erneut eingeben",
-    "save_password": "Passwort speichern"
+    "save_password": "Passwort speichern",
+    "logout_confirmation_title": "Sind Sie sicher?",
+    "logout_confirmation_message": "Möchten Sie sich abmelden?"
   },
   "authenticator": {
     "title": "Google-Authenticator",
@@ -58,5 +58,4 @@
     "next": "Weiter",
     "previous": "Zurück"
   }
-  
 }

@@ -64,8 +64,8 @@ const UserMenu = ({ }: userMenuProps) => {
 
   const LogOutUser = async () => {
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "You want to log out?",
+      title: t("general_module.logout_confirmation_title"),
+      text: t("general_module.logout_confirmation_message"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
