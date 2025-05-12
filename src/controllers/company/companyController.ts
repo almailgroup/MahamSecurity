@@ -44,68 +44,73 @@ export const createCompany = async (req: Request, res: Response) => {
 
 // 2. Get All Company
 export const getAllCompany = async (req: Request, res: Response) => {
-  try {
-    const pageNumber = parseInt(req.query.page as string) || 1;
-    const limitNumber = parseInt(req.query.limit as string) || 10;
-    const search = (req.query.search as string)?.trim();
+    try {
+        const pageNumber = parseInt(req.query.page as string) || 1;
+        const limitNumber = parseInt(req.query.limit as string) || 10;
+        const search = (req.query.search as string)?.trim();
 
-    const baseFilter = {
-      isDeleted: 0,
-      userType: UserType.COMPANY,
-    };
+        const baseFilter = {
+            isDeleted: 0,
+            userType: UserType.COMPANY,
+        };
 
-    const searchFilter = search
-      ? {
-          $or: [
-            { firstName: { $regex: search, $options: "i" } },
-            { lastName: { $regex: search, $options: "i" } },
-            { userName: { $regex: search, $options: "i" } },
-            { email: { $regex: search, $options: "i" } },
-          ],
-        }
-      : {};
+        const searchFilter = search
+            ? {
+                $or: [
+                    { firstName: { $regex: search, $options: "i" } },
+                    { lastName: { $regex: search, $options: "i" } },
+                    { userName: { $regex: search, $options: "i" } },
+                    { email: { $regex: search, $options: "i" } },
+                    { mobile: { $regex: search, $options: "i" } },
+                ],
+            }
+            : {};
 
-    const finalFilter = search ? { ...baseFilter, ...searchFilter } : baseFilter;
+        const finalFilter = search ? { ...baseFilter, ...searchFilter } : baseFilter;
 
-    const totalCompanies = await User.countDocuments(finalFilter);
+        const totalCompanies = await User.countDocuments(finalFilter);
 
-    const companies = await User.find(finalFilter)
-      .sort({ createdAt: -1 })
-      .skip((pageNumber - 1) * limitNumber)
-      .limit(limitNumber);
+        const companies = await User.find(finalFilter)
+            .select("-location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v")
+            .sort({ createdAt: -1 })
+            .skip((pageNumber - 1) * limitNumber)
+            .limit(limitNumber);
 
-    return await preparePaginationResponse(StatusCodes.OK, req, res, companies, {
-      total: totalCompanies,
-      page: pageNumber,
-      limit: limitNumber,
-    });
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
+        return await preparePaginationResponse(StatusCodes.OK, req, res, companies, {
+            total: totalCompanies,
+            page: pageNumber,
+            limit: limitNumber,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
 };
+
 
 
 export const updateCompany = async (req: Request, res: Response) => {
     try {
         const { userName, email, mobile, password } = req.body;
         const userId = (req.user as UserPayload)._id;
+
         const company = await User.findById(userId);
-        
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
-        // If email is being updated, check for uniqueness
-        if (email && email !== company.email) {
-            const existingCompany = await User.findOne({ email,isDeleted: 0 });
-            if (existingCompany) {
-                return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
-            }
+        const existingEmail = await User.findOne({ email, isDeleted: 0 });
+        if (existingEmail) {
+            return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
+        }
+
+        const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
+        if (existingMobile) {
+            return throwError("company.Company_mobile_already_exists", StatusCodes.BAD_REQUEST);
         }
 
         // Update fields
@@ -130,11 +135,13 @@ export const updateCompany = async (req: Request, res: Response) => {
     }
 };
 
+
 export const deleteCompany = async (req: Request, res: Response) => {
     try {
-        const userId = (req.user as UserPayload)._id;
+        const userId = req.query.userId as string;
 
         const company = await User.findById(userId);
+
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
