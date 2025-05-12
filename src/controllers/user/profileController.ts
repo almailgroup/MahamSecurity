@@ -56,29 +56,42 @@ async function updatePersonalDetails(req: Request, res: Response) {
     try {
         const user = req.user;
         const {
-            token, firstName, lastName, language, address, coordinates, email, mobile, profileImage,
+            emailToken, mobileToken, userName, language, address, coordinates, email, mobile, profileImage,
         } = req.body;
 
         // Remove undefined fields
         let updateData = Object.fromEntries(
             Object.entries({
-                firstName, lastName, language, address, email, mobile, profileImage,
-            }).filter(([_, value]) => value !== undefined)
+                userName, language, address, profileImage,
+            }).filter(([_, value]) => value !== undefined && value !== null && value !== "") 
         );
 
-        if (token) {
-            const tokenData = await redisClient.get(token);
-            if (!tokenData) throwError("auth.invalid_token", StatusCodes.BAD_REQUEST);
+        // Validate emailToken if provided
+        if (emailToken) {
+            const tokenData = await redisClient.get(emailToken);
+            if (!tokenData) throwError("validation.invalid_email_token", StatusCodes.BAD_REQUEST);
 
-            const { data, type: tokenType, verifyType: tokenVerifyType, isEmailVerified, isMobileVerified } = JSON.parse(tokenData);
+            const { data, type: tokenType, verifyType: tokenVerifyType, isEmailVerified } = JSON.parse(tokenData);
 
             // token verification
-            if (tokenVerifyType !== 3) return throwError("auth.invalid_token", StatusCodes.BAD_REQUEST);
-            if (tokenType == 2 && isEmailVerified && email == data) {
-                updateData.email = data
-            } else if (tokenType == 1 && isMobileVerified && mobile == data) {
-                updateData.mobile = data
+            if (tokenVerifyType !== 3 || tokenType !== 2 || !isEmailVerified || data !== email) {
+                throwError("validation.invalid_email_token", StatusCodes.BAD_REQUEST);
             }
+            updateData.email = data;
+            await redisClient.del(emailToken)
+        }
+
+        // Validate mobileToken if provided
+        if (mobileToken) {
+            const tokenData = await redisClient.get(mobileToken);
+            if (!tokenData) throwError("validation.invalid_mobile_token", StatusCodes.BAD_REQUEST);
+            const { data, type: tokenType, verifyType: tokenVerifyType, isMobileVerified } = JSON.parse(tokenData);
+            if (tokenVerifyType !== 3 || tokenType !== 1 || !isMobileVerified || data !== mobile) {
+                throwError("validation.invalid_mobile_token", StatusCodes.BAD_REQUEST);
+            }
+
+            updateData.mobile = data;
+            await redisClient.del(mobileToken);
         }
 
         if (Array.isArray(coordinates) && coordinates.length === 2) {
@@ -105,8 +118,6 @@ async function updatePersonalDetails(req: Request, res: Response) {
         if (!updatedUser) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
-        // remove redis token
-        await redisClient.del(token);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
