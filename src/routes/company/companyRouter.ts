@@ -7,6 +7,8 @@ import { validation } from "../../utils/validations/validateRequest";
 import multer from "multer";
 import { commonFileStorage, fileFilter } from "../../utils/common";
 import companyController from "../../controllers/company/companyController";
+import { UserType } from "../../utils/enum";
+import JwtAuth from "../../middlewares/jwtAuth";
 
 // Configure multer for file uploads (e.g., general settings logos)
 const upload = multer({
@@ -26,25 +28,32 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.createCompany,
     validation: validation("companyValidator"),
     middleware: [
-      upload.single("profileImage")
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
     ],
   },
   {
     method: "get",
     path: "/get-company",
     handler: companyController.getAllCompany,
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+    ],
   },
   {
     method: "put",
     path: "/update-company",
     handler: companyController.updateCompany,
-    validation: validation("companyUpdateValidator"),
+    middleware: [
+       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+    ],
   },
   {
     method: "delete",
     path: "/delete-company",
     handler: companyController.deleteCompany,
-    validation: validation("companyDeleteValidator"),
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+    ],
   },
   {
     method: "get",

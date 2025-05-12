@@ -138,6 +138,7 @@
     "appName_required":"App name is required.",
     "companyName_required":"Company name is required.",
     "companyEmail_required":"Company email is required.",
+    "Company_mobile_already_exists":"Company mobile number already exists.",
     "currencyIcon_required":"Currency icon is required.",
     "guardPrefix_required":"Guard prefix is required.",
     "clientPrefix_required":"Client prefix is required.",
@@ -199,7 +200,8 @@
       "Company_not_found": "Company not found.",
       "Company_updated": "Company updated successfully.",
       "Company_already_deleted": "Company already deleted.",
-      "Company_deleted": "Company deleted successfully."
+      "Company_deleted": "Company deleted successfully.",
+      "Company_mobile_already_exists":"Company with this mobile number already exists."
   },
   "generalSettings":{
       "Company_id_required": "Company id is required.",

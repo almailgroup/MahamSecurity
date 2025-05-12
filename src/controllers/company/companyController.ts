@@ -9,21 +9,29 @@ import { Timezone } from "../../models/timezoneModel";
 import { DateFormat } from "../../models/dateFormatModel";
 import { TimeFormat } from "../../models/timeFormatModel";
 import { throwError } from "../../utils/handler/errorHandler";
+import { User } from "../../models/userModel";
+import { UserType } from "../../utils/enum";
+import { UserPayload } from "../../utils/interface/user";
 dotenv.config();
 
 
 // 1. Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, email, password, phoneNumber } = req.body;
-        const existingCompany = await Company.findOne({ email });
-        if (existingCompany) {
+        const { userName, email, password, mobile } = req.body;
+        const existingEmail = await User.findOne({ email, isDeleted: 0 });
+        if (existingEmail) {
             return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
         }
+
+        // Check for existing mobile
+        const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
+        if (existingMobile) {
+            return throwError("company.Company_mobile_already_exists", StatusCodes.BAD_REQUEST);
+        }
         const hashedPassword = bcryptPassword(password); // Synchronous call
-         const profileImage = req.file ? `companyProfile/${req.file.filename}` : "";
-        const company = await Company.create({ name, email, password: hashedPassword, phoneNumber, profileImage });
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created", company);
+        const company = await User.create({ userName, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -36,60 +44,74 @@ export const createCompany = async (req: Request, res: Response) => {
 
 // 2. Get All Company
 export const getAllCompany = async (req: Request, res: Response) => {
-    try {
-        const pageNumber = parseInt(req.query.page as string) || 1;
-        const limitNumber = parseInt(req.query.limit as string) || 10;
-        const search = (req.query.search as string)?.trim();
+  try {
+    const pageNumber = parseInt(req.query.page as string) || 1;
+    const limitNumber = parseInt(req.query.limit as string) || 10;
+    const search = (req.query.search as string)?.trim();
 
-        // Build search filter only if search term exists
-        const searchFilter = search
-            ? {
-                $or: [
-                    { name: { $regex: search, $options: "i" } },
-                    { email: { $regex: search, $options: "i" } }
-                ]
-            }
-            : {}; // No filter if search is not provided
+    const baseFilter = {
+      isDeleted: 0,
+      userType: UserType.COMPANY,
+    };
 
-        const totalCompanies = await Company.countDocuments(searchFilter);
+    const searchFilter = search
+      ? {
+          $or: [
+            { firstName: { $regex: search, $options: "i" } },
+            { lastName: { $regex: search, $options: "i" } },
+            { userName: { $regex: search, $options: "i" } },
+            { email: { $regex: search, $options: "i" } },
+          ],
+        }
+      : {};
 
-        const companies = await Company.find(searchFilter)
-            .sort({ createdAt: -1 })
-            .skip((pageNumber - 1) * limitNumber)
-            .limit(limitNumber);
+    const finalFilter = search ? { ...baseFilter, ...searchFilter } : baseFilter;
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, companies, { total: totalCompanies, page: pageNumber, limit: limitNumber });
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
+    const totalCompanies = await User.countDocuments(finalFilter);
+
+    const companies = await User.find(finalFilter)
+      .sort({ createdAt: -1 })
+      .skip((pageNumber - 1) * limitNumber)
+      .limit(limitNumber);
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, companies, {
+      total: totalCompanies,
+      page: pageNumber,
+      limit: limitNumber,
+    });
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
+
 
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { companyId, name, email, phoneNumber, password } = req.body;
-
-        const company = await Company.findById(companyId);
+        const { userName, email, mobile, password } = req.body;
+        const userId = (req.user as UserPayload)._id;
+        const company = await User.findById(userId);
+        
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
         // If email is being updated, check for uniqueness
         if (email && email !== company.email) {
-            const existingCompany = await Company.findOne({ email });
+            const existingCompany = await User.findOne({ email,isDeleted: 0 });
             if (existingCompany) {
                 return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
             }
         }
 
         // Update fields
-        company.name = name || company.name;
+        company.userName = userName || company.userName;
         company.email = email || company.email;
-        company.phoneNumber = phoneNumber || company.phoneNumber;
+        company.mobile = mobile || company.mobile;
 
         if (password) {
             company.password = bcryptPassword(password); // Hash password 
@@ -97,7 +119,7 @@ export const updateCompany = async (req: Request, res: Response) => {
 
         await company.save();
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated", company);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -110,9 +132,9 @@ export const updateCompany = async (req: Request, res: Response) => {
 
 export const deleteCompany = async (req: Request, res: Response) => {
     try {
-        const { companyId } = req.body;
+        const userId = (req.user as UserPayload)._id;
 
-        const company = await Company.findById(companyId);
+        const company = await User.findById(userId);
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }

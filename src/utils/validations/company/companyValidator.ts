@@ -3,7 +3,7 @@ import { Request } from "express";
 
 export const companyValidator = (req: Request) =>
   z.object({
-    name: z.string({
+    userName: z.string({
       required_error: req.t("validation.name_required"),
     }).min(1, req.t("validation.name_required")),
     email: z.string({
@@ -12,7 +12,7 @@ export const companyValidator = (req: Request) =>
     password: z.string({
       required_error: req.t("validation.password_required"),
     }).min(6, req.t("validation.password_min")),
-    phoneNumber: z.string({
+    mobile: z.string({
       required_error: req.t("validation.phone_required"),
     }).min(10, req.t("validation.phone_required")),
   });
