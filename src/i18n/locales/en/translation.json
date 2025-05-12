@@ -48,6 +48,9 @@
   },
   "validation": {
     "token_required": "Token is required.",
+    "invalid_email_token": "Invalid email token.",
+    "invalid_mobile_token" : "Invalid mobile token",
+
     "type_required": "Type is required.",
     "verify_type_required": "Verify Type is required.",
     "service_type_invalid": "Invalid service type.",
