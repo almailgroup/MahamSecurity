@@ -8,10 +8,10 @@ export const companyValidator = (req: Request) =>
     }).min(1, req.t("validation.name_required")),
     email: z.string({
       required_error: req.t("validation.email_required"),
-    }).email(req.t("validation.invalid_email")),
+    }).email(req.t("validation.email_required")),
     password: z.string({
       required_error: req.t("validation.password_required"),
-    }).min(6, req.t("validation.password_min")),
+    }).min(6, req.t("validation.password_required")),
     mobile: z.string({
       required_error: req.t("validation.phone_required"),
     }).min(10, req.t("validation.phone_required")),

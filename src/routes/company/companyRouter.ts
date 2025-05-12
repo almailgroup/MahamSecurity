@@ -28,7 +28,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.createCompany,
     validation: validation("companyValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
     ],
   },
   {
@@ -65,13 +65,6 @@ const companyRoutesArray: RouteProps[] = [
     path: "/update-general-settings",
     handler: companyController.updateGeneralSettings,
     validation: validation("updateGeneralSettingsValidator"),
-    middleware: [
-      upload.fields([
-        { name: "logo", maxCount: 1 },
-        { name: "lightLogo", maxCount: 1 },
-        { name: "favicon", maxCount: 1 },
-      ]),
-    ],
   },
   {
     method: "post",
