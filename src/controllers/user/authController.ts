@@ -42,6 +42,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { verify } from "jsonwebtoken";
 import { ENV } from "../../utils/config/envConfig";
 import { StatusCodes } from "http-status-codes";
+import { tokenVerificationType } from "../../utils/enum";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -235,7 +236,7 @@ async function google2faCheck(req: Request, res: Response) {
         newStatus === 0 ? "auth.google_2fa_disable" : "auth.google_2fa_enable"
       );
     } else {
-      return throwError("auth.invalid_otp", StatusCodes.BAD_REQUEST);
+      return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
     }
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -303,7 +304,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         { name: user.userName }
       );
     } else {
-      return throwError("auth.invalid_otp", StatusCodes.BAD_REQUEST);
+      return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
     }
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -338,14 +339,14 @@ async function forgotPassword(req: Request, res: Response) {
         }`,
         StatusCodes.BAD_REQUEST
       );
-    const token = await generateOtpToken(data, type);
+    const token = await generateOtpToken(data, type, tokenVerificationType.FORGOT_PASSWORD);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
       type == 1 ? "auth.mobile_otp_send" : "auth.email_otp_send",
-      { token },
+      { token, verifyType: tokenVerificationType.FORGOT_PASSWORD },
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -359,13 +360,13 @@ async function forgotPassword(req: Request, res: Response) {
 
 // Verify OTP
 async function verifyOtp(req: Request, res: Response) {
-  const { otp, token, type } = <VerifyOtpBodyPayload>(req.body);
+  const { otp, token, type, verifyType } = <VerifyOtpBodyPayload>(req.body);
 
   try {
     let verifiedToken = null;
     let isVerified = false;
 
-    const result = await verifyOtpByType(otp, token, type);
+    const result = await verifyOtpByType(otp, token, type, verifyType);
     if (result.error) throwError(result.error, 422);
     verifiedToken = result.data;
     isVerified = true;
@@ -398,15 +399,14 @@ async function verifyOtp(req: Request, res: Response) {
 async function resendOtp(req: Request, res: Response) {
   try {
     const { type, preToken } = <ResendOtpBodyPayload>req.body;
-    let token: string = "";
-    token = await resendOTP(preToken, type);
+    const { token, verifyType } = await resendOTP(preToken, type);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      type === 1 ? "auth.mobile_otp_resend" : "auth.email_otp_resend",
-      { token },
+      type === 1 ? "auth.mobile_otp_send" : "auth.email_otp_send",
+      { token, verifyType },
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -432,20 +432,16 @@ async function resetPassword(req: Request, res: Response) {
     const {
       data,
       type: tokenType,
+      verifyType,
       isEmailVerified,
-      isMobileVerified
+      isMobileVerified,
     } = JSON.parse(tokenData);
 
     // Token validation
-    if (tokenType !== type)
-      return throwError("auth.invalid_type", StatusCodes.BAD_REQUEST);
-
-    if (type == 1 && !isMobileVerified) {
-      return throwError("auth.mobile_not_verified", StatusCodes.BAD_REQUEST);
-    }
-    if (type == 2 && !isEmailVerified) {
-      return throwError("auth.email_not_verified", StatusCodes.BAD_REQUEST);
-    }
+    if (tokenType !== type) return throwError("auth.invalid_type", StatusCodes.BAD_REQUEST);
+    if (verifyType !== 1) return throwError("auth.invalid_token", StatusCodes.BAD_REQUEST);
+    if (type == 1 && !isMobileVerified) return throwError("auth.mobile_not_verified", StatusCodes.BAD_REQUEST);
+    if (type == 2 && !isEmailVerified) return throwError("auth.email_not_verified", StatusCodes.BAD_REQUEST);
 
     // Determine search field
     if (type === 1) {
@@ -470,16 +466,7 @@ async function resetPassword(req: Request, res: Response) {
     await User.findOneAndUpdate(filter, { $set: { password: hazedPassword } });
 
     // Remove only the specific token from Redis list
-    if (userId) {
-      const storedTokens = await redisClient.lrange(String(userId), 0, -1);
-      for (const storedToken of storedTokens) {
-        const parsedToken = JSON.parse(storedToken);
-        if (parsedToken?.refreshToken === token || parsedToken?.accessToken === token) {
-          await redisClient.lrem(String(userId), 1, storedToken);
-          break;
-        }
-      }
-    }
+    await redisClient.del(token);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,

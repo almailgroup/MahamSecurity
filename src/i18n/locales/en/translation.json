@@ -6,13 +6,11 @@
     "google_2fa_enable": "Google 2fa enabled successfully.",
     "2fa_enable": "Your 2fa is enabled.",
 
-    "email_otp_send": "OTP resent to your email successfully.",
-    "mobile_otp_send": "OTP resent to your mobile successfully.",
-    "invalid_otp": "Google 2fa otp is invalid.",
+    "email_otp_send": "OTP sent to your email successfully.",
+    "mobile_otp_send": "OTP sent to your mobile successfully.",
+    "invalid_g2a_otp": "Google 2fa otp is invalid.",
     "fail_otp_verification": "Something went wrong during otp verification.",
     "otp_verified": "OTP verified successfully.",
-    "email_otp_resend": "OTP resent to your email successfully.",
-    "mobile_otp_resend": "OTP resent to your mobile successfully.",
     "mobile_not_verified": "Mobile OTP is not verified.",
     "email_not_verified": "Email OTP is not verified.",
 
@@ -20,9 +18,11 @@
     "generate_refresh_token": "Generatre refresh token sucessfully.",
     "refresh_token_expired": "Token expired.",
     "token_expired": "Auth token expired.",
+    "invalid_token": "Invalid token.",
 
     "logout": "{{roleName}} logout successfully.",
-    "invalid_type": "Invalid login type",
+    "invalid_type": "Invalid type",
+    "invalid_verify_type" : "Invalid verification type",
 
     "password_updated": "Password updated successfully."
   },
@@ -49,12 +49,13 @@
   "validation": {
     "token_required": "Token is required.",
     "type_required": "Type is required.",
-    "service_type_required": "Service Type is required.",
+    "verify_type_required": "Verify Type is required.",
     "service_type_invalid": "Invalid service type.",
     "type_invalid": "Invalid type.",
 
     "otp_required": "OTP is required!",
     "otp_invalid": "OTP must be exactly 4 digits.",
+    "invalid_otp": "Invalid OTP.",
 
     "email_required": "Email is required!",
     "invalid_email": "Invalid email format!",
@@ -81,7 +82,7 @@
     "password_special": "Password must contain at least one special character",
     "new_password_required": "New password is required.",
     "password_max": "Password cannot exceed 50 characters",
-    "password_miss_match": "Current password does not match.",
+    "password_miss_match": "Password does not match.",
     "same_password": "New password must be different from the old password.",
 
     "title_required": "Title is required.",

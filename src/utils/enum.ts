@@ -8,3 +8,9 @@ export enum UserType {
   MAINTENANCE = 7,
   SITES = 8,
 }
+
+export enum tokenVerificationType {
+  FORGOT_PASSWORD = 1,
+  VERIFY_OLD_CREDS = 2,
+  VERIFY_NEW_CREDS = 3
+}

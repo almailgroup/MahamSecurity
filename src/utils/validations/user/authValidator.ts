@@ -109,6 +109,9 @@ const verifyOtpValidator = (req: Request) =>
       }),
     ]),
     token: z.string({ required_error: req.t("validation.token_required") }),
+    verifyType: z
+      .number({ required_error: req.t("validation.verify_type_required") })
+      .int()
   });
 
 export const resendOtpValidator = (req: Request) =>

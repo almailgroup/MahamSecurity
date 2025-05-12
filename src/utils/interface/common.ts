@@ -1,4 +1,3 @@
-import { Types } from "mongoose";
 
 export interface RouteProps {
     method: string;
@@ -13,4 +12,5 @@ export interface RouteProps {
 export interface VerifyOtpFunctionPayload {
     otp: number;
     token: string;
+    verifyType: number
   }
