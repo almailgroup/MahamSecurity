@@ -14,7 +14,8 @@ export function sendOtp(mobile: string): string {
 
 export async function generateOtpToken(
     data: string,
-    type?: number
+    type: number,
+    verifyType: number,
 ): Promise<string | null> {
     const otp = sendOtp(data);
 
@@ -32,6 +33,7 @@ export async function generateOtpToken(
             data,
             otp,
             type,
+            verifyType
         });
         // let time = 86400 it will 24 hours × 60 minutes × 60 seconds = 86,400 seconds
         let time = 10 * 60;
@@ -50,20 +52,21 @@ export async function verifyOtpByType(
     otp: number,
     token: string,
     type: number,
+    verifyType: number
 ) {
     try {
         let data
         // Mobile Otp Verification
         if (type === 1) {
             let { verifyToken, error } = await verifyMobileOtp(
-                { otp, token },
+                { otp, token, verifyType },
             );
             if (error) return throwError(error, 409);
             data = verifyToken;
         }
         if (type === 2) {
             let { verifyToken, error } = await verifyEmailOtp(
-                { otp, token },
+                { otp, token, verifyType },
             );
             if (error) return throwError(error, 409);
             data = verifyToken;
@@ -75,24 +78,28 @@ export async function verifyOtpByType(
 }
 
 async function verifyMobileOtp(
-    { otp, token }: VerifyOtpFunctionPayload,
+    { otp, token, verifyType }: VerifyOtpFunctionPayload,
 ) {
     try {
         const tokenData = await redisClient.get(token);
         if (!tokenData)
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
-        const { data, otp: redisOtp, type: tokenType } = JSON.parse(tokenData);
+        const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType } = JSON.parse(tokenData);
         if (tokenType !== 1)
-            return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
+            return throwError("validation.type_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
+
+        if (verifyType !== tokenVerifyType)
+            return throwError("auth.invalid_verify_type", StatusCodes.UNPROCESSABLE_ENTITY);
 
         if (otp != redisOtp)
-            return throwError("invalid_otp", StatusCodes.BAD_REQUEST);
+            return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
         // await smsController.verifySMSOtp(data, String(otp));
         let verifyToken = generateUniqueToken();
         let stringifyData = JSON.stringify({
-            type : 1,
+            type: 1,
             data,
+            verifyType,
             isEmailVerified: false,
             isMobileVerified: true,
         });
@@ -105,23 +112,27 @@ async function verifyMobileOtp(
 }
 
 async function verifyEmailOtp(
-    { otp, token }: VerifyOtpFunctionPayload,
+    { otp, token, verifyType }: VerifyOtpFunctionPayload,
 ) {
     try {
         const tokenData = await redisClient.get(token);
         if (!tokenData)
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
-        const { data, otp: redisOtp, type: tokenType } = JSON.parse(tokenData);
+        const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType } = JSON.parse(tokenData);
 
         if (tokenType !== 2)
-            return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
+            return throwError("validation.type_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
+
+        if (verifyType !== tokenVerifyType)
+            return throwError("auth.invalid_verify_type", StatusCodes.UNPROCESSABLE_ENTITY);
 
         if (otp != redisOtp)
-            return throwError("invalid_otp", StatusCodes.BAD_REQUEST);
+            return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
 
         let stringifyData = JSON.stringify({
             type: 2,
             data,
+            verifyType,
             isEmailVerified: true,
             isMobileVerified: false,
         });
@@ -137,16 +148,16 @@ async function verifyEmailOtp(
 export async function resendOTP(
     preToken: string,
     type: number,
-): Promise<string> {
+) {
     const isValidToken: string = await redisClient.get(preToken);
     if (!isValidToken)
         return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
-    const { data, type: tokenType } = JSON.parse(isValidToken);
+    const { data, type: tokenType, verifyType } = JSON.parse(isValidToken);
     if (tokenType !== type)
         return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
-    const token = await generateOtpToken(data, type);
+    const token = await generateOtpToken(data, type, verifyType);
     await redisClient.del(preToken);
-    return token;
+    return { token, verifyType };
 }

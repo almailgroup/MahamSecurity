@@ -10,6 +10,9 @@ import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
 import { checkAvailable } from "../../utils/helper/userHelper";
+import { tokenVerificationType } from "../../utils/enum";
+import { ChangeCredentialPayload } from "../../utils/interface/user";
+import redisClient from "../../utils/helper/redisHelper";
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -53,26 +56,30 @@ async function updatePersonalDetails(req: Request, res: Response) {
     try {
         const user = req.user;
         const {
-            firstName,
-            lastName,
-            language,
-            address,
-            coordinates,
-            email,
-            mobile,
+            token, firstName, lastName, language, address, coordinates, email, mobile, profileImage,
         } = req.body;
 
         // Remove undefined fields
         let updateData = Object.fromEntries(
             Object.entries({
-                firstName,
-                lastName,
-                language,
-                address,
-                email,
-                mobile,
+                firstName, lastName, language, address, email, mobile, profileImage,
             }).filter(([_, value]) => value !== undefined)
         );
+
+        if (token) {
+            const tokenData = await redisClient.get(token);
+            if (!tokenData) throwError("auth.invalid_token", StatusCodes.BAD_REQUEST);
+
+            const { data, type: tokenType, verifyType: tokenVerifyType, isEmailVerified, isMobileVerified } = JSON.parse(tokenData);
+
+            // token verification
+            if (tokenVerifyType !== 3) return throwError("auth.invalid_token", StatusCodes.BAD_REQUEST);
+            if (tokenType == 2 && isEmailVerified && email == data) {
+                updateData.email = data
+            } else if (tokenType == 1 && isMobileVerified && mobile == data) {
+                updateData.mobile = data
+            }
+        }
 
         if (Array.isArray(coordinates) && coordinates.length === 2) {
             updateData.location = {
@@ -98,6 +105,8 @@ async function updatePersonalDetails(req: Request, res: Response) {
         if (!updatedUser) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
+        // remove redis token
+        await redisClient.del(token);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -133,24 +142,32 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
 
-            token = await generateOtpToken(user.mobile, type);
+            token = await generateOtpToken(
+                user.mobile,
+                type,
+                tokenVerificationType.VERIFY_OLD_CREDS
+            );
             messageKey = "auth.mobile_otp_send";
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
                 res,
                 messageKey,
-                { token },
+                { token, verifyType: tokenVerificationType.VERIFY_OLD_CREDS }
             );
-        } else if (type === 2){
-            token = await generateOtpToken(user.email, type);
+        } else if (type === 2) {
+            token = await generateOtpToken(
+                user.email,
+                type,
+                tokenVerificationType.VERIFY_OLD_CREDS
+            );
             messageKey = "auth.email_otp_send";
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
                 res,
                 messageKey,
-                { token },
+                { token, verifyType: tokenVerificationType.VERIFY_OLD_CREDS }
             );
         }
     } catch (error: any) {
@@ -166,7 +183,7 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
 // Change user old credential
 async function changeCredential(req: Request, res: Response) {
     try {
-        const { type, email, mobile } = <{ type: number; email?: string; mobile?: string }>req.body;
+        const { type, email, mobile } = <ChangeCredentialPayload>req.body;
 
         let token: string;
 
@@ -185,13 +202,17 @@ async function changeCredential(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
 
-            token = await generateOtpToken(mobile, type);
+            token = await generateOtpToken(
+                mobile,
+                type,
+                tokenVerificationType.VERIFY_NEW_CREDS
+            );
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
                 res,
                 "auth.mobile_otp_send",
-                { token },
+                { token, verifyType: tokenVerificationType.VERIFY_NEW_CREDS }
             );
         } else if (type === 2) {
             const { status: emailExist } = await checkAvailable(email, 2);
@@ -201,13 +222,17 @@ async function changeCredential(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
 
-            token = await generateOtpToken(email, type);
+            token = await generateOtpToken(
+                email,
+                type,
+                tokenVerificationType.VERIFY_NEW_CREDS
+            );
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
                 res,
                 "auth.email_otp_send",
-                { token },
+                { token, verifyType: tokenVerificationType.VERIFY_NEW_CREDS }
             );
         }
     } catch (error: any) {

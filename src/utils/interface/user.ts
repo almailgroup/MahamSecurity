@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 
 export interface SignInHeaderPayload {
-  language?: string
+  language?: string;
 }
 
 export interface SignInBodyPayload {
@@ -39,17 +39,16 @@ export interface ForgotPasswordBodyPayload {
 }
 
 export interface VerifyOtpBodyPayload {
-  type: number,
-  serviceType: number,
-  otp: number
-  token: string
-  mainToken: string
+  type: number;
+  verifyType: number;
+  otp: number;
+  token: string;
 }
 
 export interface ResendOtpBodyPayload {
-  type: number,
-  preToken: string
-  serviceType: number
+  type: number;
+  preToken: string;
+  serviceType: number;
 }
 
 export interface ChangePasswordBodyPayload {
@@ -57,4 +56,10 @@ export interface ChangePasswordBodyPayload {
   confirmPassword: string;
   token: string;
   type: number;
+}
+
+export interface ChangeCredentialPayload {
+  type: number;
+  email?: string;
+  mobile?: string;
 }
