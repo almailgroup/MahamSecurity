@@ -8,8 +8,12 @@
     "Password": "Passwort",
     "email_or_phone": "E-Mail oder Handynummer",
     "Admin": "Administrator",
-    "enter_email_or_phone": "Geben Sie Ihre E-Mail-Adresse oder Telefonnummer ein",
-    "enter_password": "Geben Sie Ihr Passwort ein"
+    "enter_email": "Geben Sie Ihre E-Mail-Adresse ein",
+    "enter_password": "Geben Sie Ihr Passwort ein",
+    "email": "E-Mail",
+    "mobile_no": "Mobilnummer",
+    "login_with_mobile": "Mit Mobilnummer anmelden",
+    "login_with_email": "Mit E-Mail anmelden"
   },
   "general_module": {
     "dashboard": "Instrumententafel",
@@ -58,6 +62,5 @@
     "next": "Weiter",
     "previous": "Zurück",
     "google_2fa_authentication": "Google 2FA-Authentifizierung"
-
   }
 }

@@ -8,8 +8,12 @@
     "Password": "Password",
     "email_or_phone": "Email or Mobile Number",
     "Admin": "Admin",
-    "enter_email_or_phone": "Enter your email or mobile number",
-    "enter_password": "Enter your password"
+    "enter_email": "Enter your email",
+    "enter_password": "Enter your password",
+    "email": "Email",
+    "mobile_no": "Mobile Number",
+    "login_with_mobile": "Login With Mobile",
+    "login_with_email": "Login With Email"
   },
   "general_module": {
     "dashboard": "Dashboard",

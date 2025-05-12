@@ -1,28 +1,29 @@
 import { z } from "zod";
 import DOMPurify from "dompurify"
 
-export const loginValidationSchema = (t: any) =>
+export const loginEmailValidationSchema = (t: any) =>
   z.object({
-    emailOrMobile: z
+    email: z
       .string()
       .trim()
-      .min(1, { message: t("auth.email_or_mobile_required") })
-      .refine(
-        (value) => {
-          if (!value) return true;
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          const mobileRegex = /^\+?[0-9]{8,16}$/;
-          return emailRegex.test(value) || mobileRegex.test(value);
-        },
-        {
-          message: t("auth.invalid_email_or_mobile"),
-        }
-      ),
-
+      .email({ message: t("account.email_invalid") })
+      .nonempty({ message: t("account.email_required") }),
     password: z
       .string()
       .trim()
       .min(1, { message: t("auth.password_required") }),
+    mobile: z.string().optional()
+  });
+
+export const loginMobileValidationSchema = (t: any) =>
+  z.object({
+    mobile: z.string().nonempty({ message: t("account.mobile_required") }).min(8, t("account.mobile_min"))
+      .max(16, t("account.mobile_max")),
+    password: z
+      .string()
+      .trim()
+      .min(1, { message: t("auth.password_required") }),
+    email: z.string().optional()
   });
 
 export const twoFaValidationSchema = (t: any) => z.object({
