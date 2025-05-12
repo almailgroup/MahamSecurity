@@ -95,11 +95,6 @@ const forgotPasswordValidator = (req: Request) =>
 
 const verifyOtpValidator = (req: Request) =>
   z.object({
-    serviceType: z
-      .number({ required_error: req.t("validation.service_type_required") })
-      .int()
-      .min(1, req.t("validation.service_type_invalid"))
-      .max(2, req.t("validation.service_type_invalid")),
     type: z
       .number({ required_error: req.t("validation.type_required") })
       .int()
@@ -114,7 +109,6 @@ const verifyOtpValidator = (req: Request) =>
       }),
     ]),
     token: z.string({ required_error: req.t("validation.token_required") }),
-    mainToken: z.string().optional(),
   });
 
 export const resendOtpValidator = (req: Request) =>
@@ -148,7 +142,7 @@ const resetPasswordValidator = (req: Request) =>
       if (data.password !== data.confirmPassword) {
         ctx.addIssue({
           path: ["confirmPassword"],
-          message: req.t("validation.password_mismatch"),
+          message: req.t("validation.confirm_password_mismatch"),
         });
       }
     });
@@ -156,8 +150,7 @@ const resetPasswordValidator = (req: Request) =>
 const changePasswordValidator = (req: Request) =>
   z
     .object({
-      currentPassword: z.string().optional(),
-      isPasswordSet: z.boolean().optional(),
+      currentPassword: z.string({ required_error: req.t("validation.current_password_required") }),
       newPassword: z
         .string({ required_error: req.t("validation.new_password_required") })
         .min(8, req.t("validation.password_min"))
@@ -171,10 +164,7 @@ const changePasswordValidator = (req: Request) =>
       }),
     })
     .superRefine((data, ctx: any) => {
-      if (
-        !data.isPasswordSet &&
-        (!data.currentPassword || data.currentPassword.trim() === "")
-      ) {
+      if (!data.currentPassword || data.currentPassword.trim() === "") {
         ctx.addIssue({
           path: ["currentPassword"],
           message: req.t("validation.current_password_required"),
@@ -190,7 +180,7 @@ const changePasswordValidator = (req: Request) =>
       if (data.newPassword !== data.confirmPassword) {
         ctx.addIssue({
           path: ["confirmPassword"],
-          message: req.t("validation.password_mismatch"),
+          message: req.t("validation.confirm_password_mismatch"),
         });
       }
     });

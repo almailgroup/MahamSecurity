@@ -77,15 +77,14 @@ const uploadFile = async (req: Request, res: Response, next: NextFunction) => {
                 type as string
             );
 
-            return res.json(
-                await prepareSuccessResponse(
+            return await prepareSuccessResponse(
                     StatusCodes.OK,
                     req,
                     res,
                     "upload.File_uploaded",
                     { file: fileDetails[0] }
                 )
-            );
+        
         }
 
         image_(req, res, async (err: any) => {
@@ -115,15 +114,14 @@ const uploadFile = async (req: Request, res: Response, next: NextFunction) => {
                 destination,
                 type as string
             );
-            return res.json(
-                await prepareSuccessResponse(
+            return await prepareSuccessResponse(
                     StatusCodes.OK,
                     req,
                     res,
                     "upload.File_uploaded",
                     { file: fileDetails[0] },
                 )
-            );
+        
         });
     } catch (error) {
         next(error);
@@ -175,15 +173,14 @@ export const uploadMultipleFile = async (req: Request, res: Response) => {
                 type as string
             );
 
-            return res.json(
-                await prepareSuccessResponse(
+            return await prepareSuccessResponse(
                     StatusCodes.OK,
                     req,
                     res,
                     "upload.File_uploaded",
                     { fileDetails },
                 )
-            );
+            
         } catch (error: any) {
             return await prepareErrorResponse(
                 req,

@@ -46,9 +46,6 @@ const authRoutesArray: RouteProps[] = [
     path: "/forgot-password",
     handler: authController.forgotPassword,
     validation: validation("forgotPasswordValidator"),
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
-    ],
   },
   {
     method: 'post',
@@ -63,16 +60,13 @@ const authRoutesArray: RouteProps[] = [
     validation: validation('resendOtpValidator'),
   },
   {
-    method: "put",
+    method: "post",
     path: "/reset-password",
     handler: authController.resetPassword,
     validation: validation("resetPasswordValidator"),
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
-    ],
   },
   {
-    method: "put",
+    method: "post",
     path: "/change-password",
     handler: authController.changePassword,
     validation: validation("changePasswordValidator"),

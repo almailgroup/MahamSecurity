@@ -13,6 +13,8 @@
     "otp_verified": "OTP verified successfully.",
     "email_otp_resend": "OTP resent to your email successfully.",
     "mobile_otp_resend": "OTP resent to your mobile successfully.",
+    "mobile_not_verified": "Mobile OTP is not verified.",
+    "email_not_verified": "Email OTP is not verified.",
 
     "token_not_found": "Token not found.",
     "generate_refresh_token": "Generatre refresh token sucessfully.",
@@ -22,9 +24,7 @@
     "logout": "{{roleName}} logout successfully.",
     "invalid_type": "Invalid login type",
 
-    "password_updated": "Password updated successfully.",
-    "password_miss_match": "Password does not match.",
-    "same_password": "New password must be different from the old password."
+    "password_updated": "Password updated successfully."
   },
   "user": {
     "invalid_user_id" : "Invalid user id.",
@@ -37,14 +37,14 @@
     "email": "email",
     "user": "User"
   },
-  "error":{
+  "error": {
     "internal_server_error": "Internal server error.",
     "invalid_base64_image_format": "Invalid base64 image format.",
     "invalid_image_format": "Invalid image format.",
-    "Unsupported_image_format":"Unsupported image format",
-    "File_size_too_large":"File size too large, please upload under ${fileSizeInMB} MB",
-    "No_files_uploaded":"No files uploaded.",
-    "File_size_exceeds_the_maximum_limit":"File size exceeds the maximum limit, please upload ${isVideo ? 'videos under 30 MB' : 'images under 5 MB'}"
+    "Unsupported_image_format": "Unsupported image format",
+    "File_size_too_large": "File size too large, please upload under ${fileSizeInMB} MB",
+    "No_files_uploaded": "No files uploaded.",
+    "File_size_exceeds_the_maximum_limit": "File size exceeds the maximum limit, please upload ${isVideo ? 'videos under 30 MB' : 'images under 5 MB'}"
   },
   "validation": {
     "token_required": "Token is required.",
@@ -67,13 +67,13 @@
     "mobile_max": "Mobile number cannot exceed 14 digits",
     "mobile_already_exist": "Mobile number already exist.",
 
+    "current_password_wrong": "Current password does not match.",
     "password_required": "Password is required.",
     "password_weak": "Password must meet complexity requirements",
     "confirm_password_required": "Confirm password is required.",
-    "password_mismatch": "Passwords must match.",
     "current_password_required": "Current password is required.",
     "new_password_same": "New password must be different from the old password.",
-    "confirm_password_mismatch": "Confirm passwords do not match new password.",
+    "confirm_password_mismatch": "Confirm passwords does not match with new password.",
     "password_min": "Password must be at least 8 characters long",
     "password_uppercase": "Password must contain at least one uppercase letter",
     "password_lowercase": "Password must contain at least one lowercase letter",
@@ -81,6 +81,8 @@
     "password_special": "Password must contain at least one special character",
     "new_password_required": "New password is required.",
     "password_max": "Password cannot exceed 50 characters",
+    "password_miss_match": "Current password does not match.",
+    "same_password": "New password must be different from the old password.",
 
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",
@@ -132,20 +134,17 @@
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes cannot exceed 100 characters",
     "guard_id_invalid":"Invalid guard id.",
-
-    "companyId_required":"Company id is required.",
-    "invalid_companyId":"Invalid company id.",
-    "appName_required":"App name is required.",
-    "companyName_required":"Company name is required.",
-    "companyEmail_required":"Company email is required.",
-    "Company_mobile_already_exists":"Company mobile number already exists.",
-    "currencyIcon_required":"Currency icon is required.",
-    "guardPrefix_required":"Guard prefix is required.",
-    "clientPrefix_required":"Client prefix is required.",
-    "timeZone_required":"Timezone is required.",
-    "dateFormat_required":"Date format is required.",
-    "timeFormat_required":"Time format is required.",
-
+    "companyId_required": "Company id is required.",
+    "invalid_companyId": "Invalid company id.",
+    "appName_required": "App name is required.",
+    "companyName_required": "Company name is required.",
+    "companyEmail_required": "Company email is required.",
+    "currencyIcon_required": "Currency icon is required.",
+    "guardPrefix_required": "Guard prefix is required.",
+    "clientPrefix_required": "Client prefix is required.",
+    "timeZone_required": "Timezone is required.",
+    "dateFormat_required": "Date format is required.",
+    "timeFormat_required": "Time format is required.",
     "guardTypeId_required": "Id is required.",
     "guardTypeId_string": "Id must be a string.",
     "invalid_guardTypeId": "Invalid id.",
@@ -154,7 +153,7 @@
     "guard_type_required": "Guard type is required.",
     "guard_type_string": "Guard type must be a string.",
     "join_date_required": "Join date is required.",
-     "dateOfBirth_required": "Date of birth is required.",
+    "dateOfBirth_required": "Date of birth is required.",
     "dateOfBirth_invalid": "Date of birth must be a valid date.",
     "dateOfBirth_invalid_type": "Date of birth must be a string.",
 
@@ -169,7 +168,7 @@
 
     "senderName_required": "Sender name is required.",
     "senderEmail_required": "Sender email is required.",
-    "senderEmail_invalid":"Sender email is invalid.",
+    "senderEmail_invalid": "Sender email is invalid.",
     "smtpDriver_required": "SMTP driver is required.",
     "smtpHost_required": "SMTP host is required.",
     "smtpUsername_required": "SMTP username is required.",
@@ -179,20 +178,20 @@
     "smtpPort_must_be_number": "SMTP port must be a number.",
     "smtpPort_integer": "SMTP port must be an integer."
   },
-  "guardType":{
-      "GuardType_created": "Guard type created successfully.",
-      "GuardType_not_found": "Guard type not found.",
-      "GuardType_updated": "Guard type updated successfully.",
-      "GuardType_already_deleted": "Guard type already deleted.",
-      "GuardType_deleted": "Guard type deleted successfully.",
-      "GuardType_fetched": "Guard type fetched successfully."
+  "guardType": {
+    "GuardType_created": "Guard type created successfully.",
+    "GuardType_not_found": "Guard type not found.",
+    "GuardType_updated": "Guard type updated successfully.",
+    "GuardType_already_deleted": "Guard type already deleted.",
+    "GuardType_deleted": "Guard type deleted successfully.",
+    "GuardType_fetched": "Guard type fetched successfully."
   },
-  "guard":{
-      "Guard_created": "Guard created successfully.",
-      "Guard_not_found": "Guard not found.",
-      "Guard_updated": "Guard updated successfully.",
-      "Guard_already_deleted": "Guard already deleted.",
-      "Guard_deleted": "Guard deleted successfully."
+  "guard": {
+    "Guard_created": "Guard created successfully.",
+    "Guard_not_found": "Guard not found.",
+    "Guard_updated": "Guard updated successfully.",
+    "Guard_already_deleted": "Guard already deleted.",
+    "Guard_deleted": "Guard deleted successfully."
   },
   "company":{
       "Company_email_already_exists":"Company with this email already exists.",
@@ -201,41 +200,40 @@
       "Company_updated": "Company updated successfully.",
       "Company_already_deleted": "Company already deleted.",
       "Company_deleted": "Company deleted successfully.",
-      "Company_mobile_already_exists":"Company with this mobile number already exists."
+      "Company_mobile_already_exists":"Company with this mobile number already exists.",
+  "generalSettings": {
+    "Company_id_required": "Company id is required.",
+    "Company_not_found": "Company not found.",
+    "General_settings_updated": "General settings updated successfully.",
+    "General_settings_fetched": "Company settings fetched successfully."
   },
-  "generalSettings":{
-      "Company_id_required": "Company id is required.",
-      "Company_not_found": "Company not found.",
-      "General_settings_updated": "General settings updated successfully.",
-      "General_settings_fetched": "Company settings fetched successfully."
+  "companySettings": {
+    "Company_id_required": "Company id is required.",
+    "Company_not_found": "Company not found.",
+    "Company_not_found_or_deleted": "Company not found or deleted.",
+    "Invalid_timezone_selected": "Invalid timezone selected.",
+    "Invalid_date_format_selected": "Invalid date format selected.",
+    "Invalid_time_format_selected": "Invalid time format selected.",
+    "Timezones_not_found": "No timezone found.",
+    "TimeFormats_not_found": "No time format found.",
+    "DateFormats_not_found": "No date format found.",
+    "Company_settings_updated": "Company settings updated successfully.",
+    "Company_settings_fetched": "Company settings fetched successfully.",
+    "Timezones_retrieved": "Timezones retrieved successfully.",
+    "TimeFormats_retrieved": "Time formats retrieved successfully.",
+    "DateFormats_retrieved": "Date formats retrieved successfully."
   },
-  "companySettings":{
-      "Company_id_required": "Company id is required.",
-      "Company_not_found": "Company not found.",
-      "Company_not_found_or_deleted": "Company not found or deleted.",
-      "Invalid_timezone_selected": "Invalid timezone selected.",
-      "Invalid_date_format_selected": "Invalid date format selected.",
-      "Invalid_time_format_selected": "Invalid time format selected.",
-      "Timezones_not_found":"No timezone found.",
-      "TimeFormats_not_found":"No time format found.",
-      "DateFormats_not_found":"No date format found.",
-      "Company_settings_updated": "Company settings updated successfully.",
-      "Company_settings_fetched": "Company settings fetched successfully.",
-      "Timezones_retrieved": "Timezones retrieved successfully.",
-      "TimeFormats_retrieved": "Time formats retrieved successfully.",
-      "DateFormats_retrieved": "Date formats retrieved successfully."
+  "upload": {
+    "something_went_wrong": "Something went wrong.",
+    "No_files_uploaded": "No files uploaded.",
+    "Files_uploaded": "Files uploaded successfully."
   },
-  "upload":{
-      "something_went_wrong": "Something went wrong.",
-      "No_files_uploaded": "No files uploaded.",
-      "Files_uploaded": "Files uploaded successfully."
-  },
-  "emailSettings":{
-      "SMTP_settings_already_exist":"SMTP settings already exist. Cannot create another.",
-      "SMTP_settings_created": "SMTP settings created successfully.",
-      "SMTP_settings_not_found": "SMTP settings not found.",
-      "SMTP_settings_updated": "SMTP settings updated successfully.",
-      "SMTP_settings_fetched": "SMTP settings fetched successfully.",
-      "_id_required_to_update_settings": "_id is required to update settings."
+  "emailSettings": {
+    "SMTP_settings_already_exist": "SMTP settings already exist. Cannot create another.",
+    "SMTP_settings_created": "SMTP settings created successfully.",
+    "SMTP_settings_not_found": "SMTP settings not found.",
+    "SMTP_settings_updated": "SMTP settings updated successfully.",
+    "SMTP_settings_fetched": "SMTP settings fetched successfully.",
+    "_id_required_to_update_settings": "_id is required to update settings."
   }
 }
