@@ -200,7 +200,8 @@
       "Company_updated": "Company updated successfully.",
       "Company_already_deleted": "Company already deleted.",
       "Company_deleted": "Company deleted successfully.",
-      "Company_mobile_already_exists":"Company with this mobile number already exists.",
+      "Company_mobile_already_exists":"Company with this mobile number already exists."
+  },
   "generalSettings": {
     "Company_id_required": "Company id is required.",
     "Company_not_found": "Company not found.",
