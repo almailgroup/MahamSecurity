@@ -60,7 +60,7 @@ const authRoutesArray: RouteProps[] = [
     validation: validation('resendOtpValidator'),
   },
   {
-    method: "put",
+    method: "post",
     path: "/reset-password",
     handler: authController.resetPassword,
     validation: validation("resetPasswordValidator"),

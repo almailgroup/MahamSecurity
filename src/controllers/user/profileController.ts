@@ -133,7 +133,7 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
 
-            token = await generateOtpToken(user.mobile, 1);
+            token = await generateOtpToken(user.mobile, type);
             messageKey = "auth.mobile_otp_send";
             return await prepareSuccessResponse(
                 StatusCodes.OK,
@@ -142,8 +142,8 @@ async function sendOtpToOldCredential(req: Request, res: Response) {
                 messageKey,
                 { token },
             );
-        } else {
-            token = await generateOtpToken(user.email, 2);
+        } else if (type === 2){
+            token = await generateOtpToken(user.email, type);
             messageKey = "auth.email_otp_send";
             return await prepareSuccessResponse(
                 StatusCodes.OK,
@@ -185,7 +185,7 @@ async function changeCredential(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
 
-            token = await generateOtpToken(mobile, 1);
+            token = await generateOtpToken(mobile, type);
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
@@ -193,7 +193,7 @@ async function changeCredential(req: Request, res: Response) {
                 "auth.mobile_otp_send",
                 { token },
             );
-        } else {
+        } else if (type === 2) {
             const { status: emailExist } = await checkAvailable(email, 2);
             if (emailExist)
                 throwError(
@@ -201,7 +201,7 @@ async function changeCredential(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
 
-            token = await generateOtpToken(email, 2);
+            token = await generateOtpToken(email, type);
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,

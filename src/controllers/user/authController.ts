@@ -344,7 +344,7 @@ async function forgotPassword(req: Request, res: Response) {
       StatusCodes.OK,
       req,
       res,
-      type == 1 ? "mobile_otp_send" : "email_otp_send",
+      type == 1 ? "auth.mobile_otp_send" : "auth.email_otp_send",
       { token },
     );
   } catch (error: any) {
@@ -405,7 +405,7 @@ async function resendOtp(req: Request, res: Response) {
       StatusCodes.OK,
       req,
       res,
-      type === 1 ? "mobile_otp_resend" : "email_otp_resend",
+      type === 1 ? "auth.mobile_otp_resend" : "auth.email_otp_resend",
       { token },
     );
   } catch (error: any) {
