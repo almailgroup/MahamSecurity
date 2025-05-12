@@ -384,7 +384,7 @@ export const getGeneralSetting = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Settings not found" });
     }
 
-   return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.Company_settings_fetched", { settings });
+   return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched", { settings });
 
   } catch (error: any) {
         return await prepareErrorResponse(
