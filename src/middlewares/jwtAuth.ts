@@ -30,7 +30,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
 
       // Fetch user
       const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
-        "_id firstName lastName userName mobile email userType isActive language"
+        "_id name mobile email userType isActive language"
       );
       if (!user) return throwError(AppString.not_found("User"), 404);
       if (user.isActive !== 1)

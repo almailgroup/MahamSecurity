@@ -4,9 +4,10 @@ import { UserType } from "../utils/enum";
 
 export enum roleEnum {}
 export interface userModelDoc {
-  firstName: string;
-  lastName: string;
-  userName: string;
+  // firstName: string;
+  // lastName: string;
+  // userName: string;
+  name: string;
   email: string;
   mobile: string;
   password: string;
@@ -41,9 +42,10 @@ export interface userModelDoc {
 
 const userModelSchema = new Schema<userModelDoc>(
   {
-    firstName: { type: String },
-    lastName: { type: String },
-    userName: { type: String },
+    // firstName: { type: String },
+    // lastName: { type: String },
+    // userName: { type: String },
+    name: { type: String },
     email: { type: String, trim: true, lowercase: true },
     mobile: { type: String },
     password: { type: String },

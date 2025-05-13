@@ -11,7 +11,7 @@ export async function findUser(_id: string) {
     isActive: 1,
     isDeleted: 0,
   })
-    .select("_id mobile email firstName lastName userName")
+    .select("_id mobile email name")
     .lean();
   if (isEmpty(user))
     throwError(AppString.not_found("User"), 401);

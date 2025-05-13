@@ -72,7 +72,7 @@ async function loginUser(req: Request, res: Response) {
     else if (type === 2) filter.email = email;
 
     const user = await User.findOne({ ...filter }).select(
-      "_id password firstName lastName userName mobile email profileImage google2faStatus userType isActive"
+      "_id password name mobile email profileImage google2faStatus userType isActive"
     );
 
     if (isEmpty(user))
@@ -122,7 +122,7 @@ async function loginUser(req: Request, res: Response) {
 
     const responseUserData = {
       _id: user._id,
-      userName: user.userName,
+      name: user.name,
       email: user.email,
       mobile: user.mobile,
       profileImage: user.profileImage,
@@ -142,7 +142,7 @@ async function loginUser(req: Request, res: Response) {
       res,
       "auth.login",
       { accessToken, refreshToken, user: responseUserData },
-      { name: user.userName }
+      { name: user.name }
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -253,7 +253,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
     const { email, otp } = <google2faCheckPayload>req.body;
     const user = await User.findOne({ email }).select(
-      "_id password userName email google2faStatus google2faSecret"
+      "_id password name email google2faStatus google2faSecret"
     );
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
@@ -288,7 +288,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
 
       const responseUserData = {
         _id: user._id,
-        userName: user.userName,
+        name: user.name,
         email: user.email,
         mobile: user.mobile,
         profileImage: user.profileImage,
@@ -301,7 +301,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         res,
         "auth.login",
         { accessToken, refreshToken, user: responseUserData },
-        { name: user.userName }
+        { name: user.name }
       );
     } else {
       return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);

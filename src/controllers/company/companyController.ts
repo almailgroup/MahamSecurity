@@ -18,7 +18,7 @@ dotenv.config();
 // 1. Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { userName, email, password, mobile } = req.body;
+        const { name, email, password, mobile } = req.body;
         const existingEmail = await User.findOne({ email, isDeleted: 0 });
         if (existingEmail) {
             return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
@@ -28,7 +28,7 @@ export const createCompany = async (req: Request, res: Response) => {
             return throwError("company.Company_mobile_already_exists", StatusCodes.BAD_REQUEST);
         }
         const hashedPassword = bcryptPassword(password);
-        const company = await User.create({ userName, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
+        const company = await User.create({ name, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -55,9 +55,9 @@ export const getAllCompany = async (req: Request, res: Response) => {
         const searchFilter = search
             ? {
                 $or: [
-                    { firstName: { $regex: search, $options: "i" } },
-                    { lastName: { $regex: search, $options: "i" } },
-                    { userName: { $regex: search, $options: "i" } },
+                    // { firstName: { $regex: search, $options: "i" } },
+                    // { lastName: { $regex: search, $options: "i" } },
+                    { name: { $regex: search, $options: "i" } },
                     { email: { $regex: search, $options: "i" } },
                     { mobile: { $regex: search, $options: "i" } },
                 ],
@@ -93,7 +93,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
 
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userName, email, mobile, password } = req.body;
+        const { name, email, mobile, password } = req.body;
         const userId = (req.user as UserPayload)._id;
 
         const company = await User.findById(userId);
@@ -112,7 +112,7 @@ export const updateCompany = async (req: Request, res: Response) => {
         }
 
         // Update fields
-        company.userName = userName || company.userName;
+        company.name = name || company.name;
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
 
