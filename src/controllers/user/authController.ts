@@ -346,7 +346,7 @@ async function forgotPassword(req: Request, res: Response) {
       req,
       res,
       type == 1 ? "auth.mobile_otp_send" : "auth.email_otp_send",
-      { token, verifyType: tokenVerificationType.FORGOT_PASSWORD },
+      { token, verifyType: tokenVerificationType.FORGOT_PASSWORD, type },
     );
   } catch (error: any) {
     return await prepareErrorResponse(
