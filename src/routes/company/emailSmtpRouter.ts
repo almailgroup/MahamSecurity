@@ -1,26 +1,29 @@
 import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
-import emailSmtpController from "../../controllers/company/emailSmtpController";
 import { validation } from "../../utils/validations/validateRequest";
+import emailSmtpController from "../../controllers/company/emailSmtpController";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { UserType } from "../../utils/enum";
 
 
 const emailSmtpRoutesArray: RouteProps[] = [
     {
         method: "post",
         path: "/crete-email-settings",
-        handler: emailSmtpController.saveEmailSmtpSettings,
+        handler: emailSmtpController.createEmailSmtpSettings,
         validation: validation("emailSmtpValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
     },
     {
         method: "get",
-        path:"/get-email-settings",
-        handler: emailSmtpController.getEmailSmtpSettings
-    },
-    {
-        method: "put",
-        path: "/update-email-settings",
-        handler: emailSmtpController.updateEmailSmtpSettings
+        path: "/get-email-settings",
+        handler: emailSmtpController.getEmailSmtpSettings,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
     },
 ];
 
