@@ -104,6 +104,11 @@ const companyRoutesArray: RouteProps[] = [
     path: "/get-date-format",
     handler: companyController.getDateFormats
   },
+  {
+    method: "get",
+    path:"/active-company",
+    handler: companyController.getActiveCompany,
+  },
 ];
 
 

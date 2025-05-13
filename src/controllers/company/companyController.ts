@@ -233,7 +233,7 @@ export const getCompanySettings = async (req: Request, res: Response) => {
         const company = await Company.findOne({ company: userId, isDeleted: 0 });
         if (!company) {
             return throwError("companySettings.Company_settings_not_found", StatusCodes.NOT_FOUND);
-            }
+        }
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", company);
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -309,6 +309,21 @@ export const getDateFormats = async (req: Request, res: Response) => {
     }
 };
 
+
+export const getActiveCompany = async (req: Request, res: Response) => {
+    try {
+        const active = await Company.findOne({ isActive: 1, isDeleted: 0 });
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", active);
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export default {
     createCompany,
     getAllCompany,
@@ -320,5 +335,6 @@ export default {
     getCompanySettings,
     getTimezones,
     getTimeFormats,
-    getDateFormats
+    getDateFormats,
+    getActiveCompany
 };
