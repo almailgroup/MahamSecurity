@@ -57,12 +57,11 @@ const createUserValidator = (req: Request) =>
     })
     .superRefine((data, ctx: any) => {
       if (
-        [UserType.SUB_ADMIN, UserType.COMPANY].includes(data.userType) &&
-        !data.roleId
+        [UserType.ADMIN,UserType.SUB_ADMIN, UserType.COMPANY].includes(data.userType)
       ) {
         ctx.addIssue({
-          path: ["roleId"],
-          message: req.t("validation.role_required"),
+          path: ["userType"],
+          message: req.t("validation.invalid_user_type"),
         });
       }
     });

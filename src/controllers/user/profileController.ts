@@ -33,15 +33,7 @@ async function createUser(req: Request, res: Response) {
 
         const hashedPassword = bcryptPassword(userData.password);
 
-        const newUser = new User({
-            ...userData,
-            password: hashedPassword,
-            isActive: 1,
-            isDeleted: 0,
-            google2faStatus: 2,
-            location: { type: "Point", coordinates: [0, 0] },
-        });
-
+        const newUser = new User({ ...userData, password: hashedPassword });
         await newUser.save();
 
         return await prepareSuccessResponse(
@@ -49,7 +41,7 @@ async function createUser(req: Request, res: Response) {
             req,
             res,
             "user.created_successfully",
-            { userId: newUser._id }
+            newUser
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -105,12 +97,13 @@ async function updatePersonalDetails(req: Request, res: Response) {
         const {
             emailToken, mobileToken, name, address, coordinates, email, mobile, profileImage,
         } = req.body;
+        let tokensToDelete: string[] = [];
 
         // Remove undefined fields
         let updateData = Object.fromEntries(
             Object.entries({
                 name, address, profileImage,
-            }).filter(([_, value]) => value !== undefined && value !== null && value !== "") 
+            }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
         );
 
         // Validate emailToken if provided
@@ -125,7 +118,7 @@ async function updatePersonalDetails(req: Request, res: Response) {
                 throwError("validation.invalid_email_token", StatusCodes.BAD_REQUEST);
             }
             updateData.email = data;
-            await redisClient.del(emailToken)
+            tokensToDelete.push(emailToken)
         }
 
         // Validate mobileToken if provided
@@ -138,7 +131,7 @@ async function updatePersonalDetails(req: Request, res: Response) {
             }
 
             updateData.mobile = data;
-            await redisClient.del(mobileToken);
+            tokensToDelete.push(mobileToken)
         }
 
         if (Array.isArray(coordinates) && coordinates.length === 2) {
@@ -165,6 +158,8 @@ async function updatePersonalDetails(req: Request, res: Response) {
         if (!updatedUser) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
+        // Remove token from redis
+        await redisClient.del(...tokensToDelete);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -243,18 +238,17 @@ async function changeCredential(req: Request, res: Response) {
         const { type, email, mobile, token } = <ChangeCredentialPayload>req.body;
 
         let newToken: string;
-
         const tokenData = await redisClient.get(token);
-        const {type: tokenType,isEmailVerified,isMobileVerified,isOldCedsVerified,verifyType} = JSON.parse(tokenData);
+        if (!tokenData)
+            return throwError("auth.token_not_found", StatusCodes.NOT_FOUND);
 
-        if (verifyType !== 2) 
-            return throwError("auth.invalid_token", StatusCodes.UNPROCESSABLE_ENTITY);
-        if (!isOldCedsVerified) 
-            return throwError("validation.creds_not_verified", StatusCodes.UNPROCESSABLE_ENTITY);
-        if (tokenType == 1 && !isMobileVerified) 
-            return throwError("auth.mobile_not_verified", StatusCodes.BAD_REQUEST);
-        if (tokenType == 2 && !isEmailVerified) 
-            return throwError("auth.email_not_verified", StatusCodes.BAD_REQUEST);
+        const { type: tokenType, isEmailVerified, isMobileVerified, isOldCedsVerified, verifyType } = JSON.parse(tokenData);
+
+        // Token validation checks
+        validateTokenData(tokenType, type, verifyType, isOldCedsVerified, {
+            isEmailVerified,
+            isMobileVerified,
+        });
 
         if (type === 1) {
             const phoneCheck = checkValidPhoneNumber(mobile);
@@ -276,6 +270,7 @@ async function changeCredential(req: Request, res: Response) {
                 type,
                 tokenVerificationType.VERIFY_NEW_CREDS
             );
+            await redisClient.del([token]);
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
@@ -296,6 +291,7 @@ async function changeCredential(req: Request, res: Response) {
                 type,
                 tokenVerificationType.VERIFY_NEW_CREDS
             );
+            await redisClient.del([token]);
             return await prepareSuccessResponse(
                 StatusCodes.OK,
                 req,
@@ -312,6 +308,29 @@ async function changeCredential(req: Request, res: Response) {
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
+}
+
+function validateTokenData(
+    tokenType: number,
+    requestType: number,
+    verifyType: number,
+    isOldVerified: boolean,
+    flags: { isEmailVerified: boolean; isMobileVerified: boolean }
+) {
+    if (verifyType !== tokenVerificationType.VERIFY_OLD_CREDS)
+        throwError("auth.invalid_token", StatusCodes.UNPROCESSABLE_ENTITY);
+
+    if (!isOldVerified)
+        throwError("validation.creds_not_verified", StatusCodes.UNPROCESSABLE_ENTITY);
+
+    if (tokenType !== requestType)
+        throwError("auth.invalid_type", StatusCodes.UNPROCESSABLE_ENTITY);
+
+    if (tokenType === 1 && !flags.isMobileVerified)
+        throwError("auth.mobile_not_verified", StatusCodes.BAD_REQUEST);
+
+    if (tokenType === 2 && !flags.isEmailVerified)
+        throwError("auth.email_not_verified", StatusCodes.BAD_REQUEST);
 }
 
 export default {

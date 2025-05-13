@@ -27,6 +27,7 @@
     "password_updated": "Password updated successfully."
   },
   "user": {
+    "created_successfully": "User created successfully.",
     "invalid_user_id" : "Invalid user id.",
     "user_not_found": "User not found.",
     "inactive_account": "Your account is inactive",
@@ -88,6 +89,8 @@
     "password_miss_match": "Password does not match.",
     "same_password": "New password must be different from the old password.",
 
+    "user_already_exists" : "User already exists",
+    "invalid_user_type": "Invalid User type",
     "user_type_required": "User type is required",
     "role_required": "Role is required for selected user type",
     "full_address_required": "Full address is required",
