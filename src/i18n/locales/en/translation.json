@@ -230,7 +230,9 @@
       "Company_mobile_already_exists":"This mobile Number already exists.",
       "Invalid_user_id":"Invalid user id.",
       "Company_activated_successfully":"Company activated successfully.",
-      "Company_deactivated_successfully":"Company deactivated successfully."
+      "Company_deactivated_successfully":"Company deactivated successfully.",
+      "Already_activated":"Company is already activated.",
+      "Already_deactivated":"Company is already deactivated."
   },
   "generalSettings": {
     "Company_id_required": "Company id is required.",

@@ -102,7 +102,12 @@ export const getAllCompany = async (req: Request, res: Response) => {
 export const updateCompany = async (req: Request, res: Response) => {
     try {
         const { userId, name, email, mobile, password } = req.body;
-
+        const phoneCheck = checkValidPhoneNumber(mobile);
+        if (!phoneCheck)
+            throwError(
+                "validation.mobile_invalid",
+                StatusCodes.UNPROCESSABLE_ENTITY
+            );
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
         }
@@ -296,9 +301,7 @@ export const getDateFormats = async (req: Request, res: Response) => {
 
 export const updateCompanyStatus = async (req: Request, res: Response) => {
     try {
-        const userId = (req.user as UserPayload)._id;
-        const { isActive } = req.body;
-
+        const { userId, isActive } = req.body;
 
         if (typeof isActive !== "number" || ![1, 2].includes(isActive)) {
             return throwError("company.Invalid_status_value", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -306,9 +309,17 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
 
         const company = await User.findById(userId);
 
-
         if (!company || company.isDeleted) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        if (company.isActive === isActive) {
+            return throwError(
+                isActive === 1
+                    ? "company.Already_activated"
+                    : "company.Already_deactivated",
+                StatusCodes.BAD_REQUEST
+            );
         }
 
         company.isActive = isActive;
@@ -329,6 +340,7 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
         );
     }
 };
+
 
 export default {
     createCompany,
