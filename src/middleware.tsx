@@ -6,10 +6,10 @@ const defaultLanguage = 'en';
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const cookies = request.cookies;
-  
+
   // Get language from cookie if exists, otherwise use default
   const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
-  
+
   // Check if pathname already has a locale
   const matchResult = pathname.match(/^\/([a-z]{2})(\/|$)/);
   const hasLanguage = matchResult !== null;
@@ -27,9 +27,17 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Set public path not check authentic
+  const publicPaths = [
+    `/${pathLanguage}/auth/login`,
+    `/${pathLanguage}/auth/forgot-password`,
+    `/${pathLanguage}/auth/otp-verification`,
+    `/${pathLanguage}/auth/reset-password`,
+
+  ];
+
   // Authentication logic
-  if (path !== `/${pathLanguage}/auth/login` && !isAuthenticated) {
-    // Redirect to login page with the same language
+  if (!publicPaths.includes(path) && !isAuthenticated) {
     const loginUrl = new URL(`/${pathLanguage}/auth/login`, request.url);
     return NextResponse.redirect(loginUrl);
   }

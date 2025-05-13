@@ -26,12 +26,52 @@ export const loginMobileValidationSchema = (t: any) =>
     email: z.string().optional()
   });
 
+export const forgotPasswordEmailValidationSchema = (t: any) =>
+  z.object({
+    email: z
+      .string()
+      .trim()
+      .email({ message: t("account.email_invalid") })
+      .nonempty({ message: t("account.email_required") }),
+    mobile: z.string().optional()
+  });
+
+export const forgotPasswordMobileValidationSchema = (t: any) =>
+  z.object({
+    mobile: z.string().nonempty({ message: t("account.mobile_required") }).min(8, t("account.mobile_min"))
+      .max(16, t("account.mobile_max")),
+    email: z.string().optional()
+  });
+
 export const twoFaValidationSchema = (t: any) => z.object({
   otp: z
     .string()
     .trim()
     .nonempty({ message: t("account.otp_required") }),
 });
+
+export const otpVerifySchema = (t: any) => z.object({
+  otp: z
+    .string()
+    .trim()
+    .nonempty({ message: t("account.otp_required") }),
+});
+
+export const resetPasswordSchema = (t: any) => {
+  return z.object({
+    password: z
+      .string()
+      .trim()
+      .min(1, { message: t("auth.password_required") }),
+    confirmPassword: z
+      .string()
+      .min(1, { message: t("change_password.confirm_required") })
+  })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t("change_password.mismatch"),
+      path: ["confirmPassword"],
+    })
+};
 
 export const getAccountSchema = (t: any) => z.object({
   firstName: z
@@ -65,7 +105,7 @@ export const getChangePasswordSchema = (t: any) => {
     newPassword: z
       .string()
       .nonempty({ message: t("change_password.new_password_required") })
-      .min(6, { message: t("change_password.new_min") })
+      .min(8, { message: t("change_password.new_min") })
       .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
         message: t("change_password.new_format"),
       }),

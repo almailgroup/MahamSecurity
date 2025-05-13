@@ -1,0 +1,216 @@
+"use client";
+
+import MainLogo from "@/components/icons/mainLogo";
+import { FormikProvider, useFormik } from "formik";
+import H1 from "@/components/ui/h1";
+import H2 from "@/components/ui/h2";
+import { ImagePath } from "@/Constant";
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useMutation } from "react-query";
+import { toast } from "react-toastify";
+import { verifyOtp, resendOtp } from "@/actions/authAction";
+import { Button } from "@/components/ui/button";
+import { Loader } from "lucide-react";
+import { otpVerifySchema } from "@/validation/validations";
+import { useTranslation } from "@/i18n/client";
+import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
+import Cookies from "js-cookie";
+
+const OtpVerify = () => {
+    const { lng } = useParams();
+    const { t } = useTranslation(lng, "validations");
+    const [btnLoading, setBtnLoading] = useState(false);
+    const [resendTimer, setResendTimer] = useState(30);
+    const [canResend, setCanResend] = useState(false);
+
+    const searchParams = useSearchParams();
+    const token = searchParams.get("token");
+
+    const router = useRouter();
+    const forgotData = Cookies.get("forgot-data");
+    const parsedForgotData = forgotData ? JSON.parse(forgotData) : {};
+
+    const schema = otpVerifySchema(t);
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            otp: "",
+            token: token,
+            verifyType: parsedForgotData.verifyType ?? "",
+            type: parsedForgotData.type ?? "",
+        },
+        validateOnBlur: false,
+        validate: async (values) => {
+            try {
+                schema.parse(values);
+                return {};
+            } catch (error: any) {
+                return error.errors.reduce((acc: any, curr: any) => {
+                    acc[curr.path[0]] = curr.message;
+                    return acc;
+                }, {});
+            }
+        },
+        onSubmit: async (values) => {
+            setBtnLoading(true);
+            try {
+                await verifyOtpApi(values);
+            } catch (error) {
+                setBtnLoading(false);
+            }
+        },
+    });
+
+    const {
+        handleSubmit,
+        getFieldProps,
+        setFieldError,
+        setFieldValue,
+        values,
+    } = formik;
+
+    // Countdown timer logic
+    useEffect(() => {
+        if (!canResend) {
+            const timer = setInterval(() => {
+                setResendTimer((prev) => {
+                    if (prev <= 1) {
+                        clearInterval(timer);
+                        setCanResend(true);
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+            return () => clearInterval(timer);
+        }
+    }, [canResend]);
+
+    const handleResendOtp = async () => {
+        if (!canResend) return;
+        try {
+            setFieldValue("otp", "");
+            const response = await resendOtp({
+                preToken: token,
+                type: values.type,
+            });
+
+            const { message, data } = response;
+
+            if (message) toast.success(message);
+
+            if (data?.token) {
+                setFieldValue("token", data.token);
+                const newSearchParams = new URLSearchParams(searchParams.toString());
+                newSearchParams.set("token", data.token);
+                router.replace(`${window.location.pathname}?${newSearchParams.toString()}`);
+            }
+            setCanResend(false);
+            setResendTimer(30);
+        } catch (err) {
+            toast.error("Failed to resend OTP");
+        }
+    };
+
+    const { mutateAsync: verifyOtpApi } = useMutation(
+        async (data: any) => {
+            const response = await verifyOtp(data);
+            return response;
+        },
+        {
+            onSuccess: async (data: any) => {
+                toast.success(data?.message);
+                setBtnLoading(false);
+                router.push(`/${lng}/auth/reset-password?token=${data?.data?.token}`);
+            },
+            onError: (error: any) => {
+                setBtnLoading(false);
+                const errorData = error?.data?.errors;
+                const dataError = error?.data?.error;
+
+                const errorMessage = error?.data?.message;
+                if (errorData) {
+                    Object.keys(errorData).forEach((key) => {
+                        setFieldError(key, errorData[key]);
+                    });
+                } else {
+                    toast.error(errorMessage || dataError || "Something went wrong! Please try again.");
+                }
+            },
+        }
+    );
+
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3">
+            <div className="lg:col-span-3 xl:col-span-2 right-part">
+                <div
+                    style={{ backgroundImage: `url(${ImagePath}/auth/login-bg.webp)` }}
+                    className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between"
+                >
+                    <H2 className={"text-white !leading-normal mt-auto"}>
+                        {t("auth.login_description")} <br />
+                        {t("auth.login_description1")}
+                    </H2>
+                </div>
+            </div>
+
+            <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
+                <div className="flex flex-col max-w-md mx-auto h-full">
+                    <Link href={`/${lng}/dashboard`} className="hidden lg:block">
+                        <MainLogo className="h-10 text-primary dark:text-white" />
+                    </Link>
+
+                    <div className="lg:pt-16 xl:pt-20">
+                        <H1 variant="h2" className="mb-5 text-primary">
+                            {t("auth.verification")}
+                        </H1>
+                        <p className="text-muted">{t("auth.verification_details")}</p>
+
+                        <FormikProvider value={formik}>
+                            <form onSubmit={handleSubmit}>
+                                <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
+                                    <div className="mb-3">
+                                        <CustomInputOtp
+                                            errorClassName="ms-14"
+                                            className=""
+                                            formik={formik}
+                                            handleSubmit={handleSubmit}
+                                        />
+                                    </div>
+
+                                    <div className="text-center mb-5">
+                                        {canResend ? (
+                                            <p className="text-sm text-gray-400">
+                                                {t("auth.didnot_get_code")}&nbsp;
+                                                <span
+                                                    className="text-primary hover:underline cursor-pointer"
+                                                    onClick={handleResendOtp}
+                                                >
+                                                    {t("auth.send_again")}
+                                                </span>
+                                            </p>
+                                        ) : (
+                                            <p className="text-sm text-gray-400">
+                                                {t("auth.resend_otp_in")}{" "}
+                                                <span className="text-primary">{resendTimer}</span>
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <Button type="submit" disabled={btnLoading || values.otp.length !== 4} size="sm">
+                                        {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
+                                    </Button>
+                                </div>
+                            </form>
+                        </FormikProvider>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default OtpVerify;

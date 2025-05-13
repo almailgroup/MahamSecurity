@@ -127,6 +127,51 @@ export async function google2faCheck(payload: google2faCheckPayload) {
     }
 }
 
+export async function forgotPassword(payload: any) {
+    try {
+        const response = await axiosPrivate.post(AUTH_API_URL.forgotPassword, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+export async function verifyOtp(payload: any) {
+    try {
+        const response = await axiosPrivate.post(AUTH_API_URL.verifyOtp, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+export async function resetPassword(payload: any) {
+    try {
+        const response = await axiosPrivate.post(AUTH_API_URL.resetPassword, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+export async function resendOtp(payload: any) {
+    try {
+        const response = await axiosPrivate.post(AUTH_API_URL.resendOtp, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+
 export async function permissionList() {
     try {
         const response = await axiosPrivate.get(ADMIN_API_URL.permissionList);

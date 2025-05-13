@@ -49,6 +49,7 @@ export function Menu({ isOpen }: MenuProps) {
       onSuccess: (res) => {
         const message = res?.message;
         removeAdminData();
+        Cookies.remove("forgot-data");
         route.push(`/${lng}/auth/login`);
         toast.success(message);
       },

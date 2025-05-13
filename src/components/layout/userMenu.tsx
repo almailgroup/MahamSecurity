@@ -4,7 +4,7 @@ import { LayoutGrid, LogOut, Settings, User } from "lucide-react";
 import { toast } from "react-toastify";
 
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
@@ -25,9 +25,9 @@ import { authStore } from "@/context/AuthProvider";
 import useAxiosPrivate from "@/security/useAxiosPrivate";
 import { useMutation } from "react-query";
 import { logout } from "@/actions/authAction";
-import { ImagePath } from "@/Constant";
 import permissionProvider from "@/context/PermissionProvider";
 import Swal from "sweetalert2";
+import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
 type userMenuProps = {};
 
@@ -47,6 +47,7 @@ const UserMenu = ({ }: userMenuProps) => {
       onSuccess: (res) => {
         const message = res?.message;
         removeAdminData();
+        Cookies.remove("forgot-data");
         route.push(`/${lng}/auth/login`);
         toast.success(message);
       },

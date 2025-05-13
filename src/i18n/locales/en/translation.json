@@ -13,7 +13,24 @@
     "email": "Email",
     "mobile_no": "Mobile Number",
     "login_with_mobile": "Login With Mobile",
-    "login_with_email": "Login With Email"
+    "login_with_email": "Login With Email",
+    "forgot_password": "Forgot Password?",
+    "forgot_password_title": "Forgot Password",
+    "forgot_password_email_description": "Please enter your email address. You will receive a 4-digit code via SMS.",
+    "forgot_password_mobile_description": "Please enter your mobile number. You will receive a 4-digit code via SMS.",
+    "verify": "Verify",
+    "forgot_password_with_mobile": "Forgot Password With Mobile",
+    "forgot_password_with_email": "Forgot Password With Email",
+    "verification": "Verification",
+    "verification_details": "Please check your message for the 4-digit OTP code and enter it below.",
+    "didnot_get_code": "Did not get a code?",
+    "send_again": "Send again",
+    "verify_and_continue": "Verify and Continue",
+    "reset_password": "Reset Password",
+    "reset_password_description": "Please reset your password.",
+    "enter_confirm_password": "Enter your confirm password",
+    "save": "Save",
+    "resend_otp_in": "Resend OTP in"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -62,7 +79,5 @@
     "next": "Next",
     "previous": "Previous",
     "google_2fa_authentication": "Google 2FA Authentication"
-
-
   }
 }

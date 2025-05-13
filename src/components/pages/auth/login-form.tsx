@@ -193,7 +193,7 @@ const LoginForm = () => {
                       )}
 
                       {/* Password field */}
-                      <div>
+                      <div className="relative">
                         <InputPassWord
                           labelText={t("auth.Password")}
                           type="password"
@@ -202,6 +202,12 @@ const LoginForm = () => {
                           groupClassName="md:col-span-2"
                           placeholder={t("auth.enter_password")}
                         />
+                        <Link
+                          href={`/${lng}/auth/forgot-password`}
+                          className="absolute right-1 text-xs text-primary hover:underline mb-5 mt-2"
+                        >
+                          {t("auth.forgot_password")}
+                        </Link>
                         <ErrorMessage
                           name="password"
                           component="span"
@@ -209,7 +215,8 @@ const LoginForm = () => {
                         />
                       </div>
 
-                      <Button type="submit" disabled={btnLoading} size={"sm"}>
+
+                      <Button type="submit" disabled={btnLoading} size={"sm"} className="mt-6">
                         {btnLoading ? <Loader /> : t("auth.login")}
                       </Button>
 

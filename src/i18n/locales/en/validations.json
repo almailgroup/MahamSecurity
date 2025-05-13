@@ -6,12 +6,13 @@
     },
     "change_password": {
         "current_required": "Current password is required.",
-        "new_min": "Password must be at least 6 characters long.",
+        "new_min": "Password must be at least 8 characters long.",
         "new_format": "New password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters.",
         "confirm_required": "Confirm password is required.",
         "mismatch": "Passwords do not match.",
         "same_as_old": "New password must be different from the current password.",
-        "new_password_required": "New password is required."
+        "new_password_required": "New password is required.",
+        "password_format": "Password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters."
     },
     "account": {
         "first_name_required": "First name is required.",

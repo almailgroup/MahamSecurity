@@ -21,7 +21,7 @@ function path(root: any, sublink: any) {
 // axiosPrivate.interceptors.request.use(
 //   async (config: any) => {
 //     console.log("config", config);
-    
+
 //     let accessToken, cookieValue;
 
 //     const { default: Cookies } = await import("js-cookie");
@@ -39,7 +39,7 @@ function path(root: any, sublink: any) {
 //       config.headers["Accept"] = `application/json`;
 //       config.data = new Security().encrypt(config.data);
 //       console.log("config.data", config.data);
-      
+
 //       config.data._encrypted = true;
 //     }
 
@@ -57,7 +57,7 @@ function path(root: any, sublink: any) {
 //   },
 //   async function (error) {
 //     console.log("error", error);
-    
+
 //     if (error?.response?.status === 401) {
 
 //       const { default: Cookies } = await import("js-cookie");
@@ -86,6 +86,11 @@ const AUTH_API_URL = {
   changePassword: path(BASE_URL_NODE, "/auth/change-password"),
   profile: path(BASE_URL_NODE, "/get-profile"),
   updateProfile: path(BASE_URL_NODE, "/update-personal-profile"),
+  forgotPassword: path(BASE_URL_NODE, "/auth/forgot-password"),
+  verifyOtp: path(BASE_URL_NODE, "/auth/verify-otp"),
+  resetPassword: path(BASE_URL_NODE, "/auth/reset-password"),
+  resendOtp: path(BASE_URL_NODE, "/auth/resend-otp"),
+
 };
 
 const ADMIN_API_URL = {
