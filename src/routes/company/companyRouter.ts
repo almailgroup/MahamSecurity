@@ -43,6 +43,7 @@ const companyRoutesArray: RouteProps[] = [
     method: "put",
     path: "/update-company",
     handler: companyController.updateCompany,
+    validation: validation("updatedcompanyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
     ],
@@ -59,7 +60,6 @@ const companyRoutesArray: RouteProps[] = [
     method: "post",
     path: "/create-general-settings",
     handler: companyController.createGeneralSetting,
-    validation: validation("generalSettingsValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
     ],

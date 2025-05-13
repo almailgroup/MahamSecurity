@@ -15,19 +15,23 @@ import { socketConnectionHandler } from "./socket/socketHandler";
 import { insertTimezones } from "./models/timezoneModel";
 import { insertTimeFormats } from "./models/timeFormatModel";
 import { insertDateFormats } from "./models/dateFormatModel";
+import { User } from "./models/userModel";
+import { bcryptPassword } from "./utils/helper/passwordHelper";
+import { UserType } from "./utils/enum";
 
 // Create main App server
 const server = createServer(app)
 const io = new Server(server);
 
 // async function initializeSuperAdmin() {
-//     const admin = await Admin.findOne({ hasSubAdmin: 0 })
+//     const admin = await User.findOne({ hasSubAdmin: 0 })
 //     if (!admin) {
-//         const hasPwd = bcryptPassword("Saas@123")
-//         await Admin.create({
+//         const hasPwd = bcryptPassword("Admin@123")
+//         await User.create({
 //             name: "Super Admin",
 //             email: "saas@admin.com",
 //             password: hasPwd,
+//             userType:UserType.ADMIN
 //         })
 //     }
 // }

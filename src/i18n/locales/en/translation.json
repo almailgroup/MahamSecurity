@@ -187,7 +187,8 @@
     "smtpPort_required": "SMTP port is required.",
     "smtpEncryption_required": "SMTP encryption is required.",
     "smtpPort_must_be_number": "SMTP port must be a number.",
-    "smtpPort_integer": "SMTP port must be an integer."
+    "smtpPort_integer": "SMTP port must be an integer.",
+    "phone_invalid":"Invalid phone number."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -205,13 +206,14 @@
     "Guard_deleted": "Guard deleted successfully."
   },
   "company":{
-      "Company_email_already_exists":"this email already exists.",
+      "Company_email_already_exists":"This Email already exists.",
       "Company_created": "Company created successfully.",
       "Company_not_found": "Company not found.",
       "Company_updated": "Company updated successfully.",
       "Company_already_deleted": "Company already deleted.",
       "Company_deleted": "Company deleted successfully.",
-      "Company_mobile_already_exists":"this mobile number already exists."
+      "Company_mobile_already_exists":"This mobile Number already exists.",
+      "Invalid_user_id":"Invalid user id."
   },
   "generalSettings": {
     "Company_id_required": "Company id is required.",
@@ -233,12 +235,13 @@
     "Company_settings_fetched": "Company settings fetched successfully.",
     "Timezones_retrieved": "Timezones retrieved successfully.",
     "TimeFormats_retrieved": "Time formats retrieved successfully.",
-    "DateFormats_retrieved": "Date formats retrieved successfully."
+    "DateFormats_retrieved": "Date formats retrieved successfully.",
+    "General_settings_not_found": "General settings not found."
   },
   "upload": {
     "something_went_wrong": "Something went wrong.",
     "No_files_uploaded": "No files uploaded.",
-    "Files_uploaded": "Files uploaded successfully."
+    "File_uploaded": "Files uploaded successfully."
   },
   "emailSettings": {
     "SMTP_settings_already_exist": "SMTP settings already exist. Cannot create another.",
