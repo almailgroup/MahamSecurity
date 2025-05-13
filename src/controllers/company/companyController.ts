@@ -19,7 +19,7 @@ dotenv.config();
 // 1. Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { userName, email, password, mobile } = req.body;
+        const { name, email, password, mobile } = req.body;
         const existingEmail = await User.findOne({ email, isDeleted: 0 });
         if (existingEmail) {
             return throwError("company.Company_email_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -29,7 +29,7 @@ export const createCompany = async (req: Request, res: Response) => {
             return throwError("company.Company_mobile_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
         }
         const hashedPassword = bcryptPassword(password);
-        const company = await User.create({ userName, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
+        const company = await User.create({ name, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -56,9 +56,9 @@ export const getAllCompany = async (req: Request, res: Response) => {
         const searchFilter = search
             ? {
                 $or: [
-                    { firstName: { $regex: search, $options: "i" } },
-                    { lastName: { $regex: search, $options: "i" } },
-                    { userName: { $regex: search, $options: "i" } },
+                    // { firstName: { $regex: search, $options: "i" } },
+                    // { lastName: { $regex: search, $options: "i" } },
+                    { name: { $regex: search, $options: "i" } },
                     { email: { $regex: search, $options: "i" } },
                     { mobile: { $regex: search, $options: "i" } },
                 ],
@@ -94,12 +94,11 @@ export const getAllCompany = async (req: Request, res: Response) => {
 
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userId, userName, email, mobile, password } = req.body;
+        const { userId, name, email, mobile, password } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
         }
-
         const company = await User.findById(userId);
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
@@ -114,8 +113,8 @@ export const updateCompany = async (req: Request, res: Response) => {
         if (existingMobile) {
             return throwError("company.Company_mobile_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
         }
-
-        company.userName = userName || company.userName;
+        // Update fields
+        company.name = name || company.name;
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
 

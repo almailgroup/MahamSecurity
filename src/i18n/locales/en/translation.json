@@ -1,6 +1,6 @@
 {
   "auth": {
-    "login": "{{name}} login successfully.",
+    "login": "login successfully.",
     "generate_google_2fa": "Generate google 2fa successfully.",
     "google_2fa_disable": "Google 2fa disabled successfully.",
     "google_2fa_enable": "Google 2fa enabled successfully.",
@@ -20,7 +20,7 @@
     "token_expired": "Auth token expired.",
     "invalid_token": "Invalid token.",
 
-    "logout": "{{roleName}} logout successfully.",
+    "logout": "logout successfully.",
     "invalid_type": "Invalid type",
     "invalid_verify_type" : "Invalid verification type",
 

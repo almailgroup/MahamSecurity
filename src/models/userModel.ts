@@ -4,9 +4,10 @@ import { UserType } from "../utils/enum";
 
 export enum roleEnum {}
 export interface userModelDoc {
-  firstName: string;
-  lastName: string;
-  userName: string;
+  // firstName: string;
+  // lastName: string;
+  // userName: string;
+  name: string;
   email: string;
   mobile: string;
   password: string;
@@ -36,14 +37,14 @@ export interface userModelDoc {
   countryId: mongoose.ObjectId;
   stateId: mongoose.ObjectId;
   cityId: mongoose.ObjectId;
-  language: string;
 }
 
 const userModelSchema = new Schema<userModelDoc>(
   {
-    firstName: { type: String },
-    lastName: { type: String },
-    userName: { type: String },
+    // firstName: { type: String },
+    // lastName: { type: String },
+    // userName: { type: String },
+    name: { type: String },
     email: { type: String, trim: true, lowercase: true },
     mobile: { type: String },
     password: { type: String },
@@ -102,7 +103,6 @@ const userModelSchema = new Schema<userModelDoc>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CityModel,
     },
-    language: { type: String, default: "en" },
   },
   { timestamps: true }
 );

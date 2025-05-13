@@ -7,8 +7,8 @@ import { throwError } from "../../utils/handler/errorHandler";
 
 export const createGuard = async (req: Request, res: Response) => {
   try {
-    const { user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes } = req.body;
-    const guard = await Guard.create({ user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes });
+    const { user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes } = req.body;
+    const guard = await Guard.create({ user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes });
     const populatedGuard = await Guard.findById(guard._id)
       .populate("user", "firstName lastName email mobile profileImage address")
       .populate("guardType", "title isActive isDeleted")
@@ -55,8 +55,8 @@ export const getAllGuards = async (req: Request, res: Response) => {
 
 export const updateGuard = async (req: Request, res: Response) => {
   try {
-    const { guardId, user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes } = req.body;
-    const updatedGuard = await Guard.findByIdAndUpdate(guardId, { user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes }, { new: true })
+    const { guardId, user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes } = req.body;
+    const updatedGuard = await Guard.findByIdAndUpdate(guardId, { user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes }, { new: true })
       .populate("user", "firstName lastName email mobile profileImage address")
       .populate("guardType", "title isActive isDeleted")
       .lean();
