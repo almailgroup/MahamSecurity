@@ -31,11 +31,6 @@ const io = new Server(server);
 //         })
 //     }
 // }
-(async () => {
-    await insertTimezones();
-    await insertTimeFormats();
-    await insertDateFormats();
-})();
 
 server.listen(ENV.PORT, () => {
     redisClient.on('connect', () => console.log(AppString.redis_connection_established))
