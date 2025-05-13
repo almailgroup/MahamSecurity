@@ -191,7 +191,18 @@
     "smtpEncryption_required": "SMTP encryption is required.",
     "smtpPort_must_be_number": "SMTP port must be a number.",
     "smtpPort_integer": "SMTP port must be an integer.",
-    "phone_invalid":"Invalid phone number."
+    "phone_invalid":"Invalid phone number.",
+    "senderName_max_length":"Sender name cannot exceed 100 characters.",
+    "senderEmail_max_length":"Sender email cannot exceed 255 characters.",
+    "smtpDriver_max_length":"SMTP driver cannot exceed 20 characters.",
+    "smtpHost_max_length":"SMTP host cannot exceed 255 characters.",
+    "smtpUsername_max_length":"SMTP username cannot exceed 255 characters.",
+    "smtpPassword_min_length":"SMTP password must be at least 6 characters long.",
+    "smtpPassword_max_length":"SMTP password cannot exceed 128 characters.",
+    "smtpPort_min_value":"SMTP port must be at least 1.",
+    "smtpPort_max_value":"SMTP port must be at most 65535.",
+    "companyName_min_length":"Company name must be at least 1 characters long.",
+    "companyName_max_length":"Company name cannot exceed 100 characters."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
