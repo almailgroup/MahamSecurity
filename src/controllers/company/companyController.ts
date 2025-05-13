@@ -13,6 +13,7 @@ import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose from "mongoose";
+import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 dotenv.config();
 
 
@@ -20,6 +21,12 @@ dotenv.config();
 export const createCompany = async (req: Request, res: Response) => {
     try {
         const { name, email, password, mobile } = req.body;
+        const phoneCheck = checkValidPhoneNumber(mobile);
+        if (!phoneCheck)
+            throwError(
+                "validation.mobile_invalid",
+                StatusCodes.UNPROCESSABLE_ENTITY
+            );
         const existingEmail = await User.findOne({ email, isDeleted: 0 });
         if (existingEmail) {
             return throwError("company.Company_email_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
