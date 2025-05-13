@@ -15,8 +15,8 @@ const upload = multer({
   storage: commonFileStorage("./uploads"),
   fileFilter: fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
-    files: 3, // Max 3 files
+    fileSize: 5 * 1024 * 1024, 
+    files: 3, 
   },
 });
 
@@ -44,7 +44,7 @@ const companyRoutesArray: RouteProps[] = [
     path: "/update-company",
     handler: companyController.updateCompany,
     middleware: [
-       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
     ],
   },
   {
@@ -61,7 +61,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.createGeneralSetting,
     validation: validation("generalSettingsValidator"),
     middleware: [
-      JwtAuth([  UserType.COMPANY,UserType.SUPERVISOR]),
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
     ],
   },
   {
@@ -69,26 +69,25 @@ const companyRoutesArray: RouteProps[] = [
     path: "/get-general-settings",
     handler: companyController.getGeneralSetting,
     middleware: [
-      JwtAuth([  UserType.COMPANY,UserType.SUPERVISOR]),
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
     ],
   },
   {
     method: "post",
     path: "/create-company-settings",
-    handler: companyController.createcompanySettings,
+    handler: companyController.createCompanySettigs,
     validation: validation("companySettingsValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+    ]
   },
   {
     method: "get",
     path: "/get-company-settings",
     handler: companyController.getCompanySettings,
-    validation: validation("getCompanySettingsValidator"),
-  },
-  {
-    method: "put",
-    path: "/update-company-settings",
-    handler: companyController.updateCompanySettings,
-    validation: validation("updateCompanySettingsValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+    ],
   },
   {
     method: "get",

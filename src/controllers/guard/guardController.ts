@@ -8,9 +8,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 export const createGuard = async (req: Request, res: Response) => {
   try {
     const { user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes } = req.body;
-    // Create guard
     const guard = await Guard.create({ user, name, email, mobile, profileImage, gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, city, state, country, zipcode, address, notes });
-    // Populate user and guardType info
     const populatedGuard = await Guard.findById(guard._id)
       .populate("user", "firstName lastName email mobile profileImage address")
       .populate("guardType", "title isActive isDeleted")

@@ -31,7 +31,7 @@ export const getGuardTypes = async (req: Request, res: Response) => {
         const search = req.query.search as string;
         const query: any = { isDeleted: 0 };
         if (search) {
-            query.title = { $regex: search, $options: "i" }; // case-insensitive search
+            query.title = { $regex: search, $options: "i" }; 
         }
         const [guardTypes, totalCount] = await Promise.all([
             GuardType.find(query).skip(skip).limit(limit),

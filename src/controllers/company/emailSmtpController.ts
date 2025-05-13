@@ -8,7 +8,6 @@ export const saveEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
         const { senderName, senderEmail, smtpDriver, smtpHost, smtpUsername, smtpPassword, smtpEncryption, smptPort } = req.body;
 
-        // Check if a record already exists
         const existingSetting = await EmailSmtpSetting.findOne();
         if (existingSetting) {
             return res.status(400).json({
@@ -16,7 +15,6 @@ export const saveEmailSmtpSettings = async (req: Request, res: Response) => {
             });
         }
 
-        // Create new SMTP settings
         const newSmtpSetting = new EmailSmtpSetting({
             senderName,
             senderEmail,

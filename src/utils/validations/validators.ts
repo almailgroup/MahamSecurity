@@ -22,13 +22,8 @@ export default {
 
   //company validator
   companyValidator: companyValidator.companyValidator,
-  companyUpdateValidator: companyValidator.companyUpdateValidator,
-  companyDeleteValidator: companyValidator.companyDeleteValidator,
   generalSettingsValidator: companyValidator.generalSettingsValidator,
-  updateGeneralSettingsValidator: companyValidator.updateGeneralSettingsValidator,
   companySettingsValidator: companyValidator.companySettingsValidator,
-  getCompanySettingsValidator: companyValidator.getCompanySettingsValidator,
-  updateCompanySettingsValidator: companyValidator.updateCompanySettingsValidator,
   emailSmtpValidator: emailSmtpValidator.emailSmtpValidator,
 
 };
