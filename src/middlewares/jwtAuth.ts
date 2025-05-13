@@ -30,7 +30,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
 
       // Fetch user
       const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
-        "_id name mobile email userType isActive language"
+        "_id name mobile email userType isActive"
       );
       if (!user) return throwError(AppString.not_found("User"), 404);
       if (user.isActive !== 1)
@@ -46,10 +46,8 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
         );
       }
 
-      // Set language
-      if (user.language) {
-        req.i18n.changeLanguage(user.language);
-      }
+      const language: any = req.headers.language
+      if (language) req.i18n.changeLanguage(language);
 
       // Attach user to request
       req.user = user;

@@ -12,7 +12,6 @@ export interface guardModelDoc {
     dateOfBirth: Date;
     height: string;
     weight: string;
-    language: string;
     guardType: mongoose.ObjectId;
     joinDate: Date;
     guardDocument: string;
@@ -40,7 +39,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
         dateOfBirth: { type: Date },
         height: { type: String },
         weight: { type: String },
-        language: { type: String },
         guardType: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.GuardTypeModel,

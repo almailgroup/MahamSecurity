@@ -78,11 +78,6 @@ export const guardValidator = (req: Request) =>
     height: z.string().optional(),
     weight: z.string().optional(),
 
-    language: z.string({
-      required_error: req.t("validation.language_required"),
-      invalid_type_error: req.t("validation.language_string"),
-    }).min(2, req.t("validation.language_min")).max(100, req.t("validation.language_max")),
-
     guardType: z.string({
       required_error: req.t("validation.guard_type_required"),
       invalid_type_error: req.t("validation.guard_type_string"),
