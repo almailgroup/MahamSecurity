@@ -12,6 +12,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
+import mongoose from "mongoose";
 dotenv.config();
 
 
@@ -21,11 +22,11 @@ export const createCompany = async (req: Request, res: Response) => {
         const { userName, email, password, mobile } = req.body;
         const existingEmail = await User.findOne({ email, isDeleted: 0 });
         if (existingEmail) {
-            return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
+            return throwError("company.Company_email_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
         }
         const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
         if (existingMobile) {
-            return throwError("company.Company_mobile_already_exists", StatusCodes.BAD_REQUEST);
+            return throwError("company.Company_mobile_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
         }
         const hashedPassword = bcryptPassword(password);
         const company = await User.create({ userName, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
@@ -69,7 +70,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
         const totalCompanies = await User.countDocuments(finalFilter);
 
         const companies = await User.find(finalFilter)
-            .select("-location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v")
+            .select("-google2faSecret -google2faStatus -language -location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v -isDeleted")
             .sort({ createdAt: -1 })
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
@@ -93,25 +94,27 @@ export const getAllCompany = async (req: Request, res: Response) => {
 
 export const updateCompany = async (req: Request, res: Response) => {
     try {
-        const { userName, email, mobile, password } = req.body;
-        const userId = (req.user as UserPayload)._id;
+        const { userId, userName, email, mobile, password } = req.body;
+
+        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
+        }
 
         const company = await User.findById(userId);
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const existingEmail = await User.findOne({ email, isDeleted: 0 });
+        const existingEmail = await User.findOne({ email, isDeleted: 0, _id: { $ne: userId } });
         if (existingEmail) {
-            return throwError("company.Company_email_already_exists", StatusCodes.BAD_REQUEST);
+            return throwError("company.Company_email_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
-        const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
+        const existingMobile = await User.findOne({ mobile, isDeleted: 0, _id: { $ne: userId } });
         if (existingMobile) {
-            return throwError("company.Company_mobile_already_exists", StatusCodes.BAD_REQUEST);
+            return throwError("company.Company_mobile_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
-        // Update fields
         company.userName = userName || company.userName;
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
@@ -145,7 +148,7 @@ export const deleteCompany = async (req: Request, res: Response) => {
         }
 
         if (company.isDeleted === 1) {
-            return throwError("company.Company_already_deleted", StatusCodes.BAD_REQUEST);
+            return throwError("company.Company_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
         company.isDeleted = 1;

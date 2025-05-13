@@ -14,15 +14,15 @@ export const companyValidator = (req: Request) =>
     }).min(6, req.t("validation.password_required")),
     mobile: z.string({
       required_error: req.t("validation.phone_required"),
-    }).min(10, req.t("validation.phone_required")),
+    }).regex(/^\+91\d{10}$/, req.t("validation.phone_required"))
   });
 
-export const generalSettingsValidator = (req: Request) =>
+export const updatedcompanyValidator = (req: Request) =>
   z.object({
-    appName: z.string({
-      required_error: req.t("validation.appName_required"),
-    }).min(1, req.t("validation.appName_required")),
-  });
+      userId: z.string({
+        required_error: req.t("validation.userId_required"),
+      })
+    }); 
 
 export const companySettingsValidator = (req: Request) =>
   z.object({
@@ -38,7 +38,7 @@ export const companySettingsValidator = (req: Request) =>
   });
 
 export default {
-    companyValidator,
-  generalSettingsValidator,
+  companyValidator,
   companySettingsValidator,
+  updatedcompanyValidator
 };
