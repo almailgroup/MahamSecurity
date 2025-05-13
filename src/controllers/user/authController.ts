@@ -13,7 +13,6 @@ import {
   google2faCheckPayload,
   ResendOtpBodyPayload,
   SignInBodyPayload,
-  SignInHeaderPayload,
   VerifyOtpBodyPayload,
 } from "../../utils/interface/user";
 import * as twofactor from "node-2fa";

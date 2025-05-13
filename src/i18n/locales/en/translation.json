@@ -88,6 +88,12 @@
     "password_miss_match": "Password does not match.",
     "same_password": "New password must be different from the old password.",
 
+    "user_type_required": "User type is required",
+    "role_required": "Role is required for selected user type",
+    "full_address_required": "Full address is required",
+    "street_required": "Street is required",
+    "zip_required": "Zip code is required",
+
     "creds_not_verified" : "First verify your old Credentials",
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",

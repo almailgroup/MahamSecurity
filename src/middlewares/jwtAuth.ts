@@ -46,8 +46,8 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
         );
       }
 
-      const language: any = req.headers.language
-      if (language) req.i18n.changeLanguage(language);
+      const lang: any = req.headers.lang
+      if (lang) req.i18n.changeLanguage(lang);
 
       // Attach user to request
       req.user = user;

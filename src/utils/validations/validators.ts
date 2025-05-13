@@ -3,6 +3,7 @@ import guardTypeValidator from "./guard/guardTypeValidator";
 import companyValidator from "./company/companyValidator";
 import emailSmtpController from "../../controllers/company/emailSmtpController";
 import emailSmtpValidator from "./company/emailSmtpValidator";
+import userValidator from "./user/userValidator";
 
 export default {
   // User auth validator
@@ -13,6 +14,11 @@ export default {
   resendOtpValidator: authValidator.resendOtpValidator,
   resetPasswordValidator: authValidator.resetPasswordValidator,
   changePasswordValidator: authValidator.changePasswordValidator,
+
+  // user validator
+  createUserValidator: userValidator.createUserValidator,
+  sendOtpToOldCredentialValidator: userValidator.sendOtpToOldCredentialValidator,
+  changeCredentialValidator: userValidator.changeCredentialValidator,
 
   // Guard type validator
   guardTypeValidator: guardTypeValidator.guardTypeValidator,
