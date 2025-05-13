@@ -57,7 +57,7 @@ export const emailSmtpValidator = (req: Request) =>
       z.string({
         required_error: req.t("validation.smtpPassword_required"),
       })
-      .min(6, req.t("validation.smtpPassword_min_length"))
+      .min(2, req.t("validation.smtpPassword_min_length"))
       .max(128, req.t("validation.smtpPassword_max_length"))
     ),
 
@@ -70,7 +70,7 @@ export const emailSmtpValidator = (req: Request) =>
         req.t("validation.smtpEncryption_invalid"))
     ),
 
-    smtpPort: z.preprocess(
+    smptPort: z.preprocess(
       val => val === "" ? undefined : val,
       z.number({
         required_error: req.t("validation.smtpPort_required"),

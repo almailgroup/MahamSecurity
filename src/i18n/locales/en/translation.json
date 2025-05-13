@@ -238,7 +238,8 @@
     "Company_id_required": "Company id is required.",
     "Company_not_found": "Company not found.",
     "General_settings_updated": "General settings updated successfully.",
-    "General_settings_fetched": "Company settings have been successfully retrieved."
+    "General_settings_fetched": "Company settings have been successfully retrieved.",
+    "General_add_settings_fetched":"General settings add successfully."
   },
   "companySettings": {
     "Company_id_required": "Company id is required.",
@@ -255,7 +256,9 @@
     "Timezones_retrieved": "Timezones retrieved successfully.",
     "TimeFormats_retrieved": "Time formats retrieved successfully.",
     "DateFormats_retrieved": "Date formats retrieved successfully.",
-    "General_settings_not_found": "General settings not found."
+    "General_settings_not_found": "General settings not found.",
+    "Company_add_settings_updated": "Company settings add successfully."
+    
   },
   "upload": {
     "something_went_wrong": "Something went wrong.",
@@ -268,6 +271,7 @@
     "SMTP_settings_not_found": "SMTP settings not found.",
     "SMTP_settings_updated": "SMTP settings updated successfully.",
     "SMTP_settings_fetched": "SMTP settings fetched successfully.",
-    "_id_required_to_update_settings": "_id is required to update settings."
+    "_id_required_to_update_settings": "_id is required to update settings.",
+    "SMTP_add_settings_updated":"SMTP settings add successfully."
   }
 }

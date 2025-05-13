@@ -14,6 +14,7 @@ import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
+import { isEmpty } from "lodash";
 dotenv.config();
 
 
@@ -181,12 +182,19 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
         const userId = (req.user as UserPayload)._id;
 
         const { appName, logo, lightLogo, favicon } = req.body;
+        const findData = await Company.findOne({ company: userId });
+
 
         const updated = await Company.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
             { $set: { appName, logo, lightLogo, favicon, company: userId } }, { new: true, upsert: true });
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched");
+         if(isEmpty(findData?.appName)){
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_add_settings_fetched");
+            
+        } else {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched");
+            
+        }
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -201,10 +209,19 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
         const { companyName, address, clientNumberPrefix } = req.body;
+        const findData = await Company.findOne({ company: userId });
+        
         const update = await Company.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
             { $set: { companyName, address, clientNumberPrefix } }, { new: true, upsert: true, runValidators: true });
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_updated");
+        
+        if(isEmpty(findData?.companyName)){
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_add_settings_updated");
+            
+        } else {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_updated");
+            
+        }
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -223,7 +240,7 @@ export const getCompanySettings = async (req: Request, res: Response) => {
             return throwError("companySettings.Company_settings_not_found", StatusCodes.NOT_FOUND);
         }
         const { company, isDeleted, __v, isActive, createdAt, updatedAt, ...filteredSettings } = settings.toObject() as any;
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", { settings: filteredSettings });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", filteredSettings );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,

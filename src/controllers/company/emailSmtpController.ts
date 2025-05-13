@@ -4,15 +4,23 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
+import { isEmpty } from "lodash";
 
 export const createEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
         const { senderName, senderEmail, smtpDriver, smtpHost, smtpUsername, smtpPassword, smtpEncryption, smptPort } = req.body;
+        const findData = await EmailSmtpSetting.findOne({ company: userId });
         const update = await EmailSmtpSetting.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
             { $set: { senderName, senderEmail, smtpDriver, smtpHost, smtpUsername, smtpPassword, smtpEncryption, smptPort } }, { new: true, upsert: true, runValidators: true });
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_updated");
+        if (isEmpty(findData?.senderName)) {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_add_settings_updated");
+
+        } else {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_updated");
+
+        }
     } catch (error: any) {
         return await prepareErrorResponse(
             req,

@@ -2,8 +2,7 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
 export interface companyModelDoc {
-  company: mongoose.ObjectId;
-  isActive: number;
+  company: mongoose.ObjectId
   isDeleted: number;
   companyName: string;
   address: string;
@@ -17,7 +16,6 @@ export interface companyModelDoc {
 const companyModelSchema = new Schema<companyModelDoc>(
   {
     company: { type: mongoose.Types.ObjectId, ref: AppStatic.modelConstants.UserModel },
-    isActive: { type: Number, default: 1 },
     isDeleted: { type: Number, default: 0 },
     companyName: { type: String },
     address: { type: String },
