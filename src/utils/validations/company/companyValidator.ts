@@ -45,6 +45,17 @@ export const companyValidator = (req: Request) =>
   });
 
 
+export const generalSettingValidator = (req: Request) =>
+  z.object({
+    appName: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: req.t("validation.name_required"),
+      })
+      .min(2, req.t("validation.name_min"))         
+      .max(100, req.t("validation.name_max"))    
+    ),
+  });
 
 export const updatedcompanyValidator = (req: Request) =>
   z.object({
@@ -75,5 +86,6 @@ export const companySettingsValidator = (req: Request) =>
 export default {
   companyValidator,
   companySettingsValidator,
-  updatedcompanyValidator
+  updatedcompanyValidator,
+  generalSettingValidator
 };

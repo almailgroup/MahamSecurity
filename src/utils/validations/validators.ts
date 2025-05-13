@@ -30,4 +30,5 @@ export default {
   updatedcompanyValidator: companyValidator.updatedcompanyValidator,
   companySettingsValidator: companyValidator.companySettingsValidator,
   emailSmtpValidator: emailSmtpValidator.emailSmtpValidator,
+  generalSettingValidator: companyValidator.generalSettingValidator
 };
