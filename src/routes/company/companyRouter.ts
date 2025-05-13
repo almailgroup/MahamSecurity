@@ -15,8 +15,8 @@ const upload = multer({
   storage: commonFileStorage("./uploads"),
   fileFilter: fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, 
-    files: 3, 
+    fileSize: 5 * 1024 * 1024,
+    files: 3,
   },
 });
 
@@ -65,14 +65,6 @@ const companyRoutesArray: RouteProps[] = [
     ],
   },
   {
-    method: "get",
-    path: "/get-general-settings",
-    handler: companyController.getGeneralSetting,
-    middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-    ],
-  },
-  {
     method: "post",
     path: "/create-company-settings",
     handler: companyController.createCompanySettigs,
@@ -105,9 +97,12 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.getDateFormats
   },
   {
-    method: "get",
-    path:"/active-company",
-    handler: companyController.getActiveCompany,
+    method: "put",
+    path: "/update-status",
+    handler: companyController.updateCompanyStatus,
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+    ] 
   },
 ];
 

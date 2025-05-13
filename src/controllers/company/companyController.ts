@@ -185,32 +185,6 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
     }
 };
 
-export const getGeneralSetting = async (req: Request, res: Response) => {
-    try {
-
-        const userId = (req.user as UserPayload)._id;
-
-        const settings = await Company.findOne({
-            company: userId,
-            isDeleted: 0
-        });
-
-        if (!settings) {
-            return throwError("generalSettings.General_settings_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched", { settings });
-
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-};
-
 export const createCompanySettigs = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
@@ -232,11 +206,12 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
 export const getCompanySettings = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
-        const company = await Company.findOne({ company: userId, isDeleted: 0 });
-        if (!company) {
+        const settings = await Company.findOne({ company: userId, isDeleted: 0 });
+        if (!settings) {
             return throwError("companySettings.Company_settings_not_found", StatusCodes.NOT_FOUND);
         }
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", company);
+        const { company, isDeleted, __v, isActive, createdAt, updatedAt, ...filteredSettings } = settings.toObject() as any;
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", { settings: filteredSettings });
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -312,12 +287,34 @@ export const getDateFormats = async (req: Request, res: Response) => {
 };
 
 
-export const getActiveCompany = async (req: Request, res: Response) => {
+export const updateCompanyStatus = async (req: Request, res: Response) => {
     try {
-        const active = await Company.findOne({ isActive: 1, isDeleted: 0 });
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", active);
+        const userId = (req.user as UserPayload)._id;
+        const { isActive } = req.body;
+
+
+        if (typeof isActive !== "number" || ![1, 2].includes(isActive)) {
+            return throwError("company.Invalid_status_value", StatusCodes.UNPROCESSABLE_ENTITY);
+        }
+
+        const company = await User.findById(userId);
+
+
+        if (!company || company.isDeleted) {
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        company.isActive = isActive;
+        await company.save();
+
+        const message =
+            isActive === 1
+                ? "company.Company_activated_successfully"
+                : "company.Company_deactivated_successfully";
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
     } catch (error: any) {
-        return prepareErrorResponse(
+        return await prepareErrorResponse(
             req,
             res,
             error?.message || "error.internal_server_error",
@@ -332,11 +329,11 @@ export default {
     updateCompany,
     deleteCompany,
     createGeneralSetting,
-    getGeneralSetting,
+    // getGeneralSetting,
     createCompanySettigs,
     getCompanySettings,
     getTimezones,
     getTimeFormats,
     getDateFormats,
-    getActiveCompany
+    updateCompanyStatus
 };

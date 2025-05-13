@@ -31,10 +31,7 @@ export const companySettingsValidator = (req: Request) =>
     }).min(1, req.t("validation.companyName_required")),
     address: z.string({
       required_error: req.t("validation.address_required"),
-    }).min(1, req.t("validation.address_required")),
-    clientNumberPrefix: z.string({
-      required_error: req.t("validation.clientPrefix_required"),
-    }).min(1, req.t("validation.clientPrefix_required")),
+    }).min(1, req.t("validation.address_required"))
   });
 
 export default {

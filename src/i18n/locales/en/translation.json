@@ -207,13 +207,15 @@
       "Company_already_deleted": "Company already deleted.",
       "Company_deleted": "Company deleted successfully.",
       "Company_mobile_already_exists":"This mobile Number already exists.",
-      "Invalid_user_id":"Invalid user id."
+      "Invalid_user_id":"Invalid user id.",
+      "Company_activated_successfully":"Company activated successfully.",
+      "Company_deactivated_successfully":"Company deactivated successfully."
   },
   "generalSettings": {
     "Company_id_required": "Company id is required.",
     "Company_not_found": "Company not found.",
     "General_settings_updated": "General settings updated successfully.",
-    "General_settings_fetched": "Company settings fetched successfully."
+    "General_settings_fetched": "Company settings have been successfully retrieved."
   },
   "companySettings": {
     "Company_id_required": "Company id is required.",
