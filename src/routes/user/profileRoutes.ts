@@ -1,13 +1,17 @@
 import { Router } from "express";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { RouteProps } from "../../utils/interface/common";
-import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
-import authController from "../../controllers/user/authController";
 import { UserType } from "../../utils/enum";
 import profileController from "../../controllers/user/profileController";
 
 const profileRoutesArray: RouteProps[] = [
+    {
+        method: 'post',
+        path: '/create-user',
+        handler: profileController.createUser,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+    },
     {
         method: 'get',
         path: '/get-profile',

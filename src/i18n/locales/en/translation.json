@@ -11,8 +11,8 @@
     "invalid_g2a_otp": "Google 2fa otp is invalid.",
     "fail_otp_verification": "Something went wrong during otp verification.",
     "otp_verified": "OTP verified successfully.",
-    "mobile_not_verified": "Mobile OTP is not verified.",
-    "email_not_verified": "Email OTP is not verified.",
+    "mobile_not_verified": "Mobile is not verified.",
+    "email_not_verified": "Email is not verified.",
 
     "token_not_found": "Token not found.",
     "generate_refresh_token": "Generatre refresh token sucessfully.",
@@ -88,6 +88,7 @@
     "password_miss_match": "Password does not match.",
     "same_password": "New password must be different from the old password.",
 
+    "creds_not_verified" : "First verify your old Credentials",
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",
     "title_min": "Title must be at least 2 characters long",
