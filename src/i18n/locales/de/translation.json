@@ -58,7 +58,9 @@
     "enter_confirm_password": "Passwort erneut eingeben",
     "save_password": "Passwort speichern",
     "logout_confirmation_title": "Sind Sie sicher?",
-    "logout_confirmation_message": "Möchten Sie sich abmelden?"
+    "logout_confirmation_message": "Möchten Sie sich abmelden?",
+    "name": "Name",
+    "enter_name": "Name eingeben"
   },
   "authenticator": {
     "title": "Google-Authenticator",

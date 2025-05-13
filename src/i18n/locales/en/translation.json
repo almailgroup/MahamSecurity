@@ -58,7 +58,9 @@
     "enter_confirm_password": "Enter Confirm Password",
     "save_password": "Save Password",
     "logout_confirmation_title": "Are you sure?",
-    "logout_confirmation_message": "You want to log out?"
+    "logout_confirmation_message": "You want to log out?",
+    "name": "Name",
+    "enter_name": "Enter name"
   },
   "authenticator": {
     "title": "Google Authenticator",

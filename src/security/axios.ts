@@ -90,7 +90,8 @@ const AUTH_API_URL = {
   verifyOtp: path(BASE_URL_NODE, "/auth/verify-otp"),
   resetPassword: path(BASE_URL_NODE, "/auth/reset-password"),
   resendOtp: path(BASE_URL_NODE, "/auth/resend-otp"),
-
+  sendOtpForOldCredential: path(BASE_URL_NODE, "/send-otp-old-cred"),
+  changeCredential: path(BASE_URL_NODE, "/change-credential"),
 };
 
 const ADMIN_API_URL = {

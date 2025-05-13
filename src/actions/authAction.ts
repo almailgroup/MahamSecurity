@@ -205,4 +205,28 @@ export async function getRole() {
     }
 }
 
+export const updateCredential = async ({ type }: { type: Number }) => {
+    try {
+        const response = await axiosPrivate.post(AUTH_API_URL.sendOtpForOldCredential, {
+            type
+        })
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+export async function changeCredential(payload: any) {
+    try {
+        const response = await axiosPrivate.post(AUTH_API_URL.changeCredential, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
 

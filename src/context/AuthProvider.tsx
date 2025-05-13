@@ -12,21 +12,32 @@ interface AuthStoreProps {
   updateAdminData: (data: any) => void;
   removeAdminData: () => void;
   permission?: string;
+  userAuthData?: any;
+  updateUserAuthData: (data: any) => void;
+
 }
 
 const middleware_ = (f: (set: any, get: any) => AuthStoreProps) =>
   create(devtools(persist(f, { name: "security-saas-storage" })));
 
 const authStore = middleware_((set: any, get: any) => ({
-  
+
   isAuthenticated: false,
   adminData: "",
   accessToken: "",
   refreshToken: "",
   mobile: "",
+  userAuthData: {
+    email: "",
+    mobile: "",
+    token: null,
+    type: 1,
+    isFirstTimeForEmail: true,
+    isFirstTimeForMobile: true,
+  },
   setAccessToken: (data) => set({ accessToken: data }),
-  setAdminData: async (data: any) => {    
-    try {      
+  setAdminData: async (data: any) => {
+    try {
       set({
         accessToken: data?.accessToken,
         refreshToken: data?.refreshToken,
@@ -40,7 +51,7 @@ const authStore = middleware_((set: any, get: any) => ({
         },
         isAuthenticated: true,
       });
-    } catch (error) {}
+    } catch (error) { }
   },
   removeAdminData: async () => {
     try {
@@ -51,7 +62,7 @@ const authStore = middleware_((set: any, get: any) => ({
         isAuthenticated: false,
       });
       Cookies.remove("access_token");
-    } catch (error) {}
+    } catch (error) { }
   },
   updateAdminData: (data: any) => {
     set({
@@ -65,12 +76,25 @@ const authStore = middleware_((set: any, get: any) => ({
       },
     });
   },
+  updateUserAuthData: (data: any) => {
+    set({
+      userAuthData: {
+        email: data?.email ?? "",
+        mobile: data?.mobile ?? "",
+        token: data?.token ?? null,
+        verifyType: data?.verifyType ?? null,
+        type: data?.type ?? 1,
+        isFirstTimeForEmail: data?.isFirstTimeForEmail ?? true,
+        isFirstTimeForMobile: data?.isFirstTimeForMobile ?? true,
+      },
+    });
+  },
   setState: set,
   getState: get,
   subscribe: (listener: any) => {
-    return () => {};
+    return () => { };
   },
-  destroy: () => {},
+  destroy: () => { },
 }));
 
 

@@ -15,14 +15,10 @@
         "password_format": "Password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters."
     },
     "account": {
-        "first_name_required": "First name is required.",
-        "first_name_only_letters": "First name can only contain letters.",
-        "first_name_min": "First name must be at least 2 characters long.",
-        "first_name_max": "First name must be at most 50 characters long.",
-        "last_name_required": "Last name is required.",
-        "last_name_only_letters": "Last name can only contain letters.",
-        "last_name_min": "Last name must be at least 2 characters long.",
-        "last_name_max": "Last name must be at most 50 characters long.",
+        "name_required": "Name is required.",
+        "name_only_letters": "Name can only contain letters.",
+        "name_min": "Name must be at least 2 characters long.",
+        "name_max": "Name must be at most 50 characters long.",
         "email_required": "Email is required.",
         "email_invalid": "Email must be a valid email address.",
         "mobile_required": "Mobile number is required.",

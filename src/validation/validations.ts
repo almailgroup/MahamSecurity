@@ -74,18 +74,12 @@ export const resetPasswordSchema = (t: any) => {
 };
 
 export const getAccountSchema = (t: any) => z.object({
-  firstName: z
+  name: z
     .string()
-    .nonempty({ message: t("account.first_name_required") })
-    .regex(/^[A-Za-z\s]+$/, { message: t("account.first_name_only_letters") })
-    .min(2, { message: t("account.first_name_min") })
-    .max(50, { message: t("account.first_name_max") }),
-  lastName: z
-    .string()
-    .nonempty({ message: t("account.last_name_required") })
-    .regex(/^[A-Za-z\s]+$/, { message: t("account.last_name_only_letters") })
-    .min(2, { message: t("account.last_name_min") })
-    .max(50, { message: t("account.last_name_max") }),
+    .nonempty({ message: t("account.name_required") })
+    .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") })
+    .min(2, { message: t("account.name_min") })
+    .max(50, { message: t("account.name_max") }),
   email: z
     .string()
     .nonempty({ message: t("account.email_required") })

@@ -73,8 +73,6 @@ const ForgotPassword = () => {
         },
         {
             onSuccess: async (data: any) => {
-                console.log(data, "forgot data");
-
                 const message = data?.message;
                 toast.success(message);
                 setBtnLoading(false);
