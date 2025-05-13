@@ -13,6 +13,7 @@
     "otp_verified": "OTP verified successfully.",
     "mobile_not_verified": "Mobile is not verified.",
     "email_not_verified": "Email is not verified.",
+    "otp_expired": "OTP has expired.",
 
     "token_not_found": "Token not found.",
     "generate_refresh_token": "Generatre refresh token sucessfully.",
