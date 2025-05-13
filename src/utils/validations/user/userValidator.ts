@@ -1,39 +1,125 @@
-import { z } from "zod"
+import { z } from "zod";
+import { Request } from "express";
+import { UserType } from "../../enum";
 
-const registerValidator = z
+const createUserValidator = (req: Request) =>
+  z
     .object({
-        name: z
-            .string({ required_error: 'Name is required!' })
-            .min(1, "Name is required!"),
-        mobile: z
-            .string({ required_error: 'Mobile number is required!' })
-            .min(8, { message: 'Mobile number must be at least 8 digits' })
-            .max(16, { message: 'Mobile number cannot exceed 16 digits' })
-            .regex(/^\+?[1-9]\d{1,14}$/, { message: 'Please enter valid mobile number' }),
-        email: z
-            .string({ required_error: 'Email is required!' })
-            .email({ message: 'Please enter a valid email address' }),
-        password: z
-            .string({ required_error: 'Password is required!' })
-            .min(8, "Password must be at least 8 characters long")
-            .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-            .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-            .regex(/\d/, "Password must contain at least one number")
-            .regex(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one special character"),
-        confirmPassword: z
-            .string({ required_error: 'Confirm password is required!' }),
+      name: z
+        .string({ required_error: req.t("validation.name_required") })
+        .min(1, req.t("validation.name_required")),
+      email: z
+        .string({ required_error: req.t("validation.email_required") })
+        .email(req.t("validation.invalid_email")),
+      mobile: z.preprocess(
+        (value) =>
+          typeof value === "string" ? value.replace(/[\s+]/g, "") : value,
+        z
+          .string({ required_error: req.t("validation.mobile_required") })
+          .min(8, req.t("validation.mobile_min"))
+          .max(14, req.t("validation.mobile_max"))
+      ),
+      password: z
+        .string({ required_error: req.t("validation.password_required") })
+        .min(6, req.t("validation.password_min")),
+      profileImage: z.string().nullable().optional(),
+      userType: z.nativeEnum(UserType, {
+        required_error: req.t("validation.user_type_required"),
+      }),
+      roleId: z.string().optional(),
+
+      address: z
+        .object({
+          fullAddress: z.string({
+            required_error: req.t("validation.full_address_required"),
+          }),
+          country: z.string({
+            required_error: req.t("validation.country_required"),
+          }),
+          state: z.string({
+            required_error: req.t("validation.state_required"),
+          }),
+          city: z.string({
+            required_error: req.t("validation.city_required"),
+          }),
+          street: z.string({
+            required_error: req.t("validation.street_required"),
+          }),
+          zipCode: z.string({
+            required_error: req.t("validation.zip_required"),
+          }),
+        })
+        .optional(),
+
+      countryId: z.string().optional(),
+      stateId: z.string().optional(),
+      cityId: z.string().optional(),
     })
     .superRefine((data, ctx: any) => {
-        if (data.password !== data.confirmPassword) {
-            ctx.addIssue({
-                path: ['confirmPassword'],
-                message: 'Passwords must match!',
-            });
-        }
+      if (
+        [UserType.ADMIN,UserType.SUB_ADMIN, UserType.COMPANY].includes(data.userType)
+      ) {
+        ctx.addIssue({
+          path: ["userType"],
+          message: req.t("validation.invalid_user_type"),
+        });
+      }
     });
 
+const sendOtpToOldCredentialValidator = (req: Request) =>
+  z.object({
+    type: z
+      .number({ required_error: req.t("validation.type_required") })
+      .int()
+      .min(1)
+      .max(2),
+  });
+
+const changeCredentialValidator = (req: Request) =>
+  z
+    .object({
+      type: z
+        .number({ required_error: req.t("validation.type_required") })
+        .int()
+        .min(1)
+        .max(2),
+      token: z
+        .string({ required_error: req.t("validation.token_required") })
+        .min(1, req.t("validation.token_required")),
+      mobile: z.preprocess((value) => {
+        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
+      }, z.string().optional()),
+      email: z.string().email(req.t("validation.invalid_email")).optional(),
+    })
+    .superRefine((data, ctx: any) => {
+      if (data?.type == 1 && !data?.mobile) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_required"),
+        });
+      }
+      if (data?.type == 1 && data?.mobile && data.mobile.length < 8) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_min"),
+        });
+      }
+      if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_max"),
+        });
+      }
+      if (data.type === 2 && !data?.email) {
+        ctx.addIssue({
+          path: ["email"],
+          message: req.t("validation.email_required"),
+        });
+      }
+    });
 
 export default {
-    registerValidator,
-}
-
+  createUserValidator,
+  sendOtpToOldCredentialValidator,
+  changeCredentialValidator,
+};

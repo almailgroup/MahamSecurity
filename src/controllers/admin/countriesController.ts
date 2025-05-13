@@ -1,14 +1,14 @@
-import { Request, Response } from "express";
-import { Country } from "../../models/countriesModel";
-import { State } from "../../models/statesModel";
-import { City } from "../../models/citiesModel";
-// import { prepareSuccessResponse } from "../../utils/responseHandler";
-import { AppString } from "../../utils/common/AppString";
+// import { Request, Response } from "express";
+// import { Country } from "../../models/countriesModel";
+// import { State } from "../../models/statesModel";
+// import { City } from "../../models/citiesModel";
+// import { AppString } from "../../utils/common/AppString";
 // import { throwError } from "../../utils/common";
 // import countryData from "../../../Imedica.countries.json";
 // import stateData from "../../../Imedica.states.json";
-import fs from "fs";
-import path from "path";
+// import fs from "fs";
+// import path from "path";
+// import { prepareSuccessResponse } from "../../utils/handler/responseHandler";
 // const filePath = path.resolve(__dirname, "../../../Imedica.cities.json");
 
 // async function addCountryStateCity(req: Request, res: Response) {
@@ -81,12 +81,12 @@ import path from "path";
 //       });
 //     });
 //     await cityPromise;
-//     return await prepareSuccessResponse(200, req, res, AppString.county_added);
+//     return await prepareSuccessResponse(200, req, res);
 //   } catch (error: any) {
 //     return throwError(error.message, 400);
 //   }
 // }
 
-export default {
-  // addCountryStateCity,
-};
+// export default {
+//   addCountryStateCity,
+// };
