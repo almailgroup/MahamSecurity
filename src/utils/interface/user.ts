@@ -20,7 +20,6 @@ export interface UserPayload {
   firstName?: string;
   lastName?: string;
   role?: number;
-  language: string;
 }
 
 export interface SendMobileOtpBodyPayload {

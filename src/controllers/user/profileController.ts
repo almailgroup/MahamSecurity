@@ -103,13 +103,13 @@ async function updatePersonalDetails(req: Request, res: Response) {
     try {
         const user = req.user;
         const {
-            emailToken, mobileToken, name, language, address, coordinates, email, mobile, profileImage,
+            emailToken, mobileToken, name, address, coordinates, email, mobile, profileImage,
         } = req.body;
 
         // Remove undefined fields
         let updateData = Object.fromEntries(
             Object.entries({
-                name, language, address, profileImage,
+                name, address, profileImage,
             }).filter(([_, value]) => value !== undefined && value !== null && value !== "") 
         );
 

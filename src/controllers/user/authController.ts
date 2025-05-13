@@ -63,8 +63,6 @@ async function ping(req: Request, res: Response) {
 // Login User
 async function loginUser(req: Request, res: Response) {
   try {
-    const { language } = <SignInHeaderPayload>req.headers;
-    if (language) req.i18n.changeLanguage(language);
     const { type, email, mobile, password, pushToken, deviceId } = <SignInBodyPayload>req.body;
 
     const filter: any = { isDeleted: 0 };
