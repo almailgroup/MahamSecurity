@@ -7,13 +7,18 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
+import { checkUserExists, getCompanyId } from "../../utils/helper/userHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
     try {
-        const { _id: companyId } = req.user;
+        const companyIdFromUser = await getCompanyId(req);
         const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
 
+        // Check if email or mobile already exists
+        await checkUserExists(email, mobile);
+
+        // Validate mobile number
         const phoneCheck = checkValidPhoneNumber(mobile);
         if (!phoneCheck)
             throwError(
@@ -21,17 +26,6 @@ async function createSite(req: Request, res: Response) {
                 StatusCodes.UNPROCESSABLE_ENTITY
             );
 
-        // Check if email or mobile already exists
-        const existingUser = await User.findOne({
-            $or: [{ email: email }, { mobile: mobile }],
-        });
-
-        if (existingUser) {
-            throwError(
-                "validation.user_already_exists",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
-        }
         const hashedPassword = bcryptPassword(password);
 
         // User creation payload
@@ -39,7 +33,7 @@ async function createSite(req: Request, res: Response) {
             name, email, mobile,
             userType: UserType.SITES,
             password: hashedPassword,
-            companyId: companyId,
+            companyId: companyIdFromUser,
             countryId, stateId, cityId,
             coordinates,
             address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
@@ -65,51 +59,68 @@ async function createSite(req: Request, res: Response) {
 // Company wise get all sites
 async function getAllSites(req: Request, res: Response) {
     try {
-        const { _id: companyId } = req.user;
+        const companyIdFromUser = await getCompanyId(req);
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
+        const search = (req.query.search as string)?.trim();
 
-        const matchStage = {
+        const matchStage: any = {
             userType: UserType.SITES,
-            companyId: companyId,
+            companyId: companyIdFromUser,
             isActive: 1,
             isDeleted: 0
         };
 
+        // Add $or search conditions if search query exists
+        if (search) {
+            const searchRegex = { $regex: search, $options: "i" };
+            matchStage["$or"] = [
+                { name: searchRegex },
+                // { email: searchRegex },
+                { mobile: searchRegex },
+                { "address.fullAddress": searchRegex },
+                { "address.city": searchRegex },
+                { "address.state": searchRegex },
+                { "address.country": searchRegex },
+                { "address.street": searchRegex },
+            ];
+        }
+
         const pipeline: any[] = [
             { $match: matchStage },
             {
-                $project: {
-                    name: 1,
-                    email: 1,
-                    mobile: 1,
-                    profileImage: 1,
-                    address: 1,
-                    createdAt: 1,
-                    updatedAt: 1
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1 } },
+                        { $skip: skip },
+                        { $limit: limit },
+                        {
+                            $project: {
+                                name: 1,
+                                email: 1,
+                                mobile: 1,
+                                profileImage: 1,
+                                address: 1,
+                                isActive: 1,
+                                createdAt: 1,
+                                updatedAt: 1
+                            }
+                        }
+                    ],
+                    total: [
+                        { $count: "count" }
+                    ]
                 }
             },
-            { $sort: { createdAt: -1 } },
-            { $skip: skip },
-            { $limit: limit }
         ];
 
-        const [sites, countResult] = await Promise.all([
-            User.aggregate(pipeline),
-            User.aggregate([
-                { $match: matchStage },
-                { $count: "total" }
-            ])
-        ]);
-
-        const total = countResult[0]?.total || 0;
-        const totalPages = Math.ceil(total / limit);
-
+        const result = await User.aggregate(pipeline);
+        const sites = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
         return await preparePaginationResponse(StatusCodes.OK, req, res, sites, {
             total,
             page,
-            totalPages,
             limit
         });
     } catch (error: any) {
@@ -125,9 +136,21 @@ async function getAllSites(req: Request, res: Response) {
 // Update site
 async function updateSite(req: Request, res: Response) {
     try {
+        const companyIdFromUser = await getCompanyId(req);
         const { siteId, name, email, mobile, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
-        const { _id: companyId } = req.user;
 
+        // find site
+        const user = await User.findOne({ _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0, isActive: 1 });
+        if (!user) {
+            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Check if email or mobile already exists if provided
+        if (email || mobile) {
+            await checkUserExists(email, mobile);
+        }
+
+        // Validate mobile number
         if (mobile) {
             const phoneCheck = checkValidPhoneNumber(mobile);
             if (!phoneCheck)
@@ -136,24 +159,30 @@ async function updateSite(req: Request, res: Response) {
                     StatusCodes.UNPROCESSABLE_ENTITY
                 );
         }
-        if (!mongoose.Types.ObjectId.isValid(siteId)) {
-            return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
-        }
 
-        const user = await User.findOne({ _id: siteId, companyId, userType: UserType.SITES });
+        // Build address object
+        const addressFields: any = {};
+        if (address !== undefined) addressFields.fullAddress = address;
+        if (city !== undefined) addressFields.city = city;
+        if (state !== undefined) addressFields.state = state;
+        if (country !== undefined) addressFields.country = country;
+        if (street !== undefined) addressFields.street = street;
+        if (zipcode !== undefined) addressFields.zipCode = zipcode;
 
-        if (!user) {
-            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-        }
+        // Merge with existing address
+        const mergedAddress = Object.keys(addressFields).length
+            ? { address: { ...(user.address || {}), ...addressFields } }
+            : {};
 
+        // Construct update object
         const updateData = Object.fromEntries(
             Object.entries({
-                name, email, mobile, city, state, country, street, zipcode, address, countryId, stateId, cityId, coordinates
+                name, email, mobile, ...mergedAddress, countryId, stateId, cityId, coordinates
             }).filter(([_, v]) => v !== undefined && v !== null && v !== "")
         );
 
         if (Object.keys(updateData).length) {
-            await User.findByIdAndUpdate(siteId, updateData);
+            await User.findByIdAndUpdate(siteId, { $set: updateData });
         }
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_updated");
@@ -166,29 +195,29 @@ async function updateSite(req: Request, res: Response) {
 async function deleteSite(req: Request, res: Response) {
     try {
         const { siteId } = req.query;
-        const { _id: companyId } = req.user;
+        const companyIdFromUser = await getCompanyId(req);
 
         if (!mongoose.Types.ObjectId.isValid(siteId as string)) {
             return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
         }
 
-        const user = await User.findOne({
+        const site = await User.findOne({
             _id: siteId,
-            companyId,
+            companyId: companyIdFromUser,
             userType: UserType.SITES,
             isActive: 1
         });
 
-        if (!user) {
+        if (!site) {
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if (user.isDeleted === 1) {
+        if (site.isDeleted === 1) {
             return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
         }
 
-        user.isDeleted = 1;
-        await user.save();
+        site.isDeleted = 1;
+        await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
     } catch (error: any) {
@@ -196,9 +225,52 @@ async function deleteSite(req: Request, res: Response) {
     }
 }
 
+// Site active deactive
+async function updateSiteStatus(req: Request, res: Response) {
+    try {
+        const { siteId, isActive } = req.body;
+        const companyIdFromUser = await getCompanyId(req);
+
+        const site = await User.findOne({
+            _id: siteId,
+            companyId: companyIdFromUser,
+            userType: UserType.SITES,
+            isDeleted: 0
+        });
+
+        if (!site) {
+            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        if (site.isActive === isActive) {
+            return throwError(
+                isActive === 1 ? "site.Already_activated" : "site.Already_deactivated",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+        site.isActive = isActive;
+        await site.save();
+
+        const message =
+            isActive === 1
+                ? "site.Site_activated_successfully"
+                : "site.Site_deactivated_successfully";
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error.message || "error.internal_server_error",
+            error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 export default {
     createSite,
     getAllSites,
     updateSite,
-    deleteSite
+    deleteSite,
+    updateSiteStatus
 }

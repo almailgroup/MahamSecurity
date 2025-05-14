@@ -9,10 +9,10 @@ const siteValidator = (req: Request) =>
             invalid_type_error: req.t("validation.name_string"),
         }).min(1, req.t("validation.name_min")).max(50, req.t("validation.name_max")),
 
-        email: z.string({
-            required_error: req.t("validation.email_required"),
-            invalid_type_error: req.t("validation.email_string"),
-        }).min(5, req.t("validation.email_min")).max(100, req.t("validation.email_max")),
+        email: z
+            .string({ required_error: req.t("validation.email_required") })
+            .email(req.t("validation.email_invalid"))
+            .min(1, req.t("validation.email_required")),
 
         password: z
             .string({ required_error: req.t("validation.password_required") })
@@ -26,22 +26,28 @@ const siteValidator = (req: Request) =>
         address: z.string({
             required_error: req.t("validation.address_required"),
             invalid_type_error: req.t("validation.address_string"),
-        }).min(2, req.t("validation.address_min")).max(100, req.t("validation.address_max")),
+        }).min(2, req.t("validation.address_min")).max(50, req.t("validation.address_max")),
 
-        city: z.string({
-            required_error: req.t("validation.city_required"),
-            invalid_type_error: req.t("validation.city_string"),
-        }).min(2, req.t("validation.city_min")).max(100, req.t("validation.city_max")),
+        city: z
+            .string({
+                invalid_type_error: req.t("validation.city_string"),
+            })
+            .min(2, req.t("validation.city_min"))
+            .max(50, req.t("validation.city_max"))
+            .optional(),
 
-        state: z.string({
-            required_error: req.t("validation.state_required"),
-            invalid_type_error: req.t("validation.state_string"),
-        }).min(2, req.t("validation.state_min")).max(100, req.t("validation.state_max")),
+        state: z
+            .string({
+                invalid_type_error: req.t("validation.state_string"),
+            })
+            .min(2, req.t("validation.state_min"))
+            .max(50, req.t("validation.state_max"))
+            .optional(),
 
         country: z.string({
             required_error: req.t("validation.country_required"),
             invalid_type_error: req.t("validation.country_string"),
-        }).min(2, req.t("validation.country_min")).max(100, req.t("validation.country_max")),
+        }).min(2, req.t("validation.country_min")).max(50, req.t("validation.country_max")),
 
         street: z
             .string({
@@ -49,16 +55,22 @@ const siteValidator = (req: Request) =>
                 invalid_type_error: req.t("validation.street_string"),
             })
             .min(2, req.t("validation.street_min"))
-            .max(100, req.t("validation.street_max")),
+            .max(50, req.t("validation.street_max")),
 
-        zipcode: z.string({
-            required_error: req.t("validation.zipcode_required"),
-            invalid_type_error: req.t("validation.zipcode_string"),
-        }).min(2, req.t("validation.zipcode_min")).max(100, req.t("validation.zipcode_max")),
+        zipcode: z
+            .string({
+                required_error: req.t("validation.zipcode_required"),
+                invalid_type_error: req.t("validation.zipcode_string"),
+            })
+            .min(4, { message: req.t("validation.zipcode_min") })
+            .max(10, { message: req.t("validation.zipcode_max") })
+            .regex(/^[0-9A-Za-z\s-]+$/, {
+                message: req.t("validation.zipcode_format"),
+            }),
 
         countryId: objectIdValidator(req, "countryId"),
-        stateId: objectIdValidator(req, "stateId"),
-        cityId: objectIdValidator(req, "cityId"),
+        stateId: objectIdValidator(req, "stateId").optional(),
+        cityId: objectIdValidator(req, "cityId").optional(),
 
         coordinates: z
             .array(z.number(), {
@@ -71,30 +83,16 @@ const siteValidator = (req: Request) =>
 
 const siteUpdateValidator = (req: Request) =>
     z.object({
-        siteId: z
-            .string({
-                required_error: req.t("validation.siteId_required"),
-                invalid_type_error: req.t("validation.siteId_invalid_type"),
-            })
-            .min(24, req.t("validation.site_id_invalid"))
-            .max(24, req.t("validation.site_id_invalid")),
-
+        siteId: objectIdValidator(req, "siteId"),
         name: z
             .string({
                 invalid_type_error: req.t("validation.name_string"),
             })
             .min(2, req.t("validation.name_min"))
-            .max(100, req.t("validation.name_max"))
+            .max(50, req.t("validation.name_max"))
             .optional(),
 
-        email: z
-            .string({
-                invalid_type_error: req.t("validation.email_string"),
-            })
-            .email(req.t("validation.email_invalid"))
-            .min(5, req.t("validation.email_min"))
-            .max(100, req.t("validation.email_max"))
-            .optional(),
+        email: z.string().email(req.t("validation.invalid_email")).optional(),
 
         mobile: z
             .string({
@@ -109,7 +107,7 @@ const siteUpdateValidator = (req: Request) =>
                 invalid_type_error: req.t("validation.address_string"),
             })
             .min(2, req.t("validation.address_min"))
-            .max(100, req.t("validation.address_max"))
+            .max(50, req.t("validation.address_max"))
             .optional(),
 
         city: z
@@ -117,7 +115,7 @@ const siteUpdateValidator = (req: Request) =>
                 invalid_type_error: req.t("validation.city_string"),
             })
             .min(2, req.t("validation.city_min"))
-            .max(100, req.t("validation.city_max"))
+            .max(50, req.t("validation.city_max"))
             .optional(),
 
         state: z
@@ -125,7 +123,7 @@ const siteUpdateValidator = (req: Request) =>
                 invalid_type_error: req.t("validation.state_string"),
             })
             .min(2, req.t("validation.state_min"))
-            .max(100, req.t("validation.state_max"))
+            .max(50, req.t("validation.state_max"))
             .optional(),
 
         country: z
@@ -133,7 +131,7 @@ const siteUpdateValidator = (req: Request) =>
                 invalid_type_error: req.t("validation.country_string"),
             })
             .min(2, req.t("validation.country_min"))
-            .max(100, req.t("validation.country_max"))
+            .max(50, req.t("validation.country_max"))
             .optional(),
 
         street: z
@@ -141,15 +139,18 @@ const siteUpdateValidator = (req: Request) =>
                 invalid_type_error: req.t("validation.street_string"),
             })
             .min(2, req.t("validation.street_min"))
-            .max(100, req.t("validation.street_max"))
+            .max(50, req.t("validation.street_max"))
             .optional(),
 
         zipcode: z
             .string({
                 invalid_type_error: req.t("validation.zipcode_string"),
             })
-            .min(2, req.t("validation.zipcode_min"))
-            .max(100, req.t("validation.zipcode_max"))
+            .min(4, { message: req.t("validation.zipcode_min") })
+            .max(10, { message: req.t("validation.zipcode_max") })
+            .regex(/^[0-9A-Za-z\s-]+$/, {
+                message: req.t("validation.zipcode_format"),
+            })
             .optional(),
 
         countryId: objectIdValidator(req, "countryId").optional(),
@@ -164,8 +165,25 @@ const siteUpdateValidator = (req: Request) =>
             .optional(),
     });
 
+const siteStatusValidator = (req: Request) =>
+    z.object({
+        siteId: objectIdValidator(req, "siteId"),
+        isActive: z.number({
+            required_error: req.t("validation.is_active_required"),
+            invalid_type_error: req.t("validation.is_active_number"),
+        })
+    })
+        .superRefine((data, ctx: any) => {
+            if (![1, 2].includes(data.isActive)) {
+                ctx.addIssue({
+                    path: ["isActive"],
+                    message: req.t("validation.invalid_status_value")
+                });
+            }
+        })
 
 export default {
     siteValidator,
-    siteUpdateValidator
+    siteUpdateValidator,
+    siteStatusValidator
 }

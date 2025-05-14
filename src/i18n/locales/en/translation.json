@@ -104,12 +104,12 @@
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",
     "title_min": "Title must be at least 2 characters long",
-    "title_max": "Title cannot exceed 100 characters",
+    "title_max": "Title cannot exceed 50 characters",
     "user_id_invalid": "Invalid user id.",
     "name_required": "Name is required.",
     "name_string": "Name must be a string.",
     "name_min": "Name must be at least 2 characters long",
-    "name_max": "Name cannot exceed 100 characters",
+    "name_max": "Name cannot exceed 50 characters",
     "email_string": "Email must be a string.",
     "email_min": "Email must be at least 5 characters long",
     "email_max": "Email cannot exceed 100 characters",
@@ -120,34 +120,38 @@
     "gender_required": "Gender is required.",
     "gender_enum": "Gender must be 'male' or 'female'.",
     "date_of_birth_invalid": "Invalid date format for dateOfBirth",
+    "guard_type_id_invalid": "Invalid guard type id.",
+    "join_date_invalid": "Invalid date format for joinDate",
+
     "language_required": "Language is required.",
     "language_string": "Language must be a string.",
     "language_min": "Language must be at least 2 characters long",
-    "language_max": "Language cannot exceed 100 characters",
-    "guard_type_id_invalid": "Invalid guard type id.",
-    "join_date_invalid": "Invalid date format for joinDate",
+    "language_max": "Language cannot exceed 50 characters",
+
     "address_required": "Address is required.",
     "address_string": "Address must be a string.",
     "address_min": "Address must be at least 2 characters long",
-    "address_max": "Address cannot exceed 100 characters",
+    "address_max": "Address cannot exceed 50 characters",
+
     "city_required": "City is required.",
     "city_string": "City must be a string.",
     "city_min": "City must be at least 2 characters long",
-    "city_max": "City cannot exceed 100 characters",
+    "city_max": "City cannot exceed 50 characters",
+
     "country_required": "Country is required.",
     "country_string": "Country must be a string.",
     "country_min": "Country must be at least 2 characters long",
-    "country_max": "Country cannot exceed 100 characters",
+    "country_max": "Country cannot exceed 50 characters",
 
     "state_required": "State is required.",
     "state_string": "State must be a string.",
     "state_min": "State must be at least 2 characters long",
-    "state_max": "State cannot exceed 100 characters",
+    "state_max": "State cannot exceed 50 characters",
 
     "street_required": "Street is required",
     "street_string": "Street must be a string.",
     "street_min": "Street must be at least 2 characters long",
-    "street_max": "Street cannot exceed 100 characters",
+    "street_max": "Street cannot exceed 50 characters",
 
     "countryId_required": "Country ID is required.",
     "countryId_string": "Country ID must be a string.",
@@ -165,15 +169,16 @@
     "coordinates_length": "Coordinates must contain exactly 2 values (longitude and latitude).",
     "coordinates_required": "Coordinates are required.",
 
-    "zipcode_required": "Zipcode is required.",
-    "zipcode_string": "Zipcode must be a string.",
-    "zipcode_min": "Zipcode must be at least 2 characters long",
-    "zipcode_max": "Zipcode cannot exceed 100 characters",
+    "zipcode_required": "Zipcode is required",
+    "zipcode_string": "Zipcode must be a string",
+    "zipcode_min": "Zipcode must be at least 4 characters",
+    "zipcode_max": "Zipcode must be at most 10 characters",
+    "zipcode_format": "Zipcode can only contain letters, numbers, spaces, and hyphens",
 
     "notes_required": "Notes is required.",
     "notes_string": "Notes must be a string.",
     "notes_min": "Notes must be at least 2 characters long",
-    "notes_max": "Notes cannot exceed 100 characters",
+    "notes_max": "Notes cannot exceed 50 characters",
 
     "guard_id_invalid":"Invalid guard id.",
     "companyId_required": "Company id is required.",
@@ -208,9 +213,6 @@
     "guardType_required": "Guard type is required.",
     "guardType_invalid_type": "Guard type must be a string.",
 
-    "siteId_required": "Site id is required.",
-    "siteId_invalid_type" : "Site Id must be a string.",
-
     "senderName_required": "Sender name is required.",
     "senderEmail_required": "Sender email is required.",
     "senderEmail_invalid": "Sender email is invalid.",
@@ -234,6 +236,7 @@
     "smtpPort_max_value":"SMTP port must be at most 65535.",
     "companyName_min_length":"Company name must be at least 1 characters long.",
     "companyName_max_length":"Company name cannot exceed 100 characters.",
+
     "description_required":"Description is required.",
     "description_max_length":"Description cannot exceed 255 characters.",
     "description_min_length":"Description must be at least 2 characters long.",
@@ -242,7 +245,19 @@
     "purpose_required":"Purpose is required.",
     "vehicle_no_required":"Vehicle no is required.",
     "vehicle_no_min":"Vehicle no must be at least 2 characters long.",
-    "vehicle_no_max":"Vehicle no cannot exceed 50 characters."
+    "vehicle_no_max":"Vehicle no cannot exceed 50 characters.",
+
+    "invalid_status_value": "Invalid status value.",
+    "siteId_required": "Site id is required.",
+    "siteId_invalid_type" : "Site Id must be a string.",
+    "site_id_invalid": "Site must be a string",
+    "is_active_required": "Active status is required.",
+    "is_active_number": "Active status must be a number.",
+    "siteId_string": "Site ID must be a string.",
+    "siteId_invalid": "Invalid Site ID.",
+
+    "guardId_string": "Gaurd ID must be a string.",
+    "guardId_invalid": "Invalid Gaurd ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -258,7 +273,11 @@
     "Guard_updated": "Guard updated successfully.",
     "Guard_already_deleted": "Guard already deleted.",
     "Guard_deleted": "Guard deleted successfully.",
-    "Invalid_guard_id": "Invalid guard ID."
+    "Invalid_guard_id": "Invalid guard ID.",
+    "Already_activated":"Gaurd is already activated.",
+    "Already_deactivated" :"Gaurd is already deactivated.",
+    "Activated_successfully": "Guard activated successfully.",
+    "Deactivated_successfully": "Guard deactivated successfully."
   },
   "company":{
       "Company_email_already_exists":"This Email already exists.",
@@ -334,9 +353,10 @@
     "Site_not_found": "Site not found.",
     "Site_updated": "Site updated successfully.",
     "Site_already_deleted": "Site already deleted.",
-    "Site_deleted": "Site deleted successfully."
-  },
-  "visitor":{
-    "Visitor_created": "Visitor created successfully."
+    "Site_deleted": "Site deleted successfully.",
+    "Already_activated": "Site is already activated.",
+    "Already_deactivated": "Site is already deactivated.",
+    "Site_activated_successfully": "Site activated successfully.",
+    "Site_deactivated_successfully": "Site deactivated successfully."
   }
 }

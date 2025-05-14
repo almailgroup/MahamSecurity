@@ -13,9 +13,9 @@ export interface UserPayload {
   _id: Types.ObjectId;
   email?: string;
   mobile?: string;
-  firstName?: string;
-  lastName?: string;
+  name?: string;
   role?: number;
+  userType?: number;
 }
 
 export interface SendMobileOtpBodyPayload {

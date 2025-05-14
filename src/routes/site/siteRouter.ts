@@ -12,27 +12,34 @@ const siteRoutesArray: RouteProps[] = [
         path: "/add-site",
         handler: siteController.createSite,
         validation: validation("siteValidator"),
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
         path: "/site-list",
         handler: siteController.getAllSites,
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "put",
         path: "/update-site",
         handler: siteController.updateSite,
         validation: validation("siteUpdateValidator"),
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "delete",
         path: "/delete-site",
         handler: siteController.deleteSite,
-        middleware: [JwtAuth([UserType.COMPANY])],
-    }
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "patch",
+        path: "/site-status",
+        handler: siteController.updateSiteStatus,
+        validation: validation("siteStatusValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
 ];
 
 const router = Router();

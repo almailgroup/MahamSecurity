@@ -11,7 +11,7 @@ const guardTypeValidator = (req: Request) =>
         invalid_type_error: req.t("validation.title_string"),
       })
       .min(2, req.t("validation.title_min"))
-      .max(100, req.t("validation.title_max")),
+      .max(50, req.t("validation.title_max")),
   });
 
 const updateGuardTypeValidator = (req: Request) =>
@@ -29,7 +29,7 @@ const updateGuardTypeValidator = (req: Request) =>
         invalid_type_error: req.t("validation.title_string"),
       })
       .min(2, req.t("validation.title_min"))
-      .max(100, req.t("validation.title_max")),
+      .max(50, req.t("validation.title_max")),
   });
 
 // Validator for creating or updating Guard
@@ -41,15 +41,12 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.name_string"),
       })
       .min(2, req.t("validation.name_min"))
-      .max(100, req.t("validation.name_max")),
+      .max(50, req.t("validation.name_max")),
 
     email: z
-      .string({
-        required_error: req.t("validation.email_required"),
-        invalid_type_error: req.t("validation.email_string"),
-      })
-      .min(5, req.t("validation.email_min"))
-      .max(100, req.t("validation.email_max")),
+      .string({ required_error: req.t("validation.email_required") })
+      .email(req.t("validation.email_invalid"))
+      .min(1, req.t("validation.email_required")),
 
     mobile: z
       .string({
@@ -89,7 +86,7 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.language_string"),
       })
       .min(2, req.t("validation.language_min"))
-      .max(100, req.t("validation.language_max")),
+      .max(50, req.t("validation.language_max")),
 
     guardType: z
       .string({
@@ -114,23 +111,23 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.address_string"),
       })
       .min(2, req.t("validation.address_min"))
-      .max(100, req.t("validation.address_max")),
+      .max(50, req.t("validation.address_max")),
 
     city: z
       .string({
-        required_error: req.t("validation.city_required"),
         invalid_type_error: req.t("validation.city_string"),
       })
       .min(2, req.t("validation.city_min"))
-      .max(100, req.t("validation.city_max")),
+      .max(50, req.t("validation.city_max"))
+      .optional(),
 
     state: z
       .string({
-        required_error: req.t("validation.state_required"),
         invalid_type_error: req.t("validation.state_string"),
       })
       .min(2, req.t("validation.state_min"))
-      .max(100, req.t("validation.state_max")),
+      .max(50, req.t("validation.state_max"))
+      .optional(),
 
     country: z
       .string({
@@ -138,7 +135,7 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.country_string"),
       })
       .min(2, req.t("validation.country_min"))
-      .max(100, req.t("validation.country_max")),
+      .max(50, req.t("validation.country_max")),
 
     street: z
       .string({
@@ -146,15 +143,18 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.street_string"),
       })
       .min(2, req.t("validation.street_min"))
-      .max(100, req.t("validation.street_max")),
+      .max(50, req.t("validation.street_max")),
 
     zipcode: z
       .string({
         required_error: req.t("validation.zipcode_required"),
         invalid_type_error: req.t("validation.zipcode_string"),
       })
-      .min(2, req.t("validation.zipcode_min"))
-      .max(100, req.t("validation.zipcode_max")),
+      .min(4, { message: req.t("validation.zipcode_min") })
+      .max(10, { message: req.t("validation.zipcode_max") })
+      .regex(/^[0-9A-Za-z\s-]+$/, {
+        message: req.t("validation.zipcode_format"),
+      }),
 
     notes: z
       .string({
@@ -162,11 +162,11 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.notes_string"),
       })
       .min(2, req.t("validation.notes_min"))
-      .max(100, req.t("validation.notes_max")),
+      .max(50, req.t("validation.notes_max")),
 
     countryId: objectIdValidator(req, "countryId"),
-    stateId: objectIdValidator(req, "stateId"),
-    cityId: objectIdValidator(req, "cityId"),
+    stateId: objectIdValidator(req, "stateId").optional(),
+    cityId: objectIdValidator(req, "cityId").optional(),
 
     coordinates: z
       .array(z.number(), {
@@ -191,17 +191,10 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.name_string"),
       })
       .min(2, req.t("validation.name_min"))
-      .max(100, req.t("validation.name_max"))
+      .max(50, req.t("validation.name_max"))
       .optional(),
 
-    email: z
-      .string({
-        invalid_type_error: req.t("validation.email_string"),
-      })
-      .email(req.t("validation.email_invalid"))
-      .min(5, req.t("validation.email_min"))
-      .max(100, req.t("validation.email_max"))
-      .optional(),
+    email: z.string().email(req.t("validation.invalid_email")).optional(),
 
     mobile: z
       .string({
@@ -251,7 +244,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.street_string"),
       })
       .min(2, req.t("validation.street_min"))
-      .max(100, req.t("validation.street_max"))
+      .max(50, req.t("validation.street_max"))
       .optional(),
 
     city: z
@@ -259,7 +252,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.city_string"),
       })
       .min(2, req.t("validation.city_min"))
-      .max(100, req.t("validation.city_max"))
+      .max(50, req.t("validation.city_max"))
       .optional(),
 
     state: z
@@ -267,7 +260,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.state_string"),
       })
       .min(2, req.t("validation.state_min"))
-      .max(100, req.t("validation.state_max"))
+      .max(50, req.t("validation.state_max"))
       .optional(),
 
     country: z
@@ -275,15 +268,18 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.country_string"),
       })
       .min(2, req.t("validation.country_min"))
-      .max(100, req.t("validation.country_max"))
+      .max(50, req.t("validation.country_max"))
       .optional(),
 
     zipcode: z
       .string({
         invalid_type_error: req.t("validation.zipcode_string"),
       })
-      .min(2, req.t("validation.zipcode_min"))
-      .max(100, req.t("validation.zipcode_max"))
+      .min(4, { message: req.t("validation.zipcode_min") })
+      .max(10, { message: req.t("validation.zipcode_max") })
+      .regex(/^[0-9A-Za-z\s-]+$/, {
+        message: req.t("validation.zipcode_format"),
+      })
       .optional(),
 
     address: z
@@ -291,7 +287,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.address_string"),
       })
       .min(2, req.t("validation.address_min"))
-      .max(100, req.t("validation.address_max"))
+      .max(50, req.t("validation.address_max"))
       .optional(),
 
     notes: z
@@ -299,7 +295,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.notes_string"),
       })
       .min(2, req.t("validation.notes_min"))
-      .max(100, req.t("validation.notes_max"))
+      .max(50, req.t("validation.notes_max"))
       .optional(),
 
     guardDocument: z.string().optional(),
@@ -309,7 +305,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.language_string"),
       })
       .min(2, req.t("validation.language_min"))
-      .max(100, req.t("validation.language_max"))
+      .max(50, req.t("validation.language_max"))
       .optional(),
 
     countryId: objectIdValidator(req, "countryId").optional(),
@@ -324,9 +320,27 @@ const guardupdateValidator = (req: Request) =>
       .optional(),
   });
 
+const guardStatusValidator = (req: Request) =>
+  z.object({
+    guardId: objectIdValidator(req, "guardId"),
+    isActive: z.number({
+      required_error: req.t("validation.is_active_required"),
+      invalid_type_error: req.t("validation.is_active_number"),
+    })
+  })
+    .superRefine((data, ctx: any) => {
+      if (![1, 2].includes(data.isActive)) {
+        ctx.addIssue({
+          path: ["isActive"],
+          message: req.t("validation.invalid_status_value")
+        });
+      }
+    })
+
 export default {
   guardTypeValidator,
   updateGuardTypeValidator,
   guardValidator,
   guardupdateValidator,
+  guardStatusValidator
 };

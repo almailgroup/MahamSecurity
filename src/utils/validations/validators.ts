@@ -18,7 +18,6 @@ export default {
   changePasswordValidator: authValidator.changePasswordValidator,
 
   // user validator
-  createUserValidator: userValidator.createUserValidator,
   sendOtpToOldCredentialValidator: userValidator.sendOtpToOldCredentialValidator,
   changeCredentialValidator: userValidator.changeCredentialValidator,
 
@@ -27,6 +26,7 @@ export default {
   updateGuardTypeValidator: guardTypeValidator.updateGuardTypeValidator,
   guardValidator: guardTypeValidator.guardValidator,
   guardupdateValidator: guardTypeValidator.guardupdateValidator,
+  guardStatusValidator: guardTypeValidator.guardStatusValidator,
 
   //company validator
   companyValidator: companyValidator.companyValidator,
@@ -38,6 +38,7 @@ export default {
   // Site validator
   siteValidator: siteValidator.siteValidator,
   siteUpdateValidator: siteValidator.siteUpdateValidator,
+  siteStatusValidator: siteValidator.siteStatusValidator,
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,

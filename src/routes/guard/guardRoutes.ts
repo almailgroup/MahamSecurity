@@ -40,27 +40,34 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard",
         handler: guardController.createGuard,
         validation: validation("guardValidator"),
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
         path: "/guard-list",
         handler: guardController.getAllGuards,
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "put",
         path: "/update-guard",
         handler: guardController.updateGuard,
         validation: validation("guardupdateValidator"),
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "delete",
         path: "/delete-guard",
         handler: guardController.deleteGuard,
-        middleware: [JwtAuth([UserType.COMPANY])],
-    }
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "patch",
+        path: "/guard-status",
+        handler: guardController.updateGaurdStatus,
+        validation: validation("guardStatusValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
 
 ];
 

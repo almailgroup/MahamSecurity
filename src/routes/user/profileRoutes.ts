@@ -8,13 +8,6 @@ import { validation } from "../../utils/validations/validateRequest";
 
 const profileRoutesArray: RouteProps[] = [
     {
-        method: 'post',
-        path: '/create-user',
-        handler: profileController.createUser,
-        validation: validation("createUserValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY])]
-    },
-    {
         method: 'get',
         path: '/get-profile',
         handler: profileController.getProfile,

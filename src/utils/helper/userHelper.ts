@@ -1,12 +1,13 @@
 import { Types } from "mongoose";
 import { UserActivities } from "../../models/userActivitiesModel";
 import { User } from "../../models/userModel";
-import { throwError } from "../handler/errorHandler";
-import { AppString } from "../common/AppString";
-import { isEmpty } from "lodash";
 import { Guard } from "../../models/guardModel";
+import { UserType } from "../enum";
+import { throwError } from "../handler/errorHandler";
+import { StatusCodes } from "http-status-codes";
+import { Request, Response } from "express";
 
-export async function findUser(_id:  string | Types.ObjectId) {
+export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
     _id: new Types.ObjectId(_id),
     isActive: 1,
@@ -22,10 +23,8 @@ export async function findCompanyGuardById(
   companyId: string | Types.ObjectId
 ) {
   if (!Types.ObjectId.isValid(guardId)) return null;
-
   const guard = await Guard.findOne({
     _id: guardId,
-    isDeleted: 0,
   }).populate({
     path: "user",
     match: {
@@ -38,6 +37,60 @@ export async function findCompanyGuardById(
 
   return guard && guard.user ? guard : null;
 }
+
+export async function getCompanyIdFromUserType(req: Request) {
+  const { _id: userId, userType } = req.user;
+
+  if (userType === UserType.SUPERVISOR) {
+    const supervisor = await User.findById(userId);
+    if (!supervisor || !supervisor.companyId) {
+      throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+    return supervisor.companyId; // Return the companyId
+  }
+  return null; // Return null if not a SUPERVISOR
+};
+
+export async function getCompanyId(req: Request) {
+  const { _id: companyId, userType } = req.user;
+
+  if (userType === UserType.SUPERVISOR) {
+    const companyIdFromSupervisor = await getCompanyIdFromUserType(req);
+    if (!companyIdFromSupervisor) {
+      throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+    return companyIdFromSupervisor;
+  }
+
+  // If the user is not a SUPERVISOR, return the companyId from the req.user
+  if (!companyId) {
+    throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
+  }
+
+  return companyId;
+}
+
+export async function checkUserExists(email?: string, mobile?: string) {
+  if (email) {
+    const existingEmail = await User.findOne({ email, isDeleted: 0 });
+    if (existingEmail)
+      throwError(
+        "validation.email_already_exist",
+        StatusCodes.UNPROCESSABLE_ENTITY
+      );
+  }
+
+  if (mobile) {
+    const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
+    if (existingMobile)
+      throwError(
+        "validation.mobile_already_exist",
+        StatusCodes.UNPROCESSABLE_ENTITY
+      );
+  }
+}
+
+
 
 export async function checkAvailable(
   data: string,
