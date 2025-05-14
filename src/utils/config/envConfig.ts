@@ -20,6 +20,8 @@ interface EnvConfig {
     MAIL_TOKEN: string
 
     WEB_URL: string
+
+    OTP_EXPIRY_TIME: string // # 60000 milliseconds(ms) = 1 minute
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {

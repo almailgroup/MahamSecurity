@@ -17,7 +17,8 @@ export interface userModelDoc {
   google2faSecret: string;
   google2faStatus: number;
   hasSubAdmin: number;
-  roleId: String;
+  companyId: mongoose.ObjectId;
+  roleId: mongoose.ObjectId;
   userType: number;
   lastLogin: Date;
 
@@ -58,8 +59,13 @@ const userModelSchema = new Schema<userModelDoc>(
     google2faSecret: { type: String, default: null },
     google2faStatus: {
       type: Number,
-      default: 0,
+      default: 2,
       comment: "1 -> Active | 2 -> In-Active",
+    },
+    companyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.CompanyModel,
+      default: null,
     },
     roleId: {
       type: mongoose.Types.ObjectId,

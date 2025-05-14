@@ -4,6 +4,8 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import guardTypeController from "../../controllers/guard/guardTypeController";
 import guardController from "../../controllers/guard/guardController";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { UserType } from "../../utils/enum";
 
 const guardRoutesArray: RouteProps[] = [
     {
@@ -38,22 +40,26 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard",
         handler: guardController.createGuard,
         validation: validation("guardValidator"),
+        middleware: [JwtAuth([UserType.COMPANY])],
     },
     {
         method: "get",
         path: "/guard-list",
-        handler: guardController.getAllGuards
+        handler: guardController.getAllGuards,
+        middleware: [JwtAuth([UserType.COMPANY])],
     },
     {
         method: "put",
         path: "/update-guard",
         handler: guardController.updateGuard,
         validation: validation("guardupdateValidator"),
+        middleware: [JwtAuth([UserType.COMPANY])],
     },
     {
         method: "delete",
         path: "/delete-guard",
-        handler: guardController.deleteGuard
+        handler: guardController.deleteGuard,
+        middleware: [JwtAuth([UserType.COMPANY])],
     }
 
 ];

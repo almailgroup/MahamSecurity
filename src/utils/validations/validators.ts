@@ -1,8 +1,9 @@
 import authValidator from "./user/authValidator";
 import guardTypeValidator from "./guard/guardTypeValidator";
-import companyValidator, { updatedcompanyValidator } from "./company/companyValidator";
+import companyValidator from "./company/companyValidator";
 import emailSmtpValidator from "./company/emailSmtpValidator";
 import userValidator from "./user/userValidator";
+import siteValidator from "./site/siteValidator";
 import instructionValidator from "./instruction/instructionValidator";
 
 export default {
@@ -32,6 +33,10 @@ export default {
   companySettingsValidator: companyValidator.companySettingsValidator,
   emailSmtpValidator: emailSmtpValidator.emailSmtpValidator,
   generalSettingValidator: companyValidator.generalSettingValidator,
+
+  // Site validator
+  siteValidator: siteValidator.siteValidator,
+  siteUpdateValidator: siteValidator.siteUpdateValidator,
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,

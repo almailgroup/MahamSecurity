@@ -3,6 +3,7 @@ import { throwError } from "../handler/errorHandler";
 import { VerifyOtpFunctionPayload } from "../interface/common";
 import redisClient from "./redisHelper";
 import { tokenVerificationType } from "../enum";
+import { ENV } from "../config/envConfig";
 
 export function generateRandomOTP(length: number = 4) {
     return Math.floor(1000 + Math.random() * 9000);
@@ -86,12 +87,6 @@ async function verifyMobileOtp(
 
         const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
 
-        // Check OTP expiry (1 minute)
-        const now = Date.now();
-        const otpExpiryTime = parseInt(process.env.OTP_EXPIRY_TIME || "60000");
-        if (now - timestamp > otpExpiryTime)
-            return throwError("auth.otp_expired", StatusCodes.UNPROCESSABLE_ENTITY);
-
         // Ensure the token type is mobile (1)
         if (tokenType !== 1)
             return throwError("validation.type_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -101,6 +96,13 @@ async function verifyMobileOtp(
 
         if (otp != redisOtp)
             return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
+
+        // Check OTP expiry (1 minute)
+        const now = Date.now();
+        const otpExpiryTime = parseInt(ENV.OTP_EXPIRY_TIME || "60000");
+        if (now - timestamp > otpExpiryTime)
+            return throwError("auth.otp_expired", StatusCodes.UNPROCESSABLE_ENTITY);
+
         // await smsController.verifySMSOtp(data, String(otp));
         let jsonData = {
             type: 1,
@@ -133,11 +135,8 @@ async function verifyEmailOtp(
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
         const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
 
-        // Check OTP expiry (1 minute)
-        const now = Date.now();
-        const otpExpiryTime = parseInt(process.env.OTP_EXPIRY_TIME || "60000");
-        if (now - timestamp > otpExpiryTime)
-            return throwError("auth.otp_expired", StatusCodes.UNPROCESSABLE_ENTITY);
+        if (otp != redisOtp)
+            return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
 
         // Ensure the token type is email (2)
         if (tokenType !== 2)
@@ -146,8 +145,11 @@ async function verifyEmailOtp(
         if (verifyType !== tokenVerifyType)
             return throwError("auth.invalid_verify_type", StatusCodes.UNPROCESSABLE_ENTITY);
 
-        if (otp != redisOtp)
-            return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
+        // Check OTP expiry (1 minute)
+        const now = Date.now();
+        const otpExpiryTime = parseInt(ENV.OTP_EXPIRY_TIME || "60000");
+        if (now - timestamp > otpExpiryTime)
+            return throwError("auth.otp_expired", StatusCodes.UNPROCESSABLE_ENTITY);
 
         let jsonData = {
             type: 2,
