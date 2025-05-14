@@ -1,0 +1,71 @@
+import { z } from "zod";
+import { Request } from "express";
+import { Purpose } from "../../../models/visitorModel";
+
+// Helper function to handle empty strings
+const preprocessEmptyToUndefined = (val: unknown) => 
+  val === "" || val === null ? undefined : val;
+
+export const visitorValidator = (req: Request) =>
+  z.object({
+    name: z.preprocess(
+      preprocessEmptyToUndefined,
+      z.string({
+        required_error: req.t("validation.name_required"),
+      })
+        .min(2, req.t("validation.name_min"))
+        .max(255, req.t("validation.name_max"))
+    ),
+    mobile: z.preprocess(
+      preprocessEmptyToUndefined,
+      z.string({
+        required_error: req.t("validation.mobile_required"),
+      })
+    ),
+    checkIn: z.preprocess(
+      (val) => {
+        const processed = preprocessEmptyToUndefined(val);
+        return processed ? new Date(processed as string) : undefined;
+      },
+      z.date({
+        required_error: req.t("validation.checkIn_required"),
+        invalid_type_error: req.t("validation.checkIn_invalid"),
+      })
+    ),
+    checkOut: z.preprocess(
+      (val) => {
+        const processed = preprocessEmptyToUndefined(val);
+        return processed ? new Date(processed as string) : undefined;
+      },
+      z.date({
+        invalid_type_error: req.t("validation.checkOut_invalid"),
+      }).optional()
+    ),
+    purpose: z.preprocess(
+      preprocessEmptyToUndefined,
+      z.nativeEnum(Purpose, {
+        required_error: req.t("validation.purpose_required"),
+        invalid_type_error: req.t("validation.purpose_invalid"),
+      })
+    ),
+    vehicleNo: z.preprocess(
+      preprocessEmptyToUndefined,
+      z.string({
+        required_error: req.t("validation.vehicle_no_required"),
+      })
+        .min(2, req.t("validation.vehicle_no_min"))
+        .max(50, req.t("validation.vehicle_no_max"))
+    ),
+    notes: z.preprocess(
+      preprocessEmptyToUndefined,
+     z.string({
+        required_error: req.t("validation.notes_required"),
+      })
+        .min(2, req.t("validation.notes_min"))
+        .max(255, req.t("validation.notes_max"))
+    )
+  });
+
+export default {
+    visitorValidator
+};

@@ -5,6 +5,7 @@ import emailSmtpValidator from "./company/emailSmtpValidator";
 import userValidator from "./user/userValidator";
 import siteValidator from "./site/siteValidator";
 import instructionValidator from "./instruction/instructionValidator";
+import visitorValidator from "./visitor/visitorValidator";
 
 export default {
   // User auth validator
@@ -41,4 +42,7 @@ export default {
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,
   updateInstructionValidator: instructionValidator.updateInstructionValidator,
+
+  //visitor validator
+  visitorValidator: visitorValidator.visitorValidator,
 };

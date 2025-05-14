@@ -1,0 +1,22 @@
+import { Router } from "express";
+import { RouteProps } from "../../utils/interface/common";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import { validation } from "../../utils/validations/validateRequest";
+import instructionController from "../../controllers/instruction/instructionController";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { UserType } from "../../utils/enum";
+import visitorController from "../../controllers/visitor/visitorController";
+
+const visitorRoutesArray: RouteProps[] = [
+    {
+        method: "post",
+        path: "/add-visitor",
+        handler: visitorController.createVisitor,
+        validation: validation("visitorValidator"),
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+]
+
+
+const router = Router();
+export default apiRouteHandler(visitorRoutesArray, router, true);

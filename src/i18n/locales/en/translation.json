@@ -237,7 +237,12 @@
     "description_required":"Description is required.",
     "description_max_length":"Description cannot exceed 255 characters.",
     "description_min_length":"Description must be at least 2 characters long.",
-    "id_required":"Instruction id is required."
+    "id_required":"Instruction id is required.",
+    "checkIn_required":"Check in is required.",
+    "purpose_required":"Purpose is required.",
+    "vehicle_no_required":"Vehicle no is required.",
+    "vehicle_no_min":"Vehicle no must be at least 2 characters long.",
+    "vehicle_no_max":"Vehicle no cannot exceed 50 characters."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -330,5 +335,8 @@
     "Site_updated": "Site updated successfully.",
     "Site_already_deleted": "Site already deleted.",
     "Site_deleted": "Site deleted successfully."
+  },
+  "visitor":{
+    "Visitor_created": "Visitor created successfully."
   }
 }

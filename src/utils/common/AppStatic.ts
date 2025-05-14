@@ -21,6 +21,7 @@ const modelConstants = {
   IncidentModel: "Incident",
   ExpenseModel: "Expense",
   InstructionModel: "Instruction",
+  VisitorModel: "Visitor",
 };
 
 export default { modelConstants };
