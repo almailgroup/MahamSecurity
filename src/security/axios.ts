@@ -3,10 +3,8 @@ import axios from "axios";
 import Security from "./Security";
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-const BASE_URL_NODE = BASE_URL + '/user';
-
 const axiosPrivate = axios.create({
-  baseURL: BASE_URL_NODE,
+  baseURL: BASE_URL,
   headers: { "Content-Type": "application/json", "env": "test" },
   withCredentials: true,
 });
@@ -78,39 +76,39 @@ function path(root: any, sublink: any) {
 
 // auth 
 const AUTH_API_URL = {
-  login: path(BASE_URL_NODE, "/auth/login"),
-  logout: path(BASE_URL_NODE, "/auth/log-out"),
-  generateGoogle2faLogin: path(BASE_URL_NODE, "/auth/generate-google-2fa"),
-  google2faCheck: path(BASE_URL_NODE, "/auth/google-2fa-check"),
-  google2faCheckLoginTime: path(BASE_URL_NODE, "/auth/google2fa-login"),
-  changePassword: path(BASE_URL_NODE, "/auth/change-password"),
-  profile: path(BASE_URL_NODE, "/get-profile"),
-  updateProfile: path(BASE_URL_NODE, "/update-personal-profile"),
-  forgotPassword: path(BASE_URL_NODE, "/auth/forgot-password"),
-  verifyOtp: path(BASE_URL_NODE, "/auth/verify-otp"),
-  resetPassword: path(BASE_URL_NODE, "/auth/reset-password"),
-  resendOtp: path(BASE_URL_NODE, "/auth/resend-otp"),
-  sendOtpForOldCredential: path(BASE_URL_NODE, "/send-otp-old-cred"),
-  changeCredential: path(BASE_URL_NODE, "/change-credential"),
+  login: path(BASE_URL, "/user/auth/login"),
+  logout: path(BASE_URL, "/user/auth/log-out"),
+  generateGoogle2faLogin: path(BASE_URL, "/user/auth/generate-google-2fa"),
+  google2faCheck: path(BASE_URL, "/user/auth/google-2fa-check"),
+  google2faCheckLoginTime: path(BASE_URL, "/user/auth/google2fa-login"),
+  changePassword: path(BASE_URL, "/user/auth/change-password"),
+  profile: path(BASE_URL, "/user/get-profile"),
+  updateProfile: path(BASE_URL, "/user/update-personal-profile"),
+  forgotPassword: path(BASE_URL, "/user/auth/forgot-password"),
+  verifyOtp: path(BASE_URL, "/user/auth/verify-otp"),
+  resetPassword: path(BASE_URL, "/user/auth/reset-password"),
+  resendOtp: path(BASE_URL, "/user/auth/resend-otp"),
+  sendOtpForOldCredential: path(BASE_URL, "/user/send-otp-old-cred"),
+  changeCredential: path(BASE_URL, "/user/change-credential"),
 };
 
 const ADMIN_API_URL = {
   //dashboard
-  dashboardCards: path(BASE_URL_NODE, "/dashboard/cards"),
-  dashboardLeftGraph: path(BASE_URL_NODE, "/dashboard/left-graph"),
-  dashboardRightGraph: path(BASE_URL_NODE, "/dashboard/right-graph"),
-  dashboardTransactionHistory: path(BASE_URL_NODE, "/dashboard/doctor-approval"),
-  dashboardPaymentHistory: path(BASE_URL_NODE, "/transaction/list"),
+  dashboardCards: path(BASE_URL, "/dashboard/cards"),
+  dashboardLeftGraph: path(BASE_URL, "/dashboard/left-graph"),
+  dashboardRightGraph: path(BASE_URL, "/dashboard/right-graph"),
+  dashboardTransactionHistory: path(BASE_URL, "/dashboard/doctor-approval"),
+  dashboardPaymentHistory: path(BASE_URL, "/transaction/list"),
 
   // role & permission 
-  addRole: path(BASE_URL_NODE, "/role/add"),
-  roleList: path(BASE_URL_NODE, "/role/list"),
-  editRole: path(BASE_URL_NODE, "/role/edit"),
-  updateRoleStatus: path(BASE_URL_NODE, "/role/update-status"),
-  deleteRole: path(BASE_URL_NODE, "/role/delete"),
+  addRole: path(BASE_URL, "/role/add"),
+  roleList: path(BASE_URL, "/role/list"),
+  editRole: path(BASE_URL, "/role/edit"),
+  updateRoleStatus: path(BASE_URL, "/role/update-status"),
+  deleteRole: path(BASE_URL, "/role/delete"),
 
-  permissionList: path(BASE_URL_NODE, "/permission/list"),
-  roleDetail: path(BASE_URL_NODE, "/role/details"),
+  permissionList: path(BASE_URL, "/permission/list"),
+  roleDetail: path(BASE_URL, "/role/details"),
 
 };
 
