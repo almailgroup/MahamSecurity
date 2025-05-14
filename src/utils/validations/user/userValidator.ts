@@ -89,7 +89,8 @@ const changeCredentialValidator = (req: Request) =>
       mobile: z.preprocess((value) => {
         return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
       }, z.string().optional()),
-      email: z.string().email(req.t("validation.invalid_email")).optional(),
+      email: z.string().optional(),
+      // email: z.string().email(req.t("validation.invalid_email")).optional(),
     })
     .superRefine((data, ctx: any) => {
       if (data?.type == 1 && !data?.mobile) {
@@ -110,11 +111,22 @@ const changeCredentialValidator = (req: Request) =>
           message: req.t("validation.mobile_max"),
         });
       }
-      if (data.type === 2 && !data?.email) {
-        ctx.addIssue({
-          path: ["email"],
-          message: req.t("validation.email_required"),
-        });
+     if (data.type === 2) {
+        // Validate email only
+        if (!data.email) {
+          ctx.addIssue({
+            path: ["email"],
+            message: req.t("validation.email_required"),
+          });
+        } else {
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailRegex.test(data.email)) {
+            ctx.addIssue({
+              path: ["email"],
+              message: req.t("validation.invalid_email"),
+            });
+          }
+        }
       }
     });
 

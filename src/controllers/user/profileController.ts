@@ -13,45 +13,6 @@ import { checkAvailable } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload } from "../../utils/interface/user";
 import redisClient from "../../utils/helper/redisHelper";
-import { bcryptPassword } from "../../utils/helper/passwordHelper";
-
-async function createUser(req: Request, res: Response) {
-    try {
-        const userData = req.body;
-
-        // Check if email or mobile already exists
-        const existingUser = await User.findOne({
-            $or: [{ email: userData.email }, { mobile: userData.mobile }],
-        });
-
-        if (existingUser) {
-            throwError(
-                "validation.user_already_exists",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
-        }
-
-        const hashedPassword = bcryptPassword(userData.password);
-
-        const newUser = new User({ ...userData, password: hashedPassword });
-        await newUser.save();
-
-        return await prepareSuccessResponse(
-            StatusCodes.CREATED,
-            req,
-            res,
-            "user.created_successfully",
-            newUser
-        );
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-}
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -159,7 +120,7 @@ async function updatePersonalDetails(req: Request, res: Response) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
         // Remove token from redis
-        await redisClient.del(...tokensToDelete);
+       if(tokensToDelete.length > 0) await redisClient.del(...tokensToDelete);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -334,7 +295,6 @@ function validateTokenData(
 }
 
 export default {
-    createUser,
     getProfile,
     updatePersonalDetails,
     sendOtpToOldCredential,

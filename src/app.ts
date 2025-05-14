@@ -11,9 +11,11 @@ import i18nextMiddleware from "i18next-http-middleware";
 import i18next, { t } from "i18next"
 import { initI18n } from './i18n/i18n';
 import { createDirectoryIfNotExists } from './utils/common';
+import { applySecurityHeaders } from './utils/helmetConfig';
 initI18n().catch((e) => console.log(e));
 
 export const app: Express = express()
+applySecurityHeaders(app);
 
 app.use(i18nextMiddleware.handle(i18next));
 

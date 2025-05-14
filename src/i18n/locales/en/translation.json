@@ -98,7 +98,6 @@
     "user_type_required": "User type is required",
     "role_required": "Role is required for selected user type",
     "full_address_required": "Full address is required",
-    "street_required": "Street is required",
     "zip_required": "Zip code is required",
 
     "creds_not_verified" : "First verify your old Credentials",
@@ -139,18 +138,43 @@
     "country_string": "Country must be a string.",
     "country_min": "Country must be at least 2 characters long",
     "country_max": "Country cannot exceed 100 characters",
+
     "state_required": "State is required.",
     "state_string": "State must be a string.",
     "state_min": "State must be at least 2 characters long",
     "state_max": "State cannot exceed 100 characters",
+
+    "street_required": "Street is required",
+    "street_string": "Street must be a string.",
+    "street_min": "Street must be at least 2 characters long",
+    "street_max": "Street cannot exceed 100 characters",
+
+    "countryId_required": "Country ID is required.",
+    "countryId_string": "Country ID must be a string.",
+    "countryId_invalid": "Invalid Country ID.",
+
+    "stateId_required": "State ID is required.",
+    "stateId_string": "State ID must be a string.",
+    "stateId_invalid": "Invalid State ID.",
+
+    "cityId_required": "City ID is required.",
+    "cityId_string": "City ID must be a string.",
+    "cityId_invalid": "Invalid City ID.",
+
+    "coordinates_array_invalid": "Coordinates must be an array of numbers.",
+    "coordinates_length": "Coordinates must contain exactly 2 values (longitude and latitude).",
+    "coordinates_required": "Coordinates are required.",
+
     "zipcode_required": "Zipcode is required.",
     "zipcode_string": "Zipcode must be a string.",
     "zipcode_min": "Zipcode must be at least 2 characters long",
     "zipcode_max": "Zipcode cannot exceed 100 characters",
+
     "notes_required": "Notes is required.",
     "notes_string": "Notes must be a string.",
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes cannot exceed 100 characters",
+
     "guard_id_invalid":"Invalid guard id.",
     "companyId_required": "Company id is required.",
     "invalid_companyId": "Invalid company id.",
@@ -183,6 +207,9 @@
 
     "guardType_required": "Guard type is required.",
     "guardType_invalid_type": "Guard type must be a string.",
+
+    "siteId_required": "Site id is required.",
+    "siteId_invalid_type" : "Site Id must be a string.",
 
     "senderName_required": "Sender name is required.",
     "senderEmail_required": "Sender email is required.",
@@ -225,7 +252,8 @@
     "Guard_not_found": "Guard not found.",
     "Guard_updated": "Guard updated successfully.",
     "Guard_already_deleted": "Guard already deleted.",
-    "Guard_deleted": "Guard deleted successfully."
+    "Guard_deleted": "Guard deleted successfully.",
+    "Invalid_guard_id": "Invalid guard ID."
   },
   "company":{
       "Company_email_already_exists":"This Email already exists.",
@@ -294,6 +322,13 @@
     "Instruction_deactivated":"Instruction deactivated successfully.",
     "Invalid_status_value":"Invalid status value.",
     "Instruction_id_required":"Instruction id is required."
+  },
+  "site":{
+    "Site_created": "Site created successfully.",
+    "Invalid_site_id": "Invalid site id.",
+    "Site_not_found": "Site not found.",
+    "Site_updated": "Site updated successfully.",
+    "Site_already_deleted": "Site already deleted.",
+    "Site_deleted": "Site deleted successfully."
   }
-
 }

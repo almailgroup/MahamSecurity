@@ -4,8 +4,9 @@ import { User } from "../../models/userModel";
 import { throwError } from "../handler/errorHandler";
 import { AppString } from "../common/AppString";
 import { isEmpty } from "lodash";
+import { Guard } from "../../models/guardModel";
 
-export async function findUser(_id: string) {
+export async function findUser(_id:  string | Types.ObjectId) {
   const user = await User.findOne({
     _id: new Types.ObjectId(_id),
     isActive: 1,
@@ -13,9 +14,29 @@ export async function findUser(_id: string) {
   })
     .select("_id mobile email name")
     .lean();
-  if (isEmpty(user))
-    throwError(AppString.not_found("User"), 401);
   return user;
+}
+
+export async function findCompanyGuardById(
+  guardId: string | Types.ObjectId,
+  companyId: string | Types.ObjectId
+) {
+  if (!Types.ObjectId.isValid(guardId)) return null;
+
+  const guard = await Guard.findOne({
+    _id: guardId,
+    isDeleted: 0,
+  }).populate({
+    path: "user",
+    match: {
+      companyId: new Types.ObjectId(companyId),
+      isDeleted: 0,
+      isActive: 1,
+    },
+    select: "_id",
+  });
+
+  return guard && guard.user ? guard : null;
 }
 
 export async function checkAvailable(
@@ -25,7 +46,9 @@ export async function checkAvailable(
   // type: 1 = mobile, 2 = email
   try {
     const filter =
-      type === 1 ? { mobile: data, isDeleted: 0 } : { email: data, isDeleted: 0 };
+      type === 1
+        ? { mobile: data, isDeleted: 0 }
+        : { email: data, isDeleted: 0 };
 
     const user = await User.findOne(filter);
 
@@ -35,7 +58,6 @@ export async function checkAvailable(
     return { status: false };
   }
 }
-
 
 export async function createUserActivity(
   userId: any,
