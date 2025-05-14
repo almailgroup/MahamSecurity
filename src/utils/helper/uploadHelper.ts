@@ -126,6 +126,37 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
     });
 };
 
+// Modified function to work as an API endpoint handler
+export const removeFile = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { filepath } = req.body;
+
+        if (!filepath) {
+            return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
+        }
+
+        const destination = `./uploads`;
+        const result = await handleOldImage(filepath, destination);
+
+        if (result === "deleted") {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.File_removed_successfully");
+        } else if (result === "not_found") {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.Already_removed_successfully");
+        } else {
+            return await prepareErrorResponse(req, res, "error.File_deletion_failed", StatusCodes.INTERNAL_SERVER_ERROR);
+        }
+
+    } catch (error: any) {
+        console.error("File removal failed:", error);
+        return await prepareErrorResponse(
+            req, res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+
 async function processFileData(files: any[], destination: string, type: string) {
     return Promise.all(files.map(async (file: any) => {
         const isVideo = /mp4|mkv|mov|avi/.test(file.mimetype);
@@ -170,13 +201,22 @@ async function generateThumbnail(file: any, destination: string, type: string) {
     }
 }
 
-async function handleOldImage(oldImage: string, destination: string): Promise<void> {
+async function handleOldImage(oldImage: string, destination: string): Promise<string> {
+    // Check if oldImage is a valid string
+    if (!oldImage || typeof oldImage !== 'string') {
+        throwError("upload.invalid_file_path", StatusCodes.BAD_REQUEST);
+        return "invalid";
+    }
+    
     const filePath = path.join(__dirname, `../../../${destination}/${oldImage}`);
     const isRemoved = isRemoveImageFromStorage(oldImage, filePath);
 
-    if (!isRemoved) {
-        return throwError("upload.something_went_wrong", StatusCodes.INTERNAL_SERVER_ERROR);
+    if (isRemoved) {
+        return "deleted";
+    } else {
+        console.log(`File ${oldImage} not found or could not be removed`);
+        return "not_found";
     }
 }
 
-export default { uploadFiles };
+export default { uploadFiles, removeFile };

@@ -8,6 +8,7 @@ import emailSmtpRouter from "./company/emailSmtpRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
+router.delete('/remove-file', use(uploadHelper.removeFile))
 
 router.use("/user", userRoutes);
 router.use('/gaurd', guardRoutes)

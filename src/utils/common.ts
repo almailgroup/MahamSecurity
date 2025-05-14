@@ -77,7 +77,7 @@ const generateCustomCode = (length: number = 6): string => {
 
     // Logic to generate custom code //
     /**
-        * randomPart1 -> 3 characters (since Math.floor(6 / 2) = 3)
+        * randomPart1 -> 3 characters (since Math.floor(6 / 2) = 3)
         * randomPart2 -> 3 characters (6 - 3 = 3)
         * day -> 2 characters
         * month -> 2 characters
@@ -116,18 +116,25 @@ export function generateRandomNumber(length: number) {
 
 
 function isRemoveImageFromStorage(imagePath: string, destination: string) {
-    if (existsSync(destination)) {
-        unlink(destination, (err) => {
-            if (err) {
-                console.error(`Error deleting file ${imagePath}: ${err}`);
-            } else {
-                console.log("Image deleted successfully.");
-            }
-        });
-        return true
-    } else {
-        console.log(`Old file ${imagePath} does not exist.`);
-        return false
+    try {
+        if (existsSync(destination)) {
+            unlink(destination, (err) => {
+                if (err) {
+                    console.error(`Error deleting file ${imagePath}: ${err}`);
+                    return false;
+                } else {
+                    console.log("Image deleted successfully.");
+                    return true;
+                }
+            });
+            return true;
+        } else {
+            console.log(`Old file ${imagePath} does not exist.`);
+            return false;
+        }
+    } catch (error) {
+        console.error(`Error in isRemoveImageFromStorage: ${error}`);
+        return false;
     }
 }
 

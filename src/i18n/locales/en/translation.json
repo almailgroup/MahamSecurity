@@ -48,7 +48,8 @@
     "No_files_uploaded": "No files uploaded.",
     "File_size_exceeds_the_maximum_limit": "File size exceeds the maximum limit, please upload ${isVideo ? 'videos under 30 MB' : 'images under 5 MB'}",
     "Missing_upload_type": "Missing upload type",
-    "Only_image_files_allowed_for_profile": "Profile uploads only allow: PNG, JPG, JPEG, WEBP"
+    "Only_image_files_allowed_for_profile": "Profile uploads only allow: PNG, JPG, JPEG, WEBP",
+    "Missing_required_parameters": "Missing required parameters"
   },
   "validation": {
     "token_required": "Token is required.",
@@ -263,9 +264,11 @@
     
   },
   "upload": {
-    "something_went_wrong": "Something went wrong.",
     "No_files_uploaded": "No files uploaded.",
-    "File_uploaded": "Files uploaded successfully."
+    "File_uploaded": "Files uploaded successfully.",
+    "something_went_wrong": "Something went wrong.",
+    "File_removed_successfully": "Files removed successfully.",
+    "Already_removed_successfully": "Files already removed successfully."
   },
   "emailSettings": {
     "SMTP_settings_already_exist": "SMTP settings already exist. Cannot create another.",
