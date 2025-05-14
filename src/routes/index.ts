@@ -7,8 +7,7 @@ import uploadHelper from "../utils/helper/uploadHelper";
 import emailSmtpRouter from "./company/emailSmtpRouter";
 
 const router = Router();
-router.post('/upload-file', use(uploadHelper.uploadFile))
-router.post('/upload-multi-file', use(uploadHelper.uploadMultipleFile))
+router.post('/upload-file', use(uploadHelper.uploadFiles))
 
 router.use("/user", userRoutes);
 router.use('/gaurd', guardRoutes)

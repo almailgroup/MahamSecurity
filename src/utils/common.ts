@@ -42,6 +42,13 @@ export const fileFilter = (
         "application/pdf",
         "application/msword", // .doc
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
+        'application/vnd.ms-excel', // XLS
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // XLSX
+        'application/vnd.ms-powerpoint', // PPT
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation', // PPTX
+        'application/rtf', // RTF
+        'text/plain', // TXT
+        'text/csv', // CSV
         "video/mp4",
         "video/x-msvideo", // .avi
         "video/quicktime", // .mov
@@ -60,20 +67,6 @@ const createDirectoryIfNotExists = (directoryPath: any) => {
     if (!existsSync(directoryPath)) {
         mkdirSync(directoryPath, { recursive: true })
     }
-}
-
-// ERROR HANDLER MIDDLEWARE:
-const throwError = (message: string, statusCode?: number,data?:any) => {
-    if (!statusCode) statusCode = 500
-    const error = new Error(message);
-    (error as any).statusCode = statusCode;
-    (error as any).data = data;
-
-    throw error;
-};
-
-function throwAdminError(errorObject: object, statusCode: number, res: Response) {
-    return res.status(statusCode).json({ error: errorObject });
 }
 
 const use = (fn: any) => (req: Request, res: Response, next: any) => {
@@ -113,13 +106,13 @@ const generateCustomCode = (length: number = 6): string => {
     return `${randomPart1}${day}${randomPart2}${month}`;
 };
 
-export function generateRandomNumber(length:number) {
-      
-        const min = Math.pow(10, length - 1);
-        const max = Math.pow(10, length) - 1; 
-        
-        return Math.floor(min + Math.random() * (max - min + 1));
-      }
+export function generateRandomNumber(length: number) {
+
+    const min = Math.pow(10, length - 1);
+    const max = Math.pow(10, length) - 1;
+
+    return Math.floor(min + Math.random() * (max - min + 1));
+}
 
 
 function isRemoveImageFromStorage(imagePath: string, destination: string) {
@@ -138,4 +131,4 @@ function isRemoveImageFromStorage(imagePath: string, destination: string) {
     }
 }
 
-export { createDirectoryIfNotExists, throwError, use, generateCustomCode, isRemoveImageFromStorage, throwAdminError };
+export { createDirectoryIfNotExists, use, generateCustomCode, isRemoveImageFromStorage };

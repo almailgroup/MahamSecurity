@@ -46,7 +46,9 @@
     "Unsupported_image_format": "Unsupported image format",
     "File_size_too_large": "File size too large, please upload under ${fileSizeInMB} MB",
     "No_files_uploaded": "No files uploaded.",
-    "File_size_exceeds_the_maximum_limit": "File size exceeds the maximum limit, please upload ${isVideo ? 'videos under 30 MB' : 'images under 5 MB'}"
+    "File_size_exceeds_the_maximum_limit": "File size exceeds the maximum limit, please upload ${isVideo ? 'videos under 30 MB' : 'images under 5 MB'}",
+    "Missing_upload_type": "Missing upload type",
+    "Only_image_files_allowed_for_profile": "Profile uploads only allow: PNG, JPG, JPEG, WEBP"
   },
   "validation": {
     "token_required": "Token is required.",
