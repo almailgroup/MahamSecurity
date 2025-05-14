@@ -9,6 +9,26 @@ const axiosPrivate = axios.create({
   withCredentials: true,
 });
 
+axiosPrivate.interceptors.request.use(
+  (config) => {
+    const storedData:any = JSON.parse(localStorage.getItem("security-saas-storage") || "{}");
+    // const storedData:any = localStorage.getItem('');
+    const accessToken = storedData?.state?.accessToken;
+
+    if (accessToken) {
+      config.headers["Authorization"] = `Bearer ${accessToken}`;
+    } else {
+      console.warn("Access Token not found in localStorage");
+    }
+
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+
 function path(root: any, sublink: any) {
   return `${root}${sublink}`;
 }
@@ -110,6 +130,12 @@ const ADMIN_API_URL = {
 
   permissionList: path(BASE_URL, "/permission/list"),
   roleDetail: path(BASE_URL, "/role/details"),
+
+  // company Module
+  companyList: path(BASE_URL, "/company/get-company"),
+  addCompany: path(BASE_URL, "/company/create-company"),
+  editCompany: path(BASE_URL, "/company/update-company"),
+  deleteCompany: path(BASE_URL, "/company/delete-company"),
 
 };
 

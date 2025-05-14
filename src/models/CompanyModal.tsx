@@ -1,0 +1,302 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import {
+    Description,
+    Dialog,
+    DialogBackdrop,
+    DialogPanel,
+    DialogTitle,
+} from "@headlessui/react";
+import { Input } from "@/components/ui/input";
+import { FC, useEffect, useState } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import { Loader, Mail, X } from "lucide-react";
+import { InputIcon } from "@/components/ui/input-icon";
+import { addCompanyApi, editCompanyApi } from "@/actions/authAction";
+import PhoneInput from "@/components/ui/phone-input";
+import { t } from "i18next";
+
+// import { deviceValidationSchema } from "@/validation/validations";
+
+
+
+interface AppointmentSettingModalProps {
+    open: boolean;
+    close: () => void;
+    editDeviceData?: any;
+}
+
+const CompanyModal: FC<AppointmentSettingModalProps> = ({
+    open,
+    close,
+    editDeviceData,
+}) => {
+    const queryClient = useQueryClient();
+    const [btnLoading, setBtnLoading] = useState(false);
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            userId: editDeviceData?._id ?? "",
+            name: editDeviceData?.name ?? "",
+            email: editDeviceData?.email ?? "",
+            password: editDeviceData?.password ?? "",
+            mobile: editDeviceData?.mobile ?? "",
+        },
+        validateOnBlur: false,
+        // validate: async (values) => {
+        //     try {
+        //         deviceValidationSchema.parse(values);
+        //         return {};
+        //     } catch (error: any) {
+        //         return error.errors.reduce((acc: any, curr: any) => {
+        //             acc[curr.path[0]] = curr.message;
+        //             return acc;
+        //         }, {});
+        //     }
+        // },
+        onSubmit: async (values) => {
+            console.log(values, "values");
+
+            setBtnLoading(true);
+            if (editDeviceData) {
+                const payload = {
+                    ...values,
+                    userId: editDeviceData._id, // make sure this exists
+                };
+                console.log(payload, "payload");
+                await editCompanyApiData(payload);
+            } else {
+                await addCompanyApiData(values);
+            }
+
+        },
+    });
+
+    const { mutateAsync: addCompanyApiData } = useMutation(
+        async (data: any) => {
+            return await addCompanyApi(data);
+        },
+        {
+            onSuccess: () => {
+                toast.success("Company added successfully.");
+                handleClose();
+                queryClient.invalidateQueries(["companyList"]);
+            },
+            onError: (error: any) => {
+                setBtnLoading(false);
+                const errorData = error?.data.error;
+                const errorMessage = error?.data?.message;
+                if (errorData) {
+                    Object.keys(errorData).forEach((key) => {
+                        setFieldError(key, errorData[key]);
+                    });
+                } else if (errorMessage) {
+                    toast.error(errorMessage);
+                } else {
+                    toast.error("Something went wrong! Please try again");
+                }
+            },
+        }
+    );
+
+    const { mutateAsync: editCompanyApiData } = useMutation(
+        async (data: any) => {
+            return await editCompanyApi(data);
+        },
+        {
+            onSuccess: () => {
+                toast.success("Company updated successfully.");
+                handleClose();
+                queryClient.invalidateQueries(["companyList"]);
+            },
+            onError: (error: any) => {
+                setBtnLoading(false);
+                const errorData = error?.data.error;
+                const errorMessage = error?.data?.message;
+                if (errorData) {
+                    Object.keys(errorData).forEach((key) => {
+                        setFieldError(key, errorData[key]);
+                    });
+                } else if (errorMessage) {
+                    toast.error(errorMessage);
+                } else {
+                    toast.error("Something went wrong! Please try again");
+                }
+            },
+        }
+    );
+
+    const handleClose = () => {
+        close();
+        resetForm();
+        setBtnLoading(false);
+    };
+
+    const {
+        handleSubmit,
+        resetForm,
+        getFieldProps,
+        setFieldError,
+        setFieldValue,
+        values,
+        setFieldTouched
+    } = formik;
+
+    return (
+        <Dialog
+            open={open}
+            as="div"
+            className="relative z-20 focus:outline-none"
+            onClose={handleClose}
+        >
+            <DialogBackdrop className="fixed inset-0 bg-black/60" />
+            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
+                <div className="flex min-h-full items-center justify-center p-4">
+                    <DialogPanel className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                        <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
+                            <DialogTitle
+                                as="h3"
+                                className="text-lg font-semibold leading-none tracking-tight"
+                            > {editDeviceData ? t("company_module.edit_company") : t("company_module.add_company")}
+
+                                {/* {editResellerData ? EditReseller : AddReseller} */}
+                            </DialogTitle>
+                            <Description className="text-sm text-muted-foreground">
+                                {/* {editResellerData
+                                    ? "Update the reseller details below."
+                                    : "Fill out the form below to add a new reseller."} */}
+                            </Description>
+                            <Button
+                                onClick={close}
+                                variant="outline"
+                                className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                            >
+                                <X className="h-3 w-3" />
+                                <span className="sr-only">Close</span>
+                            </Button>
+                        </div>
+                        <div className="dialog-body">
+                            <FormikProvider value={formik}>
+                                <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                    {editDeviceData && (
+                                        <input
+                                            type="hidden"
+                                            
+                                            {...getFieldProps("userId")}
+                                        />
+                                    )}
+                                    <label
+                                        htmlFor="name"
+                                        className="block text-sm font-medium"
+                                    >
+                                        {t("company_module.name")}
+                                    </label>
+                                    <div>
+                                        <Input
+                                            id="name"
+                                            type="text"
+                                            placeholder="Enter a Name"
+                                            {...getFieldProps("name")}
+                                        />
+                                        <ErrorMessage
+                                            name="name"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+                                    <label
+                                        htmlFor="email"
+                                        className="block text-sm font-medium"
+                                    >
+                                        {t("company_module.email")}
+                                    </label>
+                                    <div>
+                                        <InputIcon
+                                            type="email"
+                                            prefixIcon={<Mail className="text-primary" />}
+                                            placeholder="Enter Email Address"
+                                            {...getFieldProps("email")}
+                                        />
+                                        <ErrorMessage
+                                            name="email"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+                                    {!editDeviceData && (
+                                        <>
+                                            <label
+                                                htmlFor="password"
+                                                className="block text-sm font-medium"
+                                            >
+                                            {t("company_module.password")}
+
+                                            </label>
+                                            <div>
+                                                <Input
+                                                    id="password"
+                                                    type="password"
+                                                    placeholder="Enter Password"
+                                                    {...getFieldProps("password")}
+                                                />
+                                                <ErrorMessage
+                                                    name="password"
+                                                    component="span"
+                                                    className="pt-1 text-red-600 text-sm"
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+                                    <label
+                                        htmlFor="number"
+                                        className="block text-sm font-medium"
+                                    >
+                                            {t("company_module.phone_number")}
+
+                                    </label>
+                                    <div>
+                                        <PhoneInput
+                                            field={{
+                                                name: "mobile",
+                                                value: formik.values.mobile,
+                                                onChange: (value: string) => setFieldValue("mobile", value),
+                                                onBlur: () => setFieldTouched("mobile", true),
+                                            }}
+                                        />
+                                        <ErrorMessage
+                                            name="mobile"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                        {/* <InputIcon
+                                            type="Number"
+                                            placeholder="Enter Phone Number"
+                                            {...getFieldProps("mobile")}
+                                        />
+                                        <ErrorMessage
+                                            name="mobile"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        /> */}
+                                    </div>
+
+                                    <div className="border-t border-border pt-4">
+                                        <Button type="submit" disabled={btnLoading} className="w-full">
+                                            {btnLoading ? <Loader /> : "Submit"}
+                                        </Button>
+                                    </div>
+                                </form>
+                            </FormikProvider>
+                        </div>
+                    </DialogPanel>
+                </div>
+            </div>
+        </Dialog>
+    );
+};
+
+
+export default CompanyModal;
