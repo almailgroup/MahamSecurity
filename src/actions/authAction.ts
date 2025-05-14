@@ -230,3 +230,60 @@ export async function changeCredential(payload: any) {
 }
 
 
+// company module
+export async function getCompany(params: any) {
+  
+  try {
+    const response = await axiosPrivate.get(ADMIN_API_URL.companyList, {
+      params,
+    });
+
+    console.log("Company Data Received:", response.data);
+    return response.data;
+  } catch (error: any) {
+    console.log("Error in getCompany:", error);
+    const responseErrorObject = error.response?.data || { error: "Unexpected error" };
+    throw responseErrorObject;
+  }
+}
+
+
+export async function addCompanyApi(payload: any) {
+    try {
+        
+        const response = await axiosPrivate.post(ADMIN_API_URL.addCompany, payload);
+     
+        
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+
+export async function editCompanyApi(payload: any) {
+    try {
+        const response = await axiosPrivate.put(ADMIN_API_URL.editCompany, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
+export async function deleteCompanyApi(userId: string) {
+    try {
+        const response = await axiosPrivate.delete(ADMIN_API_URL.deleteCompany,  {
+      params: { userId }
+    });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+

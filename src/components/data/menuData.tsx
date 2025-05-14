@@ -58,7 +58,18 @@ export function getMenuList(pathname: string): Group[] {
         }
       ]
     },
-
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "/company",
+          label: t("company_module.company"),
+          active: pathname.includes("/company"),
+          icon: LayoutGrid,
+          submenus: []
+        }
+      ]
+    },
 
 
     // ...(payoutPermissions

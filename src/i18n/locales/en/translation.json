@@ -81,5 +81,24 @@
     "next": "Next",
     "previous": "Previous",
     "google_2fa_authentication": "Google 2FA Authentication"
+  },
+  "company_module": {
+    "company": "Company",
+    "company_list": "Company List",
+    "add_company":"Add Company",
+    "edit_company":"Edit Company",
+    "profile_image": "Profile Image",
+    "company_name":"Company Name",
+    "company_email":"Company Email",
+    "actions" : "Actions",
+    "id" : "Id",
+    "edit":"Edit",
+    "delete" : "Delete",
+    "name" : "Name",
+    "email" : "Email",
+    "password" : "Password",
+    "phone_number" : "Phone Number"
+
+
   }
 }
