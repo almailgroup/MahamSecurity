@@ -18,6 +18,8 @@ interface EnvConfig {
 
     MAIL_URL: string
     MAIL_TOKEN: string
+
+    WEB_URL: string
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {
