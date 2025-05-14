@@ -18,8 +18,8 @@ interface VerifyOtpModalProps {
     token?: string;
     setUpdateEmailModalOpen?: any;
     setUpdateMobileModalOpen?: any;
-    newData?: boolean;
-    mobileNewData?: boolean;
+    setDoctorCredData?: any
+    doctorCredData?: any
 }
 
 const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
@@ -27,6 +27,8 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
     close,
     setUpdateEmailModalOpen,
     setUpdateMobileModalOpen,
+    setDoctorCredData,
+    doctorCredData
 }) => {
     const { lng } = useParams();
     const { t } = useTranslation(lng, "validations");
@@ -74,7 +76,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
         setFieldValue,
         values,
     } = formik;
-    
+
     // Countdown timer logic
     useEffect(() => {
         if (open && !canResend) {
@@ -164,14 +166,20 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                         isOldEmailVerified: true
                     });
                 } else {
-                    // After new email verification, store verified token for profile update
                     updateUserAuthData({
                         ...userAuthData,
-                        emailToken: data?.token // Store the verified email token
+                        emailToken: data?.token // ✅ NEW verified email token
                     });
-                    
-                    
+                    setDoctorCredData({ ...doctorCredData, email: userAuthData.email })
                 }
+            }
+
+            // ✅ Additional check — if `verifyType === 3`, also store `emailToken`
+            if (data?.verifyType === 3) {
+                updateUserAuthData({
+                    ...userAuthData,
+                    emailToken: data?.token
+                });
             }
 
             // For Phone
@@ -189,8 +197,8 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                         ...userAuthData,
                         mobileToken: data?.token // Store the verified mobile token
                     });
-                    
-                   
+
+
                 }
             }
         }

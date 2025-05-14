@@ -30,6 +30,7 @@ const authStore = middleware_((set: any, get: any) => ({
   userAuthData: {
     email: "",
     mobile: "",
+    emailToken: null,
     token: null,
     type: 1,
     isFirstTimeForEmail: true,
@@ -82,6 +83,7 @@ const authStore = middleware_((set: any, get: any) => ({
         email: data?.email ?? "",
         mobile: data?.mobile ?? "",
         token: data?.token ?? null,
+        emailToken: data?.emailToken ?? null,
         verifyType: data?.verifyType ?? null,
         type: data?.type ?? 1,
         isFirstTimeForEmail: data?.isFirstTimeForEmail ?? true,

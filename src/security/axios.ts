@@ -93,6 +93,7 @@ const AUTH_API_URL = {
 };
 
 const ADMIN_API_URL = {
+  uploadFile: path(BASE_URL, "/upload-file"),
   //dashboard
   dashboardCards: path(BASE_URL, "/dashboard/cards"),
   dashboardLeftGraph: path(BASE_URL, "/dashboard/left-graph"),
