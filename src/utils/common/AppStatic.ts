@@ -20,6 +20,7 @@ const modelConstants = {
   EmailSmtpSettingModel: "EmailSmtpSetting",
   IncidentModel: "Incident",
   ExpenseModel: "Expense",
+  InstructionModel: "Instruction",
 };
 
 export default { modelConstants };
