@@ -1,19 +1,110 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Instruction } from "../../models/instructionModel";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { UserPayload } from "../../utils/interface/user";
+import { throwError } from "../../utils/handler/errorHandler";
+import mongoose from "mongoose";
 
 export const createInstruction = async (req: Request, res: Response) => {
   try {
+    const userId = (req.user as UserPayload)._id;
     const { title, description } = req.body;
-    const instruction = await Instruction.create({ title, description });
-    
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
+    const instruction = await Instruction.create({ title, description, company: userId, site: userId });
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_created");
+  } catch (error: any) {
+    return await prepareErrorResponse(
       req,
       res,
-      "instruction.Instruction_created",
-      instruction
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const getInstructions = async (req: Request, res: Response) => {
+  try {
+    const userId = (req.user as UserPayload)._id;
+
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const search = (req.query.search as string)?.trim() || "";
+    const skip = (page - 1) * limit;
+
+    const query: Record<string, any> = { company: userId, isDeleted: 0 };
+
+    if (search) {
+      query.title = { $regex: search, $options: "i" };
+    }
+
+    const [instructions, total] = await Promise.all([
+      Instruction.find(query)
+        .select("-_id title description")
+        .skip(skip)
+        .limit(limit),
+      Instruction.countDocuments(query),
+    ]);
+
+    const meta = { total, currentPage: page, totalPages: Math.ceil(total / limit), pageSize: instructions.length };
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, instructions, meta);
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const updateInstruction = async (req: Request, res: Response) => {
+  try {
+    const { instructionId, title, description } = req.body;
+    if (!instructionId) {
+      return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const updatedInstruction = await Instruction.findOneAndUpdate(
+      { _id: instructionId, isDeleted: 0 },
+      { $set: { title, description } },
+      { new: true }
+    );
+
+    if (!updatedInstruction) {
+      return await prepareErrorResponse(req, res, "instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_updated");
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const deleteInstruction = async (req: Request, res: Response) => {
+  try {
+    const instructionId = req.query.instructionId as string;
+        if (!instructionId || typeof instructionId !== 'string') {
+      return throwError("instruction.Instruction_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const instruction = await Instruction.findById(instructionId);
+
+    if (!instruction) {
+      return await prepareErrorResponse(req, res, "instruction.Instruction_not_found", StatusCodes.NOT_FOUND)
+    }
+
+    if (instruction.isDeleted === 1) {
+      return await prepareErrorResponse(req, res, "instruction.Instruction_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+    instruction.isDeleted = 1;
+    await instruction.save();
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_deleted"
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -25,6 +116,43 @@ export const createInstruction = async (req: Request, res: Response) => {
   }
 };
 
+export const updateInstructionStatus = async (req: Request, res: Response) => {
+  try {
+    const { instructionId, isActive } = req.body;
+    const activeStatus = typeof isActive === 'string' ? parseInt(isActive) : isActive;
+
+    if (isNaN(activeStatus) || ![1, 2].includes(activeStatus)) {
+      return throwError(
+        "instruction.Invalid_status_value",
+        StatusCodes.UNPROCESSABLE_ENTITY,
+        { validValues: [1, 2] }
+      );
+    }
+    const instruction = await Instruction.findById(instructionId);
+
+    instruction.isActive = activeStatus;
+    await instruction.save();
+    const message = activeStatus === 1
+      ? "instruction.Instruction_activated"
+      : "instruction.Instruction_deactivated";
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
+
+  } catch (error: any) {
+    console.error('Error updating instruction status:', error);
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR,
+    );
+  }
+};
+
 export default {
   createInstruction,
-};
+  getInstructions,
+  updateInstruction,
+  deleteInstruction,
+  updateInstructionStatus
+}

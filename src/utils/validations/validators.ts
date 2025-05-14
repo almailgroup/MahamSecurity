@@ -35,4 +35,5 @@ export default {
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,
+  updateInstructionValidator: instructionValidator.updateInstructionValidator,
 };

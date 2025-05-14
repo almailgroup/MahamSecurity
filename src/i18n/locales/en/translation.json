@@ -206,7 +206,11 @@
     "smtpPort_min_value":"SMTP port must be at least 1.",
     "smtpPort_max_value":"SMTP port must be at most 65535.",
     "companyName_min_length":"Company name must be at least 1 characters long.",
-    "companyName_max_length":"Company name cannot exceed 100 characters."
+    "companyName_max_length":"Company name cannot exceed 100 characters.",
+    "description_required":"Description is required.",
+    "description_max_length":"Description cannot exceed 255 characters.",
+    "description_min_length":"Description must be at least 2 characters long.",
+    "id_required":"Instruction id is required."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -278,5 +282,18 @@
     "SMTP_settings_fetched": "SMTP settings fetched successfully.",
     "_id_required_to_update_settings": "_id is required to update settings.",
     "SMTP_add_settings_updated":"SMTP settings add successfully."
+  },
+  "instruction":{
+    "Instruction_created": "Instruction created successfully.",
+    "Instructions_retrieved": "Instructions retrieved successfully.",
+    "Instruction_not_found": "Instruction not found.",
+    "Instruction_updated": "Instruction updated successfully.",
+    "Instruction_already_deleted": "Instruction already deleted.",
+    "Instruction_deleted": "Instruction deleted successfully.",
+    "Instruction_activated":"Instruction activated successfully.",
+    "Instruction_deactivated":"Instruction deactivated successfully.",
+    "Invalid_status_value":"Invalid status value.",
+    "Instruction_id_required":"Instruction id is required."
   }
+
 }

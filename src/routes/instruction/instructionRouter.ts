@@ -9,14 +9,48 @@ import { UserType } from "../../utils/enum";
 const instructionRoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/add-instruction",
+        path: "/create-instruction",
         handler: instructionController.createInstruction,
         validation: validation("instructionValidator"),
-         middleware: [
+        middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
         ],
+    },
+    {
+        method: "get",
+        path: "/get-instruction",
+        handler: instructionController.getInstructions,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
+    {
+        method: "put",
+        path: "/update-instruction",
+        handler: instructionController.updateInstruction,
+        validation: validation("updateInstructionValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
+    {
+        method: "delete",
+        path: "/delete-instruction",
+        handler: instructionController.deleteInstruction,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
+    {
+        method: 'put',
+        path: '/update-instruction-status',
+        handler: instructionController.updateInstructionStatus,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ]
     }
 ]
+
 
 const router = Router();
 export default apiRouteHandler(instructionRoutesArray, router, true);
