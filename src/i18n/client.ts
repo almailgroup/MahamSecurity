@@ -13,17 +13,26 @@ import { initReactI18next, UseTranslationOptions, useTranslation as useTranslati
 const runsOnServerSide = typeof window === "undefined";
 
 i18next
-    .use(initReactI18next)
-    .use(LanguageDetector)
-    .use(resourcesToBackend((language: string, namespace: string) => import(`./locales/${language}/${namespace}.json`)))
-    .init({
-        ...getOptions(),
-        lng: undefined,
-        detection: {
-            order: ["path", "htmlTag", "cookie", "navigator"],
-        },
-        preload: runsOnServerSide ? languages : [],
-    });
+  .use(initReactI18next)
+  .use(LanguageDetector)
+  .use(
+    resourcesToBackend((language: string, namespace: string) =>
+      import(`./locales/${language}/${namespace}.json`)
+    )
+  )
+  .init({
+    ...getOptions(),
+    lng: undefined,
+    detection: {
+      order: ['cookie', 'htmlTag', 'navigator'],
+      caches: ['cookie'],
+      lookupCookie: 'i18next',
+      cookieOptions: { path: '/' },
+      excludeCacheFor: ['localStorage'], // <- key to block localStorage
+    },
+    preload: runsOnServerSide ? languages : [],
+  });
+
 
 export function useTranslation(lng: string | string[] | undefined, ns?: string | string[], options?: UseTranslationOptions<string>) {
     const cookieName = "i18next";
