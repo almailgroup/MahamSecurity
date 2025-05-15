@@ -1,0 +1,142 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:security_saas/src/presentation/logic/main_navigation.dart';
+import '../resources/resources.dart';
+import 'components.dart';
+
+class AppBottomBar extends StatelessWidget {
+  const AppBottomBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final mainCubit = context.read<MainNavigationBloc>();
+    return Container(
+      padding: EdgeInsets.only(bottom: context.bottomPadding),
+      height: 70 + context.bottomPadding,
+      decoration: BoxDecoration(
+        color: context.colorScheme.onPrimary,
+        borderRadius: ShapeBorderRadius.medium,
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 50)],
+      ),
+      child: BlocSelector<MainNavigationBloc, MainNavigationState, MainNavDestination>(
+        selector: (state) => state.destination,
+        builder: (context, destination) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              BottomBarMenuGroup(
+                icon: SvgIcons.icnHome,
+                selectIcon: SvgIcons.icnHomeFill,
+                mainDrawerOption: MainNavDestination.home,
+                currentDrawerOption: destination,
+                onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+              ),
+              BottomBarMenuGroup(
+                icon: SvgIcons.icnTask,
+                selectIcon: SvgIcons.icnTaskFill,
+                mainDrawerOption: MainNavDestination.tasks,
+                currentDrawerOption: destination,
+                onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+              ),
+              // const SizedBox.square(dimension: 70),
+              BottomBarMenuGroup(
+                icon: SvgIcons.icnNotification,
+                selectIcon: SvgIcons.icnNotificationFill,
+                mainDrawerOption: MainNavDestination.notification,
+                currentDrawerOption: destination,
+                onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+              ),
+              BottomBarMenuGroup(
+                icon: SvgIcons.icnSetting,
+                selectIcon: SvgIcons.icnSettingFill,
+                mainDrawerOption: MainNavDestination.setting,
+                currentDrawerOption: destination,
+                onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class BottomBarMenuGroup extends StatelessWidget {
+  const BottomBarMenuGroup({
+    super.key,
+    required this.icon,
+    required this.selectIcon,
+    this.onPressed,
+    required this.mainDrawerOption,
+    required this.currentDrawerOption,
+    this.badgeCount,
+  });
+
+  final String icon;
+  final int? badgeCount;
+  final String selectIcon;
+  final void Function(MainNavDestination mainDrawerOption)? onPressed;
+  final MainNavDestination mainDrawerOption;
+  final MainNavDestination currentDrawerOption;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = currentDrawerOption == mainDrawerOption;
+    return InkWell(
+      onTap: () => onPressed?.call(mainDrawerOption),
+      child: Container(
+        width:
+            ((currentDrawerOption.value == MainNavDestination.tasks.value ||
+                        currentDrawerOption.value == MainNavDestination.notification.value) &&
+                    selected)
+                ? 90
+                : 50,
+        height: 70,
+        color: Colors.transparent,
+        alignment: Alignment.center,
+        child: Badge(
+          offset: const Offset(5, -5),
+          label: Text(
+            badgeCount.toString(),
+            style: context.theme.textTheme.headlineSmall?.copyWith(color: context.colorScheme.surface, fontSize: 8),
+            textAlign: TextAlign.center,
+          ),
+          isLabelVisible: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: selected ? MainAxisAlignment.end : MainAxisAlignment.center,
+            children: [
+              SvgImageFromAsset.square(
+                color: selected ? context.colorScheme.primary : AppColors.bottomUnselectedIcon,
+                selected ? selectIcon : icon,
+                size: 24,
+                fit: BoxFit.cover,
+              ),
+              if (selected) ...[
+                const Gap(Spacing.xSmall + 1),
+                Flexible(
+                  child: Text(
+                    currentDrawerOption.value?.capitalize ?? '',
+                    style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.primary),
+                  ),
+                ),
+                const Gap(Spacing.xSmall + 1),
+
+                Container(
+                  width: 14,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: context.colorScheme.primary,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(Spacing.large)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

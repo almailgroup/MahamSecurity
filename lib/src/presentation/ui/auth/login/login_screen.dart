@@ -1,0 +1,80 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:gap/gap.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/auth/widgets/auth_title.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import '../../../presentation.dart';
+import 'logic/login_cubit.dart';
+import 'logic/login_state.dart';
+import 'widgets/login_form.dart';
+
+class LoginScreen extends StatelessWidget {
+  const LoginScreen({super.key});
+
+  void _onStatusChanged(BuildContext context, LoginState state) {
+    if (state.status case ProgressStatusSuccess<UserData>(result: UserData userData)) {
+      context.read<UserProfileBloc>().add(UserLoggedIn(userData));
+      ///DIRECT TO HOME FROM HERE WHEN LOGIN SUCCESS
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) {
+        return LoginCubit(
+          authRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+        );
+      },
+
+      child: BlocListener<LoginCubit, LoginState>(
+        listenWhen: (previous, current) => previous.status != current.status,
+        listener: _onStatusChanged,
+        child: const _LoginView(),
+      ),
+    );
+  }
+}
+
+class _LoginView extends StatelessWidget {
+  const _LoginView();
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations;
+
+    return Scaffold(
+      appBar: CustomAppBar(showLeading: false, color: context.colorScheme.surface),
+      body: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            top: false,
+            minimum: const EdgeInsets.all(Spacing.large),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(alignment: Alignment.center, child: SvgPicture.asset(SvgIcons.logo, height: 100)),
+                  Gap(context.height < 650 ? 40 : 80),
+                  AuthTitle(title: localizations.welcome, description: TextSpan(text: localizations.signInDesc)),
+                  const Gap(40),
+                  Center(
+                    child: ConstrainedBox(constraints: LayoutConstraints.forms, child: const Form(child: LoginForm())),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

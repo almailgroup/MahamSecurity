@@ -1,0 +1,129 @@
+abstract interface class SvgIcons {
+  static const _path = 'assets/icons/';
+
+  static const String arrowLeft = '${_path}arrow-left.svg';
+  static const String logo = '${_path}logo.svg';
+  static const String closeCircle = '${_path}close-circle.svg';
+  static const String eye = '${_path}eye.svg';
+  static const String eyeSlash = '${_path}eye-slash.svg';
+  static const String security = '${_path}security.svg';
+  static const String icnHome = '${_path}icn_home.svg';
+  static const String icnHomeFill = '${_path}icn_home_fill.svg';
+  static const String icnProfile = '${_path}icn_profile.svg';
+  static const String icnProfileFill = '${_path}icn_profile_fill.svg';
+  static const String icnBack = '${_path}icn_back.svg';
+  static const String icnNotification = '${_path}icn_notification.svg';
+  static const String icnArrowForward = '${_path}icn_arrow_forward.svg';
+  static const String icnCustomerSupport = '${_path}icn_customer_support.svg';
+  static const String icnPrivatePolicy = '${_path}icn_private_policy.svg';
+  static const String icnLogOut = '${_path}icn_logout.svg';
+  static const String email = '${_path}email_icn.svg';
+  static const String arrowDown = '${_path}icn_arrow_down.svg';
+  static const String emptyFile = '${_path}empty_file.svg';
+  static const String calendar = '${_path}calendar-two-tone.svg';
+  static const String leave = '${_path}leave.svg';
+  static const String visitor = '${_path}visitor.svg';
+  static const String sos = '${_path}sos.svg';
+  static const String shift = '${_path}shift.svg';
+  static const String penalties = '${_path}penalties.svg';
+  static const String payroll = '${_path}payroll.svg';
+  static const String mark = '${_path}mark.svg';
+  static const String instruction = '${_path}instruction.svg';
+  static const String language = '${_path}language.svg';
+  static const String legal = '${_path}legal.svg';
+  static const String icnClock = '${_path}icn_clock.svg';
+  static const String icnDownload = '${_path}icn_download.svg';
+
+  static const String icnCamera = '${_path}icn_camera.svg';
+  static const String icnGallery = '${_path}icn_gallery.svg';
+  static const String icnSetting = '${_path}icn_setting.svg';
+  static const String icnSettingFill = '${_path}icn_setting_fill.svg';
+  static const String icnTask = '${_path}icn_task.svg';
+  static const String icnTaskFill = '${_path}icn_task_fill.svg';
+  static const String icnNotificationFill = '${_path}icn_notification_fill.svg';
+  static const String icnArrowUpRight = '${_path}icn_arrow_up_right.svg';
+  static const String icnArrowDownLeft = '${_path}icn_arrow_down_left.svg';
+  static const String icnLocation = '${_path}icn_location.svg';
+  static const String icnAddCircle = '${_path}icn_add_circle.svg';
+}
+
+abstract interface class AppImages {
+  static const _path = 'assets/images/';
+
+  static const String splashAnimation = '${_path}splash-animation.png';
+
+  static const String intro1 = '${_path}intro_1.png';
+  static const String intro2 = '${_path}intro_2.png';
+  static const String intro3 = '${_path}intro_3.png';
+}
+
+abstract interface class MainNavIcons {
+  static const _path = 'assets/icons/nav/';
+
+  static const String home = '${_path}home.svg';
+  static const String homeActive = '${_path}home-active.svg';
+  static const String profile = '${_path}profile.svg';
+  static const String profileActive = '${_path}profile-active.svg';
+  static const String shorts = '${_path}shorts.svg';
+  static const String shortsActive = '${_path}shorts-active.svg';
+  static const String watchlist = '${_path}watchlist.svg';
+  static const String watchlistActive = '${_path}watchlist-active.svg';
+}
+
+abstract interface class ProfileMenuIcons {
+  static const _path = 'assets/icons/profile/';
+
+  static const String claimReferBonus = '${_path}claim-refer-bonus.svg';
+  static const String downloads = '${_path}downloads.svg';
+  static const String earnRewards = '${_path}earn-rewards.svg';
+  static const String feedback = '${_path}feedback.svg';
+  static const String language = '${_path}language.svg';
+  static const String referAndEarn = '${_path}refer-and-earn.svg';
+  static const String settings = '${_path}settings.svg';
+  static const String support = '${_path}support.svg';
+  static const String faq = '${_path}faq.svg';
+  static const String logout = '${_path}logout.svg';
+  static const String about = '${_path}about.svg';
+  static const String privacyPolicy = '${_path}privacy-policy.svg';
+  static const String userAgreement = '${_path}user-agreement.svg';
+  static const String watchHistory = '${_path}watch-history.svg';
+}
+
+abstract interface class SocialIcons {
+  static const _path = 'assets/icons/social/';
+
+  static const String apple = '${_path}apple.svg';
+  static const String google = '${_path}google.svg';
+}
+
+abstract interface class LanguageIcons {
+  static const _path = 'assets/icons/language/';
+
+  static const String english = '${_path}english.svg';
+  static const String german = '${_path}german.svg';
+}
+
+abstract interface class VectorImages {
+  static const _path = 'assets/vectors/';
+
+  static const String userPlaceholder = '${_path}user-placeholder.svg';
+  static const String streamPlaceholder = '${_path}stream-placeholder.svg';
+  static const String appUpdate = '${_path}app-update.svg';
+  static const String maintenance = '${_path}maintenance.svg';
+}
+
+abstract interface class LottieFiles {
+  static const _path = 'assets/lottie/';
+
+  static const String otpVerification = '${_path}otp_verification.json';
+  static const String forgotPassword = '${_path}forgot_password.json';
+  static const String password = '${_path}password.json';
+  static const String notifications = '${_path}notifications.json';
+  static const String success = '${_path}success.json';
+  static const String sos = '${_path}sos.json';
+  static const String logout = '${_path}logout.json';
+
+  static const String noInternet = '${_path}no-internet.json';
+  static const String serverError = '${_path}server-error.json';
+  static const String somethingWentWrong = '${_path}something-went-wrong.json';
+}

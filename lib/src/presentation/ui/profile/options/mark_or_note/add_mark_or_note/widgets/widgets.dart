@@ -1,0 +1,121 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/mark_or_note/add_mark_or_note/logic/add_mark_or_note_cubit.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/mark_or_note/add_mark_or_note/logic/add_mark_or_note_state.dart';
+import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+
+class AddMarkNoteFrom extends StatefulWidget {
+  final String title;
+  final String description;
+  final String date;
+
+  const AddMarkNoteFrom({super.key, required this.title, required this.description, required this.date});
+
+  @override
+  State<AddMarkNoteFrom> createState() => _AddMarkNoteFromState();
+}
+
+class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _dateController;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _dateController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    final state = context.read<AddMarkOrNoteCubit>().state;
+    _titleController = TextEditingController(text: state.moduleType == NotesType.add.value ? '' : widget.title);
+    _descriptionController = TextEditingController(
+      text: state.moduleType == NotesType.add.value ? '' : widget.description,
+    );
+    _dateController = TextEditingController(text: state.moduleType == NotesType.add.value ? '' : widget.date);
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+    return AutofillGroup(
+      child: Column(
+        children: [
+          BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
+            selector: (state) => state.title,
+            builder: (context, title) {
+              return CommonTextField(
+                controller: _titleController,
+                hintText: l10n.pleaseEnterTitle,
+                inputFieldLabel: l10n.title,
+                onChanged: (value) => context.read<AddMarkOrNoteCubit>().onTitleChanged(value),
+                errorText: title.displayError?.getErrorMessage(context),
+              );
+            },
+          ),
+          const Gap(Spacing.medium),
+          BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
+            selector: (state) => state.description,
+            builder: (context, description) {
+              return CommonTextField(
+                controller: _descriptionController,
+                hintText: l10n.pleaseEnterDescription,
+                inputFieldLabel: l10n.description,
+                maxLines: 4,
+                onChanged: (value) => context.read<AddMarkOrNoteCubit>().onDescriptionChanged(value),
+                errorText: description.displayError?.getErrorMessage(context),
+              );
+            },
+          ),
+          const Gap(Spacing.medium),
+          BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
+            selector: (state) => state.date,
+            builder: (context, date) {
+              return CommonTextField(
+                controller: _dateController,
+                hintText: l10n.pleaseSelectDate,
+                inputFieldLabel: l10n.date,
+                suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                readOnly: true,
+                onTap: () {
+                  onDateTimePickerOpen(_dateController, context);
+                },
+                errorText: date.displayError?.getErrorMessage(context),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<String> onDateTimePickerOpen(TextEditingController dateController, BuildContext context) async {
+  final currentDateTime = DateTime.now();
+  await showDatePicker(
+    context: context,
+    initialDate: currentDateTime,
+    firstDate: DateTime(1950),
+    lastDate: currentDateTime,
+    initialDatePickerMode: DatePickerMode.day,
+  ).then((value) {
+    if (value != null) {
+      dateController.text = value.toLocalString('dd-MM-yyyy');
+      if (context.mounted) {
+        context.read<AddMarkOrNoteCubit>().onDateChanged(dateController.text);
+      }
+    }
+    return '';
+  });
+  return '';
+}

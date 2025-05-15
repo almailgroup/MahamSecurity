@@ -1,0 +1,92 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/custom_switch.dart';
+import 'package:security_saas/src/presentation/components/menu_list.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/settings/widgets/settings_widgets.dart';
+
+import 'logic/settings_bloc.dart';
+import 'logic/settings_event.dart';
+import 'logic/settings_state.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => SettingsBloc(commonRepository: RepositoryProvider.of(context)),
+      child: const _SettingsView(),
+    );
+  }
+}
+
+class _SettingsView extends StatelessWidget {
+  const _SettingsView();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData(:colorScheme) = context.theme;
+    final mediaQueryPadding = context.mediaQueryPadding;
+    final localizations = context.localizations;
+
+    final appSettingsWidgets = <Widget>[
+      MenuListWidget(icon: SvgIcons.shift, title: localizations.shiftDetails, onTap: () {}),
+      BlocSelector<SettingsBloc, SettingsState, bool>(
+        selector: (state) => state.notificationStatus,
+        builder: (context, notificationStatus) {
+          return MenuListWidget(
+            icon: SvgIcons.icnNotification,
+            title: localizations.notificationScreenTitle,
+            isNotification: true,
+            onTap:
+                () => context.read<SettingsBloc>().add(SettingsNotificationsStatusChanged(status: !notificationStatus)),
+            widget: CustomSwitch(
+              thumbColor: colorScheme.onPrimary,
+              activeTrackColor: colorScheme.primary,
+              inactiveTrackColor: colorScheme.onSurface.applyOpacity(0.2),
+              onChanged: (value) => context.read<SettingsBloc>().add(SettingsNotificationsStatusChanged(status: value)),
+              value: notificationStatus,
+            ),
+          );
+        },
+      ),
+      MenuListWidget(
+        icon: SvgIcons.language,
+        title: localizations.language,
+        onTap: () {
+          context.push('/main_view/setting_view/language');
+        },
+      ),
+    ];
+
+    final helpAndLegalWidgets = <Widget>[
+      MenuListWidget(icon: SvgIcons.icnCustomerSupport, title: localizations.support, onTap: () {}),
+      MenuListWidget(icon: SvgIcons.legal, title: localizations.legal, onTap: () {}),
+    ];
+
+    return Scaffold(
+      appBar: CustomAppBar(title: context.localizations.settings, showLeading: false),
+      body: Scrollbar(
+        child: CustomScrollView(
+          slivers: [
+            const SliverGap(Spacing.normal),
+
+            buildSectionWidget(context: context, title: localizations.appSettings, items: appSettingsWidgets),
+
+            const SliverGap(Spacing.large),
+
+            buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
+
+            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+          ],
+        ),
+      ),
+    );
+  }
+}

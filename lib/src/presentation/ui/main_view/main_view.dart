@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:security_saas/src/presentation/components/bottom_bar.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
+
+
+class MainView extends StatelessWidget {
+  const MainView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        final currentState = context.read<MainNavigationBloc>().state;
+        if (currentState.destination != MainNavDestination.home) {
+          context.read<MainNavigationBloc>().add(const MainNavigationBackPressed());
+        } else {
+          SystemNavigator.pop();
+        }
+      },
+
+      child: Scaffold(
+        extendBody: true,
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: [
+            /// Main Drawer View
+            BlocSelector<MainNavigationBloc, MainNavigationState, ({MainNavDestination currentDrawerOption})>(
+              selector: (state) => (currentDrawerOption: state.destination),
+              builder: (context, state) {
+                final currentDrawerOption = state.currentDrawerOption;
+
+                Widget child = switch (currentDrawerOption) {
+                  MainNavDestination.home => const HomeView(),
+                  MainNavDestination.tasks => const TasksView(),
+                  MainNavDestination.notification => const NotificationListScreen(),
+                  MainNavDestination.setting => const SettingsScreen(),
+                };
+                return child;
+              },
+            ),
+          ],
+        ),
+        bottomNavigationBar: const AppBottomBar(),
+      ),
+    );
+  }
+}
