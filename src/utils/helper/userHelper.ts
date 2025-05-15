@@ -90,7 +90,27 @@ export async function checkUserExists(email?: string, mobile?: string) {
   }
 }
 
+export async function checEmailkUserExists(email?: string, userId?: string) {
+  if (email) {
+    const existingEmail = await User.findOne({ email, isDeleted: 0 , _id: { $ne: userId } });
+    if (existingEmail) {
+      return true
+    } else {
+      return false
+    }
+  }
+}
 
+export async function checMobileUserExists(mobile?: string, userId?: string) {
+  if (mobile) {
+    const existingMobile = await User.findOne({ mobile, isDeleted: 0, _id: { $ne: userId } });
+    if (existingMobile) {
+      return true
+    } else {
+      return false
+    }
+  }
+}
 
 export async function checkAvailable(
   data: string,

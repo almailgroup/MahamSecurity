@@ -7,11 +7,15 @@ type ValidatorKeys = keyof typeof validators;
 
 export const validation = (validatorName: ValidatorKeys) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const lang: any = req.headers.lang
-    if(lang) req.i18n.changeLanguage(lang);
+    try {
+      const lang: any = req.headers.lang;
+      if (lang) req.i18n.changeLanguage(lang);
       const schemaOrFn: ValidatorFnOrSchema = validators[validatorName];
       const validatorSchema: ZodSchema = typeof schemaOrFn === "function" ? schemaOrFn(req) : schemaOrFn;
-      validatorSchema.parse(req.body);
+      await validatorSchema.parseAsync(req.body);
       next();
+    } catch (error) {
+      next(error); // Pass the error to your error handling middleware
+    }
   };
 };

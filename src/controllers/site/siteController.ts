@@ -14,20 +14,7 @@ async function createSite(req: Request, res: Response) {
     try {
         const companyIdFromUser = await getCompanyId(req);
         const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
-
-        // Check if email or mobile already exists
-        await checkUserExists(email, mobile);
-
-        // Validate mobile number
-        const phoneCheck = checkValidPhoneNumber(mobile);
-        if (!phoneCheck)
-            throwError(
-                "validation.mobile_invalid",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
-
         const hashedPassword = bcryptPassword(password);
-
         // User creation payload
         const userPayload = {
             name, email, mobile,
@@ -143,21 +130,6 @@ async function updateSite(req: Request, res: Response) {
         const user = await User.findOne({ _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0, isActive: 1 });
         if (!user) {
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        // Check if email or mobile already exists if provided
-        if (email || mobile) {
-            await checkUserExists(email, mobile);
-        }
-
-        // Validate mobile number
-        if (mobile) {
-            const phoneCheck = checkValidPhoneNumber(mobile);
-            if (!phoneCheck)
-                throwError(
-                    "validation.mobile_invalid",
-                    StatusCodes.UNPROCESSABLE_ENTITY
-                );
         }
 
         // Build address object
