@@ -117,3 +117,49 @@ export const getChangePasswordSchema = (t: any) => {
     });
 };
 
+export const companyValidationSchema = (t: any, isEdit = false) =>
+  z.object({
+    name: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("company_module.name_required"),
+      })
+        .min(2, { message: t("company_module.name_min") })
+        .max(100, { message: t("company_module.name_max") })
+    ),
+
+    email: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("company_module.email_required"),
+      })
+        .email({ message: t("company_module.email_invalid") })
+    ),
+
+    password: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      isEdit
+        ? z.string().max(200, { message: t("company_module.password_max") }).optional()
+        : z.string({
+            required_error: t("company_module.password_required"),
+          })
+          .min(8, { message: t("company_module.password_min") })
+          .max(200, { message: t("company_module.password_max") })
+    ),
+
+     mobile: z.preprocess(
+      (value) => {
+        if (typeof value === "string") {
+          const cleaned = value.replace(/[\s+]/g, "");
+          return cleaned === "" ? undefined : cleaned;
+        }
+        return value;
+      },
+      z.string({
+        required_error: t("company_module.mobile_required"),
+      })
+        .min(8, { message: t("company_module.mobile_min") })
+        .max(16, { message: t("company_module.mobile_max") })
+    ),
+  });
+

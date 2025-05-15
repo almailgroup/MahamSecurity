@@ -21,11 +21,27 @@ import ImagePreviewModal from "../ImagePreviewModal";
 import { t } from "i18next";
 
 
+export function useDebounce<T>(value: T, delay: number = 1000): T {
+    const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedValue(value);
+        }, delay);
+
+        return () => {
+            clearTimeout(handler);
+        };
+    }, [value, delay]);
+
+    return debouncedValue;
+}
 
 type Props = {};
 
 const AppointmentSetting = ({ }: Props) => {
     const [searchText, setSearchText] = useState("");
+    const debouncedSearchText = useDebounce(searchText, 1000);
     const [companyModal, setCompanyModal] = useState(false);
     const [editDeviceData, setEditDeviceData] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -36,15 +52,15 @@ const AppointmentSetting = ({ }: Props) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
 
     const queryKey = useMemo(
-        () => ["companyList", searchText, currentPage, limit],
-        [searchText, currentPage, limit]
+        () => ["companyList", debouncedSearchText, currentPage, limit],
+        [debouncedSearchText, currentPage, limit]
     );
 
     const { data: companyData, isFetching: isLoading, refetch } = useQuery(
         queryKey,
         async () => {
             return await getCompany({
-                search: searchText,
+                search: debouncedSearchText,
                 page: currentPage,
                 limit: limit,
             });
@@ -172,16 +188,16 @@ const AppointmentSetting = ({ }: Props) => {
                                             <TR key={data.id}>
                                                 <TD>{index + 1 + limit * (currentPage - 1)}</TD>
                                                 <TD>
-                                                    <div>
+                                                    <div className="">
                                                         <Image
-                                                            src={data.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}` : "/assets/images/photo.png"}
+                                                            src={data.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}` : "/assets/images/user-dummy.jpg"}
                                                             width={200}
                                                             height={200}
-                                                            className="w-[80px] h-[80px] object-contain"
+                                                            className="size-11 object-contain rounded-full"
                                                             alt=""
                                                             onClick={() =>
                                                                 handleClickImage(
-                                                                    data.image ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}` : "/assets/images/photo.png"
+                                                                    data.image ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}` : "/assets/images/user-dummy.jpg"
                                                                 )
                                                             }
                                                         />
@@ -191,35 +207,37 @@ const AppointmentSetting = ({ }: Props) => {
                                                 <TD>{data.email}</TD>
                                                 <TD>
                                                     <TooltipProvider>
-                                                        <Tooltip>
-                                                            <TooltipTrigger>
-                                                                <Button
-                                                                    size="icon-sm"
-                                                                    variant="lightPrimary"
-                                                                    onClick={() => handleEditData(data)}
-                                                                >
-                                                                    <Edit size={20} />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t("company_module.edit")}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
+                                                        <div className="flex items-center gap-2">
+                                                            <Tooltip>
+                                                                <TooltipTrigger>
+                                                                    <Button
+                                                                        size="icon-sm"
+                                                                        variant="lightPrimary"
+                                                                        onClick={() => handleEditData(data)}
+                                                                    >
+                                                                        <Edit size={20} />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>{t("company_module.edit")}</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
 
-                                                        <Tooltip>
-                                                            <TooltipTrigger>
-                                                                <Button
-                                                                    size="icon-sm"
-                                                                    variant="lightPrimary"
-                                                                    onClick={() => handleDelete(data)}
-                                                                >
-                                                                    <Trash2 size={20} />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t("company_module.delete")}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger>
+                                                                    <Button
+                                                                        size="icon-sm"
+                                                                        variant="lightPrimary"
+                                                                        onClick={() => handleDelete(data)}
+                                                                    >
+                                                                        <Trash2 size={20} />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>{t("company_module.delete")}</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        </div>
                                                     </TooltipProvider>
                                                 </TD>
                                             </TR>
