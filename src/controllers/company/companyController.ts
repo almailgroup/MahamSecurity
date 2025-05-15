@@ -21,23 +21,9 @@ dotenv.config();
 // 1. Create Company
 export const createCompany = async (req: Request, res: Response) => {
     try {
-        const { name, email, password, mobile } = req.body;
-        const phoneCheck = checkValidPhoneNumber(mobile);
-        if (!phoneCheck)
-            throwError(
-                "validation.mobile_invalid",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
-        const existingEmail = await User.findOne({ email, isDeleted: 0 });
-        if (existingEmail) {
-            return throwError("company.Company_email_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
-        const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
-        if (existingMobile) {
-            return throwError("company.Company_mobile_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
+        const { name, email, password, mobile, packageId, expiryDate } = req.body;
         const hashedPassword = bcryptPassword(password);
-        const company = await User.create({ name, email, password: hashedPassword, mobile, userType: UserType.COMPANY, });
+        const company = await User.create({ name, email, password: hashedPassword, mobile, userType: UserType.COMPANY,packageId,expiryDate });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -101,52 +87,39 @@ export const getAllCompany = async (req: Request, res: Response) => {
 
 
 export const updateCompany = async (req: Request, res: Response) => {
-    try {
-        const { userId, name, email, mobile, password } = req.body;
-        const phoneCheck = checkValidPhoneNumber(mobile);
-        if (!phoneCheck)
-            throwError(
-                "validation.mobile_invalid",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
-        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
-        const company = await User.findById(userId);
-        if (!company) {
-            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        const existingEmail = await User.findOne({ email, isDeleted: 0, _id: { $ne: userId } });
-        if (existingEmail) {
-            return throwError("company.Company_email_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
-
-        const existingMobile = await User.findOne({ mobile, isDeleted: 0, _id: { $ne: userId } });
-        if (existingMobile) {
-            return throwError("company.Company_mobile_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
-        // Update fields
-        company.name = name || company.name;
-        company.email = email || company.email;
-        company.mobile = mobile || company.mobile;
-
-        if (password) {
-            company.password = bcryptPassword(password);
-        }
-
-        await company.save();
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+  try {
+      const { userId, name, email, mobile, password, packageId, expiryDate } = req.body;
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
     }
+
+    const company = await User.findById(userId);
+    if (!company) {
+      return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Update fields
+    company.name = name || company.name;
+    company.email = email || company.email;
+      company.mobile = mobile || company.mobile;
+    company.expiryDate = expiryDate || company.expiryDate;
+
+    if (password) {
+      company.password = bcryptPassword(password);
+    }
+    await company.save();
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
+
 
 
 export const deleteCompany = async (req: Request, res: Response) => {

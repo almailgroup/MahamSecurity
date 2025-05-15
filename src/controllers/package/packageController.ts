@@ -52,7 +52,6 @@ export const getPackage = async (req: Request, res: Response) => {
             .select("-_id title interval amount guardLimit siteLimit showUserLoggedHistory couponApplicable")
             .skip(skip)
             .limit(limit)
-            .sort({ createdAt: -1 });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_retrieved", {
             packages,

@@ -267,7 +267,12 @@
     "guard_limit_gt_zero": "Guard limit must be greater than 0.",
     "site_limit_gt_zero": "Site limit must be greater than 0.",
     "show_user_logged_history_required":"Show User Logged History is required.",
-    "coupon_applicable_required":"Coupon Applicable is required."
+    "coupon_applicable_required":"Coupon Applicable is required.",
+    "visitorId_invalid": "Invalid Visitor ID.",
+    "packageId_invalid": "Invalid Package ID.",
+    "expiry_date_required": "Expiry date is required.",
+    "packageId_required": "Package ID is required.",
+    "userId_invalid"  : "Invalid User ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -275,7 +280,11 @@
     "GuardType_updated": "Guard type updated successfully.",
     "GuardType_already_deleted": "Guard type already deleted.",
     "GuardType_deleted": "Guard type deleted successfully.",
-    "GuardType_fetched": "Guard type fetched successfully."
+    "GuardType_fetched": "Guard type fetched successfully.",
+    "Already_deactivated": "Guard type is already deactivated.",
+    "Already_activated": "Guard type is already activated.",
+    "GuardType_activated": "Guard type activated successfully.",
+    "GuardType_deactivated": "Guard type deactivated successfully."
   },
   "guard": {
     "Guard_created": "Guard created successfully.",
@@ -382,5 +391,13 @@
     "Package_retrieved": "Package retrieved successfully.",
     "Invalid_package_id": "Invalid package id.",
     "Package_add_updated":"Package add successfully."
+  },
+  "visitor":{
+    "Visitor_created":"Visitor created successfully.",
+    "visitor_fetched":"Visitor fetched successfully.",
+    "visitor_not_found":"Visitor not found.",
+    "visitor_updated":"Visitor updated successfully.",
+    "visitor_already_deleted":"Visitor already deleted.",
+    "visitor_deleted":"Visitor deleted successfully."
   }
 }

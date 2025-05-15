@@ -18,10 +18,11 @@ export interface userModelDoc {
   google2faStatus: number;
   hasSubAdmin: number;
   companyId: mongoose.ObjectId;
+  packageId: mongoose.ObjectId;
   roleId: mongoose.ObjectId;
   userType: number;
   lastLogin: Date;
-
+  expiryDate: Date;
   walletBalance: number;
   location: {
     type: string;
@@ -50,6 +51,7 @@ const userModelSchema = new Schema<userModelDoc>(
     mobile: { type: String },
     password: { type: String },
     profileImage: { type: String, default: null },
+    expiryDate: { type: Date },
     isActive: {
       type: Number,
       default: 1,
@@ -65,6 +67,11 @@ const userModelSchema = new Schema<userModelDoc>(
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.CompanyModel,
+      default: null,
+    },
+    packageId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.PackageModel,
       default: null,
     },
     roleId: {

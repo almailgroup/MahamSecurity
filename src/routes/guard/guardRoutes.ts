@@ -13,27 +13,32 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard-type",
         handler: guardTypeController.createGuardType,
         validation: validation("guardTypeValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
         path: "/get-guard-types",
         handler: guardTypeController.getGuardTypes,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
     },
     {
         method: "put",
         path: "/update-guard-type",
         handler: guardTypeController.updateGuardType,
         validation: validation("updateGuardTypeValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "delete",
         path: "/delete-guard-type",
         handler: guardTypeController.deleteGuardType,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
-        method: "get",
+        method: "put",
         path: "/active-guard-types",
         handler: guardTypeController.activeGuardTypes,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "post",

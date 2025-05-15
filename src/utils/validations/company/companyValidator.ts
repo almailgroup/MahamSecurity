@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { Request } from "express";
+import { checEmailkUserExists, checMobileUserExists } from "../../helper/userHelper";
+import { checkValidPhoneNumber } from "../../helper/commonHelper";
+import { objectIdValidator } from "../common/commonValidator";
 
 export const companyValidator = (req: Request) =>
   z.object({
+    packageId: objectIdValidator(req, "packageId"),
     name: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
@@ -12,13 +16,18 @@ export const companyValidator = (req: Request) =>
         .max(50, req.t("validation.name_max"))
     ),
 
-    email: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: req.t("validation.email_required"),
-      })
-        .email(req.t("validation.email_invalid"))
-    ),
+    email: z
+      .string({ required_error: req.t("validation.email_required") })
+      .email(req.t("validation.email_invalid"))
+      .min(1, req.t("validation.email_required"))
+      .superRefine(async (email, ctx: any) => {
+        const existingEmail = await checEmailkUserExists(email)
+        if (existingEmail) {
+          ctx.addIssue({
+            message: req.t("validation.email_already_exist"),
+          });
+        }
+      }),
 
     password: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -29,19 +38,41 @@ export const companyValidator = (req: Request) =>
         .max(128, req.t("validation.password_max"))
     ),
 
-    mobile: z.preprocess(
-      (value) => {
-        if (typeof value === "string") {
-          const cleaned = value.replace(/[\s+]/g, "");
-          return cleaned === "" ? undefined : cleaned;
+    mobile: z.string({
+      required_error: req.t("validation.phone_required"),
+      invalid_type_error: req.t("validation.phone_string"),
+    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
+      .superRefine(async (mobile, ctx: any) => {
+        const existingMobile = await checMobileUserExists(mobile)
+        console.log({ existingMobile });
+        if (existingMobile) {
+          ctx.addIssue({
+            message: req.t("validation.mobile_already_exist"),
+          });
         }
-        return value;
+      })
+      .superRefine(async (mobile, ctx: any) => {
+        const phoneCheck = checkValidPhoneNumber(mobile);
+        if (!phoneCheck) {
+          ctx.addIssue({
+            message: req.t("validation.mobile_invalid"),
+          });
+        }
+      }),
+    expiryDate: z.preprocess(
+      (val) => {
+        if (typeof val === "string" || val instanceof Date) {
+          const parsed = new Date(val);
+          return isNaN(parsed.getTime()) ? undefined : parsed;
+        }
+        return undefined;
       },
-      z
-        .string({ required_error: req.t("validation.mobile_required") })
-        .min(8, req.t("validation.mobile_min"))
-        .max(14, req.t("validation.mobile_max"))
-    ),
+      z.date({
+        required_error: req.t("validation.expiry_date_required"),
+        invalid_type_error: req.t("validation.invalid_expiry_date"),
+      })
+    )
+
   });
 
 
@@ -59,9 +90,8 @@ export const generalSettingValidator = (req: Request) =>
 
 export const updatedcompanyValidator = (req: Request) =>
   z.object({
-    userId: z.string({
-      required_error: req.t("validation.userId_required"),
-    }),
+    packageId: objectIdValidator(req, "packageId"),
+    userId: objectIdValidator(req, "userId"),
     name: z.preprocess(
       (val) => val === "" ? undefined : val,
       z.string({
@@ -70,26 +100,52 @@ export const updatedcompanyValidator = (req: Request) =>
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
     ),
-    email: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: req.t("validation.email_required"),
-      })
-        .email(req.t("validation.email_invalid"))
-    ),
-    mobile: z.preprocess(
-      (value) => {
-        if (typeof value === "string") {
-          const cleaned = value.replace(/[\s+]/g, "");
-          return cleaned === "" ? undefined : cleaned;
+    email: z
+      .string({ required_error: req.t("validation.email_required") })
+      .email(req.t("validation.email_invalid"))
+      .min(1, req.t("validation.email_required"))
+      .superRefine(async (email, ctx: any) => {
+        const existingEmail = await checEmailkUserExists(email)
+        if (existingEmail) {
+          ctx.addIssue({
+            message: req.t("validation.email_already_exist"),
+          });
         }
-        return value;
+      }),
+    mobile: z.string({
+      required_error: req.t("validation.phone_required"),
+      invalid_type_error: req.t("validation.phone_string"),
+    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
+      .superRefine(async (mobile, ctx: any) => {
+        const existingMobile = await checMobileUserExists(mobile)
+        console.log({ existingMobile });
+        if (existingMobile) {
+          ctx.addIssue({
+            message: req.t("validation.mobile_already_exist"),
+          });
+        }
+      })
+      .superRefine(async (mobile, ctx: any) => {
+        const phoneCheck = checkValidPhoneNumber(mobile);
+        if (!phoneCheck) {
+          ctx.addIssue({
+            message: req.t("validation.mobile_invalid"),
+          });
+        }
+      }),
+    expiryDate: z.preprocess(
+      (val) => {
+        if (typeof val === "string" || val instanceof Date) {
+          const parsed = new Date(val);
+          return isNaN(parsed.getTime()) ? undefined : parsed;
+        }
+        return undefined;
       },
-      z
-        .string({ required_error: req.t("validation.mobile_required") })
-        .min(8, req.t("validation.mobile_min"))
-        .max(14, req.t("validation.mobile_max"))
-    ),
+      z.date({
+        required_error: req.t("validation.expiry_date_required"),
+        invalid_type_error: req.t("validation.invalid_expiry_date"),
+      })
+    )
   });
 
 export const companySettingsValidator = (req: Request) =>

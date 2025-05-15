@@ -3,13 +3,15 @@ import { GuardType } from "../../models/guardTypeModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
+import { UserPayload } from "../../utils/interface/user";
 
 
 // CREATE GuardType
 export const createGuardType = async (req: Request, res: Response) => {
     try {
+        const companyId = (req.user as UserPayload)._id;
         const { title } = req.body;
-        const newGuardType = new GuardType({ title });
+        const newGuardType = new GuardType({ title , company: companyId });
         await newGuardType.save();
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_created", newGuardType);
     } catch (error: any) {
@@ -29,16 +31,32 @@ export const getGuardTypes = async (req: Request, res: Response) => {
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
         const search = req.query.search as string;
+        
         const query: any = { isDeleted: 0 };
+
         if (search) {
-            query.title = { $regex: search, $options: "i" }; 
+            query.title = { $regex: search, $options: "i" };
         }
+
+        const fieldsToExclude = "-_id -__v -updatedAt -createdAt -isDeleted -isActive -company";
+
         const [guardTypes, totalCount] = await Promise.all([
-            GuardType.find(query).skip(skip).limit(limit),
+            GuardType.find(query)
+                .select(fieldsToExclude)
+                .skip(skip)
+                .limit(limit),
             GuardType.countDocuments(query),
         ]);
+
         const totalPages = Math.ceil(totalCount / limit);
-        return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, { totalItems: totalCount, totalPages, currentPage: page, pageSize: limit, });
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, {
+            totalItems: totalCount,
+            totalPages,
+            currentPage: page,
+            pageSize: limit,
+        });
+
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -48,6 +66,7 @@ export const getGuardTypes = async (req: Request, res: Response) => {
         );
     }
 };
+
 
 // UPDATE GuardType by ID
 export const updateGuardType = async (req: Request, res: Response) => {
@@ -68,7 +87,7 @@ export const updateGuardType = async (req: Request, res: Response) => {
             return throwError("guardType.GuardType_not_found", StatusCodes.NOT_FOUND);
         }
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_updated", updated);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_updated");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -109,8 +128,30 @@ export const deleteGuardType = async (req: Request, res: Response) => {
 // GET all Active and Non-Deleted GuardTypes
 export const activeGuardTypes = async (req: Request, res: Response) => {
     try {
-        const activeTypes = await GuardType.find({ isActive: 1, isDeleted: 0 });
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_fetched", activeTypes);
+        const { guardId, isActive } = req.body;
+        if (typeof isActive !== "number" || ![1, 2].includes(isActive)) {
+            return throwError("guardType.Invalid_status_value", StatusCodes.UNPROCESSABLE_ENTITY);
+        }
+        const guardTypes = await GuardType.findById(guardId);
+        if (!guardTypes || guardTypes.isDeleted) {
+            return throwError("guardType.GuardType_not_found", StatusCodes.NOT_FOUND);
+        }
+        if (guardTypes.isActive === isActive) {
+            return throwError(
+                isActive === 1
+                    ? "guardType.Already_activated"
+                    : "guardType.Already_deactivated",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+        guardTypes.isActive = isActive;
+        await guardTypes.save();
+        if (isActive === 1) {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_activated");
+        } else {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_deactivated");
+            
+        }
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
