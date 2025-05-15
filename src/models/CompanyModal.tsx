@@ -8,6 +8,7 @@ import {
     DialogTitle,
 } from "@headlessui/react";
 import { Input } from "@/components/ui/input";
+import { InputPassWord } from "@/components/ui/input-password";
 import { FC, useEffect, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient } from "react-query";
@@ -18,7 +19,7 @@ import { addCompanyApi, editCompanyApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { t } from "i18next";
 
-// import { deviceValidationSchema } from "@/validation/validations";
+import { companyValidationSchema } from "@/validation/validations";
 
 
 
@@ -57,6 +58,23 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
         //         }, {});
         //     }
         // },
+        validate: (values) => {
+            try {
+                 const isEdit = Boolean(values?.userId);
+                companyValidationSchema(t, isEdit).parse(values);
+                return {};
+            } catch (error: any) {
+                const formErrors: Record<string, string> = {};
+                if (error?.errors) {
+                    error.errors.forEach((err: any) => {
+                        if (err.path && err.path.length > 0) {
+                            formErrors[err.path[0]] = err.message;
+                        }
+                    });
+                }
+                return formErrors;
+            }
+        },
         onSubmit: async (values) => {
             console.log(values, "values");
 
@@ -85,20 +103,42 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                 handleClose();
                 queryClient.invalidateQueries(["companyList"]);
             },
+            // onError: (error: any) => {
+            //     setBtnLoading(false);
+            //     const errorData = error?.data.error;
+            //     const errorMessage = error?.data?.message;
+            //     if (errorData) {
+            //         Object.keys(errorData).forEach((key) => {
+            //             setFieldError(key, errorData[key]);
+            //         });
+            //     } else if (errorMessage) {
+            //         toast.error(errorMessage);
+            //     } else {
+            //         toast.error("Something went wrong! Please try again");
+            //     }
+            // },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data.error;
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else if (errorMessage) {
-                    toast.error(errorMessage);
+                const errorMessage = error?.response?.data?.error || error?.data?.error;
+                // Field mapping based on keyword presence
+                const fields = ["email", "mobile", "name", "password"];
+
+                if (typeof errorMessage === "string") {
+                    const matchedField = fields.find((field) =>
+                        errorMessage.toLowerCase().includes(field)
+                    );
+
+                    if (matchedField) {
+                        setFieldError(matchedField, errorMessage);
+                    } else {
+                        toast.error(errorMessage);
+                    }
+                } else if (error?.response?.data?.message) {
+                    toast.error(error.response.data.message);
                 } else {
                     toast.error("Something went wrong! Please try again");
                 }
-            },
+            }
         }
     );
 
@@ -112,20 +152,40 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                 handleClose();
                 queryClient.invalidateQueries(["companyList"]);
             },
+            // onError: (error: any) => {
+            //     setBtnLoading(false);
+            //     const errorData = error?.data.error;
+            //     const errorMessage = error?.data?.message;
+            //     if (errorData) {
+            //         Object.keys(errorData).forEach((key) => {
+            //             setFieldError(key, errorData[key]);
+            //         });
+            //     } else if (errorMessage) {
+            //         toast.error(errorMessage);
+            //     } else {
+            //         toast.error("Something went wrong! Please try again");
+            //     }
+            // },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data.error;
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else if (errorMessage) {
-                    toast.error(errorMessage);
+                const errorMessage = error?.response?.data?.error || error?.data?.error;
+                // List of fields to detect from error message
+                const fields = ["email", "mobile", "name"];
+                if (typeof errorMessage === "string") {
+                    const matchedField = fields.find((field) =>
+                        errorMessage.toLowerCase().includes(field)
+                    );
+                    if (matchedField) {
+                        setFieldError(matchedField, errorMessage);
+                    } else {
+                        toast.error(errorMessage); // Generic fallback
+                    }
+                } else if (error?.response?.data?.message) {
+                    toast.error(error.response.data.message);
                 } else {
                     toast.error("Something went wrong! Please try again");
                 }
-            },
+            }
         }
     );
 
@@ -184,7 +244,7 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                     {editDeviceData && (
                                         <input
                                             type="hidden"
-                                            
+
                                             {...getFieldProps("userId")}
                                         />
                                     )}
@@ -232,11 +292,11 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                                 htmlFor="password"
                                                 className="block text-sm font-medium"
                                             >
-                                            {t("company_module.password")}
+                                                {t("company_module.password")}
 
                                             </label>
                                             <div>
-                                                <Input
+                                                <InputPassWord
                                                     id="password"
                                                     type="password"
                                                     placeholder="Enter Password"
@@ -254,7 +314,7 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                         htmlFor="number"
                                         className="block text-sm font-medium"
                                     >
-                                            {t("company_module.phone_number")}
+                                        {t("company_module.phone_number")}
 
                                     </label>
                                     <div>
@@ -271,16 +331,6 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                             component="span"
                                             className="pt-1 text-red-600 text-sm"
                                         />
-                                        {/* <InputIcon
-                                            type="Number"
-                                            placeholder="Enter Phone Number"
-                                            {...getFieldProps("mobile")}
-                                        />
-                                        <ErrorMessage
-                                            name="mobile"
-                                            component="span"
-                                            className="pt-1 text-red-600 text-sm"
-                                        /> */}
                                     </div>
 
                                     <div className="border-t border-border pt-4">
