@@ -1,0 +1,46 @@
+import { Router } from "express";
+import { RouteProps } from "../../utils/interface/common";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import { validation } from "../../utils/validations/validateRequest";
+import { UserType } from "../../utils/enum";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { shiftController } from "../../controllers/shifting/shiftController";
+
+const shiftingRoutesArray: RouteProps[] = [
+    {
+        method: "post",
+        path: "/add-shifting",
+        handler: shiftController.createShifting,
+        validation: validation("shiftingValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "get",
+        path: "/shift-list",
+        handler: shiftController.getAllShifts,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "put",
+        path: "/update-shifting",
+        handler: shiftController.updateShifting,
+        validation: validation("updateShiftingValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "patch",
+        path: "/shifting-status",
+        handler: shiftController.updateShiftingStatus,
+        validation: validation("shiftingStatusValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "delete",
+        path: "/delete-shifting",
+        handler: shiftController.deleteShifting,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+];
+
+const router = Router();
+export default apiRouteHandler(shiftingRoutesArray, router, true);

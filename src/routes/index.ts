@@ -9,7 +9,7 @@ import instructionRouter from "./instruction/instructionRouter";
 import siteRouter from "./site/siteRouter";
 import visitorRoutes from "./visitor/visitorRoutes";
 import packageRouter from "./package/packageRouter";
-
+import shiftingRouter from "./shifting/shiftingRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -19,9 +19,10 @@ router.use("/user", userRoutes);
 router.use('/gaurd', guardRoutes)
 router.use('/company', companyRouter)
 router.use('/email-smtp', emailSmtpRouter)
-router.use('/instruction',instructionRouter)
+router.use('/instruction', instructionRouter)
 router.use('/site', siteRouter)
 router.use('/visitor', visitorRoutes)
 router.use('/package', packageRouter)
+router.use('/shifting', shiftingRouter)
 
 export default router;

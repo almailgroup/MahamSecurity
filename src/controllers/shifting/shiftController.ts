@@ -1,0 +1,358 @@
+import { Request, Response } from "express";
+import { StatusCodes } from "http-status-codes";
+import { Shifting } from "../../models/shiftingModel";
+import { findUserByType, getCompanyId } from "../../utils/helper/userHelper";
+import { throwError } from "../../utils/handler/errorHandler";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { Types } from "mongoose";
+import { UserType } from "../../utils/enum";
+
+// Utility to convert "HH:mm" => minutes
+const toMinutes = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+
+// Reusable conflict check function
+async function hasShiftConflict({
+  siteId,
+  startTime,
+  endTime,
+  excludeId,
+}: {
+  siteId: string;
+  startTime: string;
+  endTime: string;
+  excludeId?: string;
+}) {
+  return await Shifting.findOne({
+    _id: { $ne: excludeId },
+    siteId,
+    isActive: 1,
+    isDeleted: 0,
+    $or: [
+      {
+        $and: [
+          { startTime: { $lte: startTime } },
+          { endTime: { $gt: startTime } },
+        ],
+      },
+      {
+        $and: [
+          { startTime: { $lt: endTime } },
+          { endTime: { $gte: endTime } },
+        ],
+      },
+      {
+        $and: [
+          { startTime: { $gte: startTime } },
+          { endTime: { $lte: endTime } },
+        ],
+      },
+    ],
+  });
+}
+
+// Validate start < end time
+function validateStartEndTime(startTime: string, endTime: string) {
+  if (toMinutes(startTime) >= toMinutes(endTime)) {
+    throw new Error("validation.start_must_be_less_than_end");
+  }
+}
+
+// Create Shifting
+async function createShifting(req: Request, res: Response) {
+  try {
+    const companyId = await getCompanyId(req);
+
+    const { siteId, shiftName, startTime, endTime, description } = req.body;
+    const createdBy = req.user._id;
+
+    // find site
+    await findUserByType(siteId, UserType.SITES, "site.Site_not_found")
+
+    // Conflict check: same site, overlapping shift time
+    const conflict = await hasShiftConflict({ siteId, startTime, endTime });
+    if (conflict) throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
+
+    await Shifting.create({
+      companyId,
+      siteId,
+      shiftName,
+      startTime,
+      endTime,
+      description,
+      createdBy,
+    });
+
+    return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "shifting.Shift_created");
+  } catch (error: any) {
+    return await prepareErrorResponse(req, res, error.message, error.statusCode);
+  }
+}
+
+// Get all shif
+async function getAllShifts(req: Request, res: Response) {
+  try {
+    // Pagination
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    // Filters
+    const companyId = req.query.companyId as string;
+    const siteId = req.query.siteId as string;
+    const search = (req.query.search as string)?.trim();
+    const isActive = req.query.isActive as string;
+
+    // Build match conditions
+    const matchStage: any = {
+      isDeleted: 0,
+    };
+
+    if (companyId && Types.ObjectId.isValid(companyId)) {
+      matchStage.companyId = new Types.ObjectId(companyId);
+    }
+
+    if (siteId && Types.ObjectId.isValid(siteId)) {
+      matchStage.siteId = new Types.ObjectId(siteId);
+    }
+
+    if (search) {
+      const searchRegex = { $regex: search, $options: "i" };
+      matchStage.shiftName = searchRegex;
+    }
+
+    if (isActive === "1" || isActive === "2") {
+      matchStage.isActive = +isActive;
+    }
+
+    const pipeline: any[] = [
+      { $match: matchStage },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyId",
+          foreignField: "_id",
+          as: "company",
+        },
+      },
+      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "companies",
+          localField: "company._id",
+          foreignField: "company",
+          as: "companyDetails",
+        },
+      },
+      { $unwind: { path: "$companyDetails", preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          company: {
+            $mergeObjects: ["$company", "$companyDetails"],
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+
+      {
+        $facet: {
+          data: [
+            { $sort: { startTime: 1 } },
+            { $skip: skip },
+            { $limit: limit },
+            {
+              $project: {
+                _id: 1,
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+                description: 1,
+                isActive: 1,
+                createdAt: 1,
+
+                // flattened company info (user + company details merged)
+                "company._id": 1,
+                "company.name": 1,
+                "company.appName": 1,
+                "company.favicon": 1,
+                "company.logo": 1,
+                "company.lightLogo": 1,
+
+                // site info
+                "site._id": 1,
+                "site.name": 1,
+              },
+            },
+          ],
+          totalCount: [{ $count: "count" }],
+        },
+      },
+    ];
+
+    const result = await Shifting.aggregate(pipeline);
+
+    const shifts = result[0]?.data || [];
+    const total = result[0]?.totalCount[0]?.count || 0;
+    return preparePaginationResponse(
+      StatusCodes.OK,
+      req, res, shifts, {
+      total,
+      page,
+      limit
+    }
+    );
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Internal Server Error",
+    });
+  }
+}
+
+// Update Shifting
+async function updateShifting(req: Request, res: Response) {
+  try {
+    const { shiftingId, siteId, shiftName, startTime, endTime, description } = req.body;
+
+    // Find existing shift
+    const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
+    if (!existingShift)
+      return prepareErrorResponse(
+        req,
+        res,
+        "shifting.Shift_not_found",
+        StatusCodes.NOT_FOUND
+      );
+
+    if (siteId) await findUserByType(siteId, UserType.SITES, "site.Site_not_found")
+
+    // Determine what start and end times will be after update
+    const newStartTime = startTime ?? existingShift.startTime;
+    const newEndTime = endTime ?? existingShift.endTime;
+    validateStartEndTime(newStartTime, newEndTime);
+
+    // If siteId, startTime and endTime are all present after update, check conflicts
+    if (siteId && newStartTime && newEndTime) {
+      const conflict = await hasShiftConflict({ siteId, startTime: newStartTime, endTime: newEndTime, excludeId: shiftingId });
+      if (conflict)
+        return prepareErrorResponse(req, res, "shifting.Shift_conflict", StatusCodes.CONFLICT);
+    }
+
+    // Update only provided fields
+    if (siteId) existingShift.siteId = siteId;
+    if (shiftName) existingShift.shiftName = shiftName;
+    if (startTime) existingShift.startTime = startTime;
+    if (endTime) existingShift.endTime = endTime;
+    if (description !== undefined) existingShift.description = description;
+
+    await existingShift.save();
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "shifting.Shifting_updated"
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+// Active and Deactive Shift
+async function updateShiftingStatus(req: Request, res: Response) {
+  try {
+    const { shiftingId, isActive } = req.body;
+
+    // Find existing shift, must not be deleted
+    const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
+    if (!existingShift) {
+      return prepareErrorResponse(req, res, "shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (existingShift.isActive === isActive) {
+      return prepareErrorResponse(
+        req,
+        res,
+        isActive === 1 ? "shifting.Already_activated" : "shifting.Already_deactivated",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // If activating, check conflicts on the same site
+    if (isActive === 1) {
+      const conflict = await hasShiftConflict({
+        siteId: existingShift.siteId.toString(),
+        startTime: existingShift.startTime,
+        endTime: existingShift.endTime,
+        excludeId: shiftingId,
+      });
+
+      if (conflict)
+        return prepareErrorResponse(req, res, "shifting.Shift_conflict", StatusCodes.CONFLICT);
+    }
+
+    // Update status
+    existingShift.isActive = isActive;
+    await existingShift.save();
+
+    const message = isActive === 1 ? "shifting.Shift_activated_successfully" : "shifting.Shift_deactivated_successfully";
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, message);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error.message || "error.internal_server_error",
+      error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+// Delete shift
+async function deleteShifting(req: Request, res: Response) {
+  try {
+    const { shiftingId } = req.query;
+
+    // Find shift not already deleted
+    const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
+    if (!existingShift) {
+      return prepareErrorResponse(req, res, "shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    existingShift.isDeleted = 1;
+    existingShift.isActive = 2;
+    await existingShift.save();
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "shifting.Shift_deleted_successfully");
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error.message || "error.internal_server_error",
+      error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+export const shiftController = {
+  createShifting,
+  getAllShifts,
+  updateShifting,
+  updateShiftingStatus,
+  deleteShifting,
+};

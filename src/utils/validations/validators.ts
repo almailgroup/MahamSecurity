@@ -7,6 +7,7 @@ import siteValidator from "./site/siteValidator";
 import instructionValidator from "./instruction/instructionValidator";
 import visitorValidator from "./visitor/visitorValidator";
 import packageValidator from "./package/packageValidator";
+import shiftingValidator from "./company/shiftingValidator";
 
 export default {
   // User auth validator
@@ -35,6 +36,11 @@ export default {
   companySettingsValidator: companyValidator.companySettingsValidator,
   emailSmtpValidator: emailSmtpValidator.emailSmtpValidator,
   generalSettingValidator: companyValidator.generalSettingValidator,
+
+  // Shifting validator
+  shiftingValidator: shiftingValidator.shiftingValidator,
+  updateShiftingValidator: shiftingValidator.updateShiftingValidator,
+  shiftingStatusValidator: shiftingValidator.shiftingStatusValidator,
 
   // Site validator
   siteValidator: siteValidator.siteValidator,

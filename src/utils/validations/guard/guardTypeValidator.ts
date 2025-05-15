@@ -162,7 +162,7 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.notes_string"),
       })
       .min(2, req.t("validation.notes_min"))
-      .max(50, req.t("validation.notes_max")),
+      .max(255, req.t("validation.notes_max")),
 
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId").optional(),
@@ -295,7 +295,7 @@ const guardupdateValidator = (req: Request) =>
         invalid_type_error: req.t("validation.notes_string"),
       })
       .min(2, req.t("validation.notes_min"))
-      .max(50, req.t("validation.notes_max"))
+      .max(255, req.t("validation.notes_max"))
       .optional(),
 
     guardDocument: z.string().optional(),

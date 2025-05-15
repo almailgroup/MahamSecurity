@@ -178,7 +178,7 @@
     "notes_required": "Notes is required.",
     "notes_string": "Notes must be a string.",
     "notes_min": "Notes must be at least 2 characters long",
-    "notes_max": "Notes cannot exceed 50 characters",
+    "notes_max": "Notes cannot exceed 255 characters",
 
     "guard_id_invalid":"Invalid guard id.",
     "companyId_required": "Company id is required.",
@@ -272,7 +272,17 @@
     "packageId_invalid": "Invalid Package ID.",
     "expiry_date_required": "Expiry date is required.",
     "packageId_required": "Package ID is required.",
-    "userId_invalid"  : "Invalid User ID."
+    "userId_invalid"  : "Invalid User ID.",
+
+    "shift_name_required": "Shift name is required.",
+    "start_time_required": "Start time is required.",
+    "end_time_required": "End time is required.",
+    "time_format": "Time must be in HH:mm format.",
+    "start_must_be_less_than_end": "Start time must be less than end time.",
+
+    "shiftingId_required": "Shifting ID is required.",
+    "shiftingId_string": "Shift ID must be a string.",
+    "shiftingId_invalid": "Invalid Shift ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -378,7 +388,7 @@
     "Site_activated_successfully": "Site activated successfully.",
     "Site_deactivated_successfully": "Site deactivated successfully."
   },
-  "package":{
+   "package":{
     "Package_title_already_exists": "Package title already exists.",
     "Package_created": "Package created successfully.",
     "Package_not_found": "Package not found.",
@@ -399,5 +409,19 @@
     "visitor_updated":"Visitor updated successfully.",
     "visitor_already_deleted":"Visitor already deleted.",
     "visitor_deleted":"Visitor deleted successfully."
+  },
+  "shifting": {
+    "Shift_created": "Shift created successfully.",
+    "Shift_conflict": "Shift timing overlaps with an existing shift at this site.",
+    "Shift_not_found": "Shift not found.",
+    "Shift_deleted": "Shift deleted successfully.",
+    "Shift_activated": "Shift activated successfully.",
+    "Shift_deactivated": "Shift deactivated successfully.",
+    "Shifting_updated": "Shifting updated successfully.",
+    "Already_activated": "Shift is already activated.",
+    "Already_deactivated": "Shift is already deactivated.",
+    "Shift_activated_successfully": "Shift activated successfully.",
+    "Shift_deactivated_successfully": "Shift deactivated successfully.",
+    "Shift_deleted_successfully": "Shift deleted successfully."
   }
 }

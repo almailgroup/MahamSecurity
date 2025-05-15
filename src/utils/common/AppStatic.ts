@@ -22,7 +22,9 @@ const modelConstants = {
   ExpenseModel: "Expense",
   InstructionModel: "Instruction",
   VisitorModel: "Visitor",
-  PackageModel: "Package"
+  PackageModel: "Package",
+  ShiftingModel: "Shifting",
+  SchedulingModel: "Scheduling",
 };
 
 export default { modelConstants };

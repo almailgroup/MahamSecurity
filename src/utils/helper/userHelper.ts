@@ -18,6 +18,19 @@ export async function findUser(_id: string | Types.ObjectId) {
   return user;
 }
 
+export async function findUserByType(_id: string | Types.ObjectId, type: UserType,errorKey:string) {
+  const user = await User.findOne({
+    _id: new Types.ObjectId(_id),
+    userType: type,
+    isActive: 1,
+    isDeleted: 0,
+  })
+    .select("_id mobile email name userType")
+    .lean();
+  if (!user) throwError(errorKey, StatusCodes.NOT_FOUND);
+  return user;
+}
+
 export async function findCompanyGuardById(
   guardId: string | Types.ObjectId,
   companyId: string | Types.ObjectId
