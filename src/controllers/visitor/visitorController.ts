@@ -5,6 +5,7 @@ import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handle
 import { UserPayload } from "../../utils/interface/user";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { throwError } from "../../utils/handler/errorHandler";
+import { UserType } from "../../utils/enum";
 
 
 export const createVisitor = async (req: Request, res: Response) => {
@@ -30,13 +31,45 @@ export const createVisitor = async (req: Request, res: Response) => {
     }
 }
 
-export const getVisitor = async(req: Request, res: Response) => {
+export const getVisitor = async (req: Request, res: Response) => {
     try {
-        
-    } catch (error) {
-        
+        const user = req.user as UserPayload;
+
+        let filter: any = { isDeleted: 0 };
+
+        // Determine filter based on user type
+        switch (user.userType) {
+            case UserType.GUARD:
+                filter.guard = user._id;
+                break;
+            case UserType.SITES: // Assuming 'site' users fall under this
+            case UserType.ADMIN: // Optional: admins might want to fetch all site visitors
+            case UserType.SUB_ADMIN:
+            case UserType.SUPERVISOR:
+            case UserType.COMPANY:
+            case UserType.MAINTENANCE:
+            case UserType.PATROLLING:
+                filter.site = user._id;
+                break;
+            default:
+                throwError(
+                    "auth.unauthorized",
+                    StatusCodes.FORBIDDEN
+                );
+        }
+
+        const visitors = await Visitor.find(filter).sort({ createdAt: -1 });
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_fetched", { visitors });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-}
+};
 
 export default {
     createVisitor,

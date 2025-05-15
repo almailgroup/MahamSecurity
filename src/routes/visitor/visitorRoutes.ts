@@ -15,6 +15,12 @@ const visitorRoutesArray: RouteProps[] = [
         validation: validation("visitorValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
+    {
+        method: "get",
+        path: "/get-visitors",
+        handler: visitorController.getVisitor,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES])]
+    },
 ]
 
 
