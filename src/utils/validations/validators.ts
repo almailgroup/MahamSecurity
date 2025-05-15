@@ -6,6 +6,7 @@ import userValidator from "./user/userValidator";
 import siteValidator from "./site/siteValidator";
 import instructionValidator from "./instruction/instructionValidator";
 import visitorValidator from "./visitor/visitorValidator";
+import packageValidator from "./package/packageValidator";
 
 export default {
   // User auth validator
@@ -46,4 +47,7 @@ export default {
 
   //visitor validator
   visitorValidator: visitorValidator.visitorValidator,
+
+  //package validator
+  packageValidator: packageValidator.packageValidator,
 };

@@ -8,6 +8,8 @@ import emailSmtpRouter from "./company/emailSmtpRouter";
 import instructionRouter from "./instruction/instructionRouter";
 import siteRouter from "./site/siteRouter";
 import visitorRoutes from "./visitor/visitorRoutes";
+import packageRouter from "./package/packageRouter";
+
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -20,5 +22,6 @@ router.use('/email-smtp', emailSmtpRouter)
 router.use('/instruction',instructionRouter)
 router.use('/site', siteRouter)
 router.use('/visitor', visitorRoutes)
+router.use('/package', packageRouter)
 
 export default router;
