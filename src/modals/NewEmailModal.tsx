@@ -4,35 +4,27 @@ import { toast } from "react-toastify";
 import { Loader, Mail, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-
 import { authStore } from "@/context/AuthProvider";
 import { InputIcon } from "@/components/ui/input-icon";
-import * as z from "zod";
 import { changeCredential } from "@/actions/authAction";
+import { getNewEmailSchema } from "@/validation/validations";
 
 interface NewEmailModalProps {
     open: boolean;
     close: () => void;
     setVerifyOtpModalOpen: any;
+    t: (key: string) => string
 }
 
 const NewEmailModal: FC<NewEmailModalProps> = ({
     open,
     close,
-    setVerifyOtpModalOpen
+    setVerifyOtpModalOpen, t
 }) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const { userAuthData, updateUserAuthData } = authStore();
+    const emailSchema = getNewEmailSchema(t);
 
-    // Create validation schema using Zod
-    const emailSchema = z.object({
-        email: z
-            .string({ required_error: "Email is required!" })
-            .email("Please enter a valid email address")
-            .transform((val) => val.trim()),
-    });
-
-    // Setup Formik
     const formik = useFormik({
         initialValues: {
             email: "",
@@ -62,18 +54,23 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
                     // Update auth data with new email and token
                     updateUserAuthData({
                         ...userAuthData,
-                        email: values.email,      // Store new email
+                        email: values.email,
                         token: response?.data?.token,
                         verifyType: response?.data?.verifyType,
                         emailToken: response?.data?.token // Store token for later use in profile update
                     });
-                    
+
                     setBtnLoading(false);
                     handleClose();
                     setVerifyOtpModalOpen(true);
                 }
-            } catch (error) {
-                toast.error("Something went wrong! Please try again.");
+            } catch (error: any) {
+                const errorData = error?.data.error;
+                if (errorData) {
+                    toast.error(errorData)
+                } else {
+                    toast.error("Something went wrong! Please try again.");
+                }
                 setBtnLoading(false);
             }
         }
@@ -114,12 +111,11 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
                         className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
                     >
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                New Email
+                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight text-center">
+                                {t("general_module.new_email")}
                             </DialogTitle>
                             <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
                                 <X className="h-3 w-3" />
-                                <span className="sr-only">Close</span>
                             </Button>
                         </div>
                         <div className="dialog-body">
@@ -129,8 +125,7 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
                                         <div>
                                             <InputIcon
                                                 type="email"
-                                                labelText="Email Address"
-                                                placeholder="Enter your new email address"
+                                                placeholder={t("general_module.enter_email_address")}
                                                 {...getFieldProps("email")}
                                             />
                                             <ErrorMessage
@@ -141,7 +136,7 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
                                         </div>
 
                                         <Button type="submit" disabled={btnLoading} size="sm">
-                                            {btnLoading ? <Loader /> : "Send OTP"}
+                                            {btnLoading ? <Loader /> : t("general_module.send_otp")}
                                         </Button>
                                     </div>
                                 </form>

@@ -1,17 +1,9 @@
 'use client'
-import { ContentLayout } from "@/components/layout/contentLayout"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Camera } from "lucide-react"
-import Image from "next/image"
-import { useEffect, useState } from "react"
 import AccountSetting from "./AccountSetting"
 import ChangePassword from "./ChangePassword"
-import { authStore } from "@/context/AuthProvider"
-import { toast } from "react-toastify"
-import { ImagePath } from "@/Constant"
 import permissionProvider from "@/context/PermissionProvider"
-const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const Setting = ({ t }: { t: (key: string) => string }) => {
     const { admin, permissions } = permissionProvider();
@@ -21,10 +13,9 @@ const Setting = ({ t }: { t: (key: string) => string }) => {
                 <Card className="col-span-1 h-[max-content]">
                     <CardContent>
 
-
                         <TabsList className="h-[unset] flex flex-col gap-3 p-2">
                             <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="account">
-                                <span className="me-2">{t("general_module.account_settings")}</span>
+                                <span className="me-2">{t("general_module.user_profile")}</span>
                             </TabsTrigger>
                             <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="password">
                                 <span className="me-2">{t("general_module.change_password")}</span>

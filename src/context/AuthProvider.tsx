@@ -31,6 +31,7 @@ const authStore = middleware_((set: any, get: any) => ({
     email: "",
     mobile: "",
     emailToken: null,
+    mobileToken: null,
     token: null,
     type: 1,
     isFirstTimeForEmail: true,
@@ -44,11 +45,12 @@ const authStore = middleware_((set: any, get: any) => ({
         refreshToken: data?.refreshToken,
         adminData: {
           id: data?.user?._id,
-          userName: data?.user?.userName,
+          name: data?.user?.name,
           email: data?.user?.email,
           google2faStatus: data?.user?.google2faStatus,
           mobile: data?.user?.mobile,
           profileImage: data?.user?.profileImage,
+          userType: data?.user?.userType
         },
         isAuthenticated: true,
       });
@@ -69,11 +71,12 @@ const authStore = middleware_((set: any, get: any) => ({
     set({
       adminData: {
         id: data?._id,
-        userName: data?.userName,
+        name: data?.name,
         email: data?.email,
         google2faStatus: data?.google2faStatus,
         mobile: data?.mobile,
         profileImage: data?.profileImage,
+        userType: data?.userType
       },
     });
   },
@@ -84,6 +87,7 @@ const authStore = middleware_((set: any, get: any) => ({
         mobile: data?.mobile ?? "",
         token: data?.token ?? null,
         emailToken: data?.emailToken ?? null,
+        mobileToken: data?.mobileToken ?? null,
         verifyType: data?.verifyType ?? null,
         type: data?.type ?? 1,
         isFirstTimeForEmail: data?.isFirstTimeForEmail ?? true,

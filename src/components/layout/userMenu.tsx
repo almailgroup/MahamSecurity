@@ -29,6 +29,8 @@ import permissionProvider from "@/context/PermissionProvider";
 import Swal from "sweetalert2";
 import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
+import Image from "next/image";
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
 const UserMenu = ({ }: userMenuProps) => {
@@ -94,26 +96,33 @@ const UserMenu = ({ }: userMenuProps) => {
                 variant="lightSecondary"
                 className="relative h-8 w-8 rounded-full"
               >
-                <Avatar className="h-8 w-8">
-                  {adminData?.image ? (
-                    <AvatarImage
-                      src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${adminData.image}`}
-                      alt="Avatar"
-                      className="object-cover w-full h-full rounded-full"
-                    />
-                  ) : (
-                    <div
-                      className="flex items-center justify-center h-full w-full rounded-full font-bold text-white"
-                      style={{
-                        backgroundColor: "#ff4d94",
-                        color: "#ccffff",
-                      }}
-                    >
-                      {adminData?.name?.charAt(0)?.toUpperCase() || ''}
-                    </div>
-                  )}
-                </Avatar>
+                <Button
+                  variant="lightSecondary"
+                  className="relative h-8 w-8 rounded-full"
+                >
+                  <Avatar className="h-8 w-8 w-8 rounded-full overflow-hidden">
+                    {adminData?.profileImage ? (
+                      <Image
+                        src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${adminData.profileImage}`}
+                        alt="Avatar"
+                        width={32}
+                        height={32}
+                        className="w-full h-full object-cover object-center"
+                      />
+                    ) : (
+                      <div
+                        className="flex items-center justify-center h-full w-full rounded-full font-bold text-white text-sm"
+                        style={{
+                          backgroundColor: "#ff4d94",
+                          color: "#ccffff",
+                        }}
+                      >
+                        {adminData?.name?.charAt(0)?.toUpperCase() || "A"}
+                      </div>
+                    )}
+                  </Avatar>
 
+                </Button>
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
@@ -129,8 +138,8 @@ const UserMenu = ({ }: userMenuProps) => {
       >
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-semibold leading-none">{adminData.userName}</p>
-            <p className="text-xs leading-none ">{adminData.email}</p>
+            <p className="text-sm font-semibold leading-none">{adminData?.name}</p>
+            <p className="text-xs leading-none ">{adminData?.email}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

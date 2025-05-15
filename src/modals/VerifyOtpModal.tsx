@@ -18,8 +18,9 @@ interface VerifyOtpModalProps {
     token?: string;
     setUpdateEmailModalOpen?: any;
     setUpdateMobileModalOpen?: any;
-    setDoctorCredData?: any
-    doctorCredData?: any
+    setUserCredData?: any
+    userCredData?: any
+    t: (key: string) => string
 }
 
 const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
@@ -27,13 +28,12 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
     close,
     setUpdateEmailModalOpen,
     setUpdateMobileModalOpen,
-    setDoctorCredData,
-    doctorCredData
+    setUserCredData,
+    userCredData, t
 }) => {
-    const { lng } = useParams();
-    const { t } = useTranslation(lng, "validations");
+
     const [btnLoading, setBtnLoading] = useState(false);
-    const [resendTimer, setResendTimer] = useState(30);
+    const [resendTimer, setResendTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
     const { userAuthData, updateUserAuthData } = authStore();
 
@@ -97,7 +97,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
     // Reset timer when modal opens
     useEffect(() => {
         if (open) {
-            setResendTimer(30);
+            setResendTimer(60);
             setCanResend(false);
         }
     }, [open]);
@@ -110,97 +110,92 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                 preToken: userAuthData?.token,
                 type: userAuthData?.type,
             });
-
             const { message, data } = response;
-
             if (message) toast.success(message);
-
             if (data?.token) {
                 setFieldValue("token", data.token);
                 updateUserAuthData({ ...userAuthData, token: data.token });
             }
             setCanResend(false);
-            setResendTimer(30);
-        } catch (err) {
-            toast.error("Failed to resend OTP");
+            setResendTimer(60);
+        } catch (error: any) {
+            if (error?.error) {
+                toast.error(error?.error)
+            } else {
+                toast.error("Failed to resend OTP");
+            }
         }
     };
 
     const handleVerifyOtp = async (values: any) => {
-        let payload: any = {
+        const payload: any = {
             ...values,
             otp: Number(values.otp),
             token: userAuthData?.token,
-            type: userAuthData?.type
+            type: userAuthData?.type,
         };
 
-        const { data, message, error, status }: DataResponse = await verifyOtp(payload);
         setBtnLoading(false);
 
-        if (Number(status) === 2) {
-            if (typeof error === 'string') {
-                toast.error(error);
-                return;
-            } else {
-                Object.entries(error).forEach(([key, value]) => {
-                    setFieldError(key as any, value as string);
-                });
-                return;
-            }
-        }
+        try {
+            const { data, message } = await verifyOtp(payload);
+            setBtnLoading(false);
 
-        if (message) {
-            toast.success(message);
-            formik.resetForm();
-            close();
+            if (message) {
+                toast.success(message);
+                formik.resetForm();
+                close();
 
-            // For Email
-            if (userAuthData?.type === 2) {
-                if (userAuthData?.isFirstTimeForEmail === true) {
-                    setUpdateEmailModalOpen(true);
+                // For Email
+                if (userAuthData?.type === 2) {
+                    if (userAuthData?.isFirstTimeForEmail === true) {
+                        setUpdateEmailModalOpen(true);
+                        updateUserAuthData({
+                            ...userAuthData,
+                            token: data?.token,
+                            verifyType: data?.verifyType,
+                            isFirstTimeForEmail: false,
+                        });
+                    } else {
+                        updateUserAuthData({
+                            ...userAuthData,
+                            emailToken: data?.token,
+                        });
+                        setUserCredData({ ...userCredData, email: userAuthData.email });
+                    }
+                }
+
+                // Additional check — verifyType === 3
+                if (data?.verifyType === 3) {
                     updateUserAuthData({
                         ...userAuthData,
-                        token: data?.token,
-                        verifyType: data?.verifyType,
-                        isFirstTimeForEmail: false,
-                        isOldEmailVerified: true
+                        emailToken: data?.token,
+                        mobileToken: data?.token,
                     });
-                } else {
-                    updateUserAuthData({
-                        ...userAuthData,
-                        emailToken: data?.token // ✅ NEW verified email token
-                    });
-                    setDoctorCredData({ ...doctorCredData, email: userAuthData.email })
+                }
+
+                // For Phone
+                if (userAuthData?.type === 1) {
+                    if (userAuthData?.isFirstTimeForMobile === true) {
+                        setUpdateMobileModalOpen(true);
+                        updateUserAuthData({
+                            ...userAuthData,
+                            token: data?.token,
+                            verifyType: data?.verifyType,
+                            isFirstTimeForMobile: false,
+                        });
+                    } else {
+                        updateUserAuthData({
+                            ...userAuthData,
+                            mobileToken: data?.token,
+                        });
+                        setUserCredData({ ...userCredData, mobile: userAuthData.mobile });
+                    }
                 }
             }
 
-            // ✅ Additional check — if `verifyType === 3`, also store `emailToken`
-            if (data?.verifyType === 3) {
-                updateUserAuthData({
-                    ...userAuthData,
-                    emailToken: data?.token
-                });
-            }
-
-            // For Phone
-            if (userAuthData?.type === 1) {
-                if (userAuthData?.isFirstTimeForMobile === true) {
-                    setUpdateMobileModalOpen(true);
-                    updateUserAuthData({
-                        ...userAuthData,
-                        isFirstTimeForMobile: false,
-                        isOldMobileVerified: true
-                    });
-                } else {
-                    // After new mobile verification, store token for profile update
-                    updateUserAuthData({
-                        ...userAuthData,
-                        mobileToken: data?.token // Store the verified mobile token
-                    });
-
-
-                }
-            }
+        } catch (error: any) {
+            toast.error(error.error);
         }
     };
 
@@ -214,12 +209,11 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                         className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
                     >
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
-                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                Verify OTP
+                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight text-center">
+                                {t("general_module.verify_otp")}
                             </DialogTitle>
                             <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
                                 <X className="h-3 w-3" />
-                                <span className="sr-only">Close</span>
                             </Button>
                         </div>
                         <div className="dialog-body">
@@ -253,6 +247,9 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                                                 </p>
                                             )}
                                         </div>
+                                        <Button type="submit" disabled={btnLoading || values.otp.length !== 4} size="sm">
+                                            {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
+                                        </Button>
                                     </div>
                                 </form>
                             </FormikProvider>

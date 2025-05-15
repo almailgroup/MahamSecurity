@@ -43,7 +43,7 @@ interface ChangePasswordPayload {
 
 export async function changePassword(payload: ChangePasswordPayload) {
     try {
-        const response = await axiosPrivate.put(AUTH_API_URL.changePassword, payload)
+        const response = await axiosPrivate.post(AUTH_API_URL.changePassword, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -144,7 +144,7 @@ export async function verifyOtp(payload: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
+        const responseErrorObject: DataResponse = error.response.data;
         throw responseErrorObject;
     }
 }

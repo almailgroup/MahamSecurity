@@ -4,15 +4,17 @@ import 'react-international-phone/style.css';
 
 interface PhoneInputProps {
     field?: any;
+    disabled?: boolean
 }
 
-const PhoneInput: FC<PhoneInputProps> = ({ field, ...props }) => {
+const PhoneInput: FC<PhoneInputProps> = ({ field, disabled= false, ...props }) => {
     return (
         <PhoneInputMain
             {...props}
             {...field}
             disableFocusAfterCountrySelect={true}
             forceDialCode={true}
+            disabled={disabled}
             placeholder='Enter Phone Number'
             className='relative'
             defaultCountry='cu'

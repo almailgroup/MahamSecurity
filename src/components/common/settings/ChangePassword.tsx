@@ -3,7 +3,6 @@ import { changePassword } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import H5 from "@/components/ui/h5";
 import { InputPassWord } from "@/components/ui/input-password";
 import { getChangePasswordSchema } from "@/validation/validations";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -66,9 +65,6 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
     return (
         <Card>
             <CardHeader className="pb-0 xl:pb-0">
-                <CardTitle>
-                    <H5>{t("general_module.change_password")}</H5>
-                </CardTitle>
             </CardHeader>
             <CardContent>
                 <Form {...form}>
@@ -129,7 +125,7 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
                         </div>
 
                         <Button disabled={btnLoading} type="submit" className="w-full">
-                            {btnLoading ? <Loader /> : t("general_module.save_password")}
+                            {btnLoading ? <Loader /> : t("auth.save")}
                         </Button>
                     </form>
                 </Form>

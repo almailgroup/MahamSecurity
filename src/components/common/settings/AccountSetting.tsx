@@ -18,7 +18,7 @@ import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { getAccountSchema } from "@/validation/validations";
-// import NewEmailModal from "@/modals/NewEmailModal";
+import NewMobileModal from "@/modals/NewMobileModal";
 import VerifyOtpModal from "@/modals/VerifyOtpModal";
 import NewEmailModal from "@/modals/NewEmailModal";
 import Image from "next/image";
@@ -35,12 +35,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const [updateEmailModalOpen, setUpdateEmailModalOpen] = useState<boolean>(false)
     const [updateMobileModalOpen, setUpdateMobileModalOpen] = useState<boolean>(false)
     const [verifyOtpModalOpen, setVerifyOtpModalOpen] = useState(false)
-
-    const { adminData } = authStore();
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
     const [isLoading, setIsLoading] = useState<boolean>(true)
 
+    const { adminData } = authStore();
     const schema = getAccountSchema(t);
 
     const { data: profileData, isFetching: profileLoading } = useQuery(
@@ -55,7 +54,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             refetchOnWindowFocus: false,
         }
     );
-    const [doctorCredData, setDoctorCredData] = useState({
+
+    const [userCredData, setUserCredData] = useState({
         email: profileData?.email,
         mobile: profileData?.mobile
     })
@@ -85,8 +85,6 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 updateUserAuthData({});
             },
             onError: (error: any) => {
-                console.log(error, "error");
-
                 const errorMessage = error?.data?.error || "Something went wrong!";
                 toast.error(errorMessage);
             },
@@ -106,8 +104,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 const payload = {
                     name: currentValues.name,
                     email: userAuthData?.email,
-                    phone: userAuthData?.phone,
-                    emailToken: userAuthData?.emailToken || undefined, // Fallback to undefined if null
+                    mobile: userAuthData?.mobile,
+                    emailToken: userAuthData?.emailToken || undefined,
                     mobileToken: userAuthData?.mobileToken || undefined,
                     profileImage: res,
                 };
@@ -130,7 +128,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             const payload: Record<string, any> = {
                 name: values.name,
                 email: userAuthData?.email,
-                phone: userAuthData?.phone,
+                mobile: userAuthData?.mobile,
                 profileImage: uploadedImage !== "" ? undefined : adminData?.profileImage,
             };
 
@@ -148,9 +146,13 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 await updateProfileApi(payload);
             }
 
-        } catch (error) {
-            console.log(error, "on submit error ");
-            console.error("API Error:", error);
+        } catch (error: any) {
+            const errorData = error?.data.error;
+            if (errorData) {
+                toast.error(errorData)
+            } else {
+                toast.error("Something went wrong! Please try again.");
+            }
             setBtnLoading(false);
         }
     }
@@ -162,6 +164,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
         if (Number(status) === 2) {
             if (typeof error === 'string') {
+
+
                 toast.error(error)
                 return
             }
@@ -205,25 +209,35 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     useEffect(() => {
         if (profileData) {
-
-            if (doctorCredData?.email != form.getValues().email) {
-                form.setValue('email', doctorCredData?.email)
-                setIsLoading(false)
-                return
-            }
-            if (doctorCredData?.mobile != form.getValues().mobile) {
-                form.setValue('mobile', doctorCredData?.mobile)
-                setIsLoading(false)
-                return
-            }
-
-            setDoctorCredData({
+            // First set the doctorCredData from profileData
+            setUserCredData({
                 email: profileData?.email ?? '',
                 mobile: profileData?.mobile ?? ''
-            })
-            setIsLoading(false)
+            });
+
+            // Then update form values if needed
+            if (profileData?.email && profileData.email !== form.getValues().email) {
+                form.setValue('email', profileData.email);
+            }
+
+            if (profileData?.mobile && profileData.mobile !== form.getValues().mobile) {
+                form.setValue('mobile', profileData.mobile);
+            }
+
+            setIsLoading(false);
         }
-    }, [doctorCredData?.email, doctorCredData?.mobile])
+    }, [profileData]);
+
+    // Add another effect to handle when doctorCredData changes (e.g. after OTP verification)
+    useEffect(() => {
+        if (userCredData?.email && userCredData.email !== form.getValues().email) {
+            form.setValue('email', userCredData.email);
+        }
+
+        if (userCredData?.mobile && userCredData.mobile !== form.getValues().mobile) {
+            form.setValue('mobile', userCredData.mobile);
+        }
+    }, [userCredData]);
 
 
     const handleImageChange = async (event: any) => {
@@ -251,7 +265,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     return (
         <Card>
             <CardHeader className="pb-0 xl:pb-0">
-                <H5>{t("general_module.account_setting")}</H5>
+                {/* <H5>{t("general_module.account_setting")}</H5> */}
             </CardHeader>
             <CardContent>
                 <Form {...form}>
@@ -338,7 +352,6 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                                     type="email"
                                                     prefixIcon={<Mail className="text-primary" />}
                                                     labelText={t("general_module.email_address")}
-                                                    placeholder={t("general_module.enter_email_address")}
                                                     className="pr-16"
                                                     {...field}
                                                     disabled={true}
@@ -364,7 +377,14 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                                     {t("general_module.contact_number")}
                                                 </Label>
                                                 <div className="relative">
-                                                    <PhoneInput field={field} />
+
+                                                    <PhoneInput
+                                                        field={{
+                                                            value: field.value,
+                                                            onChange: (value: string) => field.onChange(value)
+                                                        }}
+                                                        disabled={true}
+                                                    />
                                                     <Button variant={true ? "default" : "outline"} className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7' type='button' onClick={handleSendOtpToMobile}>
                                                         {'Change'}
                                                     </Button>
@@ -375,36 +395,38 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                     </FormItem>
                                 )}
                             />
-
-
                         </div>
                         {(admin == 0 ||
                             (admin == 1 &&
                                 permissions.includes("admin_update_profile"))) && (
                                 <Button disabled={btnLoading} type="submit" className="w-full">
-                                    {btnLoading ? <Loader /> : t("general_module.update_profile")}
+                                    {btnLoading ? <Loader /> : t("auth.save")}
                                 </Button>
                             )}
                     </form>
                 </Form>
+
                 <VerifyOtpModal
                     open={verifyOtpModalOpen}
                     close={() => setVerifyOtpModalOpen(false)}
                     setUpdateEmailModalOpen={setUpdateEmailModalOpen}
                     setUpdateMobileModalOpen={setUpdateMobileModalOpen}
-                    setDoctorCredData={setDoctorCredData}
-                    doctorCredData={doctorCredData}
+                    setUserCredData={setUserCredData}
+                    userCredData={userCredData}
+                    t={t}
                 />
                 <NewEmailModal
                     open={updateEmailModalOpen}
                     close={() => setUpdateEmailModalOpen(false)}
                     setVerifyOtpModalOpen={setVerifyOtpModalOpen}
+                    t={t}
                 />
-                {/* <NewMobileModal
+                <NewMobileModal
                     open={updateMobileModalOpen}
                     close={() => setUpdateMobileModalOpen(false)}
                     setVerifyOtpModalOpen={setVerifyOtpModalOpen}
-                /> */}
+                    t={t}
+                />
             </CardContent>
         </Card>
 

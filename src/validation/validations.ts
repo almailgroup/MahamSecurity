@@ -91,6 +91,22 @@ export const getAccountSchema = (t: any) => z.object({
     .max(16, { message: t("account.mobile_max") }),
 });
 
+export const getNewEmailSchema = (t: any) => z.object({
+  email: z
+    .string()
+    .trim()
+    .email({ message: t("account.email_invalid") })
+    .min(1, { message: t("account.email_required") })
+});
+
+export const getNewMobileSchema = (t: any) => z.object({
+  mobile: z
+    .string()
+    .nonempty({ message: t("account.mobile_required") })
+    .min(8, { message: t("account.mobile_min") })
+    .max(16, { message: t("account.mobile_max") }),
+});
+
 export const getChangePasswordSchema = (t: any) => {
   return z.object({
     currentPassword: z
@@ -116,4 +132,7 @@ export const getChangePasswordSchema = (t: any) => {
       path: ["newPassword"],
     });
 };
+
+
+
 
