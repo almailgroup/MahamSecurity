@@ -257,7 +257,17 @@
     "siteId_invalid": "Invalid Site ID.",
 
     "guardId_string": "Gaurd ID must be a string.",
-    "guardId_invalid": "Invalid Gaurd ID."
+    "guardId_invalid": "Invalid Gaurd ID.",
+
+    "interval_required":"Interval is required.",
+    "amount_required":"Amount is required.",
+    "amount_gt_zero": "Amount must be greater than 0.",
+    "guard_limit_required":"Guard Limit is required.",
+    "site_limit_required":"Site Limit is required.",
+    "guard_limit_gt_zero": "Guard limit must be greater than 0.",
+    "site_limit_gt_zero": "Site limit must be greater than 0.",
+    "show_user_logged_history_required":"Show User Logged History is required.",
+    "coupon_applicable_required":"Coupon Applicable is required."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -358,5 +368,19 @@
     "Already_deactivated": "Site is already deactivated.",
     "Site_activated_successfully": "Site activated successfully.",
     "Site_deactivated_successfully": "Site deactivated successfully."
+  },
+  "package":{
+    "Package_title_already_exists": "Package title already exists.",
+    "Package_created": "Package created successfully.",
+    "Package_not_found": "Package not found.",
+    "Package_updated": "Package updated successfully.",
+    "Package_already_deleted": "Package already deleted.",
+    "Package_deleted": "Package deleted successfully.",
+    "Package_id_required": "Package id required.",
+    "Product_not_create": "Product not created.",
+    "Plan_not_create": "Plan not created.",
+    "Package_retrieved": "Package retrieved successfully.",
+    "Invalid_package_id": "Invalid package id.",
+    "Package_add_updated":"Package add successfully."
   }
 }
