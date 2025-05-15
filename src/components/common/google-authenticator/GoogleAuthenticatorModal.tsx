@@ -1,4 +1,5 @@
 import { google2faCheck } from "@/actions/authAction";
+import { Button } from "@/components/ui/button";
 import CustomInputOtp from "@/components/ui/custom-input-otp";
 import {
     Dialog,
@@ -9,7 +10,9 @@ import {
 import { useTranslation } from "@/i18n/client";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
+import { Loader } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 
@@ -18,13 +21,15 @@ type GoogleAuthenticatorModalProps = {
     isOpen: boolean;
     setIsOpen: any;
     adminData: any;
+    close: () => void;
     messageStatus: number;
     t: (key: string) => string;
 }
 
-export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, messageStatus, t }: GoogleAuthenticatorModalProps) {
+export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, messageStatus, t }: GoogleAuthenticatorModalProps) {
     const schema = twoFaValidationSchema(t);
     const queryClient = useQueryClient();
+    const [btnLoading, setBtnLoading] = useState(false);
 
     const { mutateAsync: google2faCheckApi } = useMutation(
         async (data: any) => {
@@ -67,20 +72,23 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, message
             }
         },
         onSubmit: async (values) => {
+            setBtnLoading(true);
             try {
                 await google2faCheckApi(values);
             } catch (error) {
+                setBtnLoading(false);
             }
         },
     });
 
-    const { handleSubmit, getFieldProps, setFieldError } = formik;
+    const { handleSubmit, values } = formik;
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) setIsOpen(false); }}>
-            <DialogContent className="xsm:max-w-[530px]" onPointerDownOutside={(e) => e.preventDefault()}>
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) setIsOpen(false); }} >
+            <DialogContent className="xsm:max-w-[530px]">
                 <DialogHeader>
-                    <DialogTitle>
+
+                    <DialogTitle className="text-center">
                         {messageStatus == 0
                             ? t("authenticator.enable")
                             : messageStatus == 1
@@ -96,6 +104,11 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, adminData, message
                                     {/* Custom OTP Input - Auto submits when last digit is entered */}
                                     <CustomInputOtp errorClassName="ms-14" className="" formik={formik} handleSubmit={handleSubmit} />
                                 </div>
+                            </div>
+                            <div className="text-center">
+                                <Button type="submit" disabled={btnLoading || values.otp.length !== 6} size="sm">
+                                    {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
+                                </Button>
                             </div>
                         </form>
                     </FormikProvider>

@@ -99,6 +99,7 @@ const ForgotPassword = () => {
     );
 
     const toggleLoginMethod = () => {
+        formik.resetForm();
         setForgotPasswordMethod(forgotPasswordMethod === "email" ? "mobile" : "email");
     };
     return (

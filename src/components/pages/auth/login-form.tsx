@@ -111,6 +111,7 @@ const LoginForm = () => {
   );
 
   const toggleLoginMethod = () => {
+    formik.resetForm();
     setLoginMethod(loginMethod === "email" ? "mobile" : "email");
   };
 
