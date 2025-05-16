@@ -16,7 +16,7 @@ import { Loader } from "lucide-react";
 import { forgotPasswordEmailValidationSchema, forgotPasswordMobileValidationSchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
 import { authStore } from "@/context/AuthProvider";
-import { createZodValidator } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 const ForgotPassword = () => {
     const { lng } = useParams();
@@ -70,16 +70,7 @@ const ForgotPassword = () => {
             },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data?.errors;
-                const dataError = error?.data?.error;
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else {
-                    toast.error(errorMessage || dataError || "Something went wrong! Please try again.");
-                }
+                handleApiError(error, setFieldError);
             },
         }
     );

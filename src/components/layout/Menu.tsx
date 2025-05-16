@@ -23,6 +23,7 @@ import { toast } from "react-toastify";
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { useTranslation } from "@/i18n/client";
+import { handleApiError } from "@/lib/validation";
 
 interface MenuProps {
   isOpen?: boolean
@@ -52,31 +53,11 @@ export function Menu({ isOpen }: MenuProps) {
         toast.success(message);
       },
       onError: (error: any) => {
-        const errorMessage = error?.data.error;
-        if (errorMessage) {
-          toast.error(errorMessage);
-        } else {
-          toast.error("Something went wrong! Please try again");
-        }
+        handleApiError(error);
       },
     }
   );
 
-  // const LogOutUser = async () => {
-  //   const result = await Swal.fire({
-  //     title: t("general_module.logout_confirmation_title"),
-  //     text: t("general_module.logout_confirmation_message"),
-  //     icon: "warning",
-  //     showCancelButton: true,
-  //     confirmButtonColor: "#3085d6",
-  //     cancelButtonColor: "#d33",
-  //     confirmButtonText: "Yes",
-  //   });
-
-  //   if (result.isConfirmed) {
-  //     await logoutApi();
-  //   }
-  // };
   const LogOutUser = async () => {
     await Swal.fire({
       title: t("general_module.logout_confirmation_title"),

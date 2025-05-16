@@ -20,6 +20,7 @@ import NewMobileModal from "@/modals/NewMobileModal";
 import VerifyOtpModal from "@/modals/VerifyOtpModal";
 import NewEmailModal from "@/modals/NewEmailModal";
 import Image from "next/image";
+import { handleApiError } from "@/lib/validation";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type AccountSettingProps = {
@@ -83,8 +84,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 updateUserAuthData({});
             },
             onError: (error: any) => {
-                const errorMessage = error?.data?.error || "Something went wrong!";
-                toast.error(errorMessage);
+               handleApiError(error);
             },
             onSettled: () => setBtnLoading(false),
         }
