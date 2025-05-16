@@ -18,13 +18,13 @@ const modelConstants = {
   DateFormatModel: "DateFormat",
   TimeFormatModel: "TimeFormat",
   EmailSmtpSettingModel: "EmailSmtpSetting",
-  IncidentModel: "Incident",
   ExpenseModel: "Expense",
   InstructionModel: "Instruction",
   VisitorModel: "Visitor",
   PackageModel: "Package",
   ShiftingModel: "Shifting",
   SchedulingModel: "Scheduling",
+  DocumentModel: "Document"
 };
 
 export default { modelConstants };

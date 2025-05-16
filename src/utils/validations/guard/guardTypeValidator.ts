@@ -102,7 +102,13 @@ const guardValidator = (req: Request) =>
 
     height: z.string().optional(),
     weight: z.string().optional(),
-    guardDocument: z.string().optional(),
+    guardDocument: z.array(z.object({
+      name: z.string(),
+      size: z.number(),
+      type: z.string(),
+      path: z.string(),
+      thumbnail: z.string().nullable()
+    })).optional(),
 
     language: z
       .string({
@@ -318,7 +324,15 @@ const guardupdateValidator = (req: Request) =>
       .max(255, req.t("validation.notes_max"))
       .optional(),
 
-    guardDocument: z.string().optional(),
+    guardDocument: z.array(z.object({
+      name: z.string(),
+      size: z.number(),
+      type: z.string(),
+      path: z.string(),
+      thumbnail: z.string().nullable()
+    })).optional(),
+    removeDocument: z.array(z.string()).optional(),
+
 
     language: z
       .string({

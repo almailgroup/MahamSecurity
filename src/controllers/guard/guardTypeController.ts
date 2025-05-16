@@ -38,7 +38,7 @@ export const getGuardTypes = async (req: Request, res: Response) => {
             query.title = { $regex: search, $options: "i" };
         }
 
-        const fieldsToExclude = "-_id -__v -updatedAt -createdAt -isDeleted -isActive -company";
+        const fieldsToExclude = "-__v -updatedAt -createdAt -isDeleted -isActive -company";
 
         const [guardTypes, totalCount] = await Promise.all([
             GuardType.find(query)

@@ -11,7 +11,6 @@ export interface guardModelDoc {
     language: string;
     guardType: mongoose.ObjectId;
     joinDate: Date;
-    guardDocument: string;
     notes: string;
 }
 
@@ -32,7 +31,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
             ref: AppStatic.modelConstants.GuardTypeModel,
         },
         joinDate: { type: Date },
-        guardDocument: { type: String },
         notes: { type: String },
     },
     { timestamps: true }

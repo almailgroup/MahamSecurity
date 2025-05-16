@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
+import { Document } from "../../models/documentModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -9,6 +10,8 @@ import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import { findCompanyGuardById, getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
+import fs from 'fs';
+import path from 'path';
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -31,6 +34,29 @@ async function createGuard(req: Request, res: Response) {
     // Create user
     const user = await User.create(userPayload);
 
+    // Create documents if guardDocument array exists
+    let documentIds = [];
+    if (guardDocument && guardDocument.length > 0) {
+      const documentPromises = guardDocument.map((doc: {
+        name: string;
+        path: string;
+        type: string;
+        size: number;
+        thumbnail: string | null;
+      }) => {
+        return Document.create({
+          name: doc.name,
+          fileUrl: doc.path,
+          fileType: doc.type,
+          fileSize: doc.size,
+          thumbnail: doc.thumbnail,
+          user: user._id
+        });
+      });
+      const createdDocuments = await Promise.all(documentPromises);
+      documentIds = createdDocuments.map(doc => doc._id);
+    }
+
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -40,7 +66,6 @@ async function createGuard(req: Request, res: Response) {
       language,
       guardType,
       joinDate,
-      guardDocument,
       notes,
     };
 
@@ -180,7 +205,7 @@ async function getAllGuards(req: Request, res: Response) {
 async function updateGuard(req: Request, res: Response) {
   try {
     const companyIdFromUser: any = await getCompanyId(req);
-    const { guardId, name, email, mobile, language, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, notes } = req.body;
+    const { guardId, name, email, mobile, language, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, removeDocument, notes } = req.body;
 
     // Find guard
     const guard = await findCompanyGuardById(guardId, companyIdFromUser);
@@ -196,6 +221,57 @@ async function updateGuard(req: Request, res: Response) {
     const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 });
     if (!user) {
       throwError("guard.User_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Create documents if guardDocument array exists
+    let documentIds = [];
+    if (guardDocument && guardDocument.length > 0) {
+      const documentPromises = guardDocument.map((doc: {
+        name: string;
+        path: string;
+        type: string;
+        size: number;
+        thumbnail: string | null;
+      }) => {
+        return Document.create({
+          name: doc.name,
+          fileUrl: doc.path,
+          fileType: doc.type,
+          fileSize: doc.size,
+          thumbnail: doc.thumbnail,
+          user: user._id
+        });
+      });
+      const createdDocuments = await Promise.all(documentPromises);
+      documentIds = createdDocuments.map(doc => doc._id);
+    }
+
+    // Handle document removal if removeDocument array is provided
+    if (removeDocument && Array.isArray(removeDocument) && removeDocument.length > 0) {
+      // Find documents to remove
+      const documentsToRemove = await Document.find({
+        _id: { $in: removeDocument },
+        user: userId,
+        isDeleted: 0
+      });
+      
+      // Delete files from upload folder
+      for (const doc of documentsToRemove) {
+        const filePath = path.join(process.cwd(), 'uploads', doc.fileUrl);
+        try {
+          if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+          }
+        } catch (error) {
+          // console.error(`Error deleting file ${filePath}:`, error);
+        }
+      }
+
+      // Mark documents as deleted
+      await Document.updateMany(
+        { _id: { $in: removeDocument } },
+        { $set: { isDeleted: 1 } }
+      );
     }
 
     // Prepare address fields to update
@@ -222,7 +298,7 @@ async function updateGuard(req: Request, res: Response) {
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(
       Object.entries({
-        gender, dateOfBirth, height, weight, language, guardType, joinDate, guardDocument, notes
+        gender, dateOfBirth, height, weight, language, guardType, joinDate, notes
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
 
@@ -312,7 +388,7 @@ async function updateGaurdStatus(req: Request, res: Response) {
     }
 
     const user = guard.user as unknown as { _id: Types.ObjectId; isActive: number };
-    
+
     // Toggle active status
     const newStatus = user.isActive === 1 ? 2 : 1;
 
