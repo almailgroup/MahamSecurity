@@ -23,7 +23,7 @@ type Group = {
   menus: Menu[];
 };
 
-export function getMenuList(pathname: string): Group[] {
+export function useMenuList(pathname: string): Group[] {
   const { admin, permissions, roleStatus } = permissionProvider();
   const hasSubAdmin = admin == 1;
 

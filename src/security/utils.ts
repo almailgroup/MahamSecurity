@@ -1,6 +1,6 @@
 import { UseFormSetError, Path, FieldValues } from "react-hook-form";
+import Security from "./security";
 
-import Security from "@/security/Security";
 
 export interface EncryptionType {
     mac: string;

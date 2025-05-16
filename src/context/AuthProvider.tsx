@@ -5,6 +5,7 @@ import Cookies from "js-cookie";
 interface AuthStoreProps {
   isAuthenticated: boolean;
   adminData?: any;
+  accessToken: any;
   setAdminData: (data: any) => void;
   updateAdminData: (data: any) => void;
   removeAdminData: () => void;
@@ -21,6 +22,7 @@ const authStore = middleware_((set: any, get: any) => ({
 
   isAuthenticated: false,
   adminData: "",
+  accessToken:"",
   mobile: "",
   userAuthData: {
     email: "",
