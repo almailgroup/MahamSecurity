@@ -1,6 +1,8 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator"
+import { checkValidGuardType, emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
+import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
 // Validator for creating or updating GuardType
 const guardTypeValidator = (req: Request) =>
@@ -46,15 +48,37 @@ const guardValidator = (req: Request) =>
     email: z
       .string({ required_error: req.t("validation.email_required") })
       .email(req.t("validation.email_invalid"))
-      .min(1, req.t("validation.email_required")),
+      .min(1, req.t("validation.email_required"))
+      .superRefine(async (email, ctx: any) => {
+        const existingEmail = await emailExistsForOtherUser(email)
+        if (existingEmail) {
+          ctx.addIssue({
+            message: req.t("validation.email_already_exist"),
+          });
+        }
+      }),
 
-    mobile: z
-      .string({
-        required_error: req.t("validation.phone_required"),
-        invalid_type_error: req.t("validation.phone_string"),
+    mobile: z.string({
+      required_error: req.t("validation.phone_required"),
+      invalid_type_error: req.t("validation.phone_string"),
+    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
+      .superRefine(async (mobile, ctx: any) => {
+        const existingMobile = await mobileExistsForOtherUser(mobile)
+        console.log({ existingMobile });
+        if (existingMobile) {
+          ctx.addIssue({
+            message: req.t("validation.mobile_already_exist"),
+          });
+        }
       })
-      .min(5, req.t("validation.phone_min"))
-      .max(20, req.t("validation.phone_max")),
+      .superRefine(async (mobile, ctx: any) => {
+        const phoneCheck = checkValidPhoneNumber(mobile);
+        if (!phoneCheck) {
+          ctx.addIssue({
+            message: req.t("validation.mobile_invalid"),
+          });
+        }
+      }),
 
     password: z
       .string({ required_error: req.t("validation.password_required") })
@@ -88,13 +112,15 @@ const guardValidator = (req: Request) =>
       .min(2, req.t("validation.language_min"))
       .max(50, req.t("validation.language_max")),
 
-    guardType: z
-      .string({
-        required_error: req.t("validation.guard_type_required"),
-        invalid_type_error: req.t("validation.guard_type_string"),
-      })
-      .min(24, req.t("validation.guard_type_id_invalid"))
-      .max(24, req.t("validation.guard_type_id_invalid")),
+    guardType: objectIdValidator(req, "guardType")
+      .superRefine(async (guardType, ctx: any) => {
+        const guardTypeCheck = await checkValidGuardType(guardType);
+        if (!guardTypeCheck) {
+          ctx.addIssue({
+            message: req.t("guardType.GuardType_not_found"),
+          });
+        }
+      }),
 
     joinDate: z
       .string({
@@ -223,13 +249,7 @@ const guardupdateValidator = (req: Request) =>
     height: z.string().optional(),
     weight: z.string().optional(),
 
-    guardType: z
-      .string({
-        invalid_type_error: req.t("validation.guard_type_string"),
-      })
-      .min(24, req.t("validation.guard_type_id_invalid"))
-      .max(24, req.t("validation.guard_type_id_invalid"))
-      .optional(),
+    guardType: objectIdValidator(req, "guardType").optional(),
 
     joinDate: z
       .string()
@@ -318,6 +338,43 @@ const guardupdateValidator = (req: Request) =>
       })
       .length(2, req.t("validation.coordinates_length"))
       .optional(),
+  }).superRefine(async (data, ctx: any) => {
+    if (data.email && data.guardId) {
+      const existingEmail = await emailExistsForOtherUser(data.email, data.guardId);
+      if (existingEmail) {
+        ctx.addIssue({
+          path: ["email"],
+          message: req.t("validation.email_already_exist"),
+        });
+      }
+    }
+    if (data.mobile && data.guardId) {
+      const existingMobile = await mobileExistsForOtherUser(data.mobile, data.guardId);
+      if (existingMobile) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_already_exist"),
+        });
+      }
+
+      const phoneCheck = checkValidPhoneNumber(data.mobile);
+      if (!phoneCheck) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_invalid"),
+        });
+      }
+    }
+
+    if (data.guardType) {
+      const guardTypeCheck = await checkValidGuardType(data.guardType);
+      if (!guardTypeCheck) {
+        ctx.addIssue({
+          path: ["guardType"],
+          message: req.t("guardType.GuardType_not_found"),
+        });
+      }
+    }
   });
 
 const guardStatusValidator = (req: Request) =>
@@ -342,5 +399,5 @@ export default {
   updateGuardTypeValidator,
   guardValidator,
   guardupdateValidator,
-  guardStatusValidator
+  // guardStatusValidator
 };

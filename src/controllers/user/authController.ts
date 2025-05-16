@@ -154,8 +154,8 @@ async function loginUser(req: Request, res: Response) {
 // Generate google 2fa
 async function generateGoogle2fa(req: Request, res: Response) {
   try {
-    const email = req.user.email;
-    const user = await User.findOne({ email: email, isDeleted: 0 });
+    const userId = req.user._id;
+    const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
@@ -167,7 +167,7 @@ async function generateGoogle2fa(req: Request, res: Response) {
       } else {
         var d = new Date();
         d.setSeconds(d.getSeconds() + 120);
-        await User.findByIdAndUpdate(user._id, {
+        await User.findByIdAndUpdate(userId, {
           google2faSecret: secret.base32,
         });
 
@@ -197,9 +197,9 @@ async function generateGoogle2fa(req: Request, res: Response) {
 async function google2faCheck(req: Request, res: Response) {
   try {
     const userId = req.user._id;
-    const { email, otp } = <google2faCheckPayload>req.body;
+    const { otp } = req.body;
 
-    const user = await User.findOne({ email: email, isDeleted: 0 });
+    const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
@@ -248,9 +248,14 @@ async function google2faCheck(req: Request, res: Response) {
 // Google2fa login
 async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
-    const { email, otp } = <google2faCheckPayload>req.body;
-    const user = await User.findOne({ email }).select(
-      "_id password name email google2faStatus google2faSecret"
+    const { type, email, mobile, otp } = <google2faCheckPayload>req.body;
+
+    const filter: any = {};
+    if (type === 1 && mobile) filter.mobile = mobile;
+    else if (type === 2 && email) filter.email = email;
+
+    const user = await User.findOne(filter).select(
+      "_id password name email mobile profileImage userType google2faStatus google2faSecret"
     );
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);

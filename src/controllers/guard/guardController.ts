@@ -6,28 +6,15 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { checkUserExists, findCompanyGuardById, getCompanyId } from "../../utils/helper/userHelper";
+import { findCompanyGuardById, getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
-import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   try {
     const companyIdFromUser = await getCompanyId(req);
     const { name, email, mobile, password, language, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, notes } = req.body;
-
-    // Validate mobile number
-    const phoneCheck = checkValidPhoneNumber(mobile);
-    if (!phoneCheck)
-      throwError(
-        "validation.mobile_invalid",
-        StatusCodes.UNPROCESSABLE_ENTITY
-      );
-
-    // Check if email or mobile already exists
-    await checkUserExists(email, mobile);
-
     const hashedPassword = bcryptPassword(password);
 
     // User creation payload
@@ -211,21 +198,6 @@ async function updateGuard(req: Request, res: Response) {
       throwError("guard.User_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Check if email or mobile already exists if provided
-    if (email || mobile) {
-      await checkUserExists(email, mobile);
-    }
-
-    // Validate mobile number
-    if (mobile) {
-      const phoneCheck = checkValidPhoneNumber(mobile);
-      if (!phoneCheck)
-        throwError(
-          "validation.mobile_invalid",
-          StatusCodes.UNPROCESSABLE_ENTITY
-        );
-    }
-
     // Prepare address fields to update
     const addressFields: any = {};
     if (address !== undefined) addressFields.fullAddress = address;
@@ -314,9 +286,12 @@ async function deleteGuard(req: Request, res: Response) {
 
 async function updateGaurdStatus(req: Request, res: Response) {
   try {
-    const { guardId, isActive } = req.body;
-    const companyIdFromUser: any = await getCompanyId(req);
+    const guardId = req.query.guardId as string;
+    if (!guardId || !Types.ObjectId.isValid(guardId)) {
+      return throwError("guard.GuardId_invalid", StatusCodes.BAD_REQUEST);
+    }
 
+    const companyIdFromUser: any = await getCompanyId(req);
     // Find guard
     const guard = await Guard.findOne({
       _id: guardId,
@@ -326,37 +301,38 @@ async function updateGaurdStatus(req: Request, res: Response) {
         companyId: new Types.ObjectId(companyIdFromUser),
         isDeleted: 0,
       },
-      select: "_id",
+      select: "_id isActive",
     });
-    if (!guard) {
+
+    if (!guard || !guard.user) {
       throwError(
         "guard.Guard_not_found",
         StatusCodes.NOT_FOUND
       );
     }
 
-    // Find guard user
-    const { _id: userId } = guard.user as unknown as { _id: Types.ObjectId };
-    let user = await User.findOne({
-      _id: new Types.ObjectId(userId),
-      companyId: companyIdFromUser,
-      userType: UserType.GUARD,
-      isDeleted: 0
-    });
-    if (!user)
-      return throwError("user.user_not_found", StatusCodes.UNAUTHORIZED);
+    const user = guard.user as unknown as { _id: Types.ObjectId; isActive: number };
+    
+    // Toggle active status
+    const newStatus = user.isActive === 1 ? 2 : 1;
 
-    if (user.isActive === isActive) {
-      return throwError(
-        isActive === 1 ? "guard.Already_activated" : "guard.Already_deactivated",
-        StatusCodes.BAD_REQUEST
-      );
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        companyId: companyIdFromUser,
+        userType: UserType.GUARD,
+        isDeleted: 0,
+      },
+      { isActive: newStatus },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return throwError("user.user_not_found", StatusCodes.UNAUTHORIZED);
     }
-    user.isActive = isActive;
-    await user.save();
 
     const message =
-      isActive === 1
+      newStatus === 1
         ? "guard.Activated_successfully"
         : "guard.Deactivated_successfully";
 

@@ -39,7 +39,7 @@ const authRoutesArray: RouteProps[] = [
     method: "post",
     path: "/google2fa-login",
     handler: authController.google2faCheckLoginTime,
-    validation: validation("google2faCheckValidator"),
+    validation: validation("google2faCheckLoginTimeValidator"),
   },
   {
     method: "post",

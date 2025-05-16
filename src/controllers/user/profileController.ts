@@ -120,7 +120,7 @@ async function updatePersonalDetails(req: Request, res: Response) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
         // Remove token from redis
-       if(tokensToDelete.length > 0) await redisClient.del(...tokensToDelete);
+        if (tokensToDelete.length > 0) await redisClient.del(...tokensToDelete);
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -212,13 +212,6 @@ async function changeCredential(req: Request, res: Response) {
         });
 
         if (type === 1) {
-            const phoneCheck = checkValidPhoneNumber(mobile);
-            if (!phoneCheck)
-                throwError(
-                    "validation.mobile_invalid",
-                    StatusCodes.UNPROCESSABLE_ENTITY
-                );
-
             const { status: mobileExist } = await checkAvailable(mobile, 1);
             if (mobileExist)
                 throwError(

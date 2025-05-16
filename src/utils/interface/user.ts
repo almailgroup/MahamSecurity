@@ -23,6 +23,8 @@ export interface SendMobileOtpBodyPayload {
 }
 
 export interface google2faCheckPayload {
+  type: number; // 1 for mobile, 2 for email
+  mobile: string;
   email: string;
   otp: string;
 }

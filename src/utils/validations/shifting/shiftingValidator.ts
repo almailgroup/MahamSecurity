@@ -56,21 +56,21 @@ const updateShiftingValidator = (req: Request) =>
             }
         });
 
-const shiftingStatusValidator = (req: Request) =>
-    z.object({
-        shiftingId: objectIdValidator(req, "shiftingId"),
-        isActive: z.number({
-            required_error: req.t("validation.is_active_required"),
-            invalid_type_error: req.t("validation.is_active_number"),
-        }),
-    }).superRefine((data, ctx: any) => {
-        if (![1, 2].includes(data.isActive)) {
-            ctx.addIssue({
-                path: ["isActive"],
-                message: req.t("validation.invalid_status_value"),
-            });
-        }
-    });
+// const shiftingStatusValidator = (req: Request) =>
+//     z.object({
+//         shiftingId: objectIdValidator(req, "shiftingId"),
+//         isActive: z.number({
+//             required_error: req.t("validation.is_active_required"),
+//             invalid_type_error: req.t("validation.is_active_number"),
+//         }),
+//     }).superRefine((data, ctx: any) => {
+//         if (![1, 2].includes(data.isActive)) {
+//             ctx.addIssue({
+//                 path: ["isActive"],
+//                 message: req.t("validation.invalid_status_value"),
+//             });
+//         }
+//     });
 
 
-export default { shiftingValidator, updateShiftingValidator, shiftingStatusValidator };
+export default { shiftingValidator, updateShiftingValidator };

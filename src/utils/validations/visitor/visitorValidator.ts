@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Request } from "express";
 import { Purpose } from "../../../models/visitorModel";
 import { objectIdValidator } from "../common/commonValidator";
+import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
 // Helper function to handle empty strings
 const preprocessEmptyToUndefined = (val: unknown) =>
@@ -22,7 +23,14 @@ export const visitorValidator = (req: Request) =>
       z.string({
         required_error: req.t("validation.mobile_required"),
       })
-    ),
+    ).superRefine(async (mobile, ctx: any) => {
+      const phoneCheck = checkValidPhoneNumber(mobile);
+      if (!phoneCheck) {
+        ctx.addIssue({
+          message: req.t("validation.mobile_invalid"),
+        });
+      }
+    }),
     checkIn: z.preprocess(
       (val) => {
         const processed = preprocessEmptyToUndefined(val);

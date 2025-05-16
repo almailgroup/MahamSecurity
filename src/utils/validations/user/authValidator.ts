@@ -15,6 +15,7 @@ const loginValidator = (req: Request) =>
       mobile: z.preprocess((value) => {
         return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
       }, z.string().optional()),
+
       email: z.string().email(req.t("validation.invalid_email")).optional(),
     })
     .superRefine((data, ctx: any) => {
@@ -45,15 +46,58 @@ const loginValidator = (req: Request) =>
     });
 
 const google2faCheckValidator = (req: Request) =>
-  z.object({
-    email: z
-      .string({ required_error: req.t("validation.email_required") })
-      .email(req.t("validation.email_invalid"))
-      .min(1, req.t("validation.email_required")),
-    otp: z
-      .string({ required_error: req.t("validation.otp_required") })
-      .min(1, req.t("validation.otp_required")),
-  });
+  z
+    .object({
+      otp: z
+        .string({ required_error: req.t("validation.otp_required") })
+        .min(1, req.t("validation.otp_required")),
+    })
+
+const google2faCheckLoginTimeValidator = (req: Request) =>
+  z
+    .object({
+      type: z
+        .number({ required_error: req.t("validation.type_required") })
+        .int()
+        .min(1)
+        .max(2),
+
+      otp: z
+        .string({ required_error: req.t("validation.otp_required") })
+        .min(1, req.t("validation.otp_required")),
+
+      mobile: z.preprocess((value) => {
+        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
+      }, z.string().optional()),
+
+      email: z.string().email(req.t("validation.invalid_email")).optional(),
+    })
+    .superRefine((data, ctx: any) => {
+      if (data?.type == 1 && !data?.mobile) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_required"),
+        });
+      }
+      if (data?.type == 1 && data?.mobile && data.mobile.length < 8) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_min"),
+        });
+      }
+      if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
+        ctx.addIssue({
+          path: ["mobile"],
+          message: req.t("validation.mobile_max"),
+        });
+      }
+      if (data.type === 2 && !data?.email) {
+        ctx.addIssue({
+          path: ["email"],
+          message: req.t("validation.email_required"),
+        });
+      }
+    });
 
 const forgotPasswordValidator = (req: Request) =>
   z
@@ -191,6 +235,7 @@ const changePasswordValidator = (req: Request) =>
 export default {
   loginValidator,
   google2faCheckValidator,
+  google2faCheckLoginTimeValidator,
   forgotPasswordValidator,
   verifyOtpValidator,
   resendOtpValidator,

@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { objectIdValidator } from "../common/commonValidator";
-import { User } from "../../../models/userModel";
-import { checEmailkUserExists, checMobileUserExists } from "../../helper/userHelper";
+import { emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
 const siteValidator = (req: Request) =>
@@ -16,7 +15,7 @@ const siteValidator = (req: Request) =>
             .email(req.t("validation.email_invalid"))
             .min(1, req.t("validation.email_required"))
             .superRefine(async (email, ctx: any) => {
-                const existingEmail = await checEmailkUserExists(email)
+                const existingEmail = await emailExistsForOtherUser(email)
                 if (existingEmail) {
                     ctx.addIssue({
                         message: req.t("validation.email_already_exist"),
@@ -32,7 +31,7 @@ const siteValidator = (req: Request) =>
             invalid_type_error: req.t("validation.phone_string"),
         }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
             .superRefine(async (mobile, ctx: any) => {
-                const existingMobile = await checMobileUserExists(mobile)
+                const existingMobile = await mobileExistsForOtherUser(mobile)
                 console.log({ existingMobile });
                 if (existingMobile) {
                     ctx.addIssue({
@@ -125,15 +124,8 @@ const siteUpdateValidator = (req: Request) =>
             })
             .min(5, req.t("validation.phone_min"))
             .max(20, req.t("validation.phone_max"))
-            .optional()
-            .superRefine(async (mobile, ctx: any) => {
-                const phoneCheck = checkValidPhoneNumber(mobile);
-                if (!phoneCheck) {
-                    ctx.addIssue({
-                        message: req.t("validation.mobile_invalid"),
-                    });
-                }
-            }),
+            .optional(),
+
         address: z
             .string({
                 invalid_type_error: req.t("validation.address_string"),
@@ -195,9 +187,11 @@ const siteUpdateValidator = (req: Request) =>
             })
             .length(2, req.t("validation.coordinates_length"))
             .optional(),
+
     }).superRefine(async (data, ctx: any) => {
+        // Check email exist
         if (data.email && data.siteId) {
-            const existingEmail = await checEmailkUserExists(data.email, data.siteId);
+            const existingEmail = await emailExistsForOtherUser(data.email, data.siteId);
             if (existingEmail) {
                 ctx.addIssue({
                     path: ["email"],
@@ -205,12 +199,22 @@ const siteUpdateValidator = (req: Request) =>
                 });
             }
         }
+
+        // Chcek mobile exist
         if (data.mobile && data.siteId) {
-            const existingEmail = await checMobileUserExists(data.mobile, data.siteId);
-            if (existingEmail) {
+            const existingMobile = await mobileExistsForOtherUser(data.mobile, data.siteId);
+            if (existingMobile) {
                 ctx.addIssue({
-                    path: ["email"],
+                    path: ["mobile"],
                     message: req.t("validation.mobile_already_exist"),
+                });
+            }
+
+            const phoneCheck = checkValidPhoneNumber(data.mobile);
+            if (!phoneCheck) {
+                ctx.addIssue({
+                    path: ["mobile"],
+                    message: req.t("validation.mobile_invalid"),
                 });
             }
         }

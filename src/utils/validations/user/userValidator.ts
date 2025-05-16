@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
+import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
 const sendOtpToOldCredentialValidator = (req: Request) =>
   z.object({
@@ -46,7 +47,7 @@ const changeCredentialValidator = (req: Request) =>
           message: req.t("validation.mobile_max"),
         });
       }
-     if (data.type === 2) {
+      if (data.type === 2) {
         // Validate email only
         if (!data.email) {
           ctx.addIssue({

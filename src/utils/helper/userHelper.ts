@@ -6,6 +6,7 @@ import { UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
+import { GuardType } from "../../models/guardTypeModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -18,7 +19,7 @@ export async function findUser(_id: string | Types.ObjectId) {
   return user;
 }
 
-export async function findUserByType(_id: string | Types.ObjectId, type: UserType,errorKey:string) {
+export async function findUserByType(_id: string | Types.ObjectId, type: UserType, errorKey: string) {
   const user = await User.findOne({
     _id: new Types.ObjectId(_id),
     userType: type,
@@ -83,46 +84,20 @@ export async function getCompanyId(req: Request) {
   return companyId;
 }
 
-export async function checkUserExists(email?: string, mobile?: string) {
+export async function emailExistsForOtherUser(email?: string, userId?: string) {
   if (email) {
-    const existingEmail = await User.findOne({ email, isDeleted: 0 });
-    if (existingEmail)
-      throwError(
-        "validation.email_already_exist",
-        StatusCodes.UNPROCESSABLE_ENTITY
-      );
+    const existingUser = await User.findOne({ email, isDeleted: 0, _id: { $ne: userId } });
+    return !!existingUser;
   }
-
-  if (mobile) {
-    const existingMobile = await User.findOne({ mobile, isDeleted: 0 });
-    if (existingMobile)
-      throwError(
-        "validation.mobile_already_exist",
-        StatusCodes.UNPROCESSABLE_ENTITY
-      );
-  }
+  return false;
 }
 
-export async function checEmailkUserExists(email?: string, userId?: string) {
-  if (email) {
-    const existingEmail = await User.findOne({ email, isDeleted: 0 , _id: { $ne: userId } });
-    if (existingEmail) {
-      return true
-    } else {
-      return false
-    }
-  }
-}
-
-export async function checMobileUserExists(mobile?: string, userId?: string) {
+export async function mobileExistsForOtherUser(mobile?: string, userId?: string) {
   if (mobile) {
-    const existingMobile = await User.findOne({ mobile, isDeleted: 0, _id: { $ne: userId } });
-    if (existingMobile) {
-      return true
-    } else {
-      return false
-    }
+    const existingUser = await User.findOne({ mobile, isDeleted: 0, _id: { $ne: userId } });
+    return !!existingUser;
   }
+  return false;
 }
 
 export async function checkAvailable(
@@ -157,6 +132,15 @@ export async function createUserActivity(
       description,
     });
     return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+export async function checkValidGuardType(guardTypeId: string): Promise<boolean> {
+  try {
+    const isValid = await GuardType.exists({ _id: guardTypeId, isActive: 1, isDeleted: 0 });
+    return !!isValid;
   } catch (error) {
     return false;
   }

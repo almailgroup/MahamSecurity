@@ -37,7 +37,6 @@ const siteRoutesArray: RouteProps[] = [
         method: "patch",
         path: "/site-status",
         handler: siteController.updateSiteStatus,
-        validation: validation("siteStatusValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
 ];
