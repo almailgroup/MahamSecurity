@@ -212,6 +212,8 @@
 
     "guardType_required": "Guard type is required.",
     "guardType_invalid_type": "Guard type must be a string.",
+    "guardType_string": "Gaurd type must be a string.",
+    "guardType_invalid": "Invalid Gaurd type.",
 
     "senderName_required": "Sender name is required.",
     "senderEmail_required": "Sender email is required.",
@@ -255,9 +257,6 @@
     "is_active_number": "Active status must be a number.",
     "siteId_string": "Site ID must be a string.",
     "siteId_invalid": "Invalid Site ID.",
-
-    "guardId_string": "Gaurd ID must be a string.",
-    "guardId_invalid": "Invalid Gaurd ID.",
 
     "interval_required":"Interval is required.",
     "amount_required":"Amount is required.",
@@ -306,7 +305,8 @@
     "Already_activated":"Gaurd is already activated.",
     "Already_deactivated" :"Gaurd is already deactivated.",
     "Activated_successfully": "Guard activated successfully.",
-    "Deactivated_successfully": "Guard deactivated successfully."
+    "Deactivated_successfully": "Guard deactivated successfully.",
+    "GuardId_invalid": "Invalid Gaurd ID."
   },
   "company":{
       "Company_email_already_exists":"This Email already exists.",

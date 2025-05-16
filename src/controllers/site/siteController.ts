@@ -5,9 +5,8 @@ import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import mongoose from "mongoose";
-import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
-import { checkUserExists, getCompanyId } from "../../utils/helper/userHelper";
+import mongoose, { Types } from "mongoose";
+import {  getCompanyId } from "../../utils/helper/userHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -200,7 +199,10 @@ async function deleteSite(req: Request, res: Response) {
 // Site active deactive
 async function updateSiteStatus(req: Request, res: Response) {
     try {
-        const { siteId, isActive } = req.body;
+        const siteId = req.query.siteId as string;
+        if (!siteId || !Types.ObjectId.isValid(siteId)) {
+            return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
+        }
         const companyIdFromUser = await getCompanyId(req);
 
         const site = await User.findOne({
@@ -214,17 +216,13 @@ async function updateSiteStatus(req: Request, res: Response) {
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if (site.isActive === isActive) {
-            return throwError(
-                isActive === 1 ? "site.Already_activated" : "site.Already_deactivated",
-                StatusCodes.BAD_REQUEST
-            );
-        }
-        site.isActive = isActive;
+        // Toggle isActive
+        const newStatus = site.isActive === 1 ? 2 : 1;
+        site.isActive = newStatus;
         await site.save();
 
         const message =
-            isActive === 1
+            newStatus === 1
                 ? "site.Site_activated_successfully"
                 : "site.Site_deactivated_successfully";
 

@@ -70,7 +70,6 @@ const guardRoutesArray: RouteProps[] = [
         method: "patch",
         path: "/guard-status",
         handler: guardController.updateGaurdStatus,
-        validation: validation("guardStatusValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
 

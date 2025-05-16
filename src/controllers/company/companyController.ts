@@ -13,7 +13,6 @@ import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose from "mongoose";
-import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { isEmpty } from "lodash";
 dotenv.config();
 

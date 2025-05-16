@@ -7,12 +7,13 @@ import siteValidator from "./site/siteValidator";
 import instructionValidator from "./instruction/instructionValidator";
 import visitorValidator from "./visitor/visitorValidator";
 import packageValidator from "./package/packageValidator";
-import shiftingValidator from "./company/shiftingValidator";
+import shiftingValidator from "./shifting/shiftingValidator";
 
 export default {
   // User auth validator
   loginValidator: authValidator.loginValidator,
   google2faCheckValidator: authValidator.google2faCheckValidator,
+  google2faCheckLoginTimeValidator: authValidator.google2faCheckLoginTimeValidator,
   forgotPasswordValidator: authValidator.forgotPasswordValidator,
   verifyOtpValidator: authValidator.verifyOtpValidator,
   resendOtpValidator: authValidator.resendOtpValidator,
@@ -28,7 +29,7 @@ export default {
   updateGuardTypeValidator: guardTypeValidator.updateGuardTypeValidator,
   guardValidator: guardTypeValidator.guardValidator,
   guardupdateValidator: guardTypeValidator.guardupdateValidator,
-  guardStatusValidator: guardTypeValidator.guardStatusValidator,
+  // guardStatusValidator: guardTypeValidator.guardStatusValidator,
 
   //company validator
   companyValidator: companyValidator.companyValidator,
@@ -40,12 +41,12 @@ export default {
   // Shifting validator
   shiftingValidator: shiftingValidator.shiftingValidator,
   updateShiftingValidator: shiftingValidator.updateShiftingValidator,
-  shiftingStatusValidator: shiftingValidator.shiftingStatusValidator,
+  // shiftingStatusValidator: shiftingValidator.shiftingStatusValidator,
 
   // Site validator
   siteValidator: siteValidator.siteValidator,
   siteUpdateValidator: siteValidator.siteUpdateValidator,
-  siteStatusValidator: siteValidator.siteStatusValidator,
+  // siteStatusValidator: siteValidator.siteStatusValidator,
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,

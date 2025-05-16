@@ -276,25 +276,22 @@ async function updateShifting(req: Request, res: Response) {
 // Active and Deactive Shift
 async function updateShiftingStatus(req: Request, res: Response) {
   try {
-    const { shiftingId, isActive } = req.body;
+    const shiftingId = req.query.shiftingId as string;
+
+    if (!shiftingId || !Types.ObjectId.isValid(shiftingId))
+      return prepareErrorResponse(req, res, "shifting.Invalid_shift_id", StatusCodes.BAD_REQUEST);
 
     // Find existing shift, must not be deleted
     const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
-    if (!existingShift) {
+    if (!existingShift)
       return prepareErrorResponse(req, res, "shifting.Shift_not_found", StatusCodes.NOT_FOUND);
-    }
 
-    if (existingShift.isActive === isActive) {
-      return prepareErrorResponse(
-        req,
-        res,
-        isActive === 1 ? "shifting.Already_activated" : "shifting.Already_deactivated",
-        StatusCodes.BAD_REQUEST
-      );
-    }
+    // Toggle isActive
+    const newStatus = existingShift.isActive === 1 ? 2 : 1;
+
 
     // If activating, check conflicts on the same site
-    if (isActive === 1) {
+    if (newStatus === 1) {
       const conflict = await hasShiftConflict({
         siteId: existingShift.siteId.toString(),
         startTime: existingShift.startTime,
@@ -307,10 +304,10 @@ async function updateShiftingStatus(req: Request, res: Response) {
     }
 
     // Update status
-    existingShift.isActive = isActive;
+    existingShift.isActive = newStatus;
     await existingShift.save();
 
-    const message = isActive === 1 ? "shifting.Shift_activated_successfully" : "shifting.Shift_deactivated_successfully";
+    const message = newStatus === 1 ? "shifting.Shift_activated_successfully" : "shifting.Shift_deactivated_successfully";
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {

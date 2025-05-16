@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
-import { checEmailkUserExists, checMobileUserExists } from "../../helper/userHelper";
+import { emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 import { objectIdValidator } from "../common/commonValidator";
 
@@ -21,7 +21,7 @@ export const companyValidator = (req: Request) =>
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
       .superRefine(async (email, ctx: any) => {
-        const existingEmail = await checEmailkUserExists(email)
+        const existingEmail = await emailExistsForOtherUser(email)
         if (existingEmail) {
           ctx.addIssue({
             message: req.t("validation.email_already_exist"),
@@ -43,7 +43,7 @@ export const companyValidator = (req: Request) =>
       invalid_type_error: req.t("validation.phone_string"),
     }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
-        const existingMobile = await checMobileUserExists(mobile)
+        const existingMobile = await mobileExistsForOtherUser(mobile)
         console.log({ existingMobile });
         if (existingMobile) {
           ctx.addIssue({
@@ -105,7 +105,7 @@ export const updatedcompanyValidator = (req: Request) =>
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
       .superRefine(async (email, ctx: any) => {
-        const existingEmail = await checEmailkUserExists(email)
+        const existingEmail = await emailExistsForOtherUser(email)
         if (existingEmail) {
           ctx.addIssue({
             message: req.t("validation.email_already_exist"),
@@ -117,7 +117,7 @@ export const updatedcompanyValidator = (req: Request) =>
       invalid_type_error: req.t("validation.phone_string"),
     }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
-        const existingMobile = await checMobileUserExists(mobile)
+        const existingMobile = await mobileExistsForOtherUser(mobile)
         console.log({ existingMobile });
         if (existingMobile) {
           ctx.addIssue({

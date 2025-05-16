@@ -31,7 +31,6 @@ const shiftingRoutesArray: RouteProps[] = [
         method: "patch",
         path: "/shifting-status",
         handler: shiftController.updateShiftingStatus,
-        validation: validation("shiftingStatusValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {

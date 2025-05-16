@@ -6,21 +6,13 @@ import { UserPayload } from "../../utils/interface/user";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
-import { checkUserExists, findCompanyGuardById, getCompanyId } from "../../utils/helper/userHelper";
-import mongoose, { Types } from "mongoose";
-import { User } from "../../models/userModel";
+import mongoose from "mongoose";
 
 
 export const createVisitor = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
         const { name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
-        const phoneCheck = checkValidPhoneNumber(mobile);
-        if (!phoneCheck)
-            throwError(
-                "validation.mobile_invalid",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
         const visitor = await Visitor.create({ name, mobile, checkIn, checkOut, vehicleNo, purpose, notes, guard: userId, site: userId });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", { visitor });
@@ -83,14 +75,6 @@ export const updateVisitor = async (req: Request, res: Response) => {
             return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
         }
 
-        // Validate mobile number if provided 
-        if (mobile) {
-            const phoneCheck = checkValidPhoneNumber(mobile);
-            if (!phoneCheck) {
-                return throwError("validation.mobile_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
-            }
-        }
-
         // Update fields only if they are provided
         if (name !== undefined) visitor.name = name;
         if (mobile !== undefined) visitor.mobile = mobile;
@@ -114,7 +98,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     }
 };
 
-export const deleteVisitor = async(req: Request, res: Response) => {
+export const deleteVisitor = async (req: Request, res: Response) => {
     try {
         const visitorId = req.query.visitorId as string;
         if (!mongoose.Types.ObjectId.isValid(visitorId)) {
@@ -131,13 +115,13 @@ export const deleteVisitor = async(req: Request, res: Response) => {
         await visitor.save();
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_deleted");
     } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
 }
 
 export default {
