@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
+import { Package } from "../../../models/packageModel";
 
 export const packageValidator = (req: Request) =>
     z.object({
@@ -10,8 +11,19 @@ export const packageValidator = (req: Request) =>
             })
                 .min(2, req.t("validation.title_min"))
                 .max(255, req.t("validation.title_max"))
-        ),
-
+        )
+            .superRefine(async (title, ctx: any) => {
+                title = title.trim();
+                const existingTitle = await Package.findOne({
+                    title: { $regex: `^${title}$`, $options: "i" },
+                    isDeleted: 0
+                });
+                if (existingTitle) {
+                    ctx.addIssue({
+                        message: req.t("package.Package_title_already_exists"),
+                    });
+                }
+            }),
 
         interval: z.preprocess(
             Number,

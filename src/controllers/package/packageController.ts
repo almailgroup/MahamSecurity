@@ -10,16 +10,8 @@ import mongoose from "mongoose";
 export const createPackage = async (req: Request, res: Response) => {
     try {
         let { title, interval, amount, guardLimit, siteLimit, showUserLoggedHistory, couponApplicable } = req.body;
-        title = title.trim();
-        const existingTitle = await Package.findOne({
-            title: { $regex: `^${title}$`, $options: "i" },
-            isDeleted: 0
-        });
-        if (existingTitle) {
-            return throwError("package.Package_title_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
         const packageCreated = await Package.create({ title, interval, amount, guardLimit, siteLimit, showUserLoggedHistory, couponApplicable });
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_created", packageCreated);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_created");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -59,7 +51,6 @@ export const getPackage = async (req: Request, res: Response) => {
                 total: totalCount,
                 page,
                 limit,
-                pages: Math.ceil(totalCount / limit),
             },
         });
     } catch (error: any) {
@@ -121,10 +112,10 @@ export const updatePackage = async (req: Request, res: Response) => {
     }
 };
 
-export const deletePackage = async(req: Request, res: Response) => {
+export const deletePackage = async (req: Request, res: Response) => {
     try {
         const packageId = req.query.packageId;
-        const packagedoc = await Package.findById(packageId);
+        const packagedoc = await Package.findOne({ _id: packageId, isDeleted: 0 });
         if (!packagedoc) {
             return throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
         }
