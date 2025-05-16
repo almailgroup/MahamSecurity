@@ -212,10 +212,12 @@ export async function getCompany(params: any) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.companyList, params);
         const responseDataObject: DataResponse = response.data
+        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject = error.response?.data || { error: "Unexpected error" };
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -223,10 +225,12 @@ export async function addCompanyApi(payload: any) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompany, payload);
         const responseDataObject: DataResponse = response.data
+        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -234,10 +238,12 @@ export async function editCompanyApi(payload: any) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editCompany, payload);
         const responseDataObject: DataResponse = response.data
+        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+         throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -247,10 +253,12 @@ export async function deleteCompanyApi(userId: string) {
             params: { userId }
         });
         const responseDataObject: DataResponse = response.data
+        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -258,6 +266,7 @@ export async function getPackageApi() {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.getPackage);
         const responseDataObject: DataResponse = response.data
+        // cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
 
         return responseDataObject.data.packages;
     } catch (error: any) {
