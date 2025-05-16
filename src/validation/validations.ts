@@ -8,10 +8,15 @@ export const loginEmailValidationSchema = (t: any) =>
       .trim()
       .email({ message: t("account.email_invalid") })
       .nonempty({ message: t("account.email_required") }),
+
     password: z
       .string()
       .trim()
       .min(1, { message: t("auth.password_required") }),
+      // .min(8, { message: t("change_password.new_min") })
+      // .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+      //   message: t("change_password.password_format"),
+      // }),
     mobile: z.string().optional()
   });
 
@@ -22,7 +27,11 @@ export const loginMobileValidationSchema = (t: any) =>
     password: z
       .string()
       .trim()
-      .min(1, { message: t("auth.password_required") }),
+      .min(1, { message: t("auth.password_required") })
+      .min(8, { message: t("change_password.new_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("change_password.password_format"),
+      }),
     email: z.string().optional()
   });
 
@@ -159,13 +168,13 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
       isEdit
         ? z.string().max(200, { message: t("company_module.password_max") }).optional()
         : z.string({
-            required_error: t("company_module.password_required"),
-          })
+          required_error: t("company_module.password_required"),
+        })
           .min(8, { message: t("company_module.password_min") })
           .max(200, { message: t("company_module.password_max") })
     ),
 
-     mobile: z.preprocess(
+    mobile: z.preprocess(
       (value) => {
         if (typeof value === "string") {
           const cleaned = value.replace(/[\s+]/g, "");

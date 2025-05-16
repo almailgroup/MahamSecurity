@@ -17,6 +17,7 @@ import { otpVerifySchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
 import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import Cookies from "js-cookie";
+import { createZodValidator } from "@/lib/validation";
 
 const OtpVerify = () => {
     const { lng } = useParams();
@@ -43,17 +44,7 @@ const OtpVerify = () => {
             type: parsedForgotData.type ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                schema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {

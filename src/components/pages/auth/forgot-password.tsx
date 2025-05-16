@@ -17,6 +17,7 @@ import { Loader } from "lucide-react";
 import { forgotPasswordEmailValidationSchema, forgotPasswordMobileValidationSchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
 import { authStore } from "@/context/AuthProvider";
+import { createZodValidator } from "@/lib/validation";
 
 const ForgotPassword = () => {
     const { lng } = useParams();
@@ -26,6 +27,7 @@ const ForgotPassword = () => {
     const router = useRouter();
     const emailSchema = forgotPasswordEmailValidationSchema(t);
     const mobileSchema = forgotPasswordMobileValidationSchema(t);
+    const schema = forgotPasswordMethod === "email" ? emailSchema : mobileSchema;
     const { updateAdminData } = authStore();
 
     const formik = useFormik({
@@ -35,18 +37,7 @@ const ForgotPassword = () => {
             mobile: "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                const schema = forgotPasswordMethod === "email" ? emailSchema : mobileSchema;
-                schema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
