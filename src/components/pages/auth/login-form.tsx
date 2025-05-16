@@ -68,19 +68,24 @@ const LoginForm = () => {
     },
     {
       onSuccess: async (data) => {
-        const message = data?.message;
-        if (message === "2fa_enable") {
-          setGoogle2fa(true);
+        const errorStatus = data?.status;
+        if (errorStatus == 2) {
+          handleApiError(data?.error, setFieldError);
         } else {
-          setAdminData(data?.data);
-          toast.success(message);
-          setBtnLoading(false);
-          window.location.href = `/${lng}/dashboard`;
+          const message = data?.message;
+          if (message === "2fa_enable") {
+            setGoogle2fa(true);
+          } else {
+            setAdminData(data?.data);
+            toast.success(message);
+            setBtnLoading(false);
+            router.push(`/${lng}/dashboard`);
+          }
         }
+        setBtnLoading(false);
       },
       onError: (error: any) => {
         setBtnLoading(false);
-        handleApiError(error, setFieldError);
       },
     }
   );

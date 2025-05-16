@@ -26,8 +26,9 @@ export async function login(payload: LoginPayload) {
         cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        throw new Error(JSON.stringify({
-            error: error?.response?.data?.error || error.message,
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
         }));
     }
 }

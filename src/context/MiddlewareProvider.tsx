@@ -3,10 +3,9 @@ import { ReactNode, useEffect, useMemo, useContext } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authStore } from "./AuthProvider";
 import { useQuery } from "react-query";
-import { axiosPrivate } from "@/security/axios";
 import permissionProvider from "./PermissionProvider";
 import { routeArray } from "@/helpers/routeConfiguration";
-import { getRole } from "@/actions/authAction";
+// import { getRole } from "@/actions/authAction";
 import { SocketContext } from "./SocketProvider";
 import { AdminBasePath } from "@/Constant"
 
@@ -18,29 +17,29 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
   const { chatClient, connected, addSupportChatId, supportTicketId } = useContext(SocketContext);
 
-  const queryKey: [string] = useMemo(() => ["roleDataApi"], []);
-  const { data: roleData, isFetching } = useQuery(
-    queryKey,
-    async () => {
-      const response = await getRole();
-      if (response?.data) {
-        const permission =
-          response.data.allPermission?.permissions?.length > 0
-            ? response.data.allPermission.permissions.map(
-              (permission: any) => permission.permissionName
-            )
-            : [];
+  // const queryKey: [string] = useMemo(() => ["roleDataApi"], []);
+  // const { data: roleData, isFetching } = useQuery(
+  //   queryKey,
+  //   async () => {
+  //     const response = await getRole();
+  //     if (response?.data) {
+  //       const permission =
+  //         response.data.allPermission?.permissions?.length > 0
+  //           ? response.data.allPermission.permissions.map(
+  //             (permission: any) => permission.permissionName
+  //           )
+  //           : [];
 
-        setPermissions(permission);
-        setAdmin(response.data.hasSubAdmin, true);
-      }
-      return response?.data;
-    },
-    {
-      enabled: !!isAuthenticated,
-      refetchOnWindowFocus: false,
-    }
-  );
+  //       setPermissions(permission);
+  //       setAdmin(response.data.hasSubAdmin, true);
+  //     }
+  //     return response?.data;
+  //   },
+  //   {
+  //     enabled: !!isAuthenticated,
+  //     refetchOnWindowFocus: false,
+  //   }
+  // );
 
   useEffect(() => {
     if (connected && supportTicketId && path != "/support") {

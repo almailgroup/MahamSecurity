@@ -22,7 +22,7 @@ export const handleApiError = (
   setFieldError?: SetFieldErrorFn
 ) => {
   try {
-    const errorData = JSON.parse(error.message);
+    const errorData = error;
     const dataError = errorData.error;
 
     if (typeof dataError === "string") {

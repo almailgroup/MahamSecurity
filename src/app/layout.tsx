@@ -7,9 +7,9 @@ import "./globals.css";
 import "../styles/fonts/font-style.css";
 import ClientProvider from "@/react-query";
 import { ToastContainer } from "react-toastify";
-import MiddlewareProvider from "@/context/MiddlewareProvider";
+// import MiddlewareProvider from "@/context/MiddlewareProvider";
 import NoSsr from "@/security/NoSsr";
-import SocketContextProvider from "@/context/SocketProvider";
+// import SocketContextProvider from "@/context/SocketProvider";
 
 import { languages } from "@/i18n/settings";
 import { Providers } from "@/providers/CookiesProvider";

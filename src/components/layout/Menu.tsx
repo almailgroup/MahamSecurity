@@ -1,7 +1,7 @@
 "use client";
 
 import { logout } from "@/actions/authAction";
-import { getMenuList } from "@/components/data/menuData";
+import { useMenuList } from "@/components/data/menuData";
 import { CollapseMenuButton } from "@/components/layout/CollapseMenuButton";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -34,7 +34,7 @@ export function Menu({ isOpen }: MenuProps) {
   const { t } = useTranslation(lng);
   const pathname = usePathname();
   const route = useRouter();
-  const menuList = getMenuList(pathname);
+  const menuList = useMenuList(pathname);
   const { removeAdminData } = authStore();
   const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
   const [isCollapsed, setIsCollapsed] = useState<boolean>();
