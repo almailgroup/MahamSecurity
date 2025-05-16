@@ -59,7 +59,8 @@ export default function Google2fa({ values }: Google2faProps) {
     enableReinitialize: true,
     initialValues: {
       otp: "",
-      email: values.emailOrMobile ?? "",
+      email: values.email ?? "",
+      // mobile: values?.mobile ?? ""
     },
     validateOnBlur: false,
     validate: async (values) => {

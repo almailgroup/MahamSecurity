@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const languages = ['en', 'de'];
 const defaultLanguage = 'en';
 
 export function middleware(request: NextRequest) {
@@ -9,6 +8,7 @@ export function middleware(request: NextRequest) {
 
   // Get language from cookie if exists, otherwise use default
   const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
+  const cookieData: any = cookies.get('security');
 
   // Check if pathname already has a locale
   const matchResult = pathname.match(/^\/([a-z]{2})(\/|$)/);
@@ -19,7 +19,14 @@ export function middleware(request: NextRequest) {
   const path = hasLanguage ? pathname : `/${pathLanguage}${pathname}`;
 
   // Check authentication status
-  const isAuthenticated = cookies.has("access_token");
+  let accessToken: string | null = null;
+  if (cookieData?.value) {
+    try {
+      const parsedData = JSON.parse(cookieData.value);
+      accessToken = parsedData.accessToken || null;
+    } catch (error) {
+    }
+  }
 
   // Handle language redirect if needed
   if (!hasLanguage) {
@@ -37,12 +44,12 @@ export function middleware(request: NextRequest) {
   ];
 
   // Authentication logic
-  if (!publicPaths.includes(path) && !isAuthenticated) {
+  if (!publicPaths.includes(path) && !accessToken) {
     const loginUrl = new URL(`/${pathLanguage}/auth/login`, request.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (path === `/${pathLanguage}/auth/login` && isAuthenticated) {
+  if (path === `/${pathLanguage}/auth/login` && accessToken) {
     // Redirect to dashboard with the same language
     return NextResponse.redirect(new URL(`/${pathLanguage}/dashboard`, request.url));
   }

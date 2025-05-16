@@ -16,6 +16,7 @@ import { useTranslation } from "@/i18n/client";
 import Cookies from "js-cookie";
 import { InputPassWord } from "@/components/ui/input-password";
 import { authStore } from "@/context/AuthProvider";
+import { createZodValidator } from "@/lib/validation";
 
 const ResetPassword = () => {
     const { lng } = useParams();
@@ -38,17 +39,7 @@ const ResetPassword = () => {
             type: parsedForgotData.type ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                schema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {

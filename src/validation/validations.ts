@@ -8,10 +8,15 @@ export const loginEmailValidationSchema = (t: any) =>
       .trim()
       .email({ message: t("account.email_invalid") })
       .nonempty({ message: t("account.email_required") }),
+
     password: z
       .string()
       .trim()
       .min(1, { message: t("auth.password_required") }),
+      // .min(8, { message: t("change_password.new_min") })
+      // .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+      //   message: t("change_password.password_format"),
+      // }),
     mobile: z.string().optional()
   });
 
@@ -22,7 +27,11 @@ export const loginMobileValidationSchema = (t: any) =>
     password: z
       .string()
       .trim()
-      .min(1, { message: t("auth.password_required") }),
+      .min(1, { message: t("auth.password_required") })
+      .min(8, { message: t("change_password.new_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("change_password.password_format"),
+      }),
     email: z.string().optional()
   });
 

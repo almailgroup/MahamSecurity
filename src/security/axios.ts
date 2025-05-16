@@ -11,7 +11,7 @@ const axiosPrivate = axios.create({
 
 axiosPrivate.interceptors.request.use(
   (config) => {
-    const storedData:any = JSON.parse(localStorage.getItem("security-saas-storage") || "{}");
+    const storedData: any = JSON.parse(localStorage.getItem("security-saas-storage") || "{}");
     // const storedData:any = localStorage.getItem('');
     const accessToken = storedData?.state?.accessToken;
 
@@ -98,6 +98,7 @@ function path(root: any, sublink: any) {
 const AUTH_API_URL = {
   login: path(BASE_URL, "/user/auth/login"),
   logout: path(BASE_URL, "/user/auth/log-out"),
+  refreshToken: path(BASE_URL, "/user/auth/refresh-token"),
   generateGoogle2faLogin: path(BASE_URL, "/user/auth/generate-google-2fa"),
   google2faCheck: path(BASE_URL, "/user/auth/google-2fa-check"),
   google2faCheckLoginTime: path(BASE_URL, "/user/auth/google2fa-login"),

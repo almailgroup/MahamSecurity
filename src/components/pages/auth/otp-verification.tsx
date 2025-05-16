@@ -17,12 +17,13 @@ import { otpVerifySchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
 import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import Cookies from "js-cookie";
+import { createZodValidator } from "@/lib/validation";
 
 const OtpVerify = () => {
     const { lng } = useParams();
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
-    const [resendTimer, setResendTimer] = useState(30);
+    const [resendTimer, setResendTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
 
     const searchParams = useSearchParams();
@@ -43,17 +44,7 @@ const OtpVerify = () => {
             type: parsedForgotData.type ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                schema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
@@ -109,7 +100,7 @@ const OtpVerify = () => {
                 router.replace(`${window.location.pathname}?${newSearchParams.toString()}`);
             }
             setCanResend(false);
-            setResendTimer(30);
+            setResendTimer(60);
         } catch (err) {
             toast.error("Failed to resend OTP");
         }
@@ -128,16 +119,20 @@ const OtpVerify = () => {
             },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data?.errors;
-                const dataError = error?.data?.error;
+                if (error?.error) {
+                    toast.error(error.error);
+                } 
+                // const errorData = error?.data?.errors;
+                // const dataError = error?.data?.error;
 
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else {
-                    toast.error(errorMessage || dataError || "Something went wrong! Please try again.");
+                // const errorMessage = error?.data?.message;
+                // if (errorData) {
+                //     Object.keys(errorData).forEach((key) => {
+                //         setFieldError(key, errorData[key]);
+                //     });
+                // } 
+                else {
+                    toast.error("Something went wrong! Please try again.");
                 }
             },
         }

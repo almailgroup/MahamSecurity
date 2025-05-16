@@ -130,7 +130,7 @@ const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
                 }
 
             </Card>
-            <GoogleAuthenticatorModal t={t} isOpen={isOpen} setIsOpen={setIsOpen} adminData={adminData} messageStatus={get2faGoogleStatus} />
+            <GoogleAuthenticatorModal t={t} isOpen={isOpen} close={() => setIsOpen(false)} setIsOpen={setIsOpen} adminData={adminData} messageStatus={get2faGoogleStatus} />
         </>
     );
 }

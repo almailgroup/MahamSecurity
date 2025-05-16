@@ -15,7 +15,6 @@ import { loginEmailValidationSchema, loginMobileValidationSchema } from "@/valid
 import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Button } from "@/components/ui/button";
-import Divider from "@/components/ui/divider";
 import Google2fa from "@/app/[lng]/(authLayout)/auth/login/google2fa";
 import PhoneInput from "@/components/ui/phone-input";
 import H1 from "@/components/ui/h1";
@@ -23,6 +22,8 @@ import H2 from "@/components/ui/h2";
 import H3 from "@/components/ui/h3";
 import MainLogo from "@/components/icons/mainLogo";
 import { ImagePath } from "@/Constant";
+import { createZodValidator } from "@/lib/validation";
+import { newLogin } from "@/actions/newAuthAction";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -35,6 +36,7 @@ const LoginForm = () => {
   const { t } = useTranslation(lng, "validations");
   const emailSchema = loginEmailValidationSchema(t);
   const mobileSchema = loginMobileValidationSchema(t);
+  const schema = loginMethod === "email" ? emailSchema : mobileSchema;
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -44,18 +46,7 @@ const LoginForm = () => {
       password: "",
     },
     validateOnBlur: false,
-    validate: async (values) => {
-      try {
-        const schema = loginMethod === "email" ? emailSchema : mobileSchema;
-        schema.parse(values);
-        return {};
-      } catch (error: any) {
-        return error.errors.reduce((acc: any, curr: any) => {
-          acc[curr.path[0]] = curr.message;
-          return acc;
-        }, {});
-      }
-    },
+    validate: createZodValidator(schema),
     onSubmit: async (values) => {
       setBtnLoading(true);
       try {
@@ -78,7 +69,7 @@ const LoginForm = () => {
   // React Query login mutation
   const { mutateAsync: loginApi } = useMutation(
     async (data: any) => {
-      const response = await login(data);
+      const response = await newLogin(data);
       return response;
     },
     {
@@ -111,6 +102,7 @@ const LoginForm = () => {
   );
 
   const toggleLoginMethod = () => {
+    formik.resetForm();
     setLoginMethod(loginMethod === "email" ? "mobile" : "email");
   };
 
