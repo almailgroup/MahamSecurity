@@ -102,6 +102,8 @@ export const updateCompany = async (req: Request, res: Response) => {
     company.email = email || company.email;
       company.mobile = mobile || company.mobile;
     company.expiryDate = expiryDate || company.expiryDate;
+    company.packageId = packageId || company.packageId;
+
 
     if (password) {
       company.password = bcryptPassword(password);
