@@ -62,8 +62,23 @@ export function Menu({ isOpen }: MenuProps) {
     }
   );
 
+  // const LogOutUser = async () => {
+  //   const result = await Swal.fire({
+  //     title: t("general_module.logout_confirmation_title"),
+  //     text: t("general_module.logout_confirmation_message"),
+  //     icon: "warning",
+  //     showCancelButton: true,
+  //     confirmButtonColor: "#3085d6",
+  //     cancelButtonColor: "#d33",
+  //     confirmButtonText: "Yes",
+  //   });
+
+  //   if (result.isConfirmed) {
+  //     await logoutApi();
+  //   }
+  // };
   const LogOutUser = async () => {
-    const result = await Swal.fire({
+    await Swal.fire({
       title: t("general_module.logout_confirmation_title"),
       text: t("general_module.logout_confirmation_message"),
       icon: "warning",
@@ -71,11 +86,18 @@ export function Menu({ isOpen }: MenuProps) {
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes",
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !Swal.isLoading(),
+      preConfirm: async () => {
+        try {
+          await logoutApi();
+        } catch (error: any) {
+          Swal.showValidationMessage(
+            error?.message || "Logout failed. Please try again."
+          );
+        }
+      },
     });
-
-    if (result.isConfirmed) {
-      await logoutApi();
-    }
   };
 
   // useEffect(() => {
