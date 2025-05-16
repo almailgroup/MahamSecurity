@@ -25,6 +25,8 @@ type Google2faProps = {
 };
 
 export default function Google2fa({ values }: Google2faProps) {
+  console.log(values, "values");
+  
   const { lng } = useParams();
   const { t } = useTranslation(lng, "validations");
   const schema = twoFaValidationSchema(t);
@@ -59,7 +61,8 @@ export default function Google2fa({ values }: Google2faProps) {
     initialValues: {
       otp: "",
       email: values.email ?? "",
-      // mobile: values?.mobile ?? ""
+      mobile: values?.mobile ?? "",
+      type: values.email ? 2 : 1,
     },
     validateOnBlur: false,
     validate: async (values) => {
