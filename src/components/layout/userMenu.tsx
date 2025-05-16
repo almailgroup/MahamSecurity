@@ -29,6 +29,7 @@ import Swal from "sweetalert2";
 import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
 import Image from "next/image";
+import { handleApiError } from "@/lib/validation";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
@@ -51,12 +52,7 @@ const UserMenu = ({ }: userMenuProps) => {
         toast.success(message);
       },
       onError: (error: any) => {
-        const errorMessage = error?.data.error;
-        if (errorMessage) {
-          toast.error(errorMessage);
-        } else {
-          toast.error("Something went wrong! Please try again");
-        }
+        handleApiError(error);
       },
     }
   );

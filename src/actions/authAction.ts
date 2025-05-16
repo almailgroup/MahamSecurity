@@ -39,8 +39,9 @@ export async function logout() {
         deleteCookies()
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -55,8 +56,9 @@ export async function changePassword(payload: ChangePasswordPayload) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -72,8 +74,9 @@ export async function updateProfile(payload: UpdateProfilePayload) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -83,8 +86,9 @@ export async function getProfile() {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -143,8 +147,9 @@ export async function forgotPassword(payload: any) {
         cookies().set('forgot-data', JSON.stringify({ verifyType: responseDataObject?.data?.verifyType, type: responseDataObject?.data?.type }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -154,9 +159,8 @@ export async function verifyOtp(payload: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        console.log(error, "!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        // const responseErrorObject: DataResponse = error.response.data;
-        // throw responseErrorObject;
+        const responseErrorObject: DataResponse = error.response.data;
+        throw responseErrorObject;
     }
 }
 

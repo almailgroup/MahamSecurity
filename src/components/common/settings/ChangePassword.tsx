@@ -12,6 +12,7 @@ import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { z } from "zod";
+import { handleApiError } from "@/lib/validation";
 
 const ChangePassword = ({ t }: { t: (key: string) => string }) => {
     const [btnLoading, setBtnLoading] = useState(false);
@@ -39,12 +40,7 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
                 form.reset();
             },
             onError: (error: any) => {
-                const errorMessage = error?.data.error;
-                if (errorMessage) {
-                    toast.error(errorMessage);
-                } else {
-                    toast.error("Something went wrong! Please try again");
-                }
+                handleApiError(error);
             },
             onSettled: () => {
                 setBtnLoading(false);
