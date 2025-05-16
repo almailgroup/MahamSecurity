@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
+import { Instruction } from "../../../models/instructionModel";
 
 export const instructionValidator = (req: Request) =>
   z.object({
@@ -10,7 +11,19 @@ export const instructionValidator = (req: Request) =>
       })
         .min(2, req.t("validation.title_min"))
         .max(255, req.t("validation.title_max"))
-    ),
+    )
+      .superRefine(async (title, ctx: any) => {
+        title = title.trim();
+        const existingTitle = await Instruction.findOne({
+          title: { $regex: `^${title}$`, $options: "i" },
+          isDeleted: 0
+        });
+        if (existingTitle) {
+          ctx.addIssue({
+            message: req.t("instruction.Instruction_already_exists"),
+          });
+        }
+      }),
     description: z.preprocess(
       val => val === "" ? undefined : val,
       z.string({
@@ -42,7 +55,24 @@ export const updateInstructionValidator = (req: Request) =>
       })
         .min(2, req.t("validation.description_min_length"))
     )
+  }).superRefine(async (data, ctx: any) => {
+    // Check email exist
+    if (data.title && data.instructionId) {
+      let title = data.title.trim();
+      const existingTitle = await Instruction.findOne({
+        _id: { $ne: data.instructionId },
+        title: { $regex: `^${title}$`, $options: "i" },
+        isDeleted: 0
+      });
+      if (existingTitle) {
+        ctx.addIssue({
+          path: ["title"],
+          message: req.t("instruction.Instruction_already_exists"),
+        });
+      }
+    }
   });
+
 
 
 export default {

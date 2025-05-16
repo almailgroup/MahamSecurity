@@ -374,7 +374,8 @@
     "Instruction_activated":"Instruction activated successfully.",
     "Instruction_deactivated":"Instruction deactivated successfully.",
     "Invalid_status_value":"Invalid status value.",
-    "Instruction_id_required":"Instruction id is required."
+    "Instruction_id_required":"Instruction id is required.",
+    "Instruction_already_exists": "Title already exists."
   },
   "site":{
     "Site_created": "Site created successfully.",

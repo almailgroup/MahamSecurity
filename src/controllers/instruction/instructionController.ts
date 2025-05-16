@@ -39,13 +39,12 @@ export const getInstructions = async (req: Request, res: Response) => {
 
     const [instructions, total] = await Promise.all([
       Instruction.find(query)
-        .select("-_id title description")
+        .select("_id title description")
         .skip(skip)
         .limit(limit),
       Instruction.countDocuments(query),
     ]);
-
-    const meta = { total, currentPage: page, totalPages: Math.ceil(total / limit), pageSize: instructions.length };
+    const meta = { total, page, limit };
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, instructions, meta);
   } catch (error: any) {
