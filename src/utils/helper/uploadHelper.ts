@@ -116,7 +116,7 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
                 req,
                 res,
                 "upload.File_uploaded",
-                processedFiles.length === 1 ? { file: fileDetails[0] } : { fileDetails }
+                fileDetails
             );
 
         } catch (error: any) {
@@ -207,7 +207,7 @@ async function handleOldImage(oldImage: string, destination: string): Promise<st
         throwError("upload.invalid_file_path", StatusCodes.BAD_REQUEST);
         return "invalid";
     }
-    
+
     const filePath = path.join(__dirname, `../../../${destination}/${oldImage}`);
     const isRemoved = isRemoveImageFromStorage(oldImage, filePath);
 
