@@ -5,7 +5,6 @@ import H2 from "@/components/ui/h2"
 import { Input } from "@/components/ui/input"
 import { ImagePath } from "@/Constant"
 import Link from "next/link"
-import Cookies from "js-cookie";
 import { useParams, useRouter } from "next/navigation"
 import { useState } from "react";
 import { useMutation } from "react-query";
@@ -67,10 +66,6 @@ const ForgotPassword = () => {
                 const message = data?.message;
                 toast.success(message);
                 setBtnLoading(false);
-                Cookies.set("forgot-data", JSON.stringify({
-                    verifyType: data?.data?.verifyType,
-                    type: data?.data?.type,
-                }));
                 router.push(`/${lng}/auth/otp-verification?token=${data?.data?.token}`);
             },
             onError: (error: any) => {

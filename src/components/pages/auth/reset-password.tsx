@@ -61,7 +61,6 @@ const ResetPassword = () => {
             onSuccess: async (data: any) => {
                 const message = data?.message;
                 toast.success(message);
-                Cookies.remove("forgot-data");
                 setBtnLoading(false);
                 router.push(`/${lng}/auth/login`);
             },

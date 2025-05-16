@@ -40,7 +40,6 @@ export default function Google2fa({ values }: Google2faProps) {
     {
       onSuccess: async (data) => {
         const message = data?.message;
-        Cookies.set("access_token", JSON.stringify(data?.data.accessToken));
         setAdminData(data?.data);
         toast.success(message);
         setBtnLoading(false);

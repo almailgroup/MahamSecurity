@@ -1,4 +1,9 @@
-import { ADMIN_API_URL, AUTH_API_URL, axiosPrivate } from "@/security/axios"
+"use server"
+
+import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { createAxiosPrivate } from "@/security/useAxios";
+import { cookies } from "next/headers";
+import { deleteCookies, handleErrorCommonApiSideError } from "./common";
 
 export interface DataResponse {
     data?: any
@@ -16,8 +21,9 @@ interface LoginPayload {
 
 export async function login(payload: LoginPayload) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.login, payload)
+        const response = await createAxiosPrivate().post(AUTH_API_URL.login, payload)
         const responseDataObject: DataResponse = response.data
+        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
         const responseErrorObject: DataResponse = error.response;
@@ -27,8 +33,9 @@ export async function login(payload: LoginPayload) {
 
 export async function logout() {
     try {
-        const response = await axiosPrivate.patch(AUTH_API_URL.logout)
+        const response = await createAxiosPrivate().patch(AUTH_API_URL.logout)
         const responseDataObject: DataResponse = response.data
+        deleteCookies()
         return responseDataObject
     } catch (error: any) {
         const responseErrorObject: DataResponse = error.response;
@@ -43,7 +50,7 @@ interface ChangePasswordPayload {
 
 export async function changePassword(payload: ChangePasswordPayload) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.changePassword, payload)
+        const response = await createAxiosPrivate().post(AUTH_API_URL.changePassword, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -60,7 +67,7 @@ interface UpdateProfilePayload {
 
 export async function updateProfile(payload: UpdateProfilePayload) {
     try {
-        const response = await axiosPrivate.put(AUTH_API_URL.updateProfile, payload)
+        const response = await createAxiosPrivate().put(AUTH_API_URL.updateProfile, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -71,7 +78,7 @@ export async function updateProfile(payload: UpdateProfilePayload) {
 
 export async function getProfile() {
     try {
-        const response = await axiosPrivate.get(AUTH_API_URL.profile)
+        const response = await createAxiosPrivate().get(AUTH_API_URL.profile)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -87,8 +94,9 @@ interface Google2faCheckLoginPayload {
 
 export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.google2faCheckLoginTime, payload);
+        const response = await createAxiosPrivate().post(AUTH_API_URL.google2faCheckLoginTime, payload);
         const responseDataObject: DataResponse = response.data
+        cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken }))
         return responseDataObject
     } catch (error: any) {
         const responseErrorObject: DataResponse = error.response;
@@ -102,7 +110,7 @@ interface generateGoogle2faLoginPayload {
 
 export async function generateGoogle2faLogin(payload: generateGoogle2faLoginPayload) {
     try {
-        const response = await axiosPrivate.put(AUTH_API_URL.generateGoogle2faLogin, payload);
+        const response = await createAxiosPrivate().put(AUTH_API_URL.generateGoogle2faLogin, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -118,7 +126,7 @@ interface google2faCheckPayload {
 
 export async function google2faCheck(payload: google2faCheckPayload) {
     try {
-        const response = await axiosPrivate.put(AUTH_API_URL.google2faCheck, payload);
+        const response = await createAxiosPrivate().put(AUTH_API_URL.google2faCheck, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -129,8 +137,9 @@ export async function google2faCheck(payload: google2faCheckPayload) {
 
 export async function forgotPassword(payload: any) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.forgotPassword, payload)
+        const response = await createAxiosPrivate().post(AUTH_API_URL.forgotPassword, payload)
         const responseDataObject: DataResponse = response.data
+        cookies().set('forgot-data', JSON.stringify({ verifyType: responseDataObject?.data?.verifyType, type: responseDataObject?.data?.type }))
         return responseDataObject
     } catch (error: any) {
         const responseErrorObject: DataResponse = error.response;
@@ -140,19 +149,22 @@ export async function forgotPassword(payload: any) {
 
 export async function verifyOtp(payload: any) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.verifyOtp, payload)
+        const response = await createAxiosPrivate().post(AUTH_API_URL.verifyOtp, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response.data;
-        throw responseErrorObject;
+        console.log(error, "!!!!!!!!!!!!!!!!!!!!!!!!!!");
+        return handleErrorCommonApiSideError(error)
+        // const responseErrorObject: DataResponse = error.response.data;
+        // throw responseErrorObject;
     }
 }
 
 export async function resetPassword(payload: any) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.resetPassword, payload)
+        const response = await createAxiosPrivate().post(AUTH_API_URL.resetPassword, payload)
         const responseDataObject: DataResponse = response.data
+        cookies().delete('forgot-data')
         return responseDataObject
     } catch (error: any) {
         const responseErrorObject: DataResponse = error.response;
@@ -162,41 +174,7 @@ export async function resetPassword(payload: any) {
 
 export async function resendOtp(payload: any) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.resendOtp, payload)
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
-    }
-}
-
-
-export async function permissionList() {
-    try {
-        const response = await axiosPrivate.get(ADMIN_API_URL.permissionList);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
-    }
-}
-
-export async function roleDetails(id: string) {
-    try {
-        const response = await axiosPrivate.get(`${ADMIN_API_URL.roleDetail}?id=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
-    }
-}
-
-export async function getRole() {
-    try {
-        const response = await axiosPrivate.get(ADMIN_API_URL.roleDetail);
+        const response = await createAxiosPrivate().post(AUTH_API_URL.resendOtp, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -207,7 +185,7 @@ export async function getRole() {
 
 export const updateCredential = async ({ type }: { type: Number }) => {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.sendOtpForOldCredential, {
+        const response = await createAxiosPrivate().post(AUTH_API_URL.sendOtpForOldCredential, {
             type
         })
         const responseDataObject: DataResponse = response.data
@@ -220,7 +198,7 @@ export const updateCredential = async ({ type }: { type: Number }) => {
 
 export async function changeCredential(payload: any) {
     try {
-        const response = await axiosPrivate.post(AUTH_API_URL.changeCredential, payload)
+        const response = await createAxiosPrivate().post(AUTH_API_URL.changeCredential, payload)
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -228,32 +206,22 @@ export async function changeCredential(payload: any) {
         throw responseErrorObject;
     }
 }
-
 
 // company module
 export async function getCompany(params: any) {
-  
-  try {
-    const response = await axiosPrivate.get(ADMIN_API_URL.companyList, {
-      params,
-    });
-
-    console.log("Company Data Received:", response.data);
-    return response.data;
-  } catch (error: any) {
-    console.log("Error in getCompany:", error);
-    const responseErrorObject = error.response?.data || { error: "Unexpected error" };
-    throw responseErrorObject;
-  }
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.companyList, params);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        const responseErrorObject = error.response?.data || { error: "Unexpected error" };
+        throw responseErrorObject;
+    }
 }
-
 
 export async function addCompanyApi(payload: any) {
     try {
-        
-        const response = await axiosPrivate.post(ADMIN_API_URL.addCompany, payload);
-     
-        
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompany, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -262,10 +230,9 @@ export async function addCompanyApi(payload: any) {
     }
 }
 
-
 export async function editCompanyApi(payload: any) {
     try {
-        const response = await axiosPrivate.put(ADMIN_API_URL.editCompany, payload);
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editCompany, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -276,9 +243,9 @@ export async function editCompanyApi(payload: any) {
 
 export async function deleteCompanyApi(userId: string) {
     try {
-        const response = await axiosPrivate.delete(ADMIN_API_URL.deleteCompany,  {
-      params: { userId }
-    });
+        const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteCompany, {
+            params: { userId }
+        });
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -286,4 +253,5 @@ export async function deleteCompanyApi(userId: string) {
         throw responseErrorObject;
     }
 }
+
 

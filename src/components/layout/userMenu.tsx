@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useParams, useRouter } from "next/navigation";
 import { authStore } from "@/context/AuthProvider";
-import useAxiosPrivate from "@/security/useAxiosPrivate";
 import { useMutation } from "react-query";
 import { logout } from "@/actions/authAction";
 import permissionProvider from "@/context/PermissionProvider";
@@ -38,7 +37,6 @@ const UserMenu = ({ }: userMenuProps) => {
   const { t } = useTranslation(lng);
   const route = useRouter();
   const { removeAdminData, adminData } = authStore();
-  const axiosPrivate = useAxiosPrivate();
   const { admin, permissions } = permissionProvider();
 
   const { mutateAsync: logoutApi } = useMutation(
@@ -49,7 +47,6 @@ const UserMenu = ({ }: userMenuProps) => {
       onSuccess: (res) => {
         const message = res?.message;
         removeAdminData();
-        Cookies.remove("forgot-data");
         route.push(`/${lng}/auth/login`);
         toast.success(message);
       },

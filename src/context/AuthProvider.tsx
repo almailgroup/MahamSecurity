@@ -4,10 +4,7 @@ import Cookies from "js-cookie";
 
 interface AuthStoreProps {
   isAuthenticated: boolean;
-  accessToken?: string;
-  refreshToken?: string;
   adminData?: any;
-  setAccessToken: (data: any) => Promise<[any, any]>;
   setAdminData: (data: any) => void;
   updateAdminData: (data: any) => void;
   removeAdminData: () => void;
@@ -24,8 +21,6 @@ const authStore = middleware_((set: any, get: any) => ({
 
   isAuthenticated: false,
   adminData: "",
-  accessToken: "",
-  refreshToken: "",
   mobile: "",
   userAuthData: {
     email: "",
@@ -37,12 +32,9 @@ const authStore = middleware_((set: any, get: any) => ({
     isFirstTimeForEmail: true,
     isFirstTimeForMobile: true,
   },
-  setAccessToken: (data) => set({ accessToken: data }),
   setAdminData: async (data: any) => {
     try {
       set({
-        accessToken: data?.accessToken,
-        refreshToken: data?.refreshToken,
         adminData: {
           id: data?.user?._id,
           name: data?.user?.name,
@@ -59,12 +51,9 @@ const authStore = middleware_((set: any, get: any) => ({
   removeAdminData: async () => {
     try {
       set({
-        accessToken: "",
-        refreshToken: "",
         adminData: "",
         isAuthenticated: false,
       });
-      Cookies.remove("access_token");
     } catch (error) { }
   },
   updateAdminData: (data: any) => {

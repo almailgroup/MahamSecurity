@@ -23,7 +23,6 @@ import H3 from "@/components/ui/h3";
 import MainLogo from "@/components/icons/mainLogo";
 import { ImagePath } from "@/Constant";
 import { createZodValidator } from "@/lib/validation";
-import { newLogin } from "@/actions/newAuthAction";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -69,7 +68,7 @@ const LoginForm = () => {
   // React Query login mutation
   const { mutateAsync: loginApi } = useMutation(
     async (data: any) => {
-      const response = await newLogin(data);
+      const response = await login(data);
       return response;
     },
     {
@@ -79,7 +78,6 @@ const LoginForm = () => {
           setGoogle2fa(true);
         } else {
           setAdminData(data?.data);
-          Cookies.set("access_token", JSON.stringify(data?.data.accessToken));
           toast.success(message);
           setBtnLoading(false);
           window.location.href = `/${lng}/dashboard`;

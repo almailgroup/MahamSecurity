@@ -3,7 +3,7 @@ import { RequestCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { cookies } from "next/headers";
 import { deleteCookies } from "@/actions/common";
 import { AUTH_API_URL } from "./axios";
-import Security from "./newSecurity";
+import Security from "./security";
 const BASE_URL_NODE = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const createAxiosPrivate = (): AxiosInstance => {

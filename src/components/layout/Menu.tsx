@@ -19,7 +19,6 @@ import { useParams, usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { authStore } from "@/context/AuthProvider";
 import { useMutation } from "react-query";
-import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import Swal from "sweetalert2";
@@ -49,7 +48,6 @@ export function Menu({ isOpen }: MenuProps) {
       onSuccess: (res) => {
         const message = res?.message;
         removeAdminData();
-        Cookies.remove("forgot-data");
         route.push(`/${lng}/auth/login`);
         toast.success(message);
       },

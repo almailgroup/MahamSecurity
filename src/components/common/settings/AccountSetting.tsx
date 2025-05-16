@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "react-query";
@@ -11,7 +10,6 @@ import { DataResponse, getProfile, updateCredential, updateProfile } from "@/act
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import H5 from "@/components/ui/h5";
 import { InputIcon } from "@/components/ui/input-icon";
 import PhoneInput from "@/components/ui/phone-input";
 import { authStore } from "@/context/AuthProvider";

@@ -118,6 +118,8 @@ const OtpVerify = () => {
                 router.push(`/${lng}/auth/reset-password?token=${data?.data?.token}`);
             },
             onError: (error: any) => {
+                console.log(error, "=============================================");
+                
                 setBtnLoading(false);
                 if (error?.error) {
                     toast.error(error.error);
