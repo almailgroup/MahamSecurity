@@ -85,6 +85,8 @@ export const createAxiosPrivate = (): AxiosInstance => {
           } else {
             return Promise.reject(error);
           }
+        } else {
+          return Promise.reject(error);
         }
       }
       return Promise.reject(error);

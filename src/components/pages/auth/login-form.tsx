@@ -48,18 +48,14 @@ const LoginForm = () => {
     validate: createZodValidator(schema),
     onSubmit: async (values) => {
       setBtnLoading(true);
-      try {
-        const payload: any = {
-          password: values.password,
-          type: loginMethod === "email" ? 2 : 1,
-          ...(loginMethod === "email"
-            ? { email: values.email }
-            : { mobile: values.mobile }),
-        };
-        await loginApi(payload);
-      } catch (error) {
-        setBtnLoading(false);
-      }
+      const payload: any = {
+        password: values.password,
+        type: loginMethod === "email" ? 2 : 1,
+        ...(loginMethod === "email"
+          ? { email: values.email }
+          : { mobile: values.mobile }),
+      };
+      await loginApi(payload);
     },
   });
 
@@ -68,8 +64,7 @@ const LoginForm = () => {
   // React Query login mutation
   const { mutateAsync: loginApi } = useMutation(
     async (data: any) => {
-      const response = await login(data);
-      return response;
+      return await login(data);
     },
     {
       onSuccess: async (data) => {
@@ -85,15 +80,16 @@ const LoginForm = () => {
       },
       onError: (error: any) => {
         setBtnLoading(false);
-        const errorData = error?.data?.errors;
-        const dataError = error?.data?.error;
-        const errorMessage = error?.data?.message;
-        if (errorData) {
-          Object.keys(errorData).forEach((key) => {
-            setFieldError(key, errorData[key]);
+        const errorData = JSON.parse(error.message);
+        const dataError = errorData.error;
+        if (typeof dataError === 'string') {
+          toast.error(dataError);
+        } else if (typeof dataError === 'object') {
+          Object.keys(dataError).forEach((key) => {
+            setFieldError(key, dataError[key]);
           });
         } else {
-          toast.error(errorMessage || dataError || "Something went wrong! Please try again.");
+          toast.error("Something went wrong! Please try again.");
         }
       },
     }

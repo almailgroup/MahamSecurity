@@ -3,7 +3,7 @@
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import { cookies } from "next/headers";
-import { deleteCookies, handleErrorCommonApiSideError } from "./common";
+import { deleteCookies } from "./common";
 
 export interface DataResponse {
     data?: any
@@ -26,8 +26,9 @@ export async function login(payload: LoginPayload) {
         cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        throw new Error(JSON.stringify({
+            error: error?.response?.data?.error || error.message,
+        }));
     }
 }
 
@@ -154,7 +155,6 @@ export async function verifyOtp(payload: any) {
         return responseDataObject
     } catch (error: any) {
         console.log(error, "!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        return handleErrorCommonApiSideError(error)
         // const responseErrorObject: DataResponse = error.response.data;
         // throw responseErrorObject;
     }
@@ -258,7 +258,7 @@ export async function getPackageApi() {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.getPackage);
         const responseDataObject: DataResponse = response.data
-        
+
         return responseDataObject.data.packages;
     } catch (error: any) {
         const responseErrorObject: DataResponse = error.response;
