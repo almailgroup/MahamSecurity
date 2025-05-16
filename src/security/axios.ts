@@ -31,6 +31,9 @@ const ADMIN_API_URL = {
   editCompany: path(BASE_URL, "/company/update-company"),
   deleteCompany: path(BASE_URL, "/company/delete-company"),
 
+  // Package Module
+  getPackage: path(BASE_URL, "/package/get-package"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

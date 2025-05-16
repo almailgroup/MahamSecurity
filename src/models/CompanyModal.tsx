@@ -11,16 +11,17 @@ import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
 import { FC, useEffect, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useMutation, useQueryClient } from "react-query";
+import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, Mail, X } from "lucide-react";
+import { ChevronRight, Loader, Mail, X } from "lucide-react";
 import { InputIcon } from "@/components/ui/input-icon";
-import { addCompanyApi, editCompanyApi } from "@/actions/authAction";
+import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { t } from "i18next";
 
 import { companyValidationSchema } from "@/validation/validations";
-
+import DatePickerRange from "@/components/ui/DatePickerRange";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 interface AppointmentSettingModalProps {
@@ -29,13 +30,21 @@ interface AppointmentSettingModalProps {
     editDeviceData?: any;
 }
 
+
 const CompanyModal: FC<AppointmentSettingModalProps> = ({
     open,
     close,
     editDeviceData,
+
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+
+    const {
+        data: packages,
+        isLoading: packagesLoading,
+        error: packagesError,
+    } = useQuery(["packages"], getPackageApi);
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -45,11 +54,16 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
             email: editDeviceData?.email ?? "",
             password: editDeviceData?.password ?? "",
             mobile: editDeviceData?.mobile ?? "",
+            package: editDeviceData?.package ?? "",
+            packageId: editDeviceData?.packageId ?? "",
+            expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
         },
         validateOnBlur: false,
         // validate: async (values) => {
         //     try {
-        //         deviceValidationSchema.parse(values);
+        //         // companyValidationSchema.parse(values);
+        //         const isEdit = Boolean(values?.userId);
+        //         companyValidationSchema(t, isEdit).parse(values);
         //         return {};
         //     } catch (error: any) {
         //         return error.errors.reduce((acc: any, curr: any) => {
@@ -60,7 +74,7 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
         // },
         validate: (values) => {
             try {
-                 const isEdit = Boolean(values?.userId);
+                const isEdit = Boolean(values?.userId);
                 companyValidationSchema(t, isEdit).parse(values);
                 return {};
             } catch (error: any) {
@@ -80,13 +94,19 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
 
             setBtnLoading(true);
             if (editDeviceData) {
+                console.log("edit", editDeviceData);
+
                 const payload = {
                     ...values,
-                    userId: editDeviceData._id, // make sure this exists
+                    userId: editDeviceData._id,
+                    packageId: values.packageId, // align package with packageId
                 };
-                console.log(payload, "payload");
+
+
+                console.log("payload", payload);
                 await editCompanyApiData(payload);
             } else {
+                console.log("add", values);
                 await addCompanyApiData(values);
             }
 
@@ -103,42 +123,20 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                 handleClose();
                 queryClient.invalidateQueries(["companyList"]);
             },
-            // onError: (error: any) => {
-            //     setBtnLoading(false);
-            //     const errorData = error?.data.error;
-            //     const errorMessage = error?.data?.message;
-            //     if (errorData) {
-            //         Object.keys(errorData).forEach((key) => {
-            //             setFieldError(key, errorData[key]);
-            //         });
-            //     } else if (errorMessage) {
-            //         toast.error(errorMessage);
-            //     } else {
-            //         toast.error("Something went wrong! Please try again");
-            //     }
-            // },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorMessage = error?.response?.data?.error || error?.data?.error;
-                // Field mapping based on keyword presence
-                const fields = ["email", "mobile", "name", "password"];
-
-                if (typeof errorMessage === "string") {
-                    const matchedField = fields.find((field) =>
-                        errorMessage.toLowerCase().includes(field)
-                    );
-
-                    if (matchedField) {
-                        setFieldError(matchedField, errorMessage);
-                    } else {
-                        toast.error(errorMessage);
-                    }
-                } else if (error?.response?.data?.message) {
-                    toast.error(error.response.data.message);
+                const errorData = error?.data.error;
+                const errorMessage = error?.data?.message;
+                if (errorData) {
+                    Object.keys(errorData).forEach((key) => {
+                        setFieldError(key, errorData[key]);
+                    });
+                } else if (errorMessage) {
+                    toast.error(errorMessage);
                 } else {
                     toast.error("Something went wrong! Please try again");
                 }
-            }
+            },
         }
     );
 
@@ -152,40 +150,20 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                 handleClose();
                 queryClient.invalidateQueries(["companyList"]);
             },
-            // onError: (error: any) => {
-            //     setBtnLoading(false);
-            //     const errorData = error?.data.error;
-            //     const errorMessage = error?.data?.message;
-            //     if (errorData) {
-            //         Object.keys(errorData).forEach((key) => {
-            //             setFieldError(key, errorData[key]);
-            //         });
-            //     } else if (errorMessage) {
-            //         toast.error(errorMessage);
-            //     } else {
-            //         toast.error("Something went wrong! Please try again");
-            //     }
-            // },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorMessage = error?.response?.data?.error || error?.data?.error;
-                // List of fields to detect from error message
-                const fields = ["email", "mobile", "name"];
-                if (typeof errorMessage === "string") {
-                    const matchedField = fields.find((field) =>
-                        errorMessage.toLowerCase().includes(field)
-                    );
-                    if (matchedField) {
-                        setFieldError(matchedField, errorMessage);
-                    } else {
-                        toast.error(errorMessage); // Generic fallback
-                    }
-                } else if (error?.response?.data?.message) {
-                    toast.error(error.response.data.message);
+                const errorData = error?.data.error;
+                const errorMessage = error?.data?.message;
+                if (errorData) {
+                    Object.keys(errorData).forEach((key) => {
+                        setFieldError(key, errorData[key]);
+                    });
+                } else if (errorMessage) {
+                    toast.error(errorMessage);
                 } else {
                     toast.error("Something went wrong! Please try again");
                 }
-            }
+            },
         }
     );
 
@@ -209,12 +187,15 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
         <Dialog
             open={open}
             as="div"
-            className="relative z-20 focus:outline-none"
+            // className="relative z-20 focus:outline-none"
+            className="!top-10"
             onClose={handleClose}
         >
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                <div className="flex min-h-full items-center justify-center p-4">
+                {/* <div className="flex min-h-full items-center justify-center p-4"> */}
+                <div className="fixed inset-0 flex justify-center items-start mt-10">
+
                     <DialogPanel className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl">
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                             <DialogTitle
@@ -332,6 +313,63 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                             className="pt-1 text-red-600 text-sm"
                                         />
                                     </div>
+                                    <label htmlFor="package" className="block text-sm font-medium">
+                                        {t("company_module.select_package")}
+                                    </label>
+
+                                    <div className="flex items-center gap-2">
+                                        <Select
+                                            value={values.packageId}
+                                            onValueChange={(value) => {
+                                                console.log({ value });
+
+                                                setFieldValue("packageId", value);
+                                            }}
+                                        >
+                                            <SelectTrigger className="input-class text-muted min-w-[130px]">
+                                                <SelectValue placeholder="Select Package Type" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectLabel>Select Package</SelectLabel>
+                                                    {packagesLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                    {packagesError && <SelectItem value="error">Error loading</SelectItem>}
+
+                                                    {packages?.map((pkg: any) => (
+                                                        <SelectItem key={pkg._id} value={pkg._id}>
+                                                            {`${pkg.title} - ₹${pkg.amount} | Site: ${pkg.siteLimit}| Guards: ${pkg.guardLimit}`}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+
+                                            </SelectContent>
+                                        </Select>
+
+                                        <ErrorMessage
+                                            name="packageId"
+                                            component="span"
+                                            className="text-red-600 text-sm self-end pt-1"
+                                        />
+                                    </div>
+
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-white mb-1">
+                                            {t("company_module.expiry_date")}
+                                        </label>
+                                        <DatePickerRange
+                                            startDate={values.expiryDate}
+
+                                            endDate={null}
+                                            setStartDate={(date) => setFieldValue("expiryDate", date)}
+                                            setEndDate={() => { }}
+                                            className="w-full"
+                                            isRange={false}
+                                            onlyFuture
+                                        />
+                                        <ErrorMessage name="expiryDate" component="div" className="text-red-500 text-sm mt-1" />
+                                    </div>
+
 
                                     <div className="border-t border-border pt-4">
                                         <Button type="submit" disabled={btnLoading} className="w-full">
