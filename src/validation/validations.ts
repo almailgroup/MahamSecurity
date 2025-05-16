@@ -159,13 +159,13 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
       isEdit
         ? z.string().max(200, { message: t("company_module.password_max") }).optional()
         : z.string({
-            required_error: t("company_module.password_required"),
-          })
+          required_error: t("company_module.password_required"),
+        })
           .min(8, { message: t("company_module.password_min") })
           .max(200, { message: t("company_module.password_max") })
     ),
 
-     mobile: z.preprocess(
+    mobile: z.preprocess(
       (value) => {
         if (typeof value === "string") {
           const cleaned = value.replace(/[\s+]/g, "");
@@ -178,6 +178,27 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
       })
         .min(8, { message: t("company_module.mobile_min") })
         .max(16, { message: t("company_module.mobile_max") })
+    ),
+
+    packageId: z.string({
+      required_error: t("company_module.package_required"),
+    }).refine(val => val && val !== "loading" && val !== "error", {
+      message: t("company_module.package_required"),
+    }),
+
+
+    expiryDate: z.preprocess(
+      (val) => val instanceof Date && !isNaN(val.getTime()) ? val : undefined,
+      z.date({
+        required_error: t("company_module.expiry_date_required"),
+        invalid_type_error: t("company_module.expiry_date_invalid"),
+      }).refine(date => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // ignore time
+        return date >= today;
+      }, {
+        message: t("company_module.expiry_date_future"),
+      })
     ),
   });
 

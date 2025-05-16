@@ -99,6 +99,8 @@
     "email" : "Email",
     "password" : "Password",
     "phone_number" : "Phone Number",
+    "expiry_date" : "Expiry Date",
+    "select_package" : "Select Package",
     "name_required" : "Name is required",
     "name_min" : "Name must be at least 2 characters long",
     "name_max" : "Name must be at most 100 characters long",
@@ -109,7 +111,11 @@
     "password_max" : "Password must be at most 200 characters long",
     "mobile_min" : "Phone Number must be at least 8 digits",
     "mobile_max" : "Phone Number must be at most 16 digits",
-    "mobile_required" : "Phone Number is required"
-
+    "mobile_required" : "Phone Number is required",
+    "package_required" : "Package is required",
+    "expiry_date_required" : "Expiry Date is required",
+    "package_invalid" : "Package is Invalid",
+    "expiry_date_invalid" : "Expiry Date is Invalid",
+    "expiry_date_future" : "Expiry Date must be in the future"
   }
 }

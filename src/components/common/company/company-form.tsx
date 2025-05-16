@@ -113,34 +113,39 @@ const AppointmentSetting = ({ }: Props) => {
     };
 
 
-    const handleDelete = async (data: any) => {
-        const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.name}" company ?`,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-        });
-
-        if (confirmed.isConfirmed) {
-            try {
-                console.log("deleteAPI", data._id);
-
-                await deleteCompanyApi(data._id);
-                Swal.fire(
-                    "Success",
-                    `${data.name} company deleted successfully`,
-                    "success"
-                );
-
-                refetch();
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to delete event", "error");
-            }
+   const handleDelete = async (data: any) => {
+    const confirmed = await Swal.fire({
+        title: "Are you sure?",
+        text: `Do you want to delete "${data.name}" company?`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+        confirmButtonText: "Yes",
+        cancelButtonText: "Cancel",
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+        try {
+            await deleteCompanyApi(data._id);
+            Swal.fire(
+            "Success",
+            `${data.name} company deleted successfully`,
+            "success"
+            );
+            // refetch(); // Make sure `refetch` is in scope
+        } catch (error: any) {
+            Swal.fire("Error", error.message || "Failed to delete company", "error");
         }
+        },
+        allowOutsideClick: () => !Swal.isLoading(),
+    });
+
+    if (confirmed.isConfirmed) {
+        refetch();
+        // No further logic needed here as it's handled in preConfirm
+    }
     };
+
 
     return (
         <Card className="mb-6">

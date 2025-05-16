@@ -287,3 +287,16 @@ export async function deleteCompanyApi(userId: string) {
     }
 }
 
+
+export async function getPackageApi() {
+    try {
+        const response = await axiosPrivate.get(ADMIN_API_URL.getPackage);
+        const responseDataObject: DataResponse = response.data
+        
+        return responseDataObject.data.packages;
+    } catch (error: any) {
+        const responseErrorObject: DataResponse = error.response;
+        throw responseErrorObject;
+    }
+}
+
