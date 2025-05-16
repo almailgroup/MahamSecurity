@@ -1,0 +1,94 @@
+import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { RequestCookie } from "next/dist/compiled/@edge-runtime/cookies";
+import { cookies } from "next/headers";
+import { deleteCookies } from "@/actions/common";
+import { AUTH_API_URL } from "./axios";
+import Security from "./newSecurity";
+const BASE_URL_NODE = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+export const createAxiosPrivate = (): AxiosInstance => {
+  let accessTokenData: string | undefined;
+  let refreshTokenData: string | undefined;
+  const isCookieExist: boolean = cookies().has("security");
+  if (isCookieExist) {
+    const cookiesData: RequestCookie | any = cookies().get("security");
+    const { accessToken, refreshToken }: { accessToken: string; refreshToken: string } = JSON.parse(cookiesData.value);
+    accessTokenData = accessToken;
+    refreshTokenData = refreshToken;
+  }
+
+  const refreshSessionToken = async (): Promise<string | null> => {
+    try {
+      const response = await axios.get(AUTH_API_URL.refreshToken,
+        {
+          headers: {
+            Authorization: `Bearer ${refreshTokenData}`,
+            "env": "test"
+          }
+        }
+      );
+      const decryptedData = new Security().decrypt(response.data);
+      cookies().set('security', JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
+      return decryptedData?.data;
+    } catch (error) {
+      await deleteCookies();
+      window.location.href = "/auth/login";
+      return null;
+    }
+  };
+
+  const axiosPrivate = axios.create({
+    baseURL: BASE_URL_NODE,
+    headers: {
+      "Content-Type": "application/json",
+      "env": "test"
+    },
+    withCredentials: true,
+  });
+
+  axiosPrivate.interceptors.request.use(
+    (config): InternalAxiosRequestConfig => {
+      if (isCookieExist && accessTokenData) {
+        config.headers.Authorization = `Bearer ${accessTokenData}`;
+      }
+      if (config.headers["env"] !== "test" && config.method !== "get" && config.data && !config.data._encrypted && config.headers["Content-Type"] !== "multipart/form-data") {
+        const encryptedData = new Security().encrypt(config.data);
+        config.data = { ...encryptedData, _encrypted: true };
+      }
+      return config as InternalAxiosRequestConfig;
+    },
+    (error: AxiosError): Promise<never> => {
+      return Promise.reject(error);
+    }
+  );
+
+  axiosPrivate.interceptors.response.use(
+    (response: AxiosResponse): AxiosResponse => {
+      if (response.data?.mac) {
+        const decryptedData = new Security().decrypt(response.data);
+        response.data = decryptedData;
+      }
+      return response;
+    },
+    async (error: AxiosError): Promise<never> => {
+      const prevRequest = error.config as AxiosRequestConfig & {
+        retry?: boolean;
+      };
+      if (error.response) {
+        const status = error.response.status;
+        if (status === 401 && !prevRequest.retry) {
+          const tokenData: any = await refreshSessionToken();
+          if (tokenData?.accessToken) {
+            prevRequest.headers = prevRequest.headers || {};
+            prevRequest.headers.Authorization = `Bearer ${tokenData?.accessToken}`;
+            return axiosPrivate(prevRequest);
+          } else {
+            return Promise.reject(error);
+          }
+        }
+      }
+      return Promise.reject(error);
+    }
+  );
+  return axiosPrivate;
+};

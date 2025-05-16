@@ -79,6 +79,8 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@types/base-64": "^1.0.2",
+    "@types/crypto-js": "^4.2.2",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^20",
     "@types/react": "^18",

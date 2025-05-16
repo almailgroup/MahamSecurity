@@ -23,6 +23,7 @@ import H2 from "@/components/ui/h2";
 import H3 from "@/components/ui/h3";
 import MainLogo from "@/components/icons/mainLogo";
 import { ImagePath } from "@/Constant";
+import { newLogin } from "@/actions/newAuthAction";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -78,7 +79,7 @@ const LoginForm = () => {
   // React Query login mutation
   const { mutateAsync: loginApi } = useMutation(
     async (data: any) => {
-      const response = await login(data);
+      const response = await newLogin(data);
       return response;
     },
     {
