@@ -41,7 +41,7 @@ export const getPackage = async (req: Request, res: Response) => {
         }
 
         const packages = await Package.find(filter)
-            .select("-_id title interval amount guardLimit siteLimit showUserLoggedHistory couponApplicable")
+            .select("_id title interval amount guardLimit siteLimit showUserLoggedHistory couponApplicable")
             .skip(skip)
             .limit(limit)
 
