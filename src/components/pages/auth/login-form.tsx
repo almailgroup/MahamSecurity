@@ -22,7 +22,7 @@ import H2 from "@/components/ui/h2";
 import H3 from "@/components/ui/h3";
 import MainLogo from "@/components/icons/mainLogo";
 import { ImagePath } from "@/Constant";
-import { createZodValidator } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -80,17 +80,7 @@ const LoginForm = () => {
       },
       onError: (error: any) => {
         setBtnLoading(false);
-        const errorData = JSON.parse(error.message);
-        const dataError = errorData.error;
-        if (typeof dataError === 'string') {
-          toast.error(dataError);
-        } else if (typeof dataError === 'object') {
-          Object.keys(dataError).forEach((key) => {
-            setFieldError(key, dataError[key]);
-          });
-        } else {
-          toast.error("Something went wrong! Please try again.");
-        }
+        handleApiError(error, setFieldError);
       },
     }
   );

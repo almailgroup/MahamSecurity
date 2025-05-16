@@ -1,4 +1,5 @@
 import { ZodSchema } from "zod";
+import { toast } from "react-toastify";
 
 export const createZodValidator = (schema: ZodSchema) => {
   return async (values: any) => {
@@ -12,4 +13,28 @@ export const createZodValidator = (schema: ZodSchema) => {
       }, {});
     }
   };
+};
+
+type SetFieldErrorFn = (field: string, message: string) => void;
+
+export const handleApiError = (
+  error: any,
+  setFieldError?: SetFieldErrorFn
+) => {
+  try {
+    const errorData = JSON.parse(error.message);
+    const dataError = errorData.error;
+
+    if (typeof dataError === "string") {
+      toast.error(dataError);
+    } else if (typeof dataError === "object" && setFieldError) {
+      Object.keys(dataError).forEach((key) => {
+        setFieldError(key, dataError[key]);
+      });
+    } else {
+      toast.error("Something went wrong! Please try again.");
+    }
+  } catch (err) {
+    toast.error("Unexpected error format.");
+  }
 };
