@@ -8,6 +8,7 @@ import instructionValidator from "./instruction/instructionValidator";
 import visitorValidator from "./visitor/visitorValidator";
 import packageValidator from "./package/packageValidator";
 import shiftingValidator from "./shifting/shiftingValidator";
+import schedulingValidator from "./scheduling/schedulingValidator";
 
 export default {
   // User auth validator
@@ -29,7 +30,6 @@ export default {
   updateGuardTypeValidator: guardTypeValidator.updateGuardTypeValidator,
   guardValidator: guardTypeValidator.guardValidator,
   guardupdateValidator: guardTypeValidator.guardupdateValidator,
-  // guardStatusValidator: guardTypeValidator.guardStatusValidator,
 
   //company validator
   companyValidator: companyValidator.companyValidator,
@@ -41,12 +41,10 @@ export default {
   // Shifting validator
   shiftingValidator: shiftingValidator.shiftingValidator,
   updateShiftingValidator: shiftingValidator.updateShiftingValidator,
-  // shiftingStatusValidator: shiftingValidator.shiftingStatusValidator,
 
   // Site validator
   siteValidator: siteValidator.siteValidator,
   siteUpdateValidator: siteValidator.siteUpdateValidator,
-  // siteStatusValidator: siteValidator.siteStatusValidator,
 
   //instructor validator
   instructionValidator: instructionValidator.instructionValidator,
@@ -58,4 +56,8 @@ export default {
 
   //package validator
   packageValidator: packageValidator.packageValidator,
+
+  // scheduling validator
+  schedulingValidator : schedulingValidator.schedulingValidator,
+  updateSchedulingValidator: schedulingValidator.updateSchedulingValidator,
 };

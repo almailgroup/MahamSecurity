@@ -3,62 +3,12 @@ import { StatusCodes } from "http-status-codes";
 import { Shifting } from "../../models/shiftingModel";
 import { findUserByType, getCompanyId } from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { Types } from "mongoose";
-import { UserType } from "../../utils/enum";
-
-// Utility to convert "HH:mm" => minutes
-const toMinutes = (time: string) => {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-};
-
-// Reusable conflict check function
-async function hasShiftConflict({
-  siteId,
-  startTime,
-  endTime,
-  excludeId,
-}: {
-  siteId: string;
-  startTime: string;
-  endTime: string;
-  excludeId?: string;
-}) {
-  return await Shifting.findOne({
-    _id: { $ne: excludeId },
-    siteId,
-    isActive: 1,
-    isDeleted: 0,
-    $or: [
-      {
-        $and: [
-          { startTime: { $lte: startTime } },
-          { endTime: { $gt: startTime } },
-        ],
-      },
-      {
-        $and: [
-          { startTime: { $lt: endTime } },
-          { endTime: { $gte: endTime } },
-        ],
-      },
-      {
-        $and: [
-          { startTime: { $gte: startTime } },
-          { endTime: { $lte: endTime } },
-        ],
-      },
-    ],
-  });
-}
-
-// Validate start < end time
-function validateStartEndTime(startTime: string, endTime: string) {
-  if (toMinutes(startTime) >= toMinutes(endTime)) {
-    throw new Error("validation.start_must_be_less_than_end");
-  }
-}
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
@@ -67,9 +17,6 @@ async function createShifting(req: Request, res: Response) {
 
     const { siteId, shiftName, startTime, endTime, description } = req.body;
     const createdBy = req.user._id;
-
-    // find site
-    await findUserByType(siteId, UserType.SITES, "site.Site_not_found")
 
     // Conflict check: same site, overlapping shift time
     const conflict = await hasShiftConflict({ siteId, startTime, endTime });
@@ -85,9 +32,19 @@ async function createShifting(req: Request, res: Response) {
       createdBy,
     });
 
-    return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "shifting.Shift_created");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "shifting.Shift_created"
+    );
   } catch (error: any) {
-    return await prepareErrorResponse(req, res, error.message, error.statusCode);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 }
 
@@ -107,6 +64,7 @@ async function getAllShifts(req: Request, res: Response) {
 
     // Build match conditions
     const matchStage: any = {
+      isActive: 1,
       isDeleted: 0,
     };
 
@@ -146,7 +104,9 @@ async function getAllShifts(req: Request, res: Response) {
           as: "companyDetails",
         },
       },
-      { $unwind: { path: "$companyDetails", preserveNullAndEmptyArrays: true } },
+      {
+        $unwind: { path: "$companyDetails", preserveNullAndEmptyArrays: true },
+      },
       {
         $addFields: {
           company: {
@@ -203,38 +163,35 @@ async function getAllShifts(req: Request, res: Response) {
 
     const shifts = result[0]?.data || [];
     const total = result[0]?.totalCount[0]?.count || 0;
-    return preparePaginationResponse(
-      StatusCodes.OK,
-      req, res, shifts, {
+    return preparePaginationResponse(StatusCodes.OK, req, res, shifts, {
       total,
       page,
-      limit
-    }
-    );
-  } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Internal Server Error",
+      limit,
     });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 }
 
 // Update Shifting
 async function updateShifting(req: Request, res: Response) {
   try {
-    const { shiftingId, siteId, shiftName, startTime, endTime, description } = req.body;
+    const { shiftingId, siteId, shiftName, startTime, endTime, description } =
+      req.body;
 
     // Find existing shift
-    const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
+    const existingShift = await Shifting.findOne({
+      _id: shiftingId,
+      isActive: 1,
+      isDeleted: 0,
+    });
     if (!existingShift)
-      return prepareErrorResponse(
-        req,
-        res,
-        "shifting.Shift_not_found",
-        StatusCodes.NOT_FOUND
-      );
-
-    if (siteId) await findUserByType(siteId, UserType.SITES, "site.Site_not_found")
+      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
@@ -243,9 +200,14 @@ async function updateShifting(req: Request, res: Response) {
 
     // If siteId, startTime and endTime are all present after update, check conflicts
     if (siteId && newStartTime && newEndTime) {
-      const conflict = await hasShiftConflict({ siteId, startTime: newStartTime, endTime: newEndTime, excludeId: shiftingId });
+      const conflict = await hasShiftConflict({
+        siteId,
+        startTime: newStartTime,
+        endTime: newEndTime,
+        excludeId: shiftingId,
+      });
       if (conflict)
-        return prepareErrorResponse(req, res, "shifting.Shift_conflict", StatusCodes.CONFLICT);
+        return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
     }
 
     // Update only provided fields
@@ -279,16 +241,18 @@ async function updateShiftingStatus(req: Request, res: Response) {
     const shiftingId = req.query.shiftingId as string;
 
     if (!shiftingId || !Types.ObjectId.isValid(shiftingId))
-      return prepareErrorResponse(req, res, "shifting.Invalid_shift_id", StatusCodes.BAD_REQUEST);
+      return throwError("shifting.Invalid_shift_id", StatusCodes.BAD_REQUEST);
 
     // Find existing shift, must not be deleted
-    const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
+    const existingShift = await Shifting.findOne({
+      _id: shiftingId,
+      isDeleted: 0,
+    });
     if (!existingShift)
-      return prepareErrorResponse(req, res, "shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     // Toggle isActive
     const newStatus = existingShift.isActive === 1 ? 2 : 1;
-
 
     // If activating, check conflicts on the same site
     if (newStatus === 1) {
@@ -300,14 +264,17 @@ async function updateShiftingStatus(req: Request, res: Response) {
       });
 
       if (conflict)
-        return prepareErrorResponse(req, res, "shifting.Shift_conflict", StatusCodes.CONFLICT);
+        return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
     }
 
     // Update status
     existingShift.isActive = newStatus;
     await existingShift.save();
 
-    const message = newStatus === 1 ? "shifting.Shift_activated_successfully" : "shifting.Shift_deactivated_successfully";
+    const message =
+      newStatus === 1
+        ? "shifting.Shift_activated_successfully"
+        : "shifting.Shift_deactivated_successfully";
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
@@ -326,16 +293,24 @@ async function deleteShifting(req: Request, res: Response) {
     const { shiftingId } = req.query;
 
     // Find shift not already deleted
-    const existingShift = await Shifting.findOne({ _id: shiftingId, isDeleted: 0 });
-    if (!existingShift) {
-      return prepareErrorResponse(req, res, "shifting.Shift_not_found", StatusCodes.NOT_FOUND);
-    }
+    const existingShift = await Shifting.findOne({
+      _id: shiftingId,
+      isActive: 1,
+      isDeleted: 0,
+    });
+    if (!existingShift)
+      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     existingShift.isDeleted = 1;
     existingShift.isActive = 2;
     await existingShift.save();
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "shifting.Shift_deleted_successfully");
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "shifting.Shift_deleted_successfully"
+    );
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -346,7 +321,57 @@ async function deleteShifting(req: Request, res: Response) {
   }
 }
 
-export const shiftController = {
+// Utility to convert "HH:mm" => minutes
+const toMinutes = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+
+// Reusable conflict check function
+async function hasShiftConflict({
+  siteId,
+  startTime,
+  endTime,
+  excludeId,
+}: {
+  siteId: string;
+  startTime: string;
+  endTime: string;
+  excludeId?: string;
+}) {
+  return await Shifting.findOne({
+    _id: { $ne: excludeId },
+    siteId,
+    isActive: 1,
+    isDeleted: 0,
+    $or: [
+      {
+        $and: [
+          { startTime: { $lte: startTime } },
+          { endTime: { $gt: startTime } },
+        ],
+      },
+      {
+        $and: [{ startTime: { $lt: endTime } }, { endTime: { $gte: endTime } }],
+      },
+      {
+        $and: [
+          { startTime: { $gte: startTime } },
+          { endTime: { $lte: endTime } },
+        ],
+      },
+    ],
+  });
+}
+
+// Validate start < end time
+function validateStartEndTime(startTime: string, endTime: string) {
+  if (toMinutes(startTime) >= toMinutes(endTime)) {
+    throw new Error("validation.start_must_be_less_than_end");
+  }
+}
+
+export default {
   createShifting,
   getAllShifts,
   updateShifting,

@@ -9,7 +9,8 @@ import instructionRouter from "./instruction/instructionRouter";
 import siteRouter from "./site/siteRouter";
 import visitorRoutes from "./visitor/visitorRoutes";
 import packageRouter from "./package/packageRouter";
-import shiftingRouter from "./shifting/shiftingRouter";
+import shiftingRouter from "./shifting/shiftingRoutes";
+import schedulingRouter from "./scheduling/schedulingRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -24,5 +25,6 @@ router.use('/site', siteRouter)
 router.use('/visitor', visitorRoutes)
 router.use('/package', packageRouter)
 router.use('/shifting', shiftingRouter)
+router.use('/scheduling', schedulingRouter)
 
 export default router;

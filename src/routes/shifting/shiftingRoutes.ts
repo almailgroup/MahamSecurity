@@ -4,7 +4,7 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
-import { shiftController } from "../../controllers/shifting/shiftController";
+import shiftController from "../../controllers/shifting/shiftController";
 
 const shiftingRoutesArray: RouteProps[] = [
     {

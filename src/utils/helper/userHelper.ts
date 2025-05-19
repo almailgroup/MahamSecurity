@@ -5,8 +5,9 @@ import { Guard } from "../../models/guardModel";
 import { UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
-import { Request, Response } from "express";
+import { Request } from "express";
 import { GuardType } from "../../models/guardTypeModel";
+import { Shifting } from "../../models/shiftingModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -19,7 +20,10 @@ export async function findUser(_id: string | Types.ObjectId) {
   return user;
 }
 
-export async function findUserByType(_id: string | Types.ObjectId, type: UserType, errorKey: string) {
+export async function findUserByType(
+  _id: string | Types.ObjectId,
+  type: UserType,
+) {
   const user = await User.findOne({
     _id: new Types.ObjectId(_id),
     userType: type,
@@ -28,9 +32,12 @@ export async function findUserByType(_id: string | Types.ObjectId, type: UserTyp
   })
     .select("_id mobile email name userType")
     .lean();
-  if (!user) throwError(errorKey, StatusCodes.NOT_FOUND);
   return user;
 }
+
+export const shiftExists = async (shiftId: string) => {
+  return await Shifting.exists({ _id: shiftId, isActive: 1, isDeleted: 0 });
+};
 
 export async function findCompanyGuardById(
   guardId: string | Types.ObjectId,
@@ -63,7 +70,7 @@ export async function getCompanyIdFromUserType(req: Request) {
     return supervisor.companyId; // Return the companyId
   }
   return null; // Return null if not a SUPERVISOR
-};
+}
 
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
@@ -86,15 +93,26 @@ export async function getCompanyId(req: Request) {
 
 export async function emailExistsForOtherUser(email?: string, userId?: string) {
   if (email) {
-    const existingUser = await User.findOne({ email, isDeleted: 0, _id: { $ne: userId } });
+    const existingUser = await User.findOne({
+      email,
+      isDeleted: 0,
+      _id: { $ne: userId },
+    });
     return !!existingUser;
   }
   return false;
 }
 
-export async function mobileExistsForOtherUser(mobile?: string, userId?: string) {
+export async function mobileExistsForOtherUser(
+  mobile?: string,
+  userId?: string
+) {
   if (mobile) {
-    const existingUser = await User.findOne({ mobile, isDeleted: 0, _id: { $ne: userId } });
+    const existingUser = await User.findOne({
+      mobile,
+      isDeleted: 0,
+      _id: { $ne: userId },
+    });
     return !!existingUser;
   }
   return false;
@@ -137,9 +155,15 @@ export async function createUserActivity(
   }
 }
 
-export async function checkValidGuardType(guardTypeId: string): Promise<boolean> {
+export async function checkValidGuardType(
+  guardTypeId: string
+): Promise<boolean> {
   try {
-    const isValid = await GuardType.exists({ _id: guardTypeId, isActive: 1, isDeleted: 0 });
+    const isValid = await GuardType.exists({
+      _id: guardTypeId,
+      isActive: 1,
+      isDeleted: 0,
+    });
     return !!isValid;
   } catch (error) {
     return false;

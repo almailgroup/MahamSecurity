@@ -206,6 +206,9 @@
 
     "guardId_required": "Guard ID is required.",
     "guardId_invalid_type": "Guard ID must be a string.",
+    "guardId_string": "Gaurd ID must be a string.",
+    "guardId_invalid": "Invalid Gaurd ID.",
+    "guard_not_found": "Guard not found.",
     
     "userId_required": "User ID is required.",
     "userId_invalid_type": "User ID must be a string.",
@@ -249,15 +252,16 @@
     "vehicle_no_min":"Vehicle no must be at least 2 characters long.",
     "vehicle_no_max":"Vehicle no cannot exceed 50 characters.",
 
+    "is_active_required": "Active status is required.",
+    "is_active_number": "Active status must be a number.",
     "invalid_status_value": "Invalid status value.",
     "siteId_required": "Site id is required.",
     "siteId_invalid_type" : "Site Id must be a string.",
     "site_id_invalid": "Site must be a string",
-    "is_active_required": "Active status is required.",
-    "is_active_number": "Active status must be a number.",
     "siteId_string": "Site ID must be a string.",
     "siteId_invalid": "Invalid Site ID.",
     "site_required":"Site is required.",
+    "site_not_found": "Site not found.",
 
     "interval_required":"Interval is required.",
     "amount_required":"Amount is required.",
@@ -274,6 +278,7 @@
     "packageId_required": "Package ID is required.",
     "userId_invalid"  : "Invalid User ID.",
 
+    "shift_not_found": "Shift not found.",
     "shift_name_required": "Shift name is required.",
     "start_time_required": "Start time is required.",
     "end_time_required": "End time is required.",
@@ -282,7 +287,12 @@
 
     "shiftingId_required": "Shifting ID is required.",
     "shiftingId_string": "Shift ID must be a string.",
-    "shiftingId_invalid": "Invalid Shift ID."
+    "shiftingId_invalid": "Invalid Shift ID.",
+
+    "from_date_required": "From date is required",
+    "to_date_required": "To date is required",
+    "invalid_date_format": "Invalid date format",
+    "from_must_be_less_than_to": "From date must be earlier than To date"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -425,5 +435,10 @@
     "Shift_activated_successfully": "Shift activated successfully.",
     "Shift_deactivated_successfully": "Shift deactivated successfully.",
     "Shift_deleted_successfully": "Shift deleted successfully."
+  },
+  "scheduling": {
+    "Scheduling_created": "Scheduling created successfully.",
+    "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
+    "Shift_not_found": "Shift not found."
   }
 }

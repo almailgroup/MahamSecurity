@@ -12,7 +12,9 @@ export const createInstruction = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
     const { site, title, description } = req.body;
-    await findUserByType(site, UserType.SITES, "site.Site_not_found")
+    const findSite = await findUserByType(site, UserType.SITES)
+    if(!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+
     const instruction = await Instruction.create({ site, title, description, company: userId });
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_created");
   } catch (error: any) {
@@ -70,7 +72,8 @@ export const updateInstruction = async (req: Request, res: Response) => {
     }
 
     if (site) {
-      await findUserByType(site, UserType.SITES, "site.Site_not_found");
+        const findSite = await findUserByType(site, UserType.SITES)
+        if(!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
     }
 
     const updatedInstruction = await Instruction.findOneAndUpdate(

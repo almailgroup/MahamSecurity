@@ -79,7 +79,7 @@ async function loginUser(req: Request, res: Response) {
 
     const isPasswordMatch = await compare(password, user.password);
     if (!isPasswordMatch)
-      return throwError("validation.password_miss_match", StatusCodes.UNAUTHORIZED);
+      return throwError("validation.password_miss_match", StatusCodes.NOT_FOUND);
 
     // Get user's IP and browser details
     const ipAdd = req.ip.split(":").pop();

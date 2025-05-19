@@ -2,67 +2,90 @@ import { Request, Response } from "express";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Document } from "../../models/documentModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { findCompanyGuardById, getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   try {
     const companyIdFromUser = await getCompanyId(req);
-    const { name, email, mobile, password, language, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, notes } = req.body;
+    const {
+      name,
+      email,
+      mobile,
+      password,
+      language,
+      address,
+      city,
+      state,
+      country,
+      street,
+      zipcode,
+      countryId,
+      stateId,
+      cityId,
+      coordinates,
+      gender,
+      dateOfBirth,
+      height,
+      weight,
+      guardType,
+      joinDate,
+      guardDocument,
+      notes,
+    } = req.body;
     const hashedPassword = bcryptPassword(password);
 
     // User creation payload
     const userPayload = {
-      name, email, mobile,
+      name,
+      email,
+      mobile,
       userType: UserType.GUARD,
       password: hashedPassword,
       companyId: companyIdFromUser,
-      countryId, stateId, cityId,
+      countryId,
+      stateId,
+      cityId,
       coordinates,
-      address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
+      address: {
+        fullAddress: address,
+        city,
+        state,
+        country,
+        street,
+        zipCode: zipcode,
+      },
     };
 
     // Create user
     const user = await User.create(userPayload);
 
     // Create documents if guardDocument array exists
-    let documentIds = [];
-    if (guardDocument && guardDocument.length > 0) {
-      const documentPromises = guardDocument.map((doc: {
-        name: string;
-        path: string;
-        type: string;
-        size: number;
-        thumbnail: string | null;
-      }) => {
-        return Document.create({
-          name: doc.name,
-          fileUrl: doc.path,
-          fileType: doc.type,
-          fileSize: doc.size,
-          thumbnail: doc.thumbnail,
-          user: user._id
-        });
-      });
-      const createdDocuments = await Promise.all(documentPromises);
-      documentIds = createdDocuments.map(doc => doc._id);
-    }
+    const documentIds =
+      guardDocument?.length > 0
+        ? await createDocuments(guardDocument, user._id)
+        : [];
 
     // Guard creation payload
     const guardPayload = {
       user: user._id,
       gender,
       dateOfBirth,
-      height, weight,
+      height,
+      weight,
       language,
       guardType,
       joinDate,
@@ -86,65 +109,74 @@ async function createGuard(req: Request, res: Response) {
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
-};
+}
 
 // Company wise Get all guard
 async function getAllGuards(req: Request, res: Response) {
   try {
-    const companyIdFromUser = await getCompanyId(req);
+    const companyId = await getCompanyId(req);
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
 
     const matchStage: any = {
-      "user.companyId": companyIdFromUser,
-      "user.isActive": 1,
-      "user.isDeleted": 0
+      userType: UserType.GUARD,
+      companyId: companyId,
+      isActive: 1,
+      isDeleted: 0,
     };
 
-    // Add search conditions if `search` is provided
     if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
+      const regex = { $regex: search, $options: "i" };
       matchStage["$or"] = [
-        { "user.name": searchRegex },
-        // { "user.email": searchRegex },
-        { "user.mobile": searchRegex },
-        { "user.address.fullAddress": searchRegex },
-        { "user.address.city": searchRegex },
-        { "user.address.state": searchRegex },
-        { "user.address.country": searchRegex },
-        { "user.address.street": searchRegex },
+        { name: regex },
+        { email: regex },
+        { mobile: regex },
+        { "address.fullAddress": regex },
+        { "address.city": regex },
+        { "address.state": regex },
+        { "address.country": regex },
+        { "address.street": regex },
       ];
     }
 
-    const pipeline: any[] = [
+    const pipeline: any = [
+      { $match: matchStage },
+
+      // Lookup from guards collection
       {
         $lookup: {
-          from: "users",
-          localField: "user",
-          foreignField: "_id",
-          as: "user"
-        }
+          from: "guards",
+          localField: "_id",
+          foreignField: "user",
+          as: "guard",
+        },
       },
-      { $unwind: "$user" },
-      {
-        $match: matchStage
-      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+
+      // Lookup guard type (based on guard.guardType)
       {
         $lookup: {
           from: "guardtypes",
-          localField: "guardType",
+          localField: "guard.guardType",
           foreignField: "_id",
-          as: "guardType"
-        }
+          as: "guardType",
+        },
       },
+      { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
+
+      // Lookup documents associated with the user
       {
-        $unwind: {
-          path: "$guardType",
-          preserveNullAndEmptyArrays: true
-        }
+        $lookup: {
+          from: "documents",
+          localField: "_id",
+          foreignField: "user",
+          as: "guardDocuments",
+        },
       },
+
+      // Pagination and formatting
       {
         $facet: {
           data: [
@@ -153,44 +185,51 @@ async function getAllGuards(req: Request, res: Response) {
             { $limit: limit },
             {
               $project: {
-                gender: 1,
-                dateOfBirth: 1,
-                height: 1,
-                weight: 1,
-                joinDate: 1,
-                guardDocument: 1,
-                notes: 1,
+                _id: 1,
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1,
+                address: 1,
+                isActive: 1,
                 createdAt: 1,
-                updatedAt: 1,
-                userId: "$user._id",
-                name: "$user.name",
-                email: "$user.email",
-                mobile: "$user.mobile",
-                profileImage: "$user.profileImage",
-                address: "$user.address",
-                isActive: "$user.isActive",
-                "guardType._id": 1,
-                "guardType.title": 1,
-              }
-            }
+                // Guard-specific
+                guard: {
+                  gender: "$guard.gender",
+                  dateOfBirth: "$guard.dateOfBirth",
+                  height: "$guard.height",
+                  weight: "$guard.weight",
+                  joinDate: "$guard.joinDate",
+                  notes: "$guard.notes",
+                },
+                guardType: {
+                  _id: "$guardType._id",
+                  title: "$guardType.title",
+                },
+                guardDocuments: {
+                  $filter: {
+                    input: "$guardDocuments",
+                    as: "doc",
+                    cond: { $eq: ["$$doc.isDeleted", 0] },
+                  },
+                },
+              },
+            },
           ],
-          total: [
-            { $count: "count" }
-          ]
-        }
+          total: [{ $count: "count" }],
+        },
       },
     ];
 
-    const result = await Guard.aggregate(pipeline);
+    const result = await User.aggregate(pipeline);
     const guards = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, guards, {
       total,
       page,
-      limit
+      limit,
     });
-
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -199,116 +238,109 @@ async function getAllGuards(req: Request, res: Response) {
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
-};
+}
 
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
   try {
     const companyIdFromUser: any = await getCompanyId(req);
-    const { guardId, name, email, mobile, language, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates, gender, dateOfBirth, height, weight, guardType, joinDate, guardDocument, removeDocument, notes } = req.body;
+    const {
+      guardId,
+      name,
+      email,
+      mobile,
+      language,
+      countryId,
+      stateId,
+      cityId,
+      coordinates,
+      gender,
+      dateOfBirth,
+      height,
+      weight,
+      guardType,
+      joinDate,
+      guardDocument,
+      removeDocument,
+      notes,
+    } = req.body;
 
-    // Find guard
-    const guard = await findCompanyGuardById(guardId, companyIdFromUser);
+    const guard = await User.findOne({
+      _id: guardId,
+      companyId: companyIdFromUser,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+      isActive: 1,
+    });
     if (!guard) {
-      throwError(
-        "guard.Guard_not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
-
-    // Find user
-    const { _id: userId } = guard.user as unknown as { _id: Types.ObjectId };
-    const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 });
-    if (!user) {
-      throwError("guard.User_not_found", StatusCodes.NOT_FOUND);
+      throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
     // Create documents if guardDocument array exists
-    let documentIds = [];
-    if (guardDocument && guardDocument.length > 0) {
-      const documentPromises = guardDocument.map((doc: {
-        name: string;
-        path: string;
-        type: string;
-        size: number;
-        thumbnail: string | null;
-      }) => {
-        return Document.create({
-          name: doc.name,
-          fileUrl: doc.path,
-          fileType: doc.type,
-          fileSize: doc.size,
-          thumbnail: doc.thumbnail,
-          user: user._id
-        });
-      });
-      const createdDocuments = await Promise.all(documentPromises);
-      documentIds = createdDocuments.map(doc => doc._id);
-    }
+    const newDocs =
+      guardDocument?.length > 0
+        ? await createDocuments(guardDocument, guardId)
+        : [];
 
     // Handle document removal if removeDocument array is provided
-    if (removeDocument && Array.isArray(removeDocument) && removeDocument.length > 0) {
-      // Find documents to remove
-      const documentsToRemove = await Document.find({
-        _id: { $in: removeDocument },
-        user: userId,
-        isDeleted: 0
-      });
-      
-      // Delete files from upload folder
-      for (const doc of documentsToRemove) {
-        const filePath = path.join(process.cwd(), 'uploads', doc.fileUrl);
-        try {
-          if (fs.existsSync(filePath)) {
-            fs.unlinkSync(filePath);
-          }
-        } catch (error) {
-          // console.error(`Error deleting file ${filePath}:`, error);
-        }
-      }
-
-      // Mark documents as deleted
-      await Document.updateMany(
-        { _id: { $in: removeDocument } },
-        { $set: { isDeleted: 1 } }
-      );
+    if (
+      removeDocument &&
+      Array.isArray(removeDocument) &&
+      removeDocument.length > 0
+    ) {
+      await removeDocuments(removeDocument, guardId);
     }
 
     // Prepare address fields to update
-    const addressFields: any = {};
-    if (address !== undefined) addressFields.fullAddress = address;
-    if (city !== undefined) addressFields.city = city;
-    if (state !== undefined) addressFields.state = state;
-    if (country !== undefined) addressFields.country = country;
-    if (street !== undefined) addressFields.street = street;
-    if (zipcode !== undefined) addressFields.zipCode = zipcode;
-
-    // Merge with existing address
+    const addressFields = extractAddressFields(req.body);
     const mergedAddress = Object.keys(addressFields).length
-      ? { address: { ...(user.address || {}), ...addressFields } }
+      ? { address: { ...(guard.address || {}), ...addressFields } }
       : {};
 
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
-        name, email, mobile, ...mergedAddress, countryId, stateId, cityId, coordinates
-      }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
+        name,
+        email,
+        mobile,
+        ...mergedAddress,
+        countryId,
+        stateId,
+        cityId,
+        coordinates,
+      }).filter(
+        ([_, value]) => value !== undefined && value !== null && value !== ""
+      )
     );
 
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(
       Object.entries({
-        gender, dateOfBirth, height, weight, language, guardType, joinDate, notes
-      }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
+        gender,
+        dateOfBirth,
+        height,
+        weight,
+        language,
+        guardType,
+        joinDate,
+        notes,
+      }).filter(
+        ([_, value]) => value !== undefined && value !== null && value !== ""
+      )
     );
 
     // Update both Guard and User in parallel
     await Promise.all([
       Guard.findByIdAndUpdate(guardId, { $set: guardUpdateData }),
-      User.findByIdAndUpdate(userId, { $set: userUpdateData })
+      User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
     ]);
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "guard.Guard_updated"
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -317,7 +349,7 @@ async function updateGuard(req: Request, res: Response) {
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
-};
+}
 
 // Delete guard
 async function deleteGuard(req: Request, res: Response) {
@@ -330,26 +362,27 @@ async function deleteGuard(req: Request, res: Response) {
       return res.status(400).json({ message: req.t("guard.Invalid_guard_id") });
     }
 
-    const guard = await findCompanyGuardById(guardId, companyIdFromUser);
-    if (!guard) {
-      throwError(
-        "guard.Guard_not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
+    const guard = await User.findOne({
+      _id: guardId,
+      companyId: companyIdFromUser,
+      userType: UserType.GUARD,
+      isActive: 1,
+    });
+    if (!guard)
+      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
-    const { _id: userId } = guard.user as unknown as { _id: Types.ObjectId };
-    let user = await User.findOne({ _id: new Types.ObjectId(userId), isActive: 1 });
-    if (!user)
-      return throwError("user.user_not_found", StatusCodes.UNAUTHORIZED);
-
-    if (user.isDeleted === 1) {
+    if (guard.isDeleted === 1) {
       return throwError("guard.Guard_already_deleted", StatusCodes.BAD_REQUEST);
     }
-    user.isDeleted = 1;
-    await user.save();
+    guard.isDeleted = 1;
+    await guard.save();
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "guard.Guard_deleted"
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -358,54 +391,32 @@ async function deleteGuard(req: Request, res: Response) {
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
-};
+}
 
+// Active/Deactive guard
 async function updateGaurdStatus(req: Request, res: Response) {
   try {
     const guardId = req.query.guardId as string;
     if (!guardId || !Types.ObjectId.isValid(guardId)) {
       return throwError("guard.GuardId_invalid", StatusCodes.BAD_REQUEST);
     }
-
     const companyIdFromUser: any = await getCompanyId(req);
-    // Find guard
-    const guard = await Guard.findOne({
+
+    const guard = await User.findOne({
       _id: guardId,
-    }).populate({
-      path: "user",
-      match: {
-        companyId: new Types.ObjectId(companyIdFromUser),
-        isDeleted: 0,
-      },
-      select: "_id isActive",
+      companyId: companyIdFromUser,
+      userType: UserType.GUARD,
+      isDeleted: 0,
     });
-
-    if (!guard || !guard.user) {
-      throwError(
-        "guard.Guard_not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
-
-    const user = guard.user as unknown as { _id: Types.ObjectId; isActive: number };
+    if (!guard)
+      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
     // Toggle active status
-    const newStatus = user.isActive === 1 ? 2 : 1;
+    const newStatus = guard.isActive === 1 ? 2 : 1;
 
-    const updatedUser = await User.findOneAndUpdate(
-      {
-        _id: user._id,
-        companyId: companyIdFromUser,
-        userType: UserType.GUARD,
-        isDeleted: 0,
-      },
-      { isActive: newStatus },
-      { new: true }
-    );
-
-    if (!updatedUser) {
-      return throwError("user.user_not_found", StatusCodes.UNAUTHORIZED);
-    }
+    // Update status
+    guard.isActive = newStatus;
+    await guard.save();
 
     const message =
       newStatus === 1
@@ -423,10 +434,57 @@ async function updateGaurdStatus(req: Request, res: Response) {
   }
 }
 
+// Create guard documents
+async function createDocuments(docs: any[], userId: Types.ObjectId) {
+  const documentPromises = docs.map((doc) =>
+    Document.create({
+      name: doc.name,
+      fileUrl: doc.path,
+      fileType: doc.type,
+      fileSize: doc.size,
+      thumbnail: doc.thumbnail,
+      user: userId,
+    })
+  );
+  const createdDocuments = await Promise.all(documentPromises);
+  return createdDocuments.map((doc) => doc._id);
+}
+
+// Remove guard documents
+async function removeDocuments(docIds: string[], userId: string) {
+  const documents = await Document.find({
+    _id: { $in: docIds },
+    user: userId,
+    isDeleted: 0,
+  });
+  for (const doc of documents) {
+    const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  }
+  await Document.updateMany(
+    { _id: { $in: docIds } },
+    { $set: { isDeleted: 1 } }
+  );
+}
+
+function extractAddressFields(body: any) {
+  const { address, city, state, country, street, zipcode } = body;
+
+  const fields: any = {};
+  if (address !== undefined) fields.fullAddress = address;
+  if (city !== undefined) fields.city = city;
+  if (state !== undefined) fields.state = state;
+  if (country !== undefined) fields.country = country;
+  if (street !== undefined) fields.street = street;
+  if (zipcode !== undefined) fields.zipCode = zipcode;
+
+  return fields;
+}
+
 export default {
   createGuard,
   getAllGuards,
   updateGuard,
   deleteGuard,
-  updateGaurdStatus
+  updateGaurdStatus,
 };
