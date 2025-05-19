@@ -236,7 +236,7 @@ export async function changeCredential(payload: any) {
 // company module
 export async function getCompany(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.companyList, params);
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.companyList,{params: params,});
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

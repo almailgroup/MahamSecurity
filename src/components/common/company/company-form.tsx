@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getCompany , deleteCompanyApi } from "@/actions/authAction";
+import { getCompany } from "@/actions/authAction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -15,6 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import CompanyModal from "@/models/CompanyModal";
 import Swal from "sweetalert2";
 import { useMutation } from 'react-query';
+import { deleteCompanyApi } from "@/actions/authAction";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import { t } from "i18next";
@@ -56,17 +57,20 @@ const AppointmentSetting = ({ }: Props) => {
     );
 
     const { data: companyData, isFetching: isLoading, refetch } = useQuery(
-        queryKey,
-        async () => {
-            return await getCompany({
+        ["companyList", debouncedSearchText, currentPage, limit],
+        () =>
+            getCompany({
                 search: debouncedSearchText,
                 page: currentPage,
-                limit: limit,
-            });
-        },
+                limit,
+            }),
         {
             enabled: true,
             refetchOnWindowFocus: false,
+            onSuccess: (data) => {
+                setListData(data.data);
+                setTotal(data.meta.total);
+            },
         }
     );
 
@@ -257,7 +261,7 @@ const AppointmentSetting = ({ }: Props) => {
                             </Table>
                         )}
 
-                        {listData.length > 0 && (
+                        {companyData?.data?.length > 0 && (
                             <div className="flex items-center justify-between px-4 py-2">
                                 <div className="flex items-center gap-2">
                                     <span>Rows per page:</span>
