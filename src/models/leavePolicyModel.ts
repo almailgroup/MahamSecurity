@@ -1,0 +1,33 @@
+import mongoose, { Schema, Document, model } from 'mongoose';
+import AppStatic from '../utils/common/AppStatic';
+import { LeaveType } from '../utils/enum';
+
+export interface LeavePolicy extends Document {
+    user: mongoose.Types.ObjectId;
+    leaveType: number;
+    description: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const leavePolicySchema = new Schema<LeavePolicy>(
+    {
+        user: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: true
+        },
+        leaveType: {
+            type: Number,
+            enum: LeaveType,
+        },
+        description: {
+            type: String,
+        }
+    },
+    {
+        timestamps: true
+    }
+);
+
+export const LeavePolicy = model<LeavePolicy>(AppStatic.modelConstants.LeavePolicyModal, leavePolicySchema); 

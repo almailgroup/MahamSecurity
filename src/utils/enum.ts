@@ -9,6 +9,14 @@ export enum UserType {
   SITES = 8,
 }
 
+export enum LeaveType {
+  PAID = 1,
+  UNPAID = 2,
+  COMP_OFFS = 3,
+  FLOATER = 4,
+}
+
+
 export enum tokenVerificationType {
   FORGOT_PASSWORD = 1,
   VERIFY_OLD_CREDS = 2,

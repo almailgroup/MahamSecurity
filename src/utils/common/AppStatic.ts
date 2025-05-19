@@ -24,7 +24,12 @@ const modelConstants = {
   PackageModel: "Package",
   ShiftingModel: "Shifting",
   SchedulingModel: "Scheduling",
-  DocumentModel: "Document"
+  DocumentModel: "Document",
+  PayrollSettingModal: "PayrollSetting",
+  LeaveSettingModal: "LeaveSetting",
+  HolidaySettingModal: "HolidaySetting",
+  AvailabilitySettingModal: "AvailabilitySetting",
+  LeavePolicyModal: "LeavePolicy"
 };
 
 export default { modelConstants };
