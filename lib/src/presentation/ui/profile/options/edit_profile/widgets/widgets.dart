@@ -11,10 +11,7 @@ import 'package:security_saas/src/utils/permission_delegate.dart';
 
 Widget addBtn(BuildContext context) {
   return GestureDetector(
-    onTap: () {
-      context.push('/main_view/home_view/profile_view/edit_profile/add_mobile_email');
-      // cubit.addMobileOREmail(addButtonType: addButtonType);
-    },
+    onTap: () => context.push('/home/profile/edit-profile/add-mobile-email'),
     child: Container(
       height: 28,
       width: 60,

@@ -71,8 +71,6 @@ class _VisitorEntryView extends StatelessWidget {
       ),
       appBar: CustomAppBar(
         title: localizations.visitorEntryTitle,
-        showLeading: true,
-        color: context.colorScheme.surface,
       ),
       body: CustomScrollView(
         slivers: [

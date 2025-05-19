@@ -5,9 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/marquee_list.dart';
@@ -35,12 +35,6 @@ class _HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<_HomeView> {
-  // @override
-  // void initState() {
-  //   getCurrentLocation(context: context);
-  //   super.initState();
-  // }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -52,9 +46,7 @@ class _HomeViewState extends State<_HomeView> {
         leadingWidget: InkWell(
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
-          onTap: () {
-            context.push('/main_view/home_view/profile_view');
-          },
+          onTap: () => context.push('/home/profile'),
           child: Padding(
             padding: const EdgeInsets.only(
               left: Spacing.large,
@@ -95,15 +87,12 @@ class _HomeViewState extends State<_HomeView> {
           ],
         ),
         action: [
-          // const Gap(Spacing.small),
-          // GestureDetector(
-          //   onTap: () {},
-          //   child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 30),
-          // ),
-          // const Gap(Spacing.large),
           const Gap(Spacing.small),
-          GestureDetector(onTap: () {}, child: LottieBuilder.asset(LottieFiles.sos, fit: BoxFit.contain, repeat: true)),
-          const Gap(Spacing.normal),
+          GestureDetector(
+            onTap: () => context.push('/home/sos_screen'),
+            child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 32),
+          ),
+          const Gap(Spacing.large),
         ],
       ),
       body: BlocBuilder<HomeBloc, HomeState>(
@@ -119,7 +108,7 @@ class _HomeViewState extends State<_HomeView> {
                     children: [
                       GestureDetector(
                         onTap: () {
-                          context.push('/main_view/home_view/attendance_info_view');
+                          context.push('/home/attendance-info');
                         },
                         child: SvgImageFromAsset(SvgIcons.icnArrowForward, color: colorScheme.onPrimaryContainer),
                       ),
@@ -156,7 +145,11 @@ class _HomeViewState extends State<_HomeView> {
                               context,
                               buttonColor: state.isCheckIn ? colorScheme.error : null,
                             ),
-                            child: Text((state.isCheckIn) ? AppLocalizations.of(context).checkout : AppLocalizations.of(context).checkin),
+                            child: Text(
+                              (state.isCheckIn)
+                                  ? AppLocalizations.of(context).checkout
+                                  : AppLocalizations.of(context).checkin,
+                            ),
                           ),
                         ],
                       ),
@@ -189,29 +182,40 @@ class _HomeViewState extends State<_HomeView> {
                               end: Alignment.bottomRight,
                             ),
                           ),
-                          child: Text(AppLocalizations.of(context).tasks, style: textTheme.labelLarge?.copyWith(color: colorScheme.onPrimary)),
+                          child: Text(
+                            AppLocalizations.of(context).tasks,
+                            style: textTheme.labelLarge?.copyWith(color: colorScheme.onPrimary),
+                          ),
                         ),
                       ),
                     ),
                     const Gap(Spacing.medium),
                     Expanded(
-                      child: Container(
-                        alignment: Alignment.center,
-                        padding: PaddingValue.medium,
-                        decoration: BoxDecoration(
-                          borderRadius: ShapeBorderRadius.small,
-                          gradient: LinearGradient(
-                            colors: [
-                              colorScheme.primary,
-                              colorScheme.primary.applyOpacity(0.8),
-                              colorScheme.primary.applyOpacity(0.6),
-                              colorScheme.primary.applyOpacity(0.5),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                      child: GestureDetector(
+                        onTap: () {
+                          context.push('/home/profile/leave');
+                        },
+                        child: Container(
+                          alignment: Alignment.center,
+                          padding: PaddingValue.medium,
+                          decoration: BoxDecoration(
+                            borderRadius: ShapeBorderRadius.small,
+                            gradient: LinearGradient(
+                              colors: [
+                                colorScheme.primary,
+                                colorScheme.primary.applyOpacity(0.8),
+                                colorScheme.primary.applyOpacity(0.6),
+                                colorScheme.primary.applyOpacity(0.5),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context).applyLeave,
+                            style: textTheme.labelLarge?.copyWith(color: colorScheme.onPrimary),
                           ),
                         ),
-                        child: Text(AppLocalizations.of(context).applyLeave, style: textTheme.labelLarge?.copyWith(color: colorScheme.onPrimary)),
                       ),
                     ),
                   ],
@@ -225,8 +229,8 @@ class _HomeViewState extends State<_HomeView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Flexible(child: Text('Morning Shift :', style: textTheme.bodyMedium)),
-                          Flexible(child: Text('8:00 AM to 10:00 AM', style: textTheme.bodyMedium)),
+                          Expanded(child: Text('Morning Shift :', style: textTheme.bodyMedium)),
+                          Expanded(child: Text('8:00 AM to 10:00 AM', style: textTheme.bodyMedium)),
                         ],
                       ),
                       const CommonDivider(paddingSize: Spacing.xSmall),
@@ -234,8 +238,8 @@ class _HomeViewState extends State<_HomeView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Flexible(child: Text('Address :', style: textTheme.bodyMedium)),
-                          Flexible(
+                          Expanded(child: Text('Address :', style: textTheme.bodyMedium)),
+                          Expanded(
                             child: Text(
                               'opp. Naginawadi Road, Kasa Nagar, New Pushpakunj Society, Katargam, Surat, Gujarat 395004',
                               style: textTheme.bodyMedium,

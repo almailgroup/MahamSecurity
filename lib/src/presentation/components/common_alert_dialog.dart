@@ -15,6 +15,8 @@ class CommonAlertDialog extends StatelessWidget {
     this.onClose,
     this.hasCloseButton = false,
     this.customContent,
+    this.negativeButtonColor,
+    this.positiveButtonColor,
   });
 
   final String title;
@@ -25,6 +27,8 @@ class CommonAlertDialog extends StatelessWidget {
   final void Function()? onClose;
   final bool hasCloseButton;
   final Widget? customContent;
+  final Color? negativeButtonColor;
+  final Color? positiveButtonColor;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +66,7 @@ class CommonAlertDialog extends StatelessWidget {
                       if (negativeButton != null)
                         Expanded(
                           child: MaterialButton(
+                            color: negativeButtonColor,
                             onPressed: negativeButton!.onPressed ?? () => context.navigator.pop(),
                             // label: negativeButton!.label,
                             child: Text(negativeButton!.label),
@@ -71,6 +76,7 @@ class CommonAlertDialog extends StatelessWidget {
                       if (positiveButton != null)
                         Expanded(
                           child: MaterialButton(
+                            color: positiveButtonColor,
                             onPressed: positiveButton!.onPressed ?? () => context.navigator.pop(),
                             child: Text(positiveButton!.label),
                             // label: positiveButton!.label,

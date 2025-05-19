@@ -1,4 +1,5 @@
 export 'model/app_version_model.dart';
+export 'model/payroll_history_model.dart';
 export 'model/user_model.dart';
 export 'repository/auth_repository.dart';
 export 'repository/common_repository.dart';

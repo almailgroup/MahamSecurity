@@ -9,6 +9,7 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 
 import 'logic/visitor_list_bloc.dart';
 import 'logic/visitor_list_event.dart';
@@ -37,94 +38,80 @@ class _VisitorListView extends StatelessWidget {
       (value) => !value.state.loading && !value.state.hasData,
     );
 
-    if (showPlaceholders) {
-      return Scaffold(
-        appBar: CustomAppBar(
-          title: context.localizations.visitorScreenTitle,
-          action: [
-            IconButton(
-              onPressed: () {
-                context.push('/main_view/home_view/profile_view/visitor_log/visitor_entry');
-              },
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
-        body: EmptyStateView<VisitorListBloc>(
-          onRetry: () => context.read<VisitorListBloc>().add(const FetchVisitorList()),
-          placeholder: SafeArea(
-            minimum: const EdgeInsets.all(Spacing.xLarge),
-            child: EmptyDataView(
-              icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-              title: localizations.emptyVisitorTitle,
-              description: localizations.emptyVisitorDescription,
-            ),
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
       appBar: CustomAppBar(
         title: context.localizations.visitorScreenTitle,
         action: [
           IconButton(
-            onPressed: () {
-              context.push('/main_view/home_view/profile_view/visitor_log/visitor_entry');
-            },
+            onPressed: () => context.push('/home/profile/visitor-log/visitor-entry'),
             icon: const Icon(Icons.add),
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: Scrollbar(
-          child: RefreshIndicator(
-            displacement: mediaQueryPadding.top + Spacing.small,
-            onRefresh: () {
-              context.read<VisitorListBloc>().add(const RefreshVisitorList());
-              return Future.value();
-            },
-            child: LoadMoreListener(
-              onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMoreVisitorList()),
-              child: Builder(
-                builder: (context) {
-                  final visitors = context.select<VisitorListBloc, List<VisitorData>>((value) => value.state.data);
-
-                  return CustomScrollView(
-                    slivers: [
-                      SliverGap(mediaQueryPadding.top + Spacing.normal),
-                      _SliverVisitorList(
-                        itemCount: visitors.length,
-                        itemBuilder: (context, index) => _VisitorItemView(data: visitors[index]),
-                      ),
-                      Builder(
+      body:
+          showPlaceholders
+              ? EmptyStateView<VisitorListBloc>(
+                onRetry: () => context.read<VisitorListBloc>().add(const FetchVisitorList()),
+                placeholder: SafeArea(
+                  minimum: const EdgeInsets.all(Spacing.xLarge),
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
+                    title: localizations.emptyVisitorTitle,
+                    description: localizations.emptyVisitorDescription,
+                  ),
+                ),
+              )
+              : SafeArea(
+                top: false,
+                child: Scrollbar(
+                  child: RefreshIndicator(
+                    displacement: mediaQueryPadding.top + Spacing.small,
+                    onRefresh: () {
+                      context.read<VisitorListBloc>().add(const RefreshVisitorList());
+                      return Future.value();
+                    },
+                    child: LoadMoreListener(
+                      onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMoreVisitorList()),
+                      child: Builder(
                         builder: (context) {
-                          final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
+                          final visitors = context.select<VisitorListBloc, List<VisitorData>>(
+                            (value) => value.state.data,
+                          );
 
-                          return SliverVisibility(
-                            visible: loading,
-                            sliver: SliverMainAxisGroup(
-                              slivers: <Widget>[
-                                if (visitors.isNotEmpty) const SliverGap(Spacing.normal),
-                                _SliverVisitorList(
-                                  itemCount: 10,
-                                  itemBuilder: (context, index) => const _VisitorItemShimmer(),
-                                ),
-                              ],
-                            ),
+                          return CustomScrollView(
+                            slivers: [
+                              const SliverGap(Spacing.normal),
+                              _SliverVisitorList(
+                                itemCount: visitors.length,
+                                itemBuilder: (context, index) => _VisitorItemView(data: visitors[index]),
+                              ),
+                              Builder(
+                                builder: (context) {
+                                  final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
+
+                                  return SliverVisibility(
+                                    visible: loading,
+                                    sliver: SliverMainAxisGroup(
+                                      slivers: <Widget>[
+                                        if (visitors.isNotEmpty) const SliverGap(Spacing.normal),
+                                        _SliverVisitorList(
+                                          itemCount: 10,
+                                          itemBuilder: (context, index) => const _VisitorItemShimmer(),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                            ],
                           );
                         },
                       ),
-                      SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                    ],
-                  );
-                },
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -162,25 +149,52 @@ class _VisitorItemView extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: TransparentCard(
-          child: ListTile(
-            leading: CircleAvatar(
-              radius: 24,
-              child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-            titleAlignment: ListTileTitleAlignment.titleHeight,
-            title: Text(data.fullName),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Card(
+          elevation: 3,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
               children: [
-                Text('Mobile: ${data.mobileNumber}', style: TextStyle(color: colorScheme.onSurfaceVariant)),
-                Text('Purpose: ${data.purposeOfVisit}', style: TextStyle(color: colorScheme.onSurfaceVariant)),
-                Text(
-                  'Vehicle: ${data.vehicleType} - ${data.vehicleNumber}',
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: Colors.blueAccent,
+                  child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
                 ),
-                Text('Date: ${data.dateTime.toLocalString()}', style: TextStyle(color: colorScheme.onSurfaceVariant)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(data.fullName, style: context.textTheme.titleMedium),
+                      iconTextRow(
+                        icon: Icons.phone,
+                        text: data.mobileNumber,
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.info_outline,
+                        text: data.purposeOfVisit,
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.directions_car,
+                        text: '${data.vehicleType} - ${data.vehicleNumber}',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.access_time,
+                        text: data.dateTime.toLocalString(),
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -200,9 +214,10 @@ class _VisitorItemShimmer extends StatelessWidget {
         constraints: LayoutConstraints.medium,
         child: const TransparentCard(
           child: ListTile(
+            leading: IconShimmer(),
             contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
             titleAlignment: ListTileTitleAlignment.titleHeight,
-            title: TextShimmer(width: 120),
+            title: TextShimmer(),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [TextShimmer(width: 100), Gap(4), TextShimmer(width: 140), Gap(4), TextShimmer(width: 120)],

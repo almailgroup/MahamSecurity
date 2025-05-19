@@ -49,7 +49,7 @@ class _LoginFormState extends State<LoginForm> {
     await context.read<LoginCubit>().onContinue();
     if (mounted) {
       RepositoryProvider.of<CommonRepository>(context).authCompleted();
-      context.go('/main_view');
+      context.go('/home');
     }
   }
 

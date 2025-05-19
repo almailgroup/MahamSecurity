@@ -94,10 +94,7 @@ class _ProfileViewState extends State<_ProfileView> {
                                 borderRadius: BorderRadius.all(Radius.circular(Spacing.normal)),
                               ),
                               color: colorScheme.primary,
-                              onPressed: () {
-                                context.push('/main_view/home_view/profile_view/edit_profile');
-                              },
-
+                              onPressed: () => context.push('/home/profile/edit-profile'),
                               padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
                               child: Text(
                                 AppLocalizations.of(context).editProfile,
@@ -119,27 +116,30 @@ class _ProfileViewState extends State<_ProfileView> {
                                     final option = state.drawerOptionsList[index];
                                     switch (option) {
                                       case DrawerOptionEnum.attendance:
+                                        context.push('/home/profile/attendance');
                                         break;
                                       case DrawerOptionEnum.leave:
-                                        context.push('/main_view/home_view/profile_view/leave');
+                                        context.push('/home/profile/leave');
                                         break;
                                       case DrawerOptionEnum.visitor:
-                                        context.push('/main_view/home_view/profile_view/visitor_log');
+                                        context.push('/home/profile/visitor-log');
                                         break;
                                       case DrawerOptionEnum.sos:
+                                        context.push('/home/profile/sos_screen');
                                         break;
                                       case DrawerOptionEnum.instruction:
+                                        context.push('/home/profile/instruction');
                                         break;
                                       case DrawerOptionEnum.payroll:
-                                        context.push('/main_view/home_view/profile_view/payroll');
+                                        context.push('/home/profile/payroll');
                                         break;
                                       case DrawerOptionEnum.mark:
-                                        context.push('/main_view/home_view/profile_view/mark_or_note');
+                                        context.push('/home/profile/mark-or-note');
                                         break;
                                       // case DrawerOptionEnum.penalties:
                                       //   break;
                                       case DrawerOptionEnum.shift:
-                                        context.push('/main_view/home_view/profile_view/shift');
+                                        context.push('/home/profile/shift');
                                         break;
                                       case DrawerOptionEnum.logOut:
                                         logout(

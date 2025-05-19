@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -14,267 +15,233 @@ class PayrollScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (context) => PayrollBloc(), child: const _VisitorEntryView());
+    return BlocProvider(create: (_) => PayrollBloc(), child: const _PayrollView());
   }
 }
 
-class _VisitorEntryView extends StatelessWidget {
-  const _VisitorEntryView();
+class _PayrollView extends StatelessWidget {
+  const _PayrollView();
 
   @override
   Widget build(BuildContext context) {
-    final localizations = context.localizations;
-    final textTheme = context.textTheme;
-    final ThemeData(:colorScheme) = context.theme;
+    final localization = context.localizations;
+    final colorScheme = context.colorScheme;
 
     return Scaffold(
-      appBar: CustomAppBar(title: localizations.payroll, showLeading: true, color: context.colorScheme.surface),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(left: Spacing.large, right: Spacing.large, top: Spacing.small),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButtonPrimaryStyle(context),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SvgImageFromAsset(SvgIcons.icnDownload, color: colorScheme.onPrimary),
-                    const Gap(Spacing.small),
-                    Text('Download Pay Slip', style: textTheme.titleMedium?.copyWith(color: colorScheme.onPrimary)),
-                  ],
-                ),
+      appBar: CustomAppBar(title: localization.payroll),
+      bottomNavigationBar: _buildBottomActions(context),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      body: SafeArea(
+        child: Scrollbar(
+          child: CustomScrollView(
+            slivers: [
+              _commonGap(),
+              _buildNetPayCard(context),
+              _commonGap(),
+              _buildPaymentBreakdownCard(context),
+              _commonGap(),
+
+              _buildDeductionsCard(context),
+              _commonGap(),
+
+              _buildPaymentInfoCard(context),
+              _commonGap(),
+
+              _buildSummaryCard(context),
+              _commonGap(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _commonGap() {
+    return const SliverGap(Spacing.medium);
+  }
+
+  Widget _buildBottomActions(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    final localization = context.localizations;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xxLarge).copyWith(top: Spacing.small),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButtonPrimaryStyle(context),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SvgImageFromAsset(SvgIcons.icnDownload, color: colorScheme.onPrimary),
+                  const Gap(Spacing.small),
+                  Text(
+                    localization.downloadPaySlip,
+                    style: textTheme.titleMedium?.copyWith(color: colorScheme.onPrimary),
+                  ),
+                ],
               ),
+            ),
+            const Gap(Spacing.small),
+            ElevatedButton(
+              onPressed: () => context.push('/home/profile/payroll/payroll-history'),
+              style: ElevatedButtonSecondaryStyle(context, borderColor: colorScheme.primary),
+              child: Text(
+                localization.viewPaymentHistory,
+                style: textTheme.titleMedium?.copyWith(color: colorScheme.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNetPayCard(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+
+    return SliverToBoxAdapter(
+      child: TransparentCard(
+        elevation: 1,
+        color: colorScheme.surfaceContainerHighest,
+        margin: const EdgeInsets.symmetric(horizontal: Spacing.large),
+        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+        child: Padding(
+          padding: PaddingValue.large,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(radius: Spacing.xMedium / 2, backgroundColor: StatusColor.of(context).success),
+                  const Gap(Spacing.xSmall),
+                  Text('Processed', style: textTheme.titleSmall),
+                ],
+              ),
+              Text('\$25,000', style: textTheme.headlineLarge),
+              Text('Net Pay', style: textTheme.titleSmall),
               const Gap(Spacing.small),
-              ElevatedButton(
-                style: ElevatedButtonSecondaryStyle(context, borderColor: colorScheme.primary),
-                onPressed: () {},
-                child: Text('View Payment History', style: textTheme.titleMedium?.copyWith(color: colorScheme.primary)),
+              Row(
+                children: [
+                  const SvgImageFromAsset.square(SvgIcons.icnClock, size: Spacing.normal),
+                  const Gap(Spacing.xSmall),
+                  Text(DateFormat.MMMEd().format(DateTime.now())),
+                ],
               ),
             ],
           ),
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: TransparentCard(
-                elevation: 2,
-                color: colorScheme.surfaceContainer,
-                margin: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                child: Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: StatusColor.of(context).success),
-                            height: Spacing.xMedium,
-                            width: Spacing.xMedium,
-                          ),
-                          const Gap(Spacing.xSmall),
-                          Text('Processed', style: textTheme.titleSmall),
-                        ],
-                      ),
-                      Text('\$25,000', style: textTheme.headlineLarge),
-                      Text('Net Pay', style: textTheme.titleSmall),
-                      const Gap(Spacing.small),
-                      Row(
-                        children: [
-                          const SvgImageFromAsset.square(SvgIcons.icnClock, size: Spacing.normal),
-                          const Gap(Spacing.xSmall),
-                          Text(DateFormat.MMMEd().format(DateTime.now())),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+    );
+  }
+
+  Widget _buildPaymentBreakdownCard(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+
+    return SliverToBoxAdapter(
+      child: TransparentCard(
+        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+
+        elevation: 1,
+        color: colorScheme.surfaceContainerHighest,
+        margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
+        child: Padding(
+          padding: PaddingValue.large,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Payment Breakdown', style: textTheme.titleLarge),
+              const Gap(Spacing.small),
+              _labelRow(context, 'Gross Pay', '\$24,000'),
+              _labelRow(context, 'Bonus', '\$1,000'),
+              Divider(height: Spacing.xxLarge, color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
+              Row(
+                children: [
+                  Expanded(child: Text('Net Pay', style: textTheme.labelLarge)),
+                  Expanded(child: Text('\$25,000', style: textTheme.labelLarge)),
+                ],
               ),
-            ),
-            SliverToBoxAdapter(
-              child: TransparentCard(
-                color: colorScheme.surfaceContainer,
-                elevation: 2,
-                margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large, top: Spacing.xLarge),
-                child: Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Payment Breakdown', style: textTheme.titleLarge),
-                      const Gap(Spacing.small),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Gross Pay', style: textTheme.titleSmall),
-                          Text('\$24,000', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
+  Widget _buildDeductionsCard(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: _buildInfoCard(
+        context,
+        title: 'Deductions',
+        entries: [('Federal Tax', '\$420.20'), ('State Tax', '\$120.05'), ('Medicare', '\$120.05')],
+      ),
+    );
+  }
 
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Bonus', style: textTheme.titleSmall),
-                          Text('\$1,000', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      Divider(height: Spacing.xxLarge, color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildPaymentInfoCard(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: _buildInfoCard(
+        context,
+        title: 'Payment Information',
+        entries: [
+          ('Salary Payment Mode', 'Bank Transfer'),
+          ('Bank', 'Bank of Baroda'),
+          ('Account Number', '56390100010637'),
+          ('IFSC Code', 'BARB0PASODA'),
+        ],
+      ),
+    );
+  }
 
-                        children: [
-                          Text('Net Pay', style: textTheme.labelLarge),
-                          Text('\$25,000', style: textTheme.labelLarge),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: TransparentCard(
-                color: colorScheme.surfaceContainer,
-                elevation: 2,
-                margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large, top: Spacing.xLarge),
+  Widget _buildSummaryCard(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: _buildInfoCard(
+        context,
+        title: 'Payroll summary',
+        entries: [('Last Processed Cycle', (DateFormat.yMMMMd().format(DateTime.now()))), ('Working Days', '22')],
+      ),
+    );
+  }
 
-                child: Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Deductions', style: textTheme.titleLarge),
-                      const Gap(Spacing.small),
+  Widget _buildInfoCard(BuildContext context, {required String title, required List<(String, String)> entries}) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
 
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Federal Tax', style: textTheme.titleSmall),
-                          Text('\$420.20', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('State Tax', style: textTheme.titleSmall),
-                          Text('\$120.05', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Medicare', style: textTheme.titleSmall),
-                          Text('\$120.05', style: textTheme.labelLarge),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: TransparentCard(
-                color: colorScheme.surfaceContainer,
-                elevation: 2,
-                margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large, top: Spacing.xLarge),
-
-                child: Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Payment Information', style: textTheme.titleLarge),
-                      const Gap(Spacing.small),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Salary Payment Mode', style: textTheme.titleSmall),
-                          Text('Bank Transfer', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Bank', style: textTheme.titleSmall),
-                          Text('Bank of Baroda', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Account Number', style: textTheme.titleSmall),
-                          Text('56390100010637', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('IFSC Code', style: textTheme.titleSmall),
-                          Text('BARB0PASODA', style: textTheme.labelLarge),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: TransparentCard(
-                color: colorScheme.surfaceContainer,
-                elevation: 2,
-                margin: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.xLarge),
-
-                child: Padding(
-                  padding: PaddingValue.large,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Payroll summary', style: textTheme.titleLarge),
-                      const Gap(Spacing.small),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Last Processed Cycle', style: textTheme.titleSmall),
-                          Text('Apr 2025 (01 Apr - 30 Apr)', style: textTheme.labelLarge),
-                        ],
-                      ),
-                      const Gap(Spacing.xSmall),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Working Days', style: textTheme.titleSmall),
-                          Text('22', style: textTheme.labelLarge),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    return TransparentCard(
+      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+      elevation: 1,
+      color: colorScheme.surfaceContainerHighest,
+      margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
+      child: Padding(
+        padding: PaddingValue.large,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: textTheme.titleLarge),
+            const Gap(Spacing.small),
+            ...entries.map((e) => _labelRow(context, e.$1, e.$2)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _labelRow(BuildContext context, String label, String value) {
+    final theme = context.textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.xSmall),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label, style: theme.titleSmall)),
+          Expanded(child: Text(value, style: theme.labelLarge)),
+        ],
       ),
     );
   }

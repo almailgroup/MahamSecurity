@@ -20,34 +20,48 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'en';
 
-  static String m0(permissionName) =>
+  static String m0(consumed) => "${consumed} Consumed";
+
+  static String m1(leaveType) => "${leaveType} Balance";
+
+  static String m2(permissionName) =>
       "You have denied the ${permissionName} permission. Please go to device settings to enable ${permissionName} permissions.";
 
-  static String m1(permissionName) =>
+  static String m3(permissionName) =>
       "It looks like ${permissionName} access has been permanently disabled. Please go to your device settings to manually enable ${permissionName} permissions.";
 
-  static String m2(seconds) => "${seconds} seconds";
+  static String m4(seconds) => "${seconds} seconds";
 
-  static String m3(version) => "v${version} Available!";
+  static String m5(version) => "v${version} Available!";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "accruedSoFar": MessageLookupByLibrary.simpleMessage("Accrued so far"),
+    "addMarkOrNote": MessageLookupByLibrary.simpleMessage("Add Mark or Note"),
+    "addMobileNumber": MessageLookupByLibrary.simpleMessage(
+      "Add Mobile Number",
+    ),
+    "address": MessageLookupByLibrary.simpleMessage("Address:"),
+    "annualQuota": MessageLookupByLibrary.simpleMessage("Annual Quota"),
     "appName": MessageLookupByLibrary.simpleMessage("Security Saas"),
-    "assignTasksTrackPatrolsAndNlogIncidentsAllFromOneCentral":
-        MessageLookupByLibrary.simpleMessage(
-          "Assign tasks, track patrols, and \nlog incidents—all from one central dashboard.",
-        ),
+    "appSettings": MessageLookupByLibrary.simpleMessage("App Settings"),
+    "applyLeave": MessageLookupByLibrary.simpleMessage("Apply Leave"),
+    "attendance": MessageLookupByLibrary.simpleMessage("Attendance"),
+    "available": MessageLookupByLibrary.simpleMessage("available"),
     "camera": MessageLookupByLibrary.simpleMessage("Camera"),
     "cameraPermissionLabel": MessageLookupByLibrary.simpleMessage("Camera"),
-    "communicateInstantlyRespondFaster": MessageLookupByLibrary.simpleMessage(
-      "Communicate Instantly, \nRespond Faster",
-    ),
+    "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
+    "changeLanguage": MessageLookupByLibrary.simpleMessage("Change Language"),
+    "checkin": MessageLookupByLibrary.simpleMessage("Check-in"),
+    "checkout": MessageLookupByLibrary.simpleMessage("Check-out"),
     "confirmPasswordFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter your confirm password...",
     ),
     "confirmPasswordFieldLabel": MessageLookupByLibrary.simpleMessage(
       "Confirm Password",
     ),
+    "consumed": m0,
+    "consumedTitle": MessageLookupByLibrary.simpleMessage("Consumed"),
     "continueButtonLabel": MessageLookupByLibrary.simpleMessage("Continue"),
     "continueLabel": MessageLookupByLibrary.simpleMessage("Continue"),
     "continueLoginButtonLabel": MessageLookupByLibrary.simpleMessage(
@@ -57,13 +71,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "Copied to Clipboard",
     ),
     "dataNotFound": MessageLookupByLibrary.simpleMessage("Data Not Found"),
+    "date": MessageLookupByLibrary.simpleMessage("Date"),
+    "delete": MessageLookupByLibrary.simpleMessage("Delete"),
+    "deleteMarkOrNote": MessageLookupByLibrary.simpleMessage(
+      "Are you sure you want to delete?",
+    ),
+    "description": MessageLookupByLibrary.simpleMessage("Description"),
     "didntReceivedCode": MessageLookupByLibrary.simpleMessage(
       "Didn’t receive code?",
     ),
+    "downloadPaySlip": MessageLookupByLibrary.simpleMessage(
+      "Download Pay Slip",
+    ),
+    "edit": MessageLookupByLibrary.simpleMessage("Edit"),
+    "editMarkOrNote": MessageLookupByLibrary.simpleMessage("Edit Mark or Note"),
     "editProfile": MessageLookupByLibrary.simpleMessage("Edit Profile"),
     "editProfilePicture": MessageLookupByLibrary.simpleMessage(
       "Edit Profile Picture",
     ),
+    "egBikeCar": MessageLookupByLibrary.simpleMessage("e.g., Bike, Car"),
+    "egMh12ab1234": MessageLookupByLibrary.simpleMessage("e.g., MH12AB1234"),
+    "emailAddress": MessageLookupByLibrary.simpleMessage("Email Address"),
     "emailAddressTitle": MessageLookupByLibrary.simpleMessage("E-Mail Address"),
     "emailFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter your email address...",
@@ -78,6 +106,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyNotificationsTitle": MessageLookupByLibrary.simpleMessage(
       "No Notifications Yet!",
     ),
+    "emptyVisitorDescription": MessageLookupByLibrary.simpleMessage(
+      "Add visitors using the top right button",
+    ),
+    "emptyVisitorTitle": MessageLookupByLibrary.simpleMessage(
+      "No visitors yet",
+    ),
+    "enterFirstName": MessageLookupByLibrary.simpleMessage("Enter first name"),
+    "enterFullName": MessageLookupByLibrary.simpleMessage("Enter full name"),
+    "enterLastName": MessageLookupByLibrary.simpleMessage("Enter last name"),
+    "enterMobileNumber": MessageLookupByLibrary.simpleMessage(
+      "Enter mobile number",
+    ),
+    "enterPurpose": MessageLookupByLibrary.simpleMessage("Enter purpose"),
     "enterYourEmailAddress": MessageLookupByLibrary.simpleMessage(
       "Enter your email address...",
     ),
@@ -99,8 +140,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorEmailMobileRequired": MessageLookupByLibrary.simpleMessage(
       "Please enter email address or mobile!",
     ),
+    "errorExtraInputRequired": MessageLookupByLibrary.simpleMessage(
+      "This field is required",
+    ),
     "errorFullNameRequired": MessageLookupByLibrary.simpleMessage(
       "Please enter full name!",
+    ),
+    "errorInvalidFullName": MessageLookupByLibrary.simpleMessage(
+      "Please enter valid name",
     ),
     "errorMobileInvalidFormat": MessageLookupByLibrary.simpleMessage(
       "Please enter valid mobile number!",
@@ -120,6 +167,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPasswordRequired": MessageLookupByLibrary.simpleMessage(
       "Please enter password!",
     ),
+    "firstName": MessageLookupByLibrary.simpleMessage("First Name"),
     "forgotPassword": MessageLookupByLibrary.simpleMessage("Forgot Password?"),
     "forgotPasswordScreenDescription": MessageLookupByLibrary.simpleMessage(
       "Get reset link with your email or mobile",
@@ -127,23 +175,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "forgotPasswordScreenTitle": MessageLookupByLibrary.simpleMessage(
       "Forgot Password",
     ),
+    "fullName": MessageLookupByLibrary.simpleMessage("Full Name"),
     "gallery": MessageLookupByLibrary.simpleMessage("Gallery"),
+    "general": MessageLookupByLibrary.simpleMessage("General:"),
     "getStarted": MessageLookupByLibrary.simpleMessage("Get Started"),
+    "helpLegal": MessageLookupByLibrary.simpleMessage("Help & Legal"),
+    "instruction": MessageLookupByLibrary.simpleMessage("Instruction"),
     "internetErrorDescription": MessageLookupByLibrary.simpleMessage(
       "Looks like you are not connected to internet right now. Please check your internet connection and try again.",
     ),
     "internetErrorTitle": MessageLookupByLibrary.simpleMessage(
       "No Internet Connection!",
     ),
+    "language": MessageLookupByLibrary.simpleMessage("Language"),
     "languageScreenTitle": MessageLookupByLibrary.simpleMessage("Language"),
+    "lastName": MessageLookupByLibrary.simpleMessage("Last Name"),
+    "leave": MessageLookupByLibrary.simpleMessage("Leave"),
+    "leaveBalance": MessageLookupByLibrary.simpleMessage("Leave Balance"),
+    "leaveHistory": MessageLookupByLibrary.simpleMessage("Leave History"),
+    "leaveTypeBalance": m1,
+    "legal": MessageLookupByLibrary.simpleMessage("Legal"),
     "login": MessageLookupByLibrary.simpleMessage("Login"),
-    "manageDutiesWithEase": MessageLookupByLibrary.simpleMessage(
-      "Manage Duties with Ease",
+    "logout": MessageLookupByLibrary.simpleMessage("Logout"),
+    "logoutDesc": MessageLookupByLibrary.simpleMessage(
+      "Are you sure you want to logout?",
     ),
-    "monitorAllSecurityCheckpointsAndActivitiesInRealTimeFor":
-        MessageLookupByLibrary.simpleMessage(
-          "Monitor all security checkpoints and activities\n in real time for maximum efficiency and response.",
-        ),
+    "markOrNote": MessageLookupByLibrary.simpleMessage("Mark or Note"),
+    "mobileNumber": MessageLookupByLibrary.simpleMessage("Mobile Number"),
+    "noDataFound": MessageLookupByLibrary.simpleMessage("No Data Found"),
     "notificationPermissionLabel": MessageLookupByLibrary.simpleMessage(
       "Notification",
     ),
@@ -172,15 +231,48 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter your password...",
     ),
     "passwordFieldLabel": MessageLookupByLibrary.simpleMessage("Password"),
-    "permissionDeniedDescription": m0,
+    "payroll": MessageLookupByLibrary.simpleMessage("Payroll"),
+    "payrollHistory": MessageLookupByLibrary.simpleMessage("Payroll History"),
+    "permissionDeniedDescription": m2,
     "permissionDeniedModalTitle": MessageLookupByLibrary.simpleMessage(
       "Permission Denied",
     ),
-    "permissionPermanentlyDeniedDescription": m1,
+    "permissionPermanentlyDeniedDescription": m3,
     "photosPermissionLabel": MessageLookupByLibrary.simpleMessage("Photos"),
+    "pleaseEnterDescription": MessageLookupByLibrary.simpleMessage(
+      "Please enter description",
+    ),
+    "pleaseEnterEmailAddress": MessageLookupByLibrary.simpleMessage(
+      "Please enter email address",
+    ),
+    "pleaseEnterFirstName": MessageLookupByLibrary.simpleMessage(
+      "Please enter first name",
+    ),
+    "pleaseEnterLastName": MessageLookupByLibrary.simpleMessage(
+      "Please enter last name",
+    ),
+    "pleaseEnterMobileNumber": MessageLookupByLibrary.simpleMessage(
+      "Please enter mobile number",
+    ),
+    "pleaseEnterTitle": MessageLookupByLibrary.simpleMessage(
+      "Please enter title",
+    ),
+    "pleaseEnterYourMobileNumberYouWillReceiveA6digit":
+        MessageLookupByLibrary.simpleMessage(
+          "Please enter your mobile number. You will receive a 6-digit code via SMS.",
+        ),
+    "pleaseSelectDate": MessageLookupByLibrary.simpleMessage(
+      "Please select date",
+    ),
+    "pleaseSelectVehicleType": MessageLookupByLibrary.simpleMessage(
+      "Please select vehicle type",
+    ),
+    "purposeOfVisit": MessageLookupByLibrary.simpleMessage("Purpose of Visit"),
+    "readLess": MessageLookupByLibrary.simpleMessage("read less"),
+    "readMore": MessageLookupByLibrary.simpleMessage("read more"),
     "resendCodeLink": MessageLookupByLibrary.simpleMessage("Resend Code"),
     "resendIn": MessageLookupByLibrary.simpleMessage("Resend in "),
-    "resendTimer": m2,
+    "resendTimer": m4,
     "resetPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "Your new password must be unique from those previously used.",
     ),
@@ -193,6 +285,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetPasswordSuccessTitle": MessageLookupByLibrary.simpleMessage(
       "Reset Password Successful",
     ),
+    "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("Save Changes"),
     "searchCountryByNameOrCode": MessageLookupByLibrary.simpleMessage(
       "Search country by name or code",
@@ -206,21 +299,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverErrorTitle": MessageLookupByLibrary.simpleMessage(
       "Something went wrong!",
     ),
+    "settings": MessageLookupByLibrary.simpleMessage("Settings"),
+    "shift": MessageLookupByLibrary.simpleMessage("Shift"),
+    "shiftDetails": MessageLookupByLibrary.simpleMessage("Shift Details"),
     "signInDesc": MessageLookupByLibrary.simpleMessage(
       "Sign in to access your account",
     ),
     "skip": MessageLookupByLibrary.simpleMessage("Skip"),
-    "stayAlertStaySecure": MessageLookupByLibrary.simpleMessage(
-      "Stay Alert, Stay Secure",
-    ),
     "storagePermissionLabel": MessageLookupByLibrary.simpleMessage("Storage"),
     "success": MessageLookupByLibrary.simpleMessage("Success"),
     "successfullyResentCode": MessageLookupByLibrary.simpleMessage(
       "Successfully resent code!",
     ),
+    "support": MessageLookupByLibrary.simpleMessage("Support"),
+    "tasks": MessageLookupByLibrary.simpleMessage("Tasks & Reports"),
     "timeoutErrorMessage": MessageLookupByLibrary.simpleMessage(
       "Request timeout! Please try again.",
     ),
+    "title": MessageLookupByLibrary.simpleMessage("Title"),
+    "todayShift": MessageLookupByLibrary.simpleMessage("Today Shift"),
+    "todayTotalShift": MessageLookupByLibrary.simpleMessage(
+      "Today Total Shift:",
+    ),
+    "totalHours": MessageLookupByLibrary.simpleMessage("Total Hours"),
     "tryAgainButtonLabel": MessageLookupByLibrary.simpleMessage("Try Again"),
     "underMaintenanceDescription": MessageLookupByLibrary.simpleMessage(
       "Our platform is currently under maintenance to bring you a better experience. We\'ll be back shortly - thank you for your patience!",
@@ -237,15 +338,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateAvailableDescription": MessageLookupByLibrary.simpleMessage(
       "We have added lots of new feature and fixed some bugs to make your experience smooth.",
     ),
-    "updateAvailableTitle": m3,
+    "updateAvailableTitle": m5,
     "updateLaterButtonLabel": MessageLookupByLibrary.simpleMessage(
       "Update later",
     ),
     "updateNowButtonLabel": MessageLookupByLibrary.simpleMessage("Update Now"),
-    "useSecureMessagingToStayInSyncWithYourTeam":
-        MessageLookupByLibrary.simpleMessage(
-          "Use secure messaging to stay in \nsync with your team and act swiftly in emergencies.",
-        ),
+    "vehicleNumber": MessageLookupByLibrary.simpleMessage("Vehicle Number"),
+    "vehicleType": MessageLookupByLibrary.simpleMessage("Vehicle Type"),
+    "verify": MessageLookupByLibrary.simpleMessage("Verify"),
+    "viewPaymentHistory": MessageLookupByLibrary.simpleMessage(
+      "View Payment History",
+    ),
+    "visitorEntrySuccess": MessageLookupByLibrary.simpleMessage(
+      "Entry Successful",
+    ),
+    "visitorEntryTitle": MessageLookupByLibrary.simpleMessage("Visitor Entry"),
+    "visitorScreenTitle": MessageLookupByLibrary.simpleMessage("Visitor List"),
     "welcome": MessageLookupByLibrary.simpleMessage("Welcome,"),
     "whoopsThisInformationIsNotAvailableForAMoment":
         MessageLookupByLibrary.simpleMessage(

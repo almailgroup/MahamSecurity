@@ -1,8 +1,8 @@
-import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/common_drop_down.dart';
 import 'package:security_saas/src/presentation/components/common_input_field.dart';
 import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -24,7 +24,6 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
   late final TextEditingController _lastNameController;
   late final MobileNumberController _mobileNumberController;
   late final TextEditingController _purposeController;
-  late final TextEditingController _vehicleTypeController;
   late final TextEditingController _vehicleNumberController;
 
   late final FocusNode _firstNameFocusNode;
@@ -42,7 +41,6 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
     _lastNameController = TextEditingController(text: state.lastName.value);
     _mobileNumberController = MobileNumberController(text: state.mobile.value);
     _purposeController = TextEditingController(text: state.purpose.value);
-    _vehicleTypeController = TextEditingController(text: state.vehicleType);
     _vehicleNumberController = TextEditingController(text: state.vehicleNumber);
 
     _firstNameFocusNode = FocusNode();
@@ -59,7 +57,6 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
     _lastNameController.dispose();
     _mobileNumberController.dispose();
     _purposeController.dispose();
-    _vehicleTypeController.dispose();
     _vehicleNumberController.dispose();
 
     _firstNameFocusNode.dispose();
@@ -151,21 +148,10 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       hintText: localizations.enterPurpose,
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onPurposeChanged(value),
-                      onEditingComplete: () => _vehicleTypeFocusNode.requestFocus(),
+                      onEditingComplete: () => _vehicleNumberFocusNode.requestFocus(),
                       errorText: purposeInput.displayError?.getErrorMessage(context),
                     );
                   },
-                ),
-              ),
-              InputFieldDecoration(
-                labelText: localizations.vehicleType,
-                child: CommonTextField(
-                  controller: _vehicleTypeController,
-                  focusNode: _vehicleTypeFocusNode,
-                  hintText: localizations.egBikeCar,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleTypeChanged(value),
-                  onEditingComplete: () => _vehicleNumberFocusNode.requestFocus(),
                 ),
               ),
               InputFieldDecoration(
@@ -176,11 +162,28 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   hintText: localizations.egMh12ab1234,
                   textInputAction: TextInputAction.done,
                   onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
+                  onEditingComplete: () => _vehicleTypeFocusNode.requestFocus(),
+                ),
+              ),
+              InputFieldDecoration(
+                labelText: localizations.vehicleType,
+                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
+                  selector: (state) => state.vehicleType,
+                  builder: (context, vehicleType) {
+                    return CustomDropDown(
+                      items: ['Car', 'Bike', 'Tempo', 'Truck', 'None'],
+                      focus: _vehicleTypeFocusNode,
+                      value: vehicleType.value,
+                      onChanged: (value) {
+                        context.read<VisitorEntryCubit>().onVehicleTypeChanged(vehicleType.value);
+                      },
+                      hintText: localizations.pleaseSelectVehicleType,
+                    );
+                  },
                 ),
               ),
             ],
           ),
-
         ],
       ),
     );

@@ -1,7 +1,9 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -92,4 +94,38 @@ class MarkOrNoteContainer extends StatelessWidget {
       ),
     );
   }
+}
+Future<void> onDeleteMarkOrNote(BuildContext context,{required VoidCallback onTap}) async {
+  final localizations=context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
+        title: localizations.delete,
+        description: localizations.deleteMarkOrNote,
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: (){
+                  context.pop();
+                },
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child : ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(localizations.delete),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

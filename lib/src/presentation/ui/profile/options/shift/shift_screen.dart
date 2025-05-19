@@ -54,7 +54,7 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                     spans: [
                       TextSpan(text: l10n.todayTotalShift, style: theme.bodyMedium),
                       TextSpan(
-                        text: '${shiftList.length}',
+                        text: ' ${shiftList.length}',
                         style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500, color: colorScheme.primary),
                       ),
                     ],
@@ -84,29 +84,49 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                             const Gap(Spacing.small),
                             Flexible(
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  LinkText(
-                                    spans: [
-                                      TextSpan(
-                                        text: l10n.general,
-                                        style: theme.bodyMedium?.copyWith(color: colorScheme.surfaceContainerHigh),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          l10n.general,
+                                          style: theme.bodyMedium?.copyWith(
+                                            color: colorScheme.surfaceContainerHigh,
+                                            height: 1.2,
+                                          ),
+                                        ),
                                       ),
-                                      TextSpan(
-                                        text: shiftList[index].time,
-                                        style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                      const Gap(Spacing.small),
+                                      Expanded(
+                                        flex: 4,
+                                        child: Text(
+                                          shiftList[index].time,
+                                          style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  LinkText(
-                                    spans: [
-                                      TextSpan(
-                                        text: l10n.address,
-                                        style: theme.bodyMedium?.copyWith(color: colorScheme.surfaceContainerHigh),
+                                  const Gap(Spacing.xSmall),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          l10n.address,
+                                          style: theme.bodyMedium?.copyWith(
+                                            color: colorScheme.surfaceContainerHigh,
+                                            height: 1.2,
+                                          ),
+                                        ),
                                       ),
-                                      TextSpan(
-                                        text: shiftList[index].address,
-                                        style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                      const Gap(Spacing.small),
+                                      Expanded(
+                                        flex: 4,
+                                        child: Text(
+                                          shiftList[index].address,
+                                          style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                        ),
                                       ),
                                     ],
                                   ),

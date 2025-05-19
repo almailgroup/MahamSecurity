@@ -170,7 +170,6 @@ class _IntroViewState extends State<_IntroView> {
                               ),
                             ),
                           ),
-                          Gap(context.height < 820 ? Spacing.xxLarge : Spacing.xxxLarge),
                           ListenableBuilder(
                             listenable: _imagePageController,
                             builder: (context, child) {

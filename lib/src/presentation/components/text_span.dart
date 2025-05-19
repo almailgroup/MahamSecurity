@@ -38,7 +38,7 @@ class LinkText extends StatelessWidget {
                 borderRadius: BorderRadius.circular(15),
                 splashFactory: InkSplash.splashFactory,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Text(
                     span.text ?? '',
                     style: linkTextStyle.merge(span.style),

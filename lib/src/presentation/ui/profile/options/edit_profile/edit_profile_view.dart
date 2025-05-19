@@ -54,9 +54,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     return Scaffold(
       bottomNavigationBar: BottomButtonView(
         child: ElevatedButton(
-          onPressed: () {
-            context.pop();
-          },
+          onPressed: () => context.pop(),
           style: ElevatedButtonPrimaryStyle(context),
           child: Text(AppLocalizations.of(context).saveChanges),
         ),

@@ -62,3 +62,28 @@ class TextShimmer extends StatelessWidget {
     );
   }
 }
+class IconShimmer extends StatelessWidget {
+  const IconShimmer({
+    super.key,
+    this.size = 48, // Default size matches typical CircleAvatar
+    this.radius,
+  });
+
+  final double size;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonShimmer(
+      child: Container(
+        height: size,
+        width: size,
+        decoration: BoxDecoration(
+          color: Colors.white, // Base material color (doesn't matter much due to shimmer)
+          shape: BoxShape.circle,
+          borderRadius: radius != null ? BorderRadius.circular(radius!) : null,
+        ),
+      ),
+    );
+  }
+}

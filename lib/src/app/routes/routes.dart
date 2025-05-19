@@ -72,7 +72,7 @@ class AppRoutes with ChangeNotifier {
               } else if (showAuth) {
                 return '/login';
               } else {
-                return '/main_view';
+                return '/home';
               }
             },
           ),
@@ -110,90 +110,127 @@ class AppRoutes with ChangeNotifier {
             ],
           ),
           GoRoute(
-            path: 'main_view',
+            path: 'home',
             builder: (context, state) => const MainView(),
             routes: [
+              ///sos-screen
+              GoRoute(path: 'sos_screen', builder: (context, state) => const SosScreen()),
+
+              ///apply-leave
+              GoRoute(path: 'apply_leave', builder: (context, state) => const ApplyLeaveScreen()),
               GoRoute(
-                path: 'home_view',
-                builder: (context, state) => const HomeView(),
+                path: 'profile',
+                builder: (context, state) => const ProfileView(),
                 routes: [
-                  GoRoute(path: 'attendance_info_view', builder: (context, state) => const AttendanceInfoView()),
+                  ///edit-profile screen
                   GoRoute(
-                    path: 'profile_view',
-                    builder: (context, state) => const ProfileView(),
+                    path: 'edit-profile',
+                    builder: (context, state) => const EditProfileView(),
                     routes: [
                       GoRoute(
-                        path: 'mark_or_note',
-                        builder: (context, state) => const MarkOrNoteView(),
+                        path: 'add-mobile-email',
+                        builder: (context, state) => const AddMobileEmailView(),
                         routes: [
                           GoRoute(
-                            path: 'add_mark_or_note',
+                            path: 'verify-otp',
                             builder: (context, state) {
-                              AddMarkOrNoteArgs? data;
-                              if (state.extra is AddMarkOrNoteArgs?) {
-                                data = state.extra as AddMarkOrNoteArgs?;
+                              AuthNavigationDataModel? data;
+                              if (state.extra is AuthNavigationDataModel?) {
+                                data = state.extra as AuthNavigationDataModel?;
                               }
-                              return AddMarkOrNoteView(
-                                args: AddMarkOrNoteArgs(
-                                  moduleType: data?.moduleType,
-                                  description: data?.description,
-                                  date: data?.date,
-                                  title: data?.title,
+                              return OtpVerificationScreen(
+                                data: AuthNavigationDataModel(
+                                  emailMobileInput: data?.emailMobileInput ?? '',
+                                  resetByMobile: data?.resetByMobile ?? false,
+                                  isFromEditProfile: true,
                                 ),
                               );
                             },
                           ),
                         ],
                       ),
-                      GoRoute(path: 'shift', builder: (context, state) => const ShiftScreen()),
-                      GoRoute(
-                        path: 'edit_profile',
-                        builder: (context, state) => const EditProfileView(),
-                        routes: [
-                          GoRoute(
-                            path: 'add_mobile_email',
-                            builder: (context, state) => const AddMobileEmailView(),
-                            routes: [
-                              GoRoute(
-                                path: 'verify-otp',
-                                builder: (context, state) {
-                                  AuthNavigationDataModel? data;
-                                  if (state.extra is AuthNavigationDataModel?) {
-                                    data = state.extra as AuthNavigationDataModel?;
-                                  }
-                                  return OtpVerificationScreen(
-                                    data: AuthNavigationDataModel(
-                                      emailMobileInput: data?.emailMobileInput ?? '',
-                                      resetByMobile: data?.resetByMobile ?? false,
-                                      isFromEditProfile: true,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      GoRoute(
-                        path: 'visitor_log',
-                        builder: (context, state) => const VisitorListScreen(),
-                        routes: [
-                          GoRoute(path: 'visitor_entry', builder: (context, state) => const VisitorEntryScreen()),
-                        ],
-                      ),
-                      GoRoute(path: 'payroll', builder: (context, state) => const PayrollScreen(), routes: []),
-                      GoRoute(path: 'leave', builder: (context, state) => const LeaveScreen()),
                     ],
                   ),
+
+                  ///attendance view
+                  GoRoute(path: 'attendance', builder: (context, state) => const AttendanceView(), routes: []),
+
+                  ///leave screen
+                  GoRoute(
+                    path: 'leave',
+                    builder: (context, state) => const LeaveScreen(),
+                    routes: [
+                      GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen()),
+                      GoRoute(
+                        path: 'leave-balance',
+                        builder: (context, state) => const LeaveBalanceScreen(),
+                        routes: [GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen())],
+                      ),
+                    ],
+                  ),
+
+                  ///visitor-log screen
+                  GoRoute(
+                    path: 'visitor-log',
+                    builder: (context, state) => const VisitorListScreen(),
+                    routes: [GoRoute(path: 'visitor-entry', builder: (context, state) => const VisitorEntryScreen())],
+                  ),
+
+                  ///sos screen
+                  GoRoute(path: 'sos_screen', builder: (context, state) => const SosScreen()),
+
+                  ///instruction screen
+                  GoRoute(path: 'instruction', builder: (context, state) => const InstructionScreen()),
+
+                  ///
+                  ///payroll screen
+                  GoRoute(
+                    path: 'payroll',
+                    builder: (context, state) => const PayrollScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'payroll-history',
+                        builder: (context, state) => const PayrollHistoryView(),
+                        routes: [],
+                      ),
+                    ],
+                  ),
+
+                  ///mark-or-note screen
+                  GoRoute(
+                    path: 'mark-or-note',
+                    builder: (context, state) => const MarkOrNoteView(),
+                    routes: [
+                      GoRoute(
+                        path: 'add-mark-or-note',
+                        builder: (context, state) {
+                          AddMarkOrNoteArgs? data;
+                          if (state.extra is AddMarkOrNoteArgs?) {
+                            data = state.extra as AddMarkOrNoteArgs?;
+                          }
+                          return AddMarkOrNoteView(
+                            args: AddMarkOrNoteArgs(
+                              moduleType: data?.moduleType,
+                              description: data?.description,
+                              date: data?.date,
+                              title: data?.title,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+
+                  ///shift screen
+                  GoRoute(path: 'shift', builder: (context, state) => const ShiftScreen()),
                 ],
               ),
-              GoRoute(path: 'tasks_view', builder: (context, state) => const TasksView()),
-              GoRoute(path: 'notifications_view', builder: (context, state) => const NotificationListScreen()),
-              GoRoute(
-                path: 'setting_view',
-                builder: (context, state) => const SettingsScreen(),
-                routes: [GoRoute(path: 'language', builder: (context, state) => const LanguageScreen())],
-              ),
+
+              ///attendance-info screen
+              GoRoute(path: 'attendance-info', builder: (context, state) => const AttendanceInfoView()),
+
+              ///language screen
+              GoRoute(path: 'language', builder: (context, state) => const LanguageScreen()),
             ],
           ),
         ],

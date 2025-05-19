@@ -78,9 +78,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
           return completer.completeError('Location services are disabled.');
         }
 
-        final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, distanceFilter: 100),
-        );
+        final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
         completer.complete(position);
       } catch (e) {
         final fallbackPosition = await Geolocator.getLastKnownPosition();
@@ -104,12 +102,15 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
 
       emit(state.copyWith(fullAddress: address));
       Log.debug('address=====>$address');
+      Log.debug('address=====>${place?.locality}');
+      Log.debug('address=====>${place?.street}');
     } catch (error) {
       Log.debug('Location fetch error: $error');
     }
   }
 
   Future<geocoding.Placemark?> getLocationToAddress({required double latitude, required double longitude}) async {
+    Log.debug('Latitude: $latitude $longitude');
     try {
       List<geocoding.Placemark> placeMarks = await geocoding.placemarkFromCoordinates(latitude, longitude);
       geocoding.Placemark place = placeMarks[0];

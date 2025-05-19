@@ -45,6 +45,9 @@ abstract interface class SvgIcons {
   static const String icnArrowDownLeft = '${_path}icn_arrow_down_left.svg';
   static const String icnLocation = '${_path}icn_location.svg';
   static const String icnAddCircle = '${_path}icn_add_circle.svg';
+  static const String icnDropDown = '${_path}icn_drop_down.svg';
+  static const String icnBank = '${_path}icn_bank.svg';
+  static const String icnInfo = '${_path}icn_info.svg';
 }
 
 abstract interface class AppImages {
@@ -122,6 +125,7 @@ abstract interface class LottieFiles {
   static const String success = '${_path}success.json';
   static const String sos = '${_path}sos.json';
   static const String logout = '${_path}logout.json';
+  static const String delete = '${_path}delete.json';
 
   static const String noInternet = '${_path}no-internet.json';
   static const String serverError = '${_path}server-error.json';

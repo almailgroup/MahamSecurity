@@ -1265,11 +1265,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Payroll`
-  String get payroll {
-    return Intl.message('Payroll', name: 'payroll', desc: '', args: []);
-  }
-
   /// `Add Mark or Note`
   String get addMarkOrNote {
     return Intl.message(
@@ -1325,24 +1320,189 @@ class AppLocalizations {
     return Intl.message('Shift', name: 'shift', desc: '', args: []);
   }
 
-  /// `Today Total Shift :`
+  /// `Today Total Shift:`
   String get todayTotalShift {
     return Intl.message(
-      'Today Total Shift :',
+      'Today Total Shift:',
       name: 'todayTotalShift',
       desc: '',
       args: [],
     );
   }
 
-  /// `General :`
+  /// `General:`
   String get general {
-    return Intl.message('General :', name: 'general', desc: '', args: []);
+    return Intl.message('General:', name: 'general', desc: '', args: []);
   }
 
-  /// `Address :`
+  /// `Address:`
   String get address {
-    return Intl.message('Address :', name: 'address', desc: '', args: []);
+    return Intl.message('Address:', name: 'address', desc: '', args: []);
+  }
+
+  /// `Download Pay Slip`
+  String get downloadPaySlip {
+    return Intl.message(
+      'Download Pay Slip',
+      name: 'downloadPaySlip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View Payment History`
+  String get viewPaymentHistory {
+    return Intl.message(
+      'View Payment History',
+      name: 'viewPaymentHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payroll History`
+  String get payrollHistory {
+    return Intl.message(
+      'Payroll History',
+      name: 'payrollHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Data Found`
+  String get noDataFound {
+    return Intl.message(
+      'No Data Found',
+      name: 'noDataFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{consumed} Consumed`
+  String consumed(Object consumed) {
+    return Intl.message(
+      '$consumed Consumed',
+      name: 'consumed',
+      desc: '',
+      args: [consumed],
+    );
+  }
+
+  /// `Consumed`
+  String get consumedTitle {
+    return Intl.message('Consumed', name: 'consumedTitle', desc: '', args: []);
+  }
+
+  /// `Accrued so far`
+  String get accruedSoFar {
+    return Intl.message(
+      'Accrued so far',
+      name: 'accruedSoFar',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Annual Quota`
+  String get annualQuota {
+    return Intl.message(
+      'Annual Quota',
+      name: 'annualQuota',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `available`
+  String get available {
+    return Intl.message('available', name: 'available', desc: '', args: []);
+  }
+
+  /// `Leave Balance`
+  String get leaveBalance {
+    return Intl.message(
+      'Leave Balance',
+      name: 'leaveBalance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave History`
+  String get leaveHistory {
+    return Intl.message(
+      'Leave History',
+      name: 'leaveHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave`
+  String get leave {
+    return Intl.message('Leave', name: 'leave', desc: '', args: []);
+  }
+
+  /// `{leaveType} Balance`
+  String leaveTypeBalance(Object leaveType) {
+    return Intl.message(
+      '$leaveType Balance',
+      name: 'leaveTypeBalance',
+      desc: '',
+      args: [leaveType],
+    );
+  }
+
+  /// `Please select vehicle type`
+  String get pleaseSelectVehicleType {
+    return Intl.message(
+      'Please select vehicle type',
+      name: 'pleaseSelectVehicleType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payroll`
+  String get payroll {
+    return Intl.message('Payroll', name: 'payroll', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to delete?`
+  String get deleteMarkOrNote {
+    return Intl.message(
+      'Are you sure you want to delete?',
+      name: 'deleteMarkOrNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cancel`
+  String get cancel {
+    return Intl.message('Cancel', name: 'cancel', desc: '', args: []);
+  }
+
+  /// `Attendance`
+  String get attendance {
+    return Intl.message('Attendance', name: 'attendance', desc: '', args: []);
+  }
+
+  /// `Instruction`
+  String get instruction {
+    return Intl.message('Instruction', name: 'instruction', desc: '', args: []);
+  }
+
+  /// `read more`
+  String get readMore {
+    return Intl.message('read more', name: 'readMore', desc: '', args: []);
+  }
+
+  /// `read less`
+  String get readLess {
+    return Intl.message('read less', name: 'readLess', desc: '', args: []);
   }
 }
 

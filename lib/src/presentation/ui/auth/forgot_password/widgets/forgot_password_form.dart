@@ -74,6 +74,7 @@ class _ForgotPasswordFormState extends State<ForgotPasswordForm> {
                   controller: _mobileNumberController,
                   hintText: localizations.emailPhoneNumberHint,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
                   onChanged:
                       (value) =>
                       context.read<ForgotPasswordCubit>().onEmailAddressChanged(

@@ -30,7 +30,7 @@ class OtpVerificationScreen extends StatelessWidget {
         onTap:
             () =>
                 (data?.isFromEditProfile ?? false)
-                    ? context.go('/main_view/home_view/profile_view/edit_profile')
+                    ? context.go('/home/profile/edit-profile')
                     : context.go('/login/forgot-password/reset-password'),
       );
     }
@@ -173,8 +173,8 @@ class _OtpVerificationViewState extends State<_OtpVerificationView> {
                                 text: localizations.didntReceivedCode,
                                 style: TextStyle(color: context.colorScheme.onSurface),
                               ),
-                              const TextSpan(text: ' '),
                               if (remainingDuration > Duration.zero) ...[
+                              const TextSpan(text: ' '),
                                 TextSpan(
                                   text: localizations.resendIn,
                                   style: TextStyle(color: context.colorScheme.onSurface),

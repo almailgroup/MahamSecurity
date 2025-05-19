@@ -66,7 +66,7 @@ class _AddMobileEmailViewState extends State<_AddMobileEmailView> {
                         ? null
                         : () {
                           context.push(
-                            '/main_view/home_view/profile_view/edit_profile/add_mobile_email/verify-otp',
+                            '/home/profile/edit-profile/add-mobile-email/verify-otp',
                             extra: AuthNavigationDataModel(
                               resetByMobile: isOnlyDigit(state.emailMobileInput.value),
                               emailMobileInput:

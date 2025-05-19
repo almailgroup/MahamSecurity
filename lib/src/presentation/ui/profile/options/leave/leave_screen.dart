@@ -1,96 +1,83 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/model/visitor_model.dart';
-import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/leave/logic/leave_cubit.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/leave/logic/leave_state.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/leave_form.dart';
-import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
-class LeaveScreen extends StatelessWidget {
+class LeaveScreen extends StatefulWidget {
   const LeaveScreen({super.key});
 
-  void _onStatusChanged(BuildContext context, LeaveState state) {
-    if (state.status case ProgressStatusSuccess<VisitorData>()) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.localizations.visitorEntrySuccess)));
-      context.pop();
-    }
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create:
-          (context) => LeaveCubit(
-            // visitorRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-          ),
-      child: BlocListener<LeaveCubit, LeaveState>(
-        listenWhen: (prev, curr) => prev.status != curr.status,
-        listener: _onStatusChanged,
-        child: const _LeaveView(),
-      ),
-    );
-  }
+  State<LeaveScreen> createState() => _LeaveScreenState();
 }
 
-class _LeaveView extends StatelessWidget {
-  const _LeaveView();
-
+class _LeaveScreenState extends State<LeaveScreen> {
   @override
   Widget build(BuildContext context) {
-    final localizations = context.localizations;
-
-    Future<void> onSave() async {
-      FocusScope.of(context).unfocus();
-      // await context.read<LeaveCubit>().submitEntry(DateTime.now());
-      ///pass date time when submitting with API
-      await context.read<LeaveCubit>().submitEntry();
-      if (context.mounted) {
-        Navigator.of(context).pop(); // or show success message
-      }
-    }
-
     return Scaffold(
-      bottomNavigationBar: BlocSelector<LeaveCubit, LeaveState, bool>(
-        selector: (state) => state.isValid,
-        builder: (context, isValid) {
-          return BottomButtonView(
-            child: ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid ? onSave : null,
-              child: Text(localizations.continueLabel),
-            ),
-          );
-        },
-      ),
-      appBar: CustomAppBar(
-        title: localizations.visitorEntryTitle,
-        showLeading: true,
-        color: context.colorScheme.surface,
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            minimum: const EdgeInsets.all(Spacing.large),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: ConstrainedBox(constraints: LayoutConstraints.forms, child: const Form(child: LeaveForm())),
+      appBar: const CustomAppBar(title: 'Leave'),
+      body: Padding(
+        padding: PaddingValue.normal,
+        child: Column(
+          children: [
+            Row(
+              spacing: Spacing.normal,
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => context.push('/home/profile/leave/apply-leave'),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 150),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: context.colorScheme.primary), // Border color
+                        borderRadius: BorderRadius.circular(12), // Rounded corners
+                      ),
+                      padding: PaddingValue.small,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Column(
+                          spacing: Spacing.xMedium,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SvgImageFromAsset(SvgIcons.leave),
+                            Text('Apply Leave', style: context.textTheme.titleMedium),
+                            Text('Apply for your next leave here', style: context.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ],
-              ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => context.push('/home/profile/leave/leave-balance'),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 150),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: context.colorScheme.primary), // Border color
+                        borderRadius: BorderRadius.circular(12), // Rounded corners
+                      ),
+                      padding: PaddingValue.small,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10,),
+                        child: Column(
+                          spacing: Spacing.xMedium,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SvgImageFromAsset(SvgIcons.leave),
+                            Text('Leave Balances', style: context.textTheme.titleMedium),
+                            Text('View your leave balances and history', style: context.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

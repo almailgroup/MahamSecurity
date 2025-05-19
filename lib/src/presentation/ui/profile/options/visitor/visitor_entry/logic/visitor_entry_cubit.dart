@@ -34,7 +34,7 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onVehicleTypeChanged(String value) {
-    emit(state.copyWith(vehicleType: value));
+    emit(state.copyWith(vehicleType: ExtraInput.dirty(value)));
   }
 
   void onVehicleNumberChanged(String value) {

@@ -59,9 +59,7 @@ class _SettingsView extends StatelessWidget {
       MenuListWidget(
         icon: SvgIcons.language,
         title: localizations.language,
-        onTap: () {
-          context.push('/main_view/setting_view/language');
-        },
+        onTap: () => context.push('/home/language'),
       ),
     ];
 
