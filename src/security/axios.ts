@@ -35,12 +35,12 @@ const ADMIN_API_URL = {
   getPackage: path(BASE_URL, "/package/get-package"),
 
   // Sites Module
-
   sitesList: path(BASE_URL, "/site/site-list"),
-  // /site/add-site
-  // /site/update-site
-  // /site/delete-site
-  // /site/site-status
+  addSite: path(BASE_URL, "/site/add-site"),
+  editSite: path(BASE_URL, "/site/update-site"),
+  updateSiteStatus: path(BASE_URL, "/site/site-status"),
+  deleteSite: path(BASE_URL, "/site/delete-site")
+ 
 
 };
 

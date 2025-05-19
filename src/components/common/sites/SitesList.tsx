@@ -2,8 +2,8 @@
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useQuery } from "react-query"
-import { sitesList, deleteCompanyApi } from "@/actions/authAction"
+import { useMutation, useQuery } from "react-query"
+import { sitesList, deleteCompanyApi, updateSiteStatus, deleteSite } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -91,7 +91,6 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     const handleModalClose = () => {
         setSiteModal(false)
         setEditData(null)
-        // refetch() // Refresh data after modal closes
     }
 
     // Handle image preview
@@ -106,11 +105,82 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
         setImagePreviewModal(false)
     }
 
+    const handleChangeStatus = async (data: any) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"
+                } ${data.name} ?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+        });
+
+        if (confirmed.isConfirmed) {
+            try {
+                await updateSiteStatusApi(data);
+                Swal.fire(
+                    "Success",
+                    `${data.name} ${data.isActive === 1 ? "inactive" : "active"
+                    } successfully`,
+                    "success"
+                );
+            } catch (error: any) {
+                Swal.fire("Error", error.message || "Failed to update status", "error");
+            }
+        }
+    };
+    const { mutateAsync: updateSiteStatusApi } = useMutation(
+        async (data: any) => {
+            return await updateSiteStatus(data?._id);
+        },
+        {
+            onSuccess: (res: any) => {
+                refetch();
+            },
+            onError: (error: any) => { },
+        }
+    );
+    // const handleChangeStatus = async (data: any) => {
+    //     const confirmed = await Swal.fire({
+    //         title: "Are you sure?",
+    //         text: `Are you sure you want to ${data.isActive === 1 ? "deactivate" : "activate"} "${data.name}"?`,
+    //         icon: "warning",
+    //         showCancelButton: true,
+    //         confirmButtonColor: "#3085d6",
+    //         cancelButtonColor: "#d33",
+    //         confirmButtonText: "Yes",
+    //         cancelButtonText: "Cancel",
+    //         showLoaderOnConfirm: true,
+    //         preConfirm: async () => {
+    //             try {
+    //                 await updateSiteStatusApi(data);
+    //                 Swal.fire(
+    //                     "Success",
+    //                     `${data.name} ${data.isActive === 1 ? "deactivated" : "activated"} successfully`,
+    //                     "success"
+    //                 );
+    //                 return true;
+    //             } catch (error: any) {
+    //                 Swal.fire("Error", error.message || "Failed to update status", "error");
+    //                 return false;
+    //             }
+    //         },
+    //         allowOutsideClick: () => !Swal.isLoading(),
+    //     });
+
+    //     if (confirmed.isConfirmed) {
+    //         refetch();
+    //     }
+    // };
+
+
     // Handle delete company
     const handleDelete = async (data: Sites) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Do you want to delete "${data.name}" company?`,
+            text: `Do you want to delete "${data.name}" site?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -120,11 +190,11 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteCompanyApi(data._id)
-                    Swal.fire("Success", `${data.name} company deleted successfully`, "success")
+                    await deleteSite(data._id)
+                    Swal.fire("Success", `${data.name} site deleted successfully`, "success")
                     return true
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete company", "error")
+                    Swal.fire("Error", error.message || "Failed to delete site", "error")
                     return false
                 }
             },
@@ -132,7 +202,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
         })
 
         if (confirmed.isConfirmed) {
-            refetch() // Refresh data after deletion
+            refetch()
         }
     }
 
@@ -186,16 +256,16 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                // return (
-                //     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                //         <Badge variant={data?.isActive ? "lightSuccess" : "lightDanger"}>
-                //             {data?.isActive ? "Active" : "Inactive"}
-                //         </Badge>
-                //     </button>
-                // );
+                const isActive = data?.isActive === 1;
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={isActive ? "lightSuccess" : "lightDanger"}>
+                            {isActive ? "Active" : "Inactive"}
+                        </Badge>
+                    </button>
+                );
             },
         },
-
         {
             id: "actions",
             header: t("general_module.action"),

@@ -316,3 +316,30 @@ export async function sitesList(params: any) {
     }
 }
 
+export async function updateSiteStatus(id: any) {
+    try {
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateSiteStatus}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function deleteSite(id: any) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteSite}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+
