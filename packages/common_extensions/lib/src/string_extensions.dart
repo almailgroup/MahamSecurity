@@ -1,3 +1,4 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -58,6 +59,49 @@ extension StringExtensions on String {
   String get capitalize {
     if (length <= 1) return this;
     return '${this[0].toUpperCase()}${substring(1)}';
+  }
+
+  String get creationLabel {
+    final year = int.parse(substring(0, 4));
+    final month = int.parse(substring(5, 7));
+    final day = int.parse(substring(8, 10));
+
+    final DateTime date = DateTime(year, month, day);
+
+    if (date.isToday) {
+      return "Today";
+    } else if (DateTime.now().difference(date).inDays == 1) {
+      return "Yesterday";
+    } else if (DateTime.now().difference(date).inDays <= 7) {
+      return "Last 7 Days";
+    } else if (DateTime.now().difference(date).inDays <= 30) {
+      return "Last 30 Days";
+    } else {
+      return "Older";
+      // return date.toLocalString("dd MMM yyyy");
+    }
+  }
+
+  String get timeAgoLabel {
+    final year = int.parse(substring(0, 4));
+    final month = int.parse(substring(5, 7));
+    final day = int.parse(substring(8, 10));
+    final hour = int.parse(substring(11, 13));
+    final minute = int.parse(substring(14, 16));
+
+    final DateTime date = DateTime(year, month, day, hour, minute);
+
+    if (DateTime.now().difference(date).inMinutes < 1) {
+      return "Just Now";
+    } else if (DateTime.now().difference(date).inHours < 1) {
+      return "${DateTime.now().difference(date).inMinutes}m";
+    } else if (DateTime.now().difference(date).inDays < 1) {
+      return "${DateTime.now().difference(date).inHours}h";
+    } else if (DateTime.now().difference(date).inDays < 30) {
+      return "${DateTime.now().difference(date).inDays}d";
+    } else {
+      return date.toLocalString("dd MMM yyyy");
+    }
   }
 }
 
