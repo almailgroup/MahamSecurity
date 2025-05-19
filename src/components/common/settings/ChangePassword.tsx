@@ -36,11 +36,17 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
         },
         {
             onSuccess: (response) => {
-                toast.success(response.message);
-                form.reset();
+                const errorStatus = response?.status;
+                if (errorStatus == 2) {
+                    handleApiError(response?.error);
+                } else {
+                    toast.success(response.message);
+                    form.reset();
+                }
+                setBtnLoading(false);
             },
             onError: (error: any) => {
-                handleApiError(error);
+                setBtnLoading(false);
             },
             onSettled: () => {
                 setBtnLoading(false);

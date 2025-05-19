@@ -8,6 +8,7 @@ import { authStore } from "@/context/AuthProvider";
 import { changeCredential } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { getNewMobileSchema } from "@/validation/validations";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 interface NewMobileModalProps {
     open: boolean;
     close: () => void;
@@ -32,21 +33,17 @@ const NewMobileModal: FC<NewMobileModalProps> = ({
             token: userAuthData?.token ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                mobileSchema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(mobileSchema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
                 const response = await changeCredential(values);
+                setBtnLoading(false);
+
+                const errorStatus = response?.status;
+                if (errorStatus == 2) {
+                    handleApiError(response?.error);
+                }
                 if (response.message) {
                     toast.success(response.message);
 
@@ -64,12 +61,7 @@ const NewMobileModal: FC<NewMobileModalProps> = ({
                     setVerifyOtpModalOpen(true);
                 }
             } catch (error: any) {
-                const errorData = error?.data.error;
-                if (errorData) {
-                    toast.error(errorData)
-                } else {
-                    toast.error("Something went wrong! Please try again.");
-                }
+                toast.error("Something went wrong! Please try again.");
                 setBtnLoading(false);
             }
         }

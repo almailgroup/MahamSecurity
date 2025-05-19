@@ -16,7 +16,7 @@ import { useTranslation } from "@/i18n/client";
 import Cookies from "js-cookie";
 import { InputPassWord } from "@/components/ui/input-password";
 import { authStore } from "@/context/AuthProvider";
-import { createZodValidator } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 const ResetPassword = () => {
     const { lng } = useParams();
@@ -59,23 +59,19 @@ const ResetPassword = () => {
         },
         {
             onSuccess: async (data: any) => {
-                const message = data?.message;
-                toast.success(message);
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    const message = data?.message;
+                    toast.success(message);
+                    setBtnLoading(false);
+                    router.push(`/${lng}/auth/login`);
+                }
                 setBtnLoading(false);
-                router.push(`/${lng}/auth/login`);
             },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data?.errors;
-                const dataError = error?.data?.error;
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else {
-                    toast.error(errorMessage || dataError || "Something went wrong! Please try again.");
-                }
             },
         }
     );

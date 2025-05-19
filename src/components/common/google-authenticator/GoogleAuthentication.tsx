@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { toast } from 'react-toastify';
 import { generateGoogle2faLogin, getProfile } from '@/actions/authAction';
+import { handleApiError } from '@/lib/validation';
 export interface Google2faDataprops {
     secret: string
     data_url: string,
@@ -61,10 +62,12 @@ const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
         },
         {
             onSuccess: (res) => {
+                const errorStatus = res?.status;
+                if (errorStatus == 2) {
+                    handleApiError(res?.error);
+                }
             },
             onError: (error: any) => {
-                const errorData = error?.data?.error;
-                toast.error(errorData);
             },
         }
     );

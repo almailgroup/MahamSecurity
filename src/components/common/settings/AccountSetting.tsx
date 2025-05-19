@@ -78,13 +78,19 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             return response;
         },
         {
-            onSuccess: () => {
-                toast.success("Profile updated successfully.");
-                queryClient.invalidateQueries(["adminProfile"]);
-                updateUserAuthData({});
+            onSuccess: (data: any) => {
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error);
+                } else {
+                    toast.success("Profile updated successfully.");
+                    queryClient.invalidateQueries(["adminProfile"]);
+                    updateUserAuthData({});
+                }
+                setBtnLoading(false)
             },
             onError: (error: any) => {
-               handleApiError(error);
+                setBtnLoading(false)
             },
             onSettled: () => setBtnLoading(false),
         }
@@ -120,59 +126,38 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
 
     async function onSubmit(values: Record<string, any>) {
-        try {
-            setBtnLoading(true);
+        setBtnLoading(true);
 
-            const payload: Record<string, any> = {
-                name: values.name,
-                email: userAuthData?.email,
-                mobile: userAuthData?.mobile,
-                profileImage: uploadedImage !== "" ? undefined : adminData?.profileImage,
-            };
+        const payload: Record<string, any> = {
+            name: values.name,
+            email: userAuthData?.email,
+            mobile: userAuthData?.mobile,
+            profileImage: uploadedImage !== "" ? undefined : adminData?.profileImage,
+        };
 
-            if (userAuthData?.emailToken) {
-                payload.emailToken = userAuthData.emailToken;
-            }
+        if (userAuthData?.emailToken) {
+            payload.emailToken = userAuthData.emailToken;
+        }
 
-            if (userAuthData?.mobileToken) {
-                payload.mobileToken = userAuthData.mobileToken;
-            }
+        if (userAuthData?.mobileToken) {
+            payload.mobileToken = userAuthData.mobileToken;
+        }
 
-            if (uploadedImage !== "") {
-                await uploadProfile(uploadedImage);
-            } else {
-                await updateProfileApi(payload);
-            }
-
-        } catch (error: any) {
-            const errorData = error?.data.error;
-            if (errorData) {
-                toast.error(errorData)
-            } else {
-                toast.error("Something went wrong! Please try again.");
-            }
-            setBtnLoading(false);
+        if (uploadedImage !== "") {
+            await uploadProfile(uploadedImage);
+        } else {
+            await updateProfileApi(payload);
         }
     }
 
 
     // Function for handle send OTP to Email
     async function handleSendOtpToEmail() {
-        const { status, data, message, error }: DataResponse = await updateCredential({ type: 2 })
+        const { data, message }: DataResponse = await updateCredential({ type: 2 })
 
-        if (Number(status) === 2) {
-            if (typeof error === 'string') {
-
-
-                toast.error(error)
-                return
-            }
-            else {
-                Object.entries(error).forEach(([key, value]) => {
-                    form.setError(key as keyof FormValues, { type: 'manual', message: value as string });
-                });
-                return
-            }
+        const errorStatus = data?.status;
+        if (errorStatus == 2) {
+            handleApiError(data?.error);
         }
 
         if (message) {
@@ -184,18 +169,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     // Function for handle send OTP to Mobile
     async function handleSendOtpToMobile() {
-        const { status, data, message, error }: DataResponse = await updateCredential({ type: 1 })
-        if (Number(status) === 2) {
-            if (typeof error === 'string') {
-                toast.error(error)
-                return
-            }
-            else {
-                Object.entries(error).forEach(([key, value]) => {
-                    form.setError(key as keyof FormValues, { type: 'manual', message: value as string });
-                });
-                return
-            }
+        const { data, message }: DataResponse = await updateCredential({ type: 1 })
+
+        const errorStatus = data?.status;
+        if (errorStatus == 2) {
+            handleApiError(data?.error);
         }
 
         if (message) {

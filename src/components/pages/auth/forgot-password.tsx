@@ -63,14 +63,19 @@ const ForgotPassword = () => {
         },
         {
             onSuccess: async (data: any) => {
-                const message = data?.message;
-                toast.success(message);
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    const message = data?.message;
+                    toast.success(message);
+                    setBtnLoading(false);
+                    router.push(`/${lng}/auth/otp-verification?token=${data?.data?.token}`);
+                }
                 setBtnLoading(false);
-                router.push(`/${lng}/auth/otp-verification?token=${data?.data?.token}`);
             },
             onError: (error: any) => {
                 setBtnLoading(false);
-                handleApiError(error, setFieldError);
             },
         }
     );

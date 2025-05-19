@@ -46,13 +46,17 @@ const UserMenu = ({ }: userMenuProps) => {
     },
     {
       onSuccess: (res) => {
-        const message = res?.message;
-        removeAdminData();
-        route.push(`/${lng}/auth/login`);
-        toast.success(message);
+        const errorStatus = res?.status;
+        if (errorStatus == 2) {
+          handleApiError(res?.error);
+        } else {
+          const message = res?.message;
+          removeAdminData();
+          route.push(`/${lng}/auth/login`);
+          toast.success(message);
+        }
       },
       onError: (error: any) => {
-        handleApiError(error);
       },
     }
   );

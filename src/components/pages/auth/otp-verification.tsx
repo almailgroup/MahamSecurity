@@ -17,7 +17,7 @@ import { otpVerifySchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
 import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import Cookies from "js-cookie";
-import { createZodValidator } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 const OtpVerify = () => {
     const { lng } = useParams();
@@ -91,6 +91,11 @@ const OtpVerify = () => {
 
             const { message, data } = response;
 
+            const errorStatus = data?.status;
+            if (errorStatus == 2) {
+                handleApiError(data?.error, setFieldError);
+            }
+
             if (message) toast.success(message);
 
             if (data?.token) {
@@ -113,29 +118,18 @@ const OtpVerify = () => {
         },
         {
             onSuccess: async (data: any) => {
-                toast.success(data?.message);
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    toast.success(data?.message);
+                    setBtnLoading(false);
+                    router.push(`/${lng}/auth/reset-password?token=${data?.data?.token}`);
+                }
                 setBtnLoading(false);
-                router.push(`/${lng}/auth/reset-password?token=${data?.data?.token}`);
             },
             onError: (error: any) => {
-                console.log(error, "=============================================");
-                
                 setBtnLoading(false);
-                if (error?.error) {
-                    toast.error(error.error);
-                } 
-                // const errorData = error?.data?.errors;
-                // const dataError = error?.data?.error;
-
-                // const errorMessage = error?.data?.message;
-                // if (errorData) {
-                //     Object.keys(errorData).forEach((key) => {
-                //         setFieldError(key, errorData[key]);
-                //     });
-                // } 
-                else {
-                    toast.error("Something went wrong! Please try again.");
-                }
             },
         }
     );

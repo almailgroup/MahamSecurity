@@ -19,14 +19,13 @@ import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 type Google2faProps = {
   values: any;
 };
 
 export default function Google2fa({ values }: Google2faProps) {
-  console.log(values, "values");
-  
   const { lng } = useParams();
   const { t } = useTranslation(lng, "validations");
   const schema = twoFaValidationSchema(t);
@@ -40,17 +39,20 @@ export default function Google2fa({ values }: Google2faProps) {
       return response;
     },
     {
-      onSuccess: async (data) => {
-        const message = data?.message;
-        setAdminData(data?.data);
-        toast.success(message);
+      onSuccess: async (data:any) => {
+        const errorStatus = data?.status;
+        if (errorStatus == 2) {
+          handleApiError(data?.error);
+        } else {
+          const message = data?.message;
+          setAdminData(data?.data);
+          toast.success(message);
+          setBtnLoading(false);
+          window.location.href = `/${lng}/dashboard`;
+        }
         setBtnLoading(false);
-        window.location.href = `/${lng}/dashboard`;
-
       },
       onError: (error: any) => {
-        const errorData = error?.data?.error;
-        toast.error(errorData);
         setBtnLoading(false);
       },
     }
@@ -65,17 +67,7 @@ export default function Google2fa({ values }: Google2faProps) {
       type: values.email ? 2 : 1,
     },
     validateOnBlur: false,
-    validate: async (values) => {
-      try {
-        schema.parse(values);
-        return {};
-      } catch (error: any) {
-        return error.errors.reduce((acc: any, curr: any) => {
-          acc[curr.path[0]] = curr.message;
-          return acc;
-        }, {});
-      }
-    },
+    validate: createZodValidator(schema),
     onSubmit: async (values) => {
       setBtnLoading(true);
       try {

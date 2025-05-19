@@ -11,6 +11,7 @@ import { DataResponse, resendOtp, verifyOtp } from "@/actions/authAction";
 import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import { authStore } from "@/context/AuthProvider";
 import { otpVerifySchema } from "@/validation/validations";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 interface VerifyOtpModalProps {
     open: boolean;
@@ -48,17 +49,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             type: userAuthData?.type ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                schema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
@@ -111,6 +102,10 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                 type: userAuthData?.type,
             });
             const { message, data } = response;
+            const errorStatus = data?.status;
+            if (errorStatus == 2) {
+                handleApiError(data?.error, setFieldError);
+            }
             if (message) toast.success(message);
             if (data?.token) {
                 setFieldValue("token", data.token);
@@ -138,8 +133,11 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
         setBtnLoading(false);
 
         try {
-            const { data, message } = await verifyOtp(payload);
+            const { data, message, error } = await verifyOtp(payload);
             setBtnLoading(false);
+            if (error) {
+                toast.error(error?.error);
+            }
 
             if (message) {
                 toast.success(message);
@@ -195,7 +193,8 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             }
 
         } catch (error: any) {
-            toast.error(error.error);
+            setBtnLoading(false);
+            toast.error(error);
         }
     };
 

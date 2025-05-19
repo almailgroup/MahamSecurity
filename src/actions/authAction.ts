@@ -40,8 +40,9 @@ export async function logout() {
         deleteCookies()
         return responseDataObject
     } catch (error: any) {
-        throw new Error(JSON.stringify({
-            error: error?.response?.data?.error || error.message,
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
         }));
     }
 }
@@ -57,8 +58,9 @@ export async function changePassword(payload: ChangePasswordPayload) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        throw new Error(JSON.stringify({
-            error: error?.response?.data?.error || error.message,
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
         }));
     }
 }
@@ -75,8 +77,9 @@ export async function updateProfile(payload: UpdateProfilePayload) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        throw new Error(JSON.stringify({
-            error: error?.response?.data?.error || error.message,
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
         }));
     }
 }
@@ -87,8 +90,9 @@ export async function getProfile() {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        throw new Error(JSON.stringify({
-            error: error?.response?.data?.error || error.message,
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
         }));
     }
 }
@@ -105,8 +109,10 @@ export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
         cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken }))
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -120,8 +126,10 @@ export async function generateGoogle2faLogin(payload: generateGoogle2faLoginPayl
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -136,8 +144,10 @@ export async function google2faCheck(payload: google2faCheckPayload) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -148,8 +158,9 @@ export async function forgotPassword(payload: any) {
         cookies().set('forgot-data', JSON.stringify({ verifyType: responseDataObject?.data?.verifyType, type: responseDataObject?.data?.type }))
         return responseDataObject
     } catch (error: any) {
-        throw new Error(JSON.stringify({
-            error: error?.response?.data?.error || error.message,
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
         }));
     }
 }
@@ -160,8 +171,10 @@ export async function verifyOtp(payload: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response.data;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -172,8 +185,10 @@ export async function resetPassword(payload: any) {
         cookies().delete('forgot-data')
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -183,8 +198,10 @@ export async function resendOtp(payload: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -196,8 +213,10 @@ export const updateCredential = async ({ type }: { type: Number }) => {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -207,8 +226,10 @@ export async function changeCredential(payload: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
-        const responseErrorObject: DataResponse = error.response;
-        throw responseErrorObject;
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
     }
 }
 
@@ -246,7 +267,7 @@ export async function editCompanyApi(payload: any) {
         cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-         throw new Error(JSON.stringify({
+        throw new Error(JSON.stringify({
             error: error?.response?.data?.error || error.message,
         }));
     }

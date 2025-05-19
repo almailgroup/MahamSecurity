@@ -8,6 +8,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { useTranslation } from "@/i18n/client";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import { Loader } from "lucide-react";
@@ -38,17 +39,19 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
         },
         {
             onSuccess: async (data) => {
-                toast.success(data.message);
-                queryClient.invalidateQueries(["adminProfile"]);
-                setIsOpen(false);
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    toast.success(data.message);
+                    queryClient.invalidateQueries(["adminProfile"]);
+                    setBtnLoading(false);
+                    setIsOpen(false);
+                }
+                setBtnLoading(false);
             },
             onError: (error: any) => {
-                const errorData = error?.data?.error;
-                if (errorData) {
-                    toast.error(errorData);
-                } else {
-                    toast.error("Something went wrong! Please try again");
-                }
+                setBtnLoading(false);
             },
         }
     );
@@ -60,17 +63,7 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
             email: adminData.email ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                schema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
@@ -81,7 +74,7 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
         },
     });
 
-    const { handleSubmit, values } = formik;
+    const { handleSubmit, values, setFieldError } = formik;
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open) setIsOpen(false); }} >

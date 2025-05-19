@@ -8,6 +8,7 @@ import { authStore } from "@/context/AuthProvider";
 import { InputIcon } from "@/components/ui/input-icon";
 import { changeCredential } from "@/actions/authAction";
 import { getNewEmailSchema } from "@/validation/validations";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 interface NewEmailModalProps {
     open: boolean;
@@ -32,21 +33,17 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
             token: userAuthData?.token ?? "",
         },
         validateOnBlur: false,
-        validate: async (values) => {
-            try {
-                emailSchema.parse(values);
-                return {};
-            } catch (error: any) {
-                return error.errors.reduce((acc: any, curr: any) => {
-                    acc[curr.path[0]] = curr.message;
-                    return acc;
-                }, {});
-            }
-        },
+        validate: createZodValidator(emailSchema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
                 const response = await changeCredential(values);
+                setBtnLoading(false);
+
+                const errorStatus = response?.status;
+                if (errorStatus == 2) {
+                    handleApiError(response?.error);
+                }
 
                 if (response.message) {
                     toast.success(response.message);
@@ -65,12 +62,7 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
                     setVerifyOtpModalOpen(true);
                 }
             } catch (error: any) {
-                const errorData = error?.data.error;
-                if (errorData) {
-                    toast.error(errorData)
-                } else {
-                    toast.error("Something went wrong! Please try again.");
-                }
+                toast.error("Something went wrong! Please try again.");
                 setBtnLoading(false);
             }
         }
