@@ -63,7 +63,6 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
             refetchOnWindowFocus: false,
         }
     );
-    console.log(packageData);
 
     const formik = useFormik({
         enableReinitialize: true,

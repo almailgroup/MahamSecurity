@@ -1,185 +1,84 @@
-"use client";
-import { Button } from "@/components/ui/button"
+"use client"
+
+import type React from "react"
+import { useState, useEffect } from "react"
+import {
+    type ColumnDef,
+    type ColumnFiltersState,
+    type SortingState,
+    type VisibilityState,
+    flexRender,
+    getCoreRowModel,
+    getFilteredRowModel,
+    getPaginationRowModel,
+    getSortedRowModel,
+    useReactTable,
+} from "@tanstack/react-table"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table"
-import { ColumnDef, ColumnFiltersState, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, SortingState, useReactTable, VisibilityState } from "@tanstack/react-table"
-import { ArrowUpDown } from "lucide-react"
-import { useState } from "react"
-import DropdownMenuCard from "../DropdownMenuCard"
 import PaginationCard from "../PaginationCard"
-import { ContentLayout } from "@/components/layout/contentLayout";
-import { Badge } from "@/components/ui/badge";
-import OrdersTable from "../dashboard/OrdersTable";
-import Image from "next/image";
-import { ImagePath } from "@/Constant";
+import { Button } from "@/components/ui/button"
+import { Search } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-
-type dataTableProps = {
+interface DataTableProps<TData, TValue> {
+    title?: string
+    columns: ColumnDef<TData, TValue>[]
+    data: TData[]
+    searchKey?: string
+    searchPlaceholder?: string
+    onSearch?: (value: string) => void
+    totalCount?: number
+    currentPage?: number
+    limit?: number
+    totalPages?: number
+    onPageChange?: (page: number) => void
+    handleLimitChange?: (limit: number) => void
+    showCheckbox?: boolean
+    showPagination?: boolean
+    headerActions?: React.ReactNode
+    isLoading?: boolean
+    loadingComponent?: React.ReactNode
+    emptyState?: React.ReactNode
     className?: string
 }
 
-const data: Payment[] = [
-    {
-        profile: `${ImagePath}/avatar/Avatar1.jpg`,
-        name: 'Evans Mayo',
-        year: '2019',
-        date: '05 Aug',
-        product: 'Cap',
-        country: `${ImagePath}/flag/1.png`,
-        total: '$508653',
-        status: 'Completed',
-    },
-    {
-        profile: `${ImagePath}/avatar/Avatar2.jpg`,
-        name: 'Smith Lovell',
-        year: '2020',
-        date: '21 March',
-        product: 'Branded Shoes',
-        country: `${ImagePath}/flag/2.png`,
-        total: '$372870',
-        status: 'Completed',
-    },
-    {
-        profile: `${ImagePath}/avatar/Avatar3.jpg`,
-        name: 'Jones Brooks',
-        year: '2021',
-        date: '09 March',
-        product: 'Cap',
-        country: `${ImagePath}/flag/3.png`,
-        total: '$312233',
-        status: 'Pending',
-    },
-    {
-        profile: `${ImagePath}/avatar/Avatar4.jpg`,
-        name: 'Brown Acum',
-        year: '2021',
-        date: '09 March',
-        product: 'Cell Phone',
-        country: `${ImagePath}/flag/4.png`,
-        total: '$748123',
-        status: 'Canceled',
-    },
-    {
-        profile: `${ImagePath}/avatar/Avatar5.jpg`,
-        name: 'Evans Mayo',
-        year: '2022',
-        date: '09 March',
-        product: 'Earings',
-        country: `${ImagePath}/flag/5.png`,
-        total: '	$458653',
-        status: 'Canceled',
-    },
-    {
-        profile: `${ImagePath}/avatar/Avatar6.jpg`,
-        name: 'Wilson Pipes',
-        year: '2022',
-        date: '12 Jan',
-        product: 'Iphone 11',
-        country: `${ImagePath}/flag/5.png`,
-        total: '$508653',
-        status: 'Completed',
-    },
-]
-
-
-export type Payment = {
-    profile: string;
-    name: string;
-    year: string;
-    date: string;
-    product: string;
-    country: string;
-    total: string;
-    status: "Completed" | "Pending" | "Canceled"
-}
-
-export const columns: ColumnDef<Payment>[] = [
-    {
-        id: "select",
-        header: ({ table }) => (
-            <Checkbox
-                checked={
-                    table.getIsAllPageRowsSelected() ||
-                    (table.getIsSomePageRowsSelected() && "indeterminate")
-                }
-                onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-                aria-label="Select all"
-            />
-        ),
-        cell: ({ row }) => (
-            <Checkbox
-                checked={row.getIsSelected()}
-                onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label="Select row"
-            />
-        ),
-        enableSorting: false,
-        enableHiding: false,
-    },
-    {
-        accessorKey: "profile",
-        header: "Profile",
-        cell: ({ row }) => (
-            <div className="flex items-center gap-3">
-                <div className="h-12 w-12 bg-primary/10 flex items-center justify-center rounded-full">
-                    <Image src={row.getValue("profile")} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
-                </div>
-                <div className="">
-                    <p>{row.original.name}</p>
-                    <p>{row.original.year}</p>
-                </div>
-            </div>
-        ),
-    },
-    {
-        accessorKey: "date",
-        header: 'Date',
-        cell: ({ row }) => <div>{row.getValue("date")}</div>,
-    },
-    {
-        accessorKey: "product",
-        header: 'Product',
-        cell: ({ row }) => <div>{row.getValue("product")}</div>
-    },
-    {
-        accessorKey: "country",
-        header: 'Country',
-        cell: ({ row }) => <div><Image src={row.getValue("country")} width={28} height={22} alt="" /></div>
-    },
-    {
-        accessorKey: "total",
-        header: 'Total',
-        cell: ({ row }) => <div>{row.getValue("total")}</div>
-    },
-    {
-        accessorKey: "status",
-        header: 'Status',
-        cell: ({ row }) => <div><Badge className="w-24 justify-center" variant={row.getValue("status") === 'Completed' ? 'lightSuccess' : row.getValue("status") === 'Pending' ? 'lightWarning' : 'lightDanger'}>{row.getValue("status")}</Badge></div>
-    },
-    {
-        id: "actions",
-        enableHiding: false,
-        cell: ({ row }) => {
-            const payment = row.original
-            // return (
-            //     // <DropdownMenuCard />
-            // )
-        },
-    },
-]
-
-
-
-export default function DataTable({ className }: dataTableProps) {
+export function DataTable<TData, TValue>({
+    title,
+    columns,
+    data,
+    searchKey,
+    searchPlaceholder = "Search...",
+    onSearch,
+    totalCount = 0,
+    currentPage = 1,
+    limit = 10,
+    totalPages = 1,
+    onPageChange,
+    handleLimitChange,
+    showCheckbox = false,
+    showPagination = true,
+    headerActions,
+    isLoading = false,
+    loadingComponent,
+    emptyState,
+    className,
+}: DataTableProps<TData, TValue>) {
     const [sorting, setSorting] = useState<SortingState>([])
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
     const [rowSelection, setRowSelection] = useState({})
+    const [searchValue, setSearchValue] = useState("")
+    const [internalPageSize, setInternalPageSize] = useState(limit)
+
+    const isServerPagination = !!onPageChange
+    const filteredColumns = showCheckbox ? columns : columns.filter((column) => column.id !== "select")
+
     const table = useReactTable({
         data,
-        columns,
+        columns: filteredColumns,
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         getCoreRowModel: getCoreRowModel(),
@@ -194,82 +93,173 @@ export default function DataTable({ className }: dataTableProps) {
             columnVisibility,
             rowSelection,
         },
+        manualPagination: isServerPagination,
+        pageCount: isServerPagination ? totalPages : undefined,
+        autoResetPageIndex: false,
     })
 
+    // Sync internal page size with external changes
+    useEffect(() => {
+        setInternalPageSize(limit)
+    }, [limit])
+
+    // Handle client-side pagination when not using server pagination
+    useEffect(() => {
+        if (!isServerPagination) {
+            table.setPageSize(internalPageSize)
+        }
+    }, [internalPageSize, isServerPagination, table])
+
+    const handleSearch = () => {
+        if (onSearch) {
+            onSearch(searchValue)
+        } else if (searchKey) {
+            table.getColumn(searchKey)?.setFilterValue(searchValue)
+        }
+        // Reset to first page when searching
+        if (isServerPagination) {
+            onPageChange?.(1)
+        } else {
+            table.setPageIndex(0)
+        }
+    }
+
+    const handlePageSizeChange = (value: string) => {
+        const newSize = Number(value)
+        setInternalPageSize(newSize)
+        if (handleLimitChange) {
+            handleLimitChange(newSize)
+        }
+        // Reset to first page when changing page size
+        if (isServerPagination) {
+            onPageChange?.(1)
+        } else {
+            table.setPageIndex(0)
+        }
+    }
+
+    const getPaginationState = () => {
+        if (isServerPagination) {
+            return {
+                currentPage,
+                totalPages,
+                totalCount,
+            }
+        }
+        return {
+            currentPage: table.getState().pagination.pageIndex + 1,
+            totalPages: table.getPageCount(),
+            totalCount: data.length,
+        }
+    }
+
+    const { currentPage: displayPage, totalPages: displayTotalPages, totalCount: displayTotalCount } = getPaginationState()
+
     return (
-        <ContentLayout title="Tables">
-            <Card className="mb-6">
+        <Card className={`mb-6 ${className}`}>
+            {(title || searchKey || headerActions) && (
                 <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                    <CardTitle>Transactions History</CardTitle>
-                    <Input
-                        placeholder="Filter emails..."
-                        value={(table.getColumn("email")?.getFilterValue() as string) ?? ""}
-                        onChange={(event) =>
-                            table.getColumn("email")?.setFilterValue(event.target.value)
-                        }
-                        className="max-w-xs"
-                        variant={'outline'}
-                    />
+                    {title && <CardTitle>{title}</CardTitle>}
+                    <div className="flex items-center gap-4 flex-wrap">
+                        {searchKey && (
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    placeholder={searchPlaceholder}
+                                    onKeyDown={(ev) => {
+                                        if (ev.key === "Enter") {
+                                            handleSearch()
+                                        }
+                                    }}
+                                    onChange={(e) => setSearchValue(e.target.value)}
+                                    type="search"
+                                    value={searchValue}
+                                    className="rounded-end-0"
+                                />
+                            </div>
+                        )}
+                        {headerActions}
+                    </div>
                 </CardHeader>
-                <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                    <div className="w-full">
-                        <div className="mb-4">
+            )}
+            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                <div className="w-full">
+                    <div className="mb-4">
+                        {isLoading && loadingComponent ? (
+                            loadingComponent
+                        ) : (
                             <Table>
                                 <THead>
                                     {table.getHeaderGroups().map((headerGroup) => (
                                         <TR key={headerGroup.id}>
-                                            {headerGroup.headers.map((header) => {
-                                                return (
-                                                    <TH key={header.id} className={className}>
-                                                        {header.isPlaceholder
-                                                            ? null
-                                                            : flexRender(
-                                                                header.column.columnDef.header,
-                                                                header.getContext()
-                                                            )}
-                                                    </TH>
-                                                )
-                                            })}
+                                            {headerGroup.headers.map((header) => (
+                                                <TH key={header.id}>
+                                                    {header.isPlaceholder
+                                                        ? null
+                                                        : flexRender(header.column.columnDef.header, header.getContext())}
+                                                </TH>
+                                            ))}
                                         </TR>
                                     ))}
                                 </THead>
                                 <TBody className="[&_tr:last-child]:border-b">
                                     {table.getRowModel().rows?.length ? (
                                         table.getRowModel().rows.map((row) => (
-                                            <TR
-                                                key={row.id}
-                                                data-state={row.getIsSelected() && "selected"}
-                                            >
-                                                {row.getVisibleCells().map((cell) => {
-                                                    return (
-                                                        <TD key={cell.id} className={cell.id.includes('_actions') ? "text-end" : "text-start"}>
-                                                            {flexRender(
-                                                                cell.column.columnDef.cell,
-                                                                cell.getContext()
-                                                            )}
-                                                        </TD>
-                                                    );
-                                                })}
+                                            <TR key={row.id} data-state={row.getIsSelected() && "selected"}>
+                                                {row.getVisibleCells().map((cell) => (
+                                                    <TD key={cell.id} className={cell.id.includes("_actions") ? "text-end" : "text-start"}>
+                                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                                    </TD>
+                                                ))}
                                             </TR>
                                         ))
                                     ) : (
                                         <TR>
-                                            <TD
-                                                colSpan={columns.length}
-                                                className="h-24 text-center"
-                                            >
-                                                No results.
+                                            <TD colSpan={filteredColumns.length} className="h-24 text-center">
+                                                {emptyState || "Data not found"}
                                             </TD>
                                         </TR>
                                     )}
                                 </TBody>
                             </Table>
-                        </div>
-                        {/* <PaginationCard /> */}
+                        )}
                     </div>
-                </CardContent>
-            </Card>
-            <OrdersTable />
-        </ContentLayout >
+                    {showPagination && data.length > 0 && (
+                        <div className="flex items-center justify-between px-4 py-2">
+                            <div className="flex w-full gap-5 items-center">
+                                <span className="text-sm text-gray-600">Rows per page :</span>
+                                <Select
+                                    value={String(internalPageSize)}
+                                    onValueChange={handlePageSizeChange}
+                                >
+                                    <SelectTrigger className="w-[100px]">
+                                        <SelectValue placeholder={String(internalPageSize)} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {[10, 20, 30, 40, 50].map((size) => (
+                                            <SelectItem key={size} value={String(size)}>
+                                                {size}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <PaginationCard
+                    
+                                totalCount={displayTotalCount}
+                                currentPage={displayPage}
+                                totalPages={displayTotalPages}
+                                onPageChange={(page) => {
+                                    if (isServerPagination) {
+                                        onPageChange?.(page)
+                                    } else {
+                                        table.setPageIndex(page - 1)
+                                    }
+                                }}
+                            />
+                        </div>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
     )
 }
