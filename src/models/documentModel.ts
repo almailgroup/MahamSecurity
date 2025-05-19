@@ -8,8 +8,14 @@ export interface IDocument extends MongooseDocument {
     fileType: string;
     fileSize: number;
     thumbnail: string;
+    type:number;
     user: mongoose.Types.ObjectId;
     isDeleted: number;
+}
+
+export enum UserDocumentType {
+    ADD_GURD = 1,
+    PAYROLL = 2,
 }
 
 const documentSchema = new Schema<IDocument>(
@@ -18,6 +24,10 @@ const documentSchema = new Schema<IDocument>(
             type: String,
             required: false,
             trim: true
+        },
+        type: {
+            type: Number,
+            enum: UserDocumentType,
         },
         description: {
             type: String,

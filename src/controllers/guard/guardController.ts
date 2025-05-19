@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
-import { Document } from "../../models/documentModel";
+import { Document, UserDocumentType } from "../../models/documentModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -173,6 +173,13 @@ async function getAllGuards(req: Request, res: Response) {
           localField: "_id",
           foreignField: "user",
           as: "guardDocuments",
+          pipeline: [
+            {
+              $match: {
+                type: UserDocumentType.ADD_GURD
+              },
+            },
+          ],
         },
       },
 
@@ -443,6 +450,7 @@ async function createDocuments(docs: any[], userId: Types.ObjectId) {
       fileType: doc.type,
       fileSize: doc.size,
       thumbnail: doc.thumbnail,
+      type: UserDocumentType.ADD_GURD,
       user: userId,
     })
   );
@@ -455,6 +463,7 @@ async function removeDocuments(docIds: string[], userId: string) {
   const documents = await Document.find({
     _id: { $in: docIds },
     user: userId,
+    type: UserDocumentType.ADD_GURD,
     isDeleted: 0,
   });
   for (const doc of documents) {
