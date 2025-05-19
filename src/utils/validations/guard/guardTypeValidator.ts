@@ -18,7 +18,7 @@ const guardTypeValidator = (req: Request) =>
 
 const updateGuardTypeValidator = (req: Request) =>
   z.object({
-    guardTypeId: z
+    _id: z
       .string({
         required_error: req.t("validation.guardTypeId_required"),
         invalid_type_error: req.t("validation.guardTypeId_string"),

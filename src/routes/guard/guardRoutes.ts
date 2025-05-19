@@ -35,7 +35,7 @@ const guardRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
-        method: "put",
+        method: "patch",
         path: "/active-guard-types",
         handler: guardTypeController.activeGuardTypes,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],

@@ -7,14 +7,17 @@ import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import mongoose from "mongoose";
+import { findUserByType } from "../../utils/helper/userHelper";
+import { User } from "../../models/userModel";
 
 
 export const createVisitor = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
-        const { name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
-        const visitor = await Visitor.create({ name, mobile, checkIn, checkOut, vehicleNo, purpose, notes, guard: userId, site: userId });
-
+        const { site, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
+        const findSite = await findUserByType(site, UserType.SITES)
+        if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        const visitor = await Visitor.create({ name, mobile, checkIn, checkOut, vehicleNo, purpose, notes, guard: userId, site });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", { visitor });
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -29,33 +32,50 @@ export const createVisitor = async (req: Request, res: Response) => {
 export const getVisitor = async (req: Request, res: Response) => {
     try {
         const user = req.user as UserPayload;
-
         let filter: any = { isDeleted: 0 };
 
-        // Determine filter based on user type
         switch (user.userType) {
             case UserType.GUARD:
                 filter.guard = user._id;
                 break;
-            case UserType.SITES: // Assuming 'site' users fall under this
-            case UserType.ADMIN: // Optional: admins might want to fetch all site visitors
-            case UserType.SUB_ADMIN:
-            case UserType.SUPERVISOR:
-            case UserType.COMPANY:
-            case UserType.MAINTENANCE:
-            case UserType.PATROLLING:
+
+            case UserType.SITES:
                 filter.site = user._id;
                 break;
+
+            case UserType.COMPANY:
+            case UserType.ADMIN:
+            case UserType.SUB_ADMIN:
+            case UserType.SUPERVISOR:
+            case UserType.MAINTENANCE:
+            case UserType.PATROLLING: {
+                // 🔍 Find all site IDs under this company
+                const sites = await User.find({
+                    company: user._id,
+                    userType: UserType.SITES,
+                    isDeleted: 0,
+                }).select("_id");
+
+                const siteIds = sites.map(site => site._id);
+
+                // 🛡️ No sites found
+                if (siteIds.length === 0) {
+                    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_fetched", { visitors: [] });
+                }
+
+                // 👇 Use $in to match all related site IDs
+                filter.site = { $in: siteIds };
+                break;
+            }
+
             default:
-                throwError(
-                    "auth.unauthorized",
-                    StatusCodes.FORBIDDEN
-                );
+                return throwError("auth.unauthorized", StatusCodes.FORBIDDEN);
         }
 
         const visitors = await Visitor.find(filter).sort({ createdAt: -1 });
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_fetched", { visitors });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_fetched",visitors);
+
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -68,13 +88,17 @@ export const getVisitor = async (req: Request, res: Response) => {
 
 export const updateVisitor = async (req: Request, res: Response) => {
     try {
-        const { visitorId, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
+        const { visitorId, site, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
 
         const visitor = await Visitor.findById(visitorId);
         if (!visitor) {
             return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
         }
-
+        if (site) {
+            const findSite = await findUserByType(site, UserType.SITES)
+            if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+            visitor.site = site;
+        }
         // Update fields only if they are provided
         if (name !== undefined) visitor.name = name;
         if (mobile !== undefined) visitor.mobile = mobile;
