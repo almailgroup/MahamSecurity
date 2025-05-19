@@ -50,9 +50,9 @@ export function useMenuList(pathname: string): Group[] {
       groupLabel: "",
       menus: [
         {
-          href: "/dashboard",
+          href: "dashboard",
           label: t("general_module.dashboard"),
-          active: pathname.includes("/dashboard"),
+          active: pathname.includes("dashboard"),
           icon: LayoutGrid,
           submenus: []
         }
@@ -62,9 +62,9 @@ export function useMenuList(pathname: string): Group[] {
       groupLabel: "",
       menus: [
         {
-          href: "/company",
+          href: "company",
           label: t("company_module.company"),
-          active: pathname.includes("/company"),
+          active: pathname.includes("company"),
           icon: LayoutGrid,
           submenus: []
         }
