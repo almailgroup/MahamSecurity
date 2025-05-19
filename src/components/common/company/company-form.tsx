@@ -242,7 +242,6 @@ const CompanyList = () => {
                     open={companyModal}
                     close={handleModalClose}
                     editDeviceData={editDeviceData}
-                    // onSuccess={refetch}
                 />
             )}
 
