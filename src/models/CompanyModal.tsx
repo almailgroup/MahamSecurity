@@ -9,7 +9,7 @@ import {
 } from "@headlessui/react";
 import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -18,10 +18,13 @@ import { InputIcon } from "@/components/ui/input-icon";
 import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { t } from "i18next";
+import { useParams, useRouter } from "next/navigation";
+import { useTranslation } from "@/i18n/client";
 
 import { companyValidationSchema } from "@/validation/validations";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { handleApiError } from "@/lib/validation";
 
 
 interface AppointmentSettingModalProps {
@@ -39,12 +42,28 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+    const router = useRouter();
+    const { lng } = useParams();
+    const { t } = useTranslation(lng, "validations");
 
-    const {
-        data: packages,
-        isLoading: packagesLoading,
-        error: packagesError,
-    } = useQuery(["packages"], getPackageApi);
+
+    const packageQueryKey = useMemo(
+        () => ["packageList"],
+        []
+    );
+
+    const { data: packageData, isFetching: isLoading, refetch } = useQuery(
+        packageQueryKey,
+        async () => {
+            const res = await getPackageApi();
+            return res.data.packages;
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+    console.log(packageData);
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -59,19 +78,6 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
             expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
         },
         validateOnBlur: false,
-        // validate: async (values) => {
-        //     try {
-        //         // companyValidationSchema.parse(values);
-        //         const isEdit = Boolean(values?.userId);
-        //         companyValidationSchema(t, isEdit).parse(values);
-        //         return {};
-        //     } catch (error: any) {
-        //         return error.errors.reduce((acc: any, curr: any) => {
-        //             acc[curr.path[0]] = curr.message;
-        //             return acc;
-        //         }, {});
-        //     }
-        // },
         validate: (values) => {
             try {
                 const isEdit = Boolean(values?.userId);
@@ -90,27 +96,23 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
             }
         },
         onSubmit: async (values) => {
-            console.log(values, "values");
-
+            const payload = {
+                ...values,
+                expiryDate: values.expiryDate
+                    ? new Date(values.expiryDate).toISOString()
+                    : "",
+                userId: editDeviceData?._id ?? undefined,
+                packageId: values.packageId,
+            };
             setBtnLoading(true);
+
             if (editDeviceData) {
-                console.log("edit", editDeviceData);
-
-                const payload = {
-                    ...values,
-                    userId: editDeviceData._id,
-                    packageId: values.packageId, // align package with packageId
-                };
-
-
-                console.log("payload", payload);
                 await editCompanyApiData(payload);
             } else {
-                console.log("add", values);
-                await addCompanyApiData(values);
+                await addCompanyApiData(payload);
             }
-
         },
+
     });
 
     const { mutateAsync: addCompanyApiData } = useMutation(
@@ -118,24 +120,21 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
             return await addCompanyApi(data);
         },
         {
-            onSuccess: () => {
-                toast.success("Company added successfully.");
-                handleClose();
-                queryClient.invalidateQueries(["companyList"]);
+            onSuccess: async (data) => {
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    const message = data?.message;
+                    toast.success(message);
+                    setBtnLoading(false);
+                    handleClose();
+                    queryClient.invalidateQueries(['companyList']);
+                }
+                setBtnLoading(false);
             },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data.error;
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else if (errorMessage) {
-                    toast.error(errorMessage);
-                } else {
-                    toast.error("Something went wrong! Please try again");
-                }
             },
         }
     );
@@ -145,24 +144,21 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
             return await editCompanyApi(data);
         },
         {
-            onSuccess: () => {
-                toast.success("Company updated successfully.");
-                handleClose();
-                queryClient.invalidateQueries(["companyList"]);
+            onSuccess: async (data) => {
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    const message = data?.message;
+                    toast.success(message);
+                    setBtnLoading(false);
+                    handleClose();
+                    queryClient.invalidateQueries(['companyList']);
+                }
+                setBtnLoading(false);
             },
             onError: (error: any) => {
                 setBtnLoading(false);
-                const errorData = error?.data.error;
-                const errorMessage = error?.data?.message;
-                if (errorData) {
-                    Object.keys(errorData).forEach((key) => {
-                        setFieldError(key, errorData[key]);
-                    });
-                } else if (errorMessage) {
-                    toast.error(errorMessage);
-                } else {
-                    toast.error("Something went wrong! Please try again");
-                }
             },
         }
     );
@@ -332,10 +328,9 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                             <SelectContent>
                                                 <SelectGroup>
                                                     <SelectLabel>Select Package</SelectLabel>
-                                                    {packagesLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                    {packagesError && <SelectItem value="error">Error loading</SelectItem>}
+                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
 
-                                                    {packages?.map((pkg: any) => (
+                                                    {packageData?.map((pkg: any) => (
                                                         <SelectItem key={pkg._id} value={pkg._id}>
                                                             {`${pkg.title} - ₹${pkg.amount} | Site: ${pkg.siteLimit}| Guards: ${pkg.guardLimit}`}
                                                         </SelectItem>
@@ -358,8 +353,7 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
                                             {t("company_module.expiry_date")}
                                         </label>
                                         <DatePickerRange
-                                            startDate={values.expiryDate}
-
+                                            startDate={values.expiryDate ? new Date(values.expiryDate) : null}
                                             endDate={null}
                                             setStartDate={(date) => setFieldValue("expiryDate", date)}
                                             setEndDate={() => { }}
