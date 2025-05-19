@@ -257,6 +257,7 @@
     "is_active_number": "Active status must be a number.",
     "siteId_string": "Site ID must be a string.",
     "siteId_invalid": "Invalid Site ID.",
+    "site_required":"Site is required.",
 
     "interval_required":"Interval is required.",
     "amount_required":"Amount is required.",

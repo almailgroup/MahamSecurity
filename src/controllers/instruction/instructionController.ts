@@ -5,12 +5,15 @@ import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
+import { findUserByType } from "../../utils/helper/userHelper";
+import { UserType } from "../../utils/enum";
 
 export const createInstruction = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
-    const { title, description } = req.body;
-    const instruction = await Instruction.create({ title, description, company: userId, site: userId });
+    const { site, title, description } = req.body;
+    await findUserByType(site, UserType.SITES, "site.Site_not_found")
+    const instruction = await Instruction.create({ site, title, description, company: userId });
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_created");
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -59,14 +62,20 @@ export const getInstructions = async (req: Request, res: Response) => {
 
 export const updateInstruction = async (req: Request, res: Response) => {
   try {
-    const { instructionId, title, description } = req.body;
+    const userId = (req.user as UserPayload)._id;
+    const { site, instructionId, title, description } = req.body;
+
     if (!instructionId) {
       return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
     }
 
+    if (site) {
+      await findUserByType(site, UserType.SITES, "site.Site_not_found");
+    }
+
     const updatedInstruction = await Instruction.findOneAndUpdate(
-      { _id: instructionId, isDeleted: 0 },
-      { $set: { title, description } },
+      { _id: instructionId, company: userId, isDeleted: 0 },
+      { $set: { site, title, description } },
       { new: true }
     );
 
@@ -88,7 +97,7 @@ export const updateInstruction = async (req: Request, res: Response) => {
 export const deleteInstruction = async (req: Request, res: Response) => {
   try {
     const instructionId = req.query.instructionId as string;
-        if (!instructionId || typeof instructionId !== 'string') {
+    if (!instructionId || typeof instructionId !== 'string') {
       return throwError("instruction.Instruction_id_required", StatusCodes.BAD_REQUEST);
     }
 
