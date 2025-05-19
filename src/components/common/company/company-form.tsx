@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getCompany } from "@/actions/authAction";
+import { getCompany , deleteCompanyApi } from "@/actions/authAction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -15,7 +15,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import CompanyModal from "@/models/CompanyModal";
 import Swal from "sweetalert2";
 import { useMutation } from 'react-query';
-import { deleteCompanyApi } from "@/actions/authAction";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import { t } from "i18next";
@@ -71,13 +70,6 @@ const AppointmentSetting = ({ }: Props) => {
         }
     );
 
-    useEffect(() => {
-        if (companyData) {
-            setListData(companyData.data);
-            setTotal(companyData.meta.total);
-        }
-    }, [companyData]);
-
     const handleSearch = () => {
         setCurrentPage(1);
     };
@@ -113,37 +105,37 @@ const AppointmentSetting = ({ }: Props) => {
     };
 
 
-   const handleDelete = async (data: any) => {
-    const confirmed = await Swal.fire({
-        title: "Are you sure?",
-        text: `Do you want to delete "${data.name}" company?`,
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes",
-        cancelButtonText: "Cancel",
-        showLoaderOnConfirm: true,
-        preConfirm: async () => {
-        try {
-            await deleteCompanyApi(data._id);
-            Swal.fire(
-            "Success",
-            `${data.name} company deleted successfully`,
-            "success"
-            );
-            // refetch(); // Make sure `refetch` is in scope
-        } catch (error: any) {
-            Swal.fire("Error", error.message || "Failed to delete company", "error");
-        }
-        },
-        allowOutsideClick: () => !Swal.isLoading(),
-    });
+    const handleDelete = async (data: any) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Do you want to delete "${data.name}" company?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await deleteCompanyApi(data._id);
+                    Swal.fire(
+                        "Success",
+                        `${data.name} company deleted successfully`,
+                        "success"
+                    );
+                    // refetch(); // Make sure `refetch` is in scope
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete company", "error");
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
 
-    if (confirmed.isConfirmed) {
-        refetch();
-        // No further logic needed here as it's handled in preConfirm
-    }
+        if (confirmed.isConfirmed) {
+            refetch();
+            // No further logic needed here as it's handled in preConfirm
+        }
     };
 
 
@@ -188,21 +180,27 @@ const AppointmentSetting = ({ }: Props) => {
                                     </TR>
                                 </THead>
                                 <TBody>
-                                    {listData?.length > 0 ? (
-                                        listData.map((data: any, index: number) => (
+                                    {companyData?.data?.length > 0 ? (
+                                        companyData.data.map((data: any, index: number) => (
                                             <TR key={data.id}>
                                                 <TD>{index + 1 + limit * (currentPage - 1)}</TD>
                                                 <TD>
-                                                    <div className="">
+                                                    <div>
                                                         <Image
-                                                            src={data.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}` : "/assets/images/user-dummy.jpg"}
+                                                            src={
+                                                                data.profileImage
+                                                                    ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}`
+                                                                    : "/assets/images/user-dummy.jpg"
+                                                            }
                                                             width={200}
                                                             height={200}
                                                             className="size-11 object-contain rounded-full"
                                                             alt=""
                                                             onClick={() =>
                                                                 handleClickImage(
-                                                                    data.image ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}` : "/assets/images/user-dummy.jpg"
+                                                                    data.profileImage
+                                                                        ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${data.profileImage}`
+                                                                        : "/assets/images/user-dummy.jpg"
                                                                 )
                                                             }
                                                         />
@@ -249,12 +247,13 @@ const AppointmentSetting = ({ }: Props) => {
                                         ))
                                     ) : (
                                         <TR>
-                                            <TD colSpan={4} className="text-center py-4">
+                                            <TD colSpan={5} className="text-center py-4">
                                                 No data found
                                             </TD>
                                         </TR>
                                     )}
                                 </TBody>
+
                             </Table>
                         )}
 
