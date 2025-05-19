@@ -4,6 +4,11 @@ import { Instruction } from "../../../models/instructionModel";
 
 export const instructionValidator = (req: Request) =>
   z.object({
+    site: z
+        .string({
+          required_error: req.t("validation.site_required"),
+        })
+        .min(2, req.t("validation.site_required")),
     title: z.preprocess(
       val => val === "" ? undefined : val,
       z.string({
