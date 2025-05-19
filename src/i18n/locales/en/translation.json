@@ -307,7 +307,9 @@
     "GuardType_deactivated": "Guard type deactivated successfully.",
     "GuardType_in_use_by_guard": "Guard type is in use by guard.",
     "title_already_exists": "Title already exists.",
-    "GuardType_not_found_or_deleted": "Guard type not found or deleted."
+    "GuardType_not_found_or_deleted": "Guard type not found or deleted.",
+    "GuardType_already_exists":"Guard type already exists.",
+    "GuardType_not_found_or_deleted_or_unauthorized":"Guard type not found or deleted or unauthorized."
   },
   "guard": {
     "Guard_created": "Guard created successfully.",

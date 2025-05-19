@@ -14,18 +14,31 @@ export const createGuardType = async (req: Request, res: Response) => {
     try {
         const companyId = (req.user as UserPayload)._id;
         const { title } = req.body;
-         const existingGuardType = await GuardType.findOne({ title, company: companyId });
-        if (existingGuardType) {
+
+        const existing = await GuardType.findOne({
+            title: { $regex: `^${title}$`, $options: "i" },
+            company: companyId,
+            isDeleted: 0,
+        });
+
+        if (existing) {
             return await prepareErrorResponse(
                 req,
                 res,
-                req.t("guardType.title_already_exists"),
-                StatusCodes.BAD_REQUEST
+                "guardType.GuardType_already_exists",
+                StatusCodes.CONFLICT
             );
         }
-        const newGuardType = new GuardType({ title , company: companyId });
+
+        const newGuardType = new GuardType({
+            title,
+            company: companyId,
+        });
+
         await newGuardType.save();
+
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_created");
+
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -91,27 +104,41 @@ export const getGuardTypes = async (req: Request, res: Response) => {
 export const updateGuardType = async (req: Request, res: Response) => {
     try {
         const { _id, title, isActive } = req.body;
+        const companyId = (req.user as UserPayload)._id;
 
-       
-        const guardType = await GuardType.findById(_id);
-        if (!guardType || guardType.isDeleted === 1) {
-            return throwError("guardType.GuardType_not_found_or_deleted", StatusCodes.NOT_FOUND);
+        const guardType = await GuardType.findOne({ _id, company: companyId, isDeleted: 0 });
+
+        if (!guardType) {
+            return throwError("guardType.GuardType_not_found_or_deleted_or_unauthorized", StatusCodes.NOT_FOUND);
+        }
+
+        if (title) {
+            const existing = await GuardType.findOne({
+                _id: { $ne: _id },
+                title: { $regex: `^${title}$`, $options: "i" },
+                company: companyId,
+                isDeleted: 0,
+            });
+
+            if (existing) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "guardType.GuardType_already_exists",
+                    StatusCodes.CONFLICT
+                );
+            }
         }
 
         const updateData: Record<string, any> = {};
         if (title) updateData.title = title;
         if (isActive !== undefined) updateData.isActive = isActive;
 
-
-        const updated = await GuardType.findByIdAndUpdate(
+        await GuardType.findByIdAndUpdate(
             _id,
             { $set: updateData },
             { new: true, runValidators: true }
         );
-
-        if (!updated) {
-            return throwError("guardType.GuardType_not_found", StatusCodes.NOT_FOUND);
-        }
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "guardType.GuardType_updated");
     } catch (error: any) {
@@ -123,6 +150,7 @@ export const updateGuardType = async (req: Request, res: Response) => {
         );
     }
 };
+
 
 
 
