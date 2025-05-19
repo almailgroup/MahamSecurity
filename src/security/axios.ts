@@ -34,6 +34,14 @@ const ADMIN_API_URL = {
   // Package Module
   getPackage: path(BASE_URL, "/package/get-package"),
 
+  // Sites Module
+
+  sitesList: path(BASE_URL, "/site/site-list"),
+  // /site/add-site
+  // /site/update-site
+  // /site/delete-site
+  // /site/site-status
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

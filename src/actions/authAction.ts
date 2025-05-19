@@ -301,3 +301,18 @@ export async function getPackageApi() {
     }
 }
 
+// Sites
+
+export async function sitesList(params: any) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
