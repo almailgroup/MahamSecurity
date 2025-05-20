@@ -13,10 +13,6 @@ export const loginEmailValidationSchema = (t: any) =>
       .string()
       .trim()
       .min(1, { message: t("auth.password_required") }),
-      // .min(8, { message: t("change_password.new_min") })
-      // .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-      //   message: t("change_password.password_format"),
-      // }),
     mobile: z.string().optional()
   });
 
@@ -27,11 +23,7 @@ export const loginMobileValidationSchema = (t: any) =>
     password: z
       .string()
       .trim()
-      .min(1, { message: t("auth.password_required") })
-      .min(8, { message: t("change_password.new_min") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("change_password.password_format"),
-      }),
+      .min(1, { message: t("auth.password_required") }),
     email: z.string().optional()
   });
 
@@ -71,7 +63,11 @@ export const resetPasswordSchema = (t: any) => {
     password: z
       .string()
       .trim()
-      .min(1, { message: t("auth.password_required") }),
+      .min(1, { message: t("auth.password_required") })
+      .min(8, { message: t("change_password.new_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("change_password.password_format"),
+      }),
     confirmPassword: z
       .string()
       .min(1, { message: t("change_password.confirm_required") })
@@ -212,7 +208,7 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
   });
 
 
-  export const guardTypeValidationSchema = (t: any, isEdit = false) =>
+export const guardTypeValidationSchema = (t: any, isEdit = false) =>
   z.object({
     title: z.preprocess(
       (val) => val === "" ? undefined : val,

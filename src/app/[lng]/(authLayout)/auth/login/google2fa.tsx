@@ -117,7 +117,7 @@ export default function Google2fa({ values }: Google2faProps) {
                   </div>
                   <div className="mt-4">
                     <Button
-                      disabled={btnLoading}
+                      disabled={true}
                       className={cn("w-full uppercase", buttonVariants())}
                       type="submit"
                       size={"sm"}

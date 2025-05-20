@@ -6,7 +6,7 @@ import { useParams } from "next/navigation"
 
 type Props = {}
 
-export default function GoogleAuthenticatorPage({ }: Props) {
+export default function SiteListpage({ }: Props) {
   const { lng } = useParams()
   const { t } = useTranslation(lng, "validations")
   return (

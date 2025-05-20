@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getGuardTypeList, deleteGuardTypeApi } from "@/actions/authAction";
+import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi} from "@/actions/authAction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -20,6 +20,7 @@ import ImagePreviewModal from "../ImagePreviewModal";
 import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge";
 
 
 
@@ -45,6 +46,7 @@ type Props = {};
 type guardType = {
     _id: string
     title: string
+    isActive: boolean
 }
 
 const GuardTypeList = ({ }: Props) => {
@@ -83,7 +85,7 @@ const GuardTypeList = ({ }: Props) => {
         }
     );
 
-   const handleSearch = (value: string) => {
+    const handleSearch = (value: string) => {
         setSearchText(value)
         setCurrentPage(1) // Reset to first page when searching
     }
@@ -118,6 +120,37 @@ const GuardTypeList = ({ }: Props) => {
         setImagePreviewModal(false);
     };
 
+
+    const handleChangeStatus = async (data: any) => {
+
+        console.log("data", data);
+        
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
+                } ${data.title} ?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+        });
+
+        if (confirmed.isConfirmed) {
+            try {
+                await updateGuardTypeStatusApi(data._id);
+                Swal.fire(
+                    "Success",
+                    `${data.title} ${data.isActive == 1 ? "inactive" : "active"
+                    } successfully`,
+                    "success"
+                );
+                refetch()
+            } catch (error: any) {
+                Swal.fire("Error", error.message || "Failed to update status", "error");
+            }
+        }
+    };
 
     const handleDelete = async (data: any) => {
         console.log("delete", data);
@@ -164,6 +197,20 @@ const GuardTypeList = ({ }: Props) => {
         {
             accessorKey: "title",
             header: t("guard_type_module.name"),
+        },
+        {
+            accessorKey: "isActive",
+            header: t("guard_type_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={data?.isActive == 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive == 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    </button>
+                );
+            },
         },
         {
             id: "actions",
