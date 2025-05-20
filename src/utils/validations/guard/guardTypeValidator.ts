@@ -1,7 +1,12 @@
 import { Request } from "express";
 import { z } from "zod";
-import { objectIdValidator } from "../common/commonValidator"
-import { checkValidGuardType, emailExistsForOtherUser, mobileExistsForOtherUser } from "../../helper/userHelper";
+import { objectIdValidator } from "../common/commonValidator";
+import {
+  checkValidGuardType,
+  emailExistsForOtherUser,
+  getCompanyId,
+  mobileExistsForOtherUser,
+} from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
 // Validator for creating or updating GuardType
@@ -50,7 +55,7 @@ const guardValidator = (req: Request) =>
       .email(req.t("validation.email_invalid"))
       .min(1, req.t("validation.email_required"))
       .superRefine(async (email, ctx: any) => {
-        const existingEmail = await emailExistsForOtherUser(email)
+        const existingEmail = await emailExistsForOtherUser(email);
         if (existingEmail) {
           ctx.addIssue({
             message: req.t("validation.email_already_exist"),
@@ -58,12 +63,15 @@ const guardValidator = (req: Request) =>
         }
       }),
 
-    mobile: z.string({
-      required_error: req.t("validation.phone_required"),
-      invalid_type_error: req.t("validation.phone_string"),
-    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
+    mobile: z
+      .string({
+        required_error: req.t("validation.phone_required"),
+        invalid_type_error: req.t("validation.phone_string"),
+      })
+      .min(5, req.t("validation.phone_min"))
+      .max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
-        const existingMobile = await mobileExistsForOtherUser(mobile)
+        const existingMobile = await mobileExistsForOtherUser(mobile);
         console.log({ existingMobile });
         if (existingMobile) {
           ctx.addIssue({
@@ -102,13 +110,17 @@ const guardValidator = (req: Request) =>
 
     height: z.string().optional(),
     weight: z.string().optional(),
-    guardDocument: z.array(z.object({
-      name: z.string(),
-      size: z.number(),
-      type: z.string(),
-      path: z.string(),
-      thumbnail: z.string().nullable()
-    })).optional(),
+    guardDocument: z
+      .array(
+        z.object({
+          name: z.string(),
+          size: z.number(),
+          type: z.string(),
+          path: z.string(),
+          thumbnail: z.string().nullable(),
+        })
+      )
+      .optional(),
 
     language: z
       .string({
@@ -118,15 +130,20 @@ const guardValidator = (req: Request) =>
       .min(2, req.t("validation.language_min"))
       .max(50, req.t("validation.language_max")),
 
-    guardType: objectIdValidator(req, "guardType")
-      .superRefine(async (guardType, ctx: any) => {
-        const guardTypeCheck = await checkValidGuardType(guardType);
+    guardType: objectIdValidator(req, "guardType").superRefine(
+      async (guardType, ctx: any) => {
+        const companyIdFromUser = await getCompanyId(req);
+        const guardTypeCheck = await checkValidGuardType(
+          guardType,
+          companyIdFromUser
+        );
         if (!guardTypeCheck) {
           ctx.addIssue({
             message: req.t("guardType.GuardType_not_found"),
           });
         }
-      }),
+      }
+    ),
 
     joinDate: z
       .string({
@@ -209,204 +226,220 @@ const guardValidator = (req: Request) =>
   });
 
 const guardupdateValidator = (req: Request) =>
-  z.object({
-    guardId: z
-      .string({
-        required_error: req.t("validation.guardId_required"),
-        invalid_type_error: req.t("validation.guardId_invalid_type"),
-      })
-      .min(24, req.t("validation.guard_id_invalid"))
-      .max(24, req.t("validation.guard_id_invalid")),
+  z
+    .object({
+      guardId: z
+        .string({
+          required_error: req.t("validation.guardId_required"),
+          invalid_type_error: req.t("validation.guardId_invalid_type"),
+        })
+        .min(24, req.t("validation.guard_id_invalid"))
+        .max(24, req.t("validation.guard_id_invalid")),
 
-    name: z
-      .string({
-        invalid_type_error: req.t("validation.name_string"),
-      })
-      .min(2, req.t("validation.name_min"))
-      .max(50, req.t("validation.name_max"))
-      .optional(),
+      name: z
+        .string({
+          invalid_type_error: req.t("validation.name_string"),
+        })
+        .min(2, req.t("validation.name_min"))
+        .max(50, req.t("validation.name_max"))
+        .optional(),
 
-    email: z.string().email(req.t("validation.invalid_email")).optional(),
+      email: z.string().email(req.t("validation.invalid_email")).optional(),
 
-    mobile: z
-      .string({
-        invalid_type_error: req.t("validation.phone_string"),
-      })
-      .min(5, req.t("validation.phone_min"))
-      .max(20, req.t("validation.phone_max"))
-      .optional(),
+      mobile: z
+        .string({
+          invalid_type_error: req.t("validation.phone_string"),
+        })
+        .min(5, req.t("validation.phone_min"))
+        .max(20, req.t("validation.phone_max"))
+        .optional(),
 
-    gender: z
-      .enum(["male", "female", "other"], {
-        invalid_type_error: req.t("validation.gender_enum"),
-      })
-      .optional(),
+      gender: z
+        .enum(["male", "female", "other"], {
+          invalid_type_error: req.t("validation.gender_enum"),
+        })
+        .optional(),
 
-    dateOfBirth: z
-      .string({
-        invalid_type_error: req.t("validation.dateOfBirth_invalid_type"),
-      })
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message: req.t("validation.dateOfBirth_invalid"),
-      })
-      .transform((val) => new Date(val))
-      .optional(),
+      dateOfBirth: z
+        .string({
+          invalid_type_error: req.t("validation.dateOfBirth_invalid_type"),
+        })
+        .refine((val) => !isNaN(Date.parse(val)), {
+          message: req.t("validation.dateOfBirth_invalid"),
+        })
+        .transform((val) => new Date(val))
+        .optional(),
 
-    height: z.string().optional(),
-    weight: z.string().optional(),
+      height: z.string().optional(),
+      weight: z.string().optional(),
 
-    guardType: objectIdValidator(req, "guardType").optional(),
+      guardType: objectIdValidator(req, "guardType").optional(),
 
-    joinDate: z
-      .string()
-      .refine((val) => !isNaN(Date.parse(val)), {
-        message: req.t("validation.join_date_invalid"),
-      })
-      .transform((val) => new Date(val))
-      .optional(),
+      joinDate: z
+        .string()
+        .refine((val) => !isNaN(Date.parse(val)), {
+          message: req.t("validation.join_date_invalid"),
+        })
+        .transform((val) => new Date(val))
+        .optional(),
 
-    street: z
-      .string({
-        invalid_type_error: req.t("validation.street_string"),
-      })
-      .min(2, req.t("validation.street_min"))
-      .max(50, req.t("validation.street_max"))
-      .optional(),
+      street: z
+        .string({
+          invalid_type_error: req.t("validation.street_string"),
+        })
+        .min(2, req.t("validation.street_min"))
+        .max(50, req.t("validation.street_max"))
+        .optional(),
 
-    city: z
-      .string({
-        invalid_type_error: req.t("validation.city_string"),
-      })
-      .min(2, req.t("validation.city_min"))
-      .max(50, req.t("validation.city_max"))
-      .optional(),
+      city: z
+        .string({
+          invalid_type_error: req.t("validation.city_string"),
+        })
+        .min(2, req.t("validation.city_min"))
+        .max(50, req.t("validation.city_max"))
+        .optional(),
 
-    state: z
-      .string({
-        invalid_type_error: req.t("validation.state_string"),
-      })
-      .min(2, req.t("validation.state_min"))
-      .max(50, req.t("validation.state_max"))
-      .optional(),
+      state: z
+        .string({
+          invalid_type_error: req.t("validation.state_string"),
+        })
+        .min(2, req.t("validation.state_min"))
+        .max(50, req.t("validation.state_max"))
+        .optional(),
 
-    country: z
-      .string({
-        invalid_type_error: req.t("validation.country_string"),
-      })
-      .min(2, req.t("validation.country_min"))
-      .max(50, req.t("validation.country_max"))
-      .optional(),
+      country: z
+        .string({
+          invalid_type_error: req.t("validation.country_string"),
+        })
+        .min(2, req.t("validation.country_min"))
+        .max(50, req.t("validation.country_max"))
+        .optional(),
 
-    zipcode: z
-      .string({
-        invalid_type_error: req.t("validation.zipcode_string"),
-      })
-      .min(4, { message: req.t("validation.zipcode_min") })
-      .max(10, { message: req.t("validation.zipcode_max") })
-      .regex(/^[0-9A-Za-z\s-]+$/, {
-        message: req.t("validation.zipcode_format"),
-      })
-      .optional(),
+      zipcode: z
+        .string({
+          invalid_type_error: req.t("validation.zipcode_string"),
+        })
+        .min(4, { message: req.t("validation.zipcode_min") })
+        .max(10, { message: req.t("validation.zipcode_max") })
+        .regex(/^[0-9A-Za-z\s-]+$/, {
+          message: req.t("validation.zipcode_format"),
+        })
+        .optional(),
 
-    address: z
-      .string({
-        invalid_type_error: req.t("validation.address_string"),
-      })
-      .min(2, req.t("validation.address_min"))
-      .max(50, req.t("validation.address_max"))
-      .optional(),
+      address: z
+        .string({
+          invalid_type_error: req.t("validation.address_string"),
+        })
+        .min(2, req.t("validation.address_min"))
+        .max(50, req.t("validation.address_max"))
+        .optional(),
 
-    notes: z
-      .string({
-        invalid_type_error: req.t("validation.notes_string"),
-      })
-      .min(2, req.t("validation.notes_min"))
-      .max(255, req.t("validation.notes_max"))
-      .optional(),
+      notes: z
+        .string({
+          invalid_type_error: req.t("validation.notes_string"),
+        })
+        .min(2, req.t("validation.notes_min"))
+        .max(255, req.t("validation.notes_max"))
+        .optional(),
 
-    guardDocument: z.array(z.object({
-      name: z.string(),
-      size: z.number(),
-      type: z.string(),
-      path: z.string(),
-      thumbnail: z.string().nullable()
-    })).optional(),
-    removeDocument: z.array(z.string()).optional(),
+      guardDocument: z
+        .array(
+          z.object({
+            name: z.string(),
+            size: z.number(),
+            type: z.string(),
+            path: z.string(),
+            thumbnail: z.string().nullable(),
+          })
+        )
+        .optional(),
+      removeDocument: z.array(z.string()).optional(),
 
+      language: z
+        .string({
+          invalid_type_error: req.t("validation.language_string"),
+        })
+        .min(2, req.t("validation.language_min"))
+        .max(50, req.t("validation.language_max"))
+        .optional(),
 
-    language: z
-      .string({
-        invalid_type_error: req.t("validation.language_string"),
-      })
-      .min(2, req.t("validation.language_min"))
-      .max(50, req.t("validation.language_max"))
-      .optional(),
+      countryId: objectIdValidator(req, "countryId").optional(),
+      stateId: objectIdValidator(req, "stateId").optional(),
+      cityId: objectIdValidator(req, "cityId").optional(),
 
-    countryId: objectIdValidator(req, "countryId").optional(),
-    stateId: objectIdValidator(req, "stateId").optional(),
-    cityId: objectIdValidator(req, "cityId").optional(),
-
-    coordinates: z
-      .array(z.number(), {
-        invalid_type_error: req.t("validation.coordinates_array_invalid"),
-      })
-      .length(2, req.t("validation.coordinates_length"))
-      .optional(),
-  }).superRefine(async (data, ctx: any) => {
-    if (data.email && data.guardId) {
-      const existingEmail = await emailExistsForOtherUser(data.email, data.guardId);
-      if (existingEmail) {
-        ctx.addIssue({
-          path: ["email"],
-          message: req.t("validation.email_already_exist"),
-        });
+      coordinates: z
+        .array(z.number(), {
+          invalid_type_error: req.t("validation.coordinates_array_invalid"),
+        })
+        .length(2, req.t("validation.coordinates_length"))
+        .optional(),
+    })
+    .superRefine(async (data, ctx: any) => {
+      if (data.email && data.guardId) {
+        const existingEmail = await emailExistsForOtherUser(
+          data.email,
+          data.guardId
+        );
+        if (existingEmail) {
+          ctx.addIssue({
+            path: ["email"],
+            message: req.t("validation.email_already_exist"),
+          });
+        }
       }
-    }
-    if (data.mobile && data.guardId) {
-      const existingMobile = await mobileExistsForOtherUser(data.mobile, data.guardId);
-      if (existingMobile) {
-        ctx.addIssue({
-          path: ["mobile"],
-          message: req.t("validation.mobile_already_exist"),
-        });
+      if (data.mobile && data.guardId) {
+        const existingMobile = await mobileExistsForOtherUser(
+          data.mobile,
+          data.guardId
+        );
+        if (existingMobile) {
+          ctx.addIssue({
+            path: ["mobile"],
+            message: req.t("validation.mobile_already_exist"),
+          });
+        }
+
+        const phoneCheck = checkValidPhoneNumber(data.mobile);
+        if (!phoneCheck) {
+          ctx.addIssue({
+            path: ["mobile"],
+            message: req.t("validation.mobile_invalid"),
+          });
+        }
       }
 
-      const phoneCheck = checkValidPhoneNumber(data.mobile);
-      if (!phoneCheck) {
-        ctx.addIssue({
-          path: ["mobile"],
-          message: req.t("validation.mobile_invalid"),
-        });
+      if (data.guardType) {
+        const companyIdFromUser = await getCompanyId(req);
+        const guardTypeCheck = await checkValidGuardType(
+          data.guardType,
+          companyIdFromUser
+        );
+        if (!guardTypeCheck) {
+          ctx.addIssue({
+            path: ["guardType"],
+            message: req.t("guardType.GuardType_not_found"),
+          });
+        }
       }
-    }
-
-    if (data.guardType) {
-      const guardTypeCheck = await checkValidGuardType(data.guardType);
-      if (!guardTypeCheck) {
-        ctx.addIssue({
-          path: ["guardType"],
-          message: req.t("guardType.GuardType_not_found"),
-        });
-      }
-    }
-  });
+    });
 
 const guardStatusValidator = (req: Request) =>
-  z.object({
-    guardId: objectIdValidator(req, "guardId"),
-    isActive: z.number({
-      required_error: req.t("validation.is_active_required"),
-      invalid_type_error: req.t("validation.is_active_number"),
+  z
+    .object({
+      guardId: objectIdValidator(req, "guardId"),
+      isActive: z.number({
+        required_error: req.t("validation.is_active_required"),
+        invalid_type_error: req.t("validation.is_active_number"),
+      }),
     })
-  })
     .superRefine((data, ctx: any) => {
       if (![1, 2].includes(data.isActive)) {
         ctx.addIssue({
           path: ["isActive"],
-          message: req.t("validation.invalid_status_value")
+          message: req.t("validation.invalid_status_value"),
         });
       }
-    })
+    });
 
 export default {
   guardTypeValidator,

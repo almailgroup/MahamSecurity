@@ -1,7 +1,11 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
-import { findUserByType, shiftExists } from "../../helper/userHelper";
+import {
+  findUserByType,
+  getCompanyId,
+  shiftExists,
+} from "../../helper/userHelper";
 import { UserType } from "../../enum";
 
 // 🔹 Base Schema
@@ -36,7 +40,8 @@ const schedulingValidator = (req: Request) =>
     }
 
     // 🔸 DB Existence Checks
-    if (!(await findUserByType(data.siteId, UserType.SITES))) {
+    const site = await findUserByType(data.siteId, UserType.SITES);
+    if (!site) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.site_not_found"),
@@ -44,7 +49,8 @@ const schedulingValidator = (req: Request) =>
       });
     }
 
-    if (!(await shiftExists(data.shiftId))) {
+    const shift = await shiftExists(data.shiftId);
+    if (!shift) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.shift_not_found"),
@@ -52,12 +58,28 @@ const schedulingValidator = (req: Request) =>
       });
     }
 
-    if (!(await findUserByType(data.guardId, UserType.GUARD))) {
+    const guard = await findUserByType(data.guardId, UserType.GUARD);
+    if (!guard) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.guard_not_found"),
         path: ["guardId"],
       });
+    }
+
+    // 🔸 Additional Match Check for Company & Site (if both site and shift exist)
+    const companyId = await getCompanyId(req);
+    if (shift && site) {
+      if (
+        shift?.companyId?.toString() !== companyId?.toString() ||
+        shift?.siteId?.toString() !== data.siteId
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.shift_site_company_mismatch"),
+          path: ["shiftId"],
+        });
+      }
     }
   });
 

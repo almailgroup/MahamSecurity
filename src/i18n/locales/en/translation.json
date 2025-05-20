@@ -284,6 +284,7 @@
     "end_time_required": "End time is required.",
     "time_format": "Time must be in HH:mm format.",
     "start_must_be_less_than_end": "Start time must be less than end time.",
+    "shift_site_company_mismatch": "Selected shift does not belong to the provided site or company.",
 
     "shiftingId_required": "Shifting ID is required.",
     "shiftingId_string": "Shift ID must be a string.",
@@ -292,7 +293,8 @@
     "from_date_required": "From date is required",
     "to_date_required": "To date is required",
     "invalid_date_format": "Invalid date format",
-    "from_must_be_less_than_to": "From date must be earlier than To date"
+    "from_must_be_less_than_to": "From date must be earlier than To date",
+    "schedulingId_required" : "Scheduling ID is required"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -441,8 +443,11 @@
     "Shift_deleted_successfully": "Shift deleted successfully."
   },
   "scheduling": {
+    "Scheduling_Not_found": "Scheduling not found.",
     "Scheduling_created": "Scheduling created successfully.",
     "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
-    "Shift_not_found": "Shift not found."
+    "Shift_not_found": "Shift not found.",
+    "Scheduling_updated": "Scheduling updated successfully.",
+    "FromDate_must_be_less_than_ToDate": "From date must be less than to date."
   }
 }

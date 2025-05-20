@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Shifting } from "../../models/shiftingModel";
-import { findUserByType, getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import {
   prepareErrorResponse,
@@ -51,26 +51,23 @@ async function createShifting(req: Request, res: Response) {
 // Get all shif
 async function getAllShifts(req: Request, res: Response) {
   try {
+    const companyId: any = await getCompanyId(req);
     // Pagination
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
 
     // Filters
-    const companyId = req.query.companyId as string;
     const siteId = req.query.siteId as string;
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
 
     // Build match conditions
     const matchStage: any = {
+      companyId : new Types.ObjectId(companyId),
       isActive: 1,
       isDeleted: 0,
     };
-
-    if (companyId && Types.ObjectId.isValid(companyId)) {
-      matchStage.companyId = new Types.ObjectId(companyId);
-    }
 
     if (siteId && Types.ObjectId.isValid(siteId)) {
       matchStage.siteId = new Types.ObjectId(siteId);
@@ -196,12 +193,13 @@ async function updateShifting(req: Request, res: Response) {
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
     const newEndTime = endTime ?? existingShift.endTime;
+    const newSiteId = siteId ?? existingShift.siteId;
     validateStartEndTime(newStartTime, newEndTime);
 
     // If siteId, startTime and endTime are all present after update, check conflicts
-    if (siteId && newStartTime && newEndTime) {
+    if (newSiteId && newStartTime && newEndTime) {
       const conflict = await hasShiftConflict({
-        siteId,
+        siteId: newSiteId,
         startTime: newStartTime,
         endTime: newEndTime,
         excludeId: shiftingId,
@@ -339,29 +337,20 @@ async function hasShiftConflict({
   endTime: string;
   excludeId?: string;
 }) {
-  return await Shifting.findOne({
-    _id: { $ne: excludeId },
+  const query: any = {
     siteId,
     isActive: 1,
     isDeleted: 0,
-    $or: [
-      {
-        $and: [
-          { startTime: { $lte: startTime } },
-          { endTime: { $gt: startTime } },
-        ],
-      },
-      {
-        $and: [{ startTime: { $lt: endTime } }, { endTime: { $gte: endTime } }],
-      },
-      {
-        $and: [
-          { startTime: { $gte: startTime } },
-          { endTime: { $lte: endTime } },
-        ],
-      },
-    ],
-  });
+    startTime,
+    endTime,
+  };
+
+  if (excludeId) {
+    query._id = { $ne: excludeId };
+  }
+  console.log({query});
+  
+  return await Shifting.findOne(query);
 }
 
 // Validate start < end time
@@ -370,6 +359,42 @@ function validateStartEndTime(startTime: string, endTime: string) {
     throw new Error("validation.start_must_be_less_than_end");
   }
 }
+
+// async function hasShiftConflict({
+//   siteId,
+//   startTime,
+//   endTime,
+//   excludeId,
+// }: {
+//   siteId: string;
+//   startTime: string;
+//   endTime: string;
+//   excludeId?: string;
+// }) {
+//   return await Shifting.findOne({
+//     _id: { $ne: excludeId },
+//     siteId,
+//     isActive: 1,
+//     isDeleted: 0,
+//     $or: [
+//       {
+//         $and: [
+//           { startTime: { $lte: startTime } },
+//           { endTime: { $gt: startTime } },
+//         ],
+//       },
+//       {
+//         $and: [{ startTime: { $lt: endTime } }, { endTime: { $gte: endTime } }],
+//       },
+//       {
+//         $and: [
+//           { startTime: { $gte: startTime } },
+//           { endTime: { $lte: endTime } },
+//         ],
+//       },
+//     ],
+//   });
+// }
 
 export default {
   createShifting,

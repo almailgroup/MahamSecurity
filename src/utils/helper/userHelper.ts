@@ -22,7 +22,7 @@ export async function findUser(_id: string | Types.ObjectId) {
 
 export async function findUserByType(
   _id: string | Types.ObjectId,
-  type: UserType,
+  type: UserType
 ) {
   const user = await User.findOne({
     _id: new Types.ObjectId(_id),
@@ -36,7 +36,11 @@ export async function findUserByType(
 }
 
 export const shiftExists = async (shiftId: string) => {
-  return await Shifting.exists({ _id: shiftId, isActive: 1, isDeleted: 0 });
+  return await Shifting.findOne({
+    _id: shiftId,
+    isActive: 1,
+    isDeleted: 0,
+  }).lean();
 };
 
 export async function findCompanyGuardById(
@@ -156,11 +160,13 @@ export async function createUserActivity(
 }
 
 export async function checkValidGuardType(
-  guardTypeId: string
+  guardTypeId: string,
+  companyId: any
 ): Promise<boolean> {
   try {
     const isValid = await GuardType.exists({
       _id: guardTypeId,
+      company: companyId,
       isActive: 1,
       isDeleted: 0,
     });
