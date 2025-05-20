@@ -130,8 +130,6 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             type: userAuthData?.type,
         };
 
-        setBtnLoading(false);
-
         try {
             const { data, message, error } = await verifyOtp(payload);
             setBtnLoading(false);
@@ -246,7 +244,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
                                                 </p>
                                             )}
                                         </div>
-                                        <Button type="submit" disabled={btnLoading || values.otp.length !== 4} size="sm">
+                                        <Button type="submit" disabled={true} size="sm">
                                             {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
                                         </Button>
                                     </div>

@@ -67,7 +67,8 @@
     "delete": "Delete",
     "action": "Action",
     "profile_image": "Profile Image",
-    "status": "Status"
+    "status": "Status",
+    "change": "Change"
   },
   "authenticator": {
     "title": "Google Authenticator",
