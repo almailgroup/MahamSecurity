@@ -529,3 +529,46 @@ export async function updateGuardStatusApi(guardId: string) {
         };
     }
 }
+
+// country
+export async function countriesList(params: any) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.countriesList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+// State
+export async function stateList(id: any) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.stateList}?country_id=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+// city
+export async function citiesList(id: any) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.citiesList}?state_id=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
