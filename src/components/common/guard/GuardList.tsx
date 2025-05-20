@@ -1,0 +1,259 @@
+"use client"
+import { Button } from "@/components/ui/button"
+import { Edit, Plus, Trash2 } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { useQuery } from "react-query"
+import { getCompany, deleteCompanyApi } from "@/actions/authAction"
+import Loading from "../loader"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import CompanyModal from "@/models/CompanyModal"
+import Swal from "sweetalert2"
+import Image from "next/image"
+import ImagePreviewModal from "../ImagePreviewModal"
+import { t } from "i18next"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "../tables/DataTable"
+
+type Company = {
+    _id: string
+    profileImage?: string
+    name: string
+    email: string
+}
+
+const GuardList = () => {
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0)
+
+    const [companyModal, setCompanyModal] = useState(false)
+    const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
+    const [imagePreviewModal, setImagePreviewModal] = useState(false)
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+
+    // Create query key for react-query
+    const queryKey = useMemo(
+        () => ["companyList", currentPage, limit, searchText],
+        [currentPage, limit, searchText]
+    )
+
+    // Fetch data using react-query
+    const {
+        data: companyData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        queryKey,
+        async () => {
+            const response = await getCompany({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+            })
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    )
+
+    // Handle search input
+    const handleSearch = (value: string) => {
+        setSearchText(value)
+        setCurrentPage(1) // Reset to first page when searching
+    }
+
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page)
+    }
+
+    // Handle rows per page change
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit)
+        setCurrentPage(1) // Reset to first page when changing limit
+    }
+
+    // Handle edit company
+    const handleEditData = (data: Company) => {
+        setEditDeviceData(data)
+        setCompanyModal(true)
+    }
+
+    // Handle modal close
+    const handleModalClose = () => {
+        setCompanyModal(false)
+        setEditDeviceData(null)
+        // refetch() // Refresh data after modal closes
+    }
+
+    // Handle image preview
+    const handleClickImage = (imageUrl: string) => {
+        setImagePreviewLink(imageUrl)
+        setImagePreviewModal(true)
+    }
+
+    // Handle image modal close
+    const handleImageModalClose = () => {
+        setImagePreviewLink("")
+        setImagePreviewModal(false)
+    }
+
+    // Handle delete company
+    const handleDelete = async (data: Company) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Do you want to delete "${data.name}" guard?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await deleteCompanyApi(data._id)
+                    Swal.fire("Success", `${data.name} guard deleted successfully`, "success")
+                    return true
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        })
+
+        if (confirmed.isConfirmed) {
+            refetch() // Refresh data after deletion
+        }
+    }
+
+    // Define table columns
+    const columns: ColumnDef<Company>[] = [
+        {
+            accessorKey: "id",
+            header: t("guard_module.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "profileImage",
+            header: t("guard_module.profile_image"),
+            cell: ({ row }) => (
+                <div>
+                    <Image
+                        src={
+                            row.original.profileImage
+                                ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
+                                : "/assets/images/user-dummy.jpg"
+                        }
+                        width={200}
+                        height={200}
+                        className="size-11 object-contain rounded-full cursor-pointer"
+                        alt=""
+                        onClick={() =>
+                            handleClickImage(
+                                row.original.profileImage
+                                    ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
+                                    : "/assets/images/user-dummy.jpg",
+                            )
+                        }
+                    />
+                </div>
+            ),
+        },
+        {
+            accessorKey: "name",
+            header: t("guard_module.company_name"),
+        },
+        {
+            accessorKey: "email",
+            header: t("guard_module.company_email"),
+        },
+        {
+            id: "actions",
+            header: t("guard_module.actions"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                        <Trash2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_module.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
+    ]
+
+    return (
+        <>
+            <DataTable
+                title={t("guard_module.guard_list")}
+                columns={columns}
+                data={companyData || []}
+                searchKey="name, email"
+                searchPlaceholder="Search"
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerActions={
+                    <Button type="button" onClick={() => setCompanyModal(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        {t("guard_module.add_guard")}
+                    </Button>
+                }
+            />
+
+            {companyModal && (
+                <CompanyModal
+                    open={companyModal}
+                    close={handleModalClose}
+                    editDeviceData={editDeviceData}
+                />
+            )}
+
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={handleImageModalClose}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
+        </>
+    )
+}
+
+export default GuardList

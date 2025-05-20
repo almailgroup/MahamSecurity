@@ -301,3 +301,60 @@ export async function getPackageApi() {
     }
 }
 
+
+// GuardType Module
+
+export async function getGuardTypeList(params: any) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList,{params: params,});
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+
+export async function addGuardTypeApi(payload: any) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuardType, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function editGuardTypeApi(payload: any) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuardType, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function deleteGuardTypeApi(_id: string) {
+    try {
+        const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteGuardType, {
+            data: { _id } // ✅ This sends body with DELETE
+        });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}

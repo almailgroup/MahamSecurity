@@ -117,5 +117,34 @@
     "package_invalid" : "Package is Invalid",
     "expiry_date_invalid" : "Expiry Date is Invalid",
     "expiry_date_future" : "Expiry Date must be in the future"
+  },
+  "guard_type_module": {
+    "guard_type": "Guard Type",
+    "guard_type_list": "Guard Type List",
+    "add_guard_type":"Add Guard Type",
+    "edit_guard_type":"Edit Guard Type",
+    "name" : "Name",
+    "actions" : "Actions",
+    "id" : "Id",
+    "edit":"Edit",
+    "delete" : "Delete",
+    "guard_type_name" : "Guard Type Name",
+    "guard_type_list_name" : "Guard Type List",
+    "name_required" : "Name is required",
+    "name_min" : "Name must be at least 2 characters long", 
+    "name_max" : "Name must be at most 100 characters long"
+  },
+  "guard_module" : {
+    "id" : "Id",
+    "edit":"Edit",
+    "delete" : "Delete",  
+    "guard": "Guard",
+    "guard_list": "Guard List",
+    "add_guard":"Add Guard",
+    "edit_guard":"Edit Guard",
+    "profile_image": "Profile Image",
+    "guard_name":"Guard Name",
+    "guard_email":"Guard Email"
+
   }
 }

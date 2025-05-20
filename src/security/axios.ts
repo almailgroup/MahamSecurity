@@ -34,6 +34,12 @@ const ADMIN_API_URL = {
   // Package Module
   getPackage: path(BASE_URL, "/package/get-package"),
 
+
+  // GuardType Module
+  guardTypeList: path(BASE_URL, "/gaurd/get-guard-types"),
+  addGuardType: path(BASE_URL, "/gaurd/add-guard-type"),
+  editGuardType: path(BASE_URL, "/gaurd/update-guard-type"),
+  deleteGuardType: path(BASE_URL, "/gaurd/delete-guard-type"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

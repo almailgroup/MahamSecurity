@@ -211,3 +211,15 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
     ),
   });
 
+
+  export const guardTypeValidationSchema = (t: any, isEdit = false) =>
+  z.object({
+    title: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_type_module.name_required"),
+      })
+        .min(2, { message: t("guard_type_module.name_min") })
+        .max(100, { message: t("guard_type_module.name_max") })
+    ),
+  });

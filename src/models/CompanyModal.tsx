@@ -13,7 +13,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { ChevronRight, Loader, Mail, X } from "lucide-react";
+import { Calendar, ChevronRight, Loader, Mail, X } from "lucide-react";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
@@ -27,14 +27,14 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { handleApiError } from "@/lib/validation";
 
 
-interface AppointmentSettingModalProps {
+interface CompanyModalProps {
     open: boolean;
     close: () => void;
     editDeviceData?: any;
 }
 
 
-const CompanyModal: FC<AppointmentSettingModalProps> = ({
+const CompanyModal: FC<CompanyModalProps> = ({
     open,
     close,
     editDeviceData,
@@ -51,6 +51,12 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
         () => ["packageList"],
         []
     );
+
+    const formatDateForInput = (date: Date | null) => {
+        if (!date) return "";
+        return new Date(date).toISOString().split("T")[0];
+    };
+    const todayDate = new Date().toISOString().split("T")[0];
 
     const { data: packageData, isFetching: isLoading, refetch } = useQuery(
         packageQueryKey,
@@ -348,20 +354,29 @@ const CompanyModal: FC<AppointmentSettingModalProps> = ({
 
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-white mb-1">
-                                            {t("company_module.expiry_date")}
-                                        </label>
-                                        <DatePickerRange
-                                            startDate={values.expiryDate ? new Date(values.expiryDate) : null}
-                                            endDate={null}
-                                            setStartDate={(date) => setFieldValue("expiryDate", date)}
-                                            setEndDate={() => { }}
+                                        <InputIcon
+                                            name="expiryDate"
+                                            type="date"
+                                            value={formatDateForInput(values.expiryDate)} // format Date -> "YYYY-MM-DD"
+                                            onChange={(e) => {
+                                                const dateValue = e.target.value ? new Date(e.target.value) : null;
+                                                setFieldValue("expiryDate", dateValue); // save as Date object
+                                            }}
+                                            onBlur={() => setFieldTouched("expiryDate", true)}
+                                            min={todayDate}
+                                            prefixIcon={<Calendar className="text-primary" />}
+                                            labelText="Expiry Date"
+                                            placeholder="Enter the date"
                                             className="w-full"
-                                            isRange={false}
-                                            onlyFuture
                                         />
-                                        <ErrorMessage name="expiryDate" component="div" className="text-red-500 text-sm mt-1" />
+
+                                        <ErrorMessage
+                                            name="expiryDate"
+                                            component="div"
+                                            className="text-red-500 text-sm mt-1"
+                                        />
                                     </div>
+
 
 
                                     <div className="border-t border-border pt-4">

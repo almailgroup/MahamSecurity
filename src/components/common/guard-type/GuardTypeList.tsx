@@ -1,0 +1,249 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Edit, Trash2, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import { Input } from "@/components/ui/input";
+import { SearchText } from "@/Constant";
+import { getGuardTypeList, deleteGuardTypeApi } from "@/actions/authAction";
+import PaginationCard from "../PaginationCard";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import GuardTypeModal from "@/models/GuardTypeModal";
+import Swal from "sweetalert2";
+import { useMutation } from 'react-query';
+import Image from "next/image";
+import ImagePreviewModal from "../ImagePreviewModal";
+import { t } from "i18next";
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "../tables/DataTable"
+
+
+
+
+export function useDebounce<T>(value: T, delay: number = 1000): T {
+    const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedValue(value);
+        }, delay);
+
+        return () => {
+            clearTimeout(handler);
+        };
+    }, [value, delay]);
+
+    return debouncedValue;
+}
+
+type Props = {};
+
+type guardType = {
+    _id: string
+    title: string
+}
+
+const GuardTypeList = ({ }: Props) => {
+    const [searchText, setSearchText] = useState("");
+    const debouncedSearchText = useDebounce(searchText, 1000);
+    const [guardTypeModal, setGuardTypeModal] = useState(false);
+    const [editGuardTypeData, setEditGuardTypeData] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [listData, setListData] = useState([]);
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
+
+    const queryKey = useMemo(
+        () => ["guardTypeList", debouncedSearchText, currentPage, limit],
+        [debouncedSearchText, currentPage, limit]
+    );
+
+    const { data: guardTypeData, isFetching, isLoading, refetch, } = useQuery(
+        ["guardTypeList", debouncedSearchText, currentPage, limit],
+        () =>
+            getGuardTypeList({
+                search: debouncedSearchText,
+                page: currentPage,
+                limit: limit,
+            }),
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+            onSuccess: (data) => {
+                setListData(data.data);
+                setTotal(data.meta.total);
+            },
+        }
+    );
+
+   const handleSearch = (value: string) => {
+        setSearchText(value)
+        setCurrentPage(1) // Reset to first page when searching
+    }
+
+    const handleModalClose = () => {
+        setGuardTypeModal(false);
+        setEditGuardTypeData(null);
+    };
+
+    const handleEditData = (data: any) => {
+        setGuardTypeModal(true);
+        setEditGuardTypeData(data);
+    };
+
+    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
+
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page);
+    };
+
+    const handleLimitChange = (limit: number) => {
+        setLimit(limit);
+    };
+
+    const handleClickImage = (imageUrl: string) => {
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
+    };
+
+    const handleImageModalClose = () => {
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
+
+
+    const handleDelete = async (data: any) => {
+        console.log("delete", data);
+
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Do you want to delete "${data.title}" Guard Type?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await deleteGuardTypeApi(data._id);
+                    Swal.fire(
+                        "Success",
+                        `${data.title} Guard type deleted successfully`,
+                        "success"
+                    );
+                    // refetch(); // Make sure `refetch` is in scope
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete guard type", "error");
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+            // No further logic needed here as it's handled in preConfirm
+        }
+    };
+
+
+    const columns: ColumnDef<guardType>[] = [
+        {
+            accessorKey: "id",
+            header: t("guard_type_module.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "title",
+            header: t("guard_type_module.name"),
+        },
+        {
+            id: "actions",
+            header: t("guard_type_module.actions"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_type_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                        <Trash2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_type_module.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
+    ]
+
+    return (
+        <>
+            <DataTable
+                title={t("guard_type_module.guard_type_list")}
+                columns={columns}
+                data={guardTypeData?.data || []}
+                searchKey="name, title"
+                searchPlaceholder="Search"
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerActions={
+                    <Button type="button" onClick={() => setGuardTypeModal(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        {t("guard_type_module.add_guard_type")}
+                    </Button>
+                }
+            />
+
+            {GuardTypeModal && (
+                <GuardTypeModal
+                    open={guardTypeModal}
+                    close={handleModalClose}
+                    editGuardTypeData={editGuardTypeData}
+                />
+            )}
+
+            {imagePreviewModal && (
+                <ImagePreviewModal
+                    modalOpen={imagePreviewModal}
+                    modelClose={handleImageModalClose}
+                    imagePreview={imagePreviewLink}
+                />
+            )}
+        </>
+    )
+};
+
+export default GuardTypeList;
