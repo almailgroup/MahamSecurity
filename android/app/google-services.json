@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "708614847736",
+    "project_id": "security-saas-19052025",
+    "storage_bucket": "security-saas-19052025.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708614847736:android:07a911066ca0c8f0aa4f0d",
+        "android_client_info": {
+          "package_name": "com.securitysaas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
