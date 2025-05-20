@@ -280,6 +280,7 @@
 
     "shift_not_found": "Shift not found.",
     "shift_name_required": "Shift name is required.",
+    "shift_name_already_exists": "A shift with this name already exists for this site.",
     "start_time_required": "Start time is required.",
     "end_time_required": "End time is required.",
     "time_format": "Time must be in HH:mm format.",
@@ -300,7 +301,9 @@
     "schedulingId_string": "Scheduling ID must be a string.",
     "scheduling_not_found": "Scheduling not found.",
     "scheduling_already_cancelled": "This scheduling has already been cancelled.",
-    "scheduling_cancelled_success": "Scheduling cancelled successfully."
+    "scheduling_cancelled_success": "Scheduling cancelled successfully.",
+    "scheduling_created": "Scheduling created successfully.",
+    "Conflict_guard_shift": "This guard is already assigned to another shift during this time."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",

@@ -188,6 +188,20 @@ export const findSchedulingById = async (schedulingId: any, companyId: any) => {
   }
 };
 
+export const findShiftByName = async (siteId: string | Types.ObjectId, shiftName: string, excludeShiftId?: string | Types.ObjectId) => {
+  const query: any = {
+    siteId: siteId,
+    shiftName: shiftName,
+    isDeleted: 0
+  };
+
+  if (excludeShiftId) {
+    query._id = { $ne: excludeShiftId };
+  }
+
+  return await Shifting.findOne(query);
+};
+
 // export const checkPermission = (permissionNames: string[] = []) => {
 //   return async (req: Request, res: Response, next: NextFunction) => {
 //     try {

@@ -5,7 +5,7 @@ interface shiftingModelDoc {
     companyId: mongoose.ObjectId;
     siteId: mongoose.ObjectId;
     createdBy: mongoose.ObjectId;
-    shiftName: 'Morning' | 'Evening' | 'Night' | 'Custom';
+    shiftName: string;
     startTime: string; // "HH:mm"
     endTime: string;   // "HH:mm"
     description?: string;
@@ -32,7 +32,6 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
         },
         shiftName: {
             type: String,
-            enum: ['Morning', 'Evening', 'Night', 'Custom'],
             required: true,
         },
         startTime: { type: String, required: true }, // "HH:mm"
@@ -47,6 +46,9 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
     },
     { timestamps: true }
 );
+
+// Add compound index for site-wise unique shift names
+shiftingModelSchema.index({ siteId: 1, shiftName: 1, isDeleted: 1 }, { unique: true });
 
 export const Shifting = model<shiftingModelDoc>(
     AppStatic.modelConstants.ShiftingModel,

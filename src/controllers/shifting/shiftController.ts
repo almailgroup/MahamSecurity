@@ -84,33 +84,33 @@ async function getAllShifts(req: Request, res: Response) {
 
     const pipeline: any[] = [
       { $match: matchStage },
-      {
-        $lookup: {
-          from: "users",
-          localField: "companyId",
-          foreignField: "_id",
-          as: "company",
-        },
-      },
-      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
-      {
-        $lookup: {
-          from: "companies",
-          localField: "company._id",
-          foreignField: "company",
-          as: "companyDetails",
-        },
-      },
-      {
-        $unwind: { path: "$companyDetails", preserveNullAndEmptyArrays: true },
-      },
-      {
-        $addFields: {
-          company: {
-            $mergeObjects: ["$company", "$companyDetails"],
-          },
-        },
-      },
+      // {
+      //   $lookup: {
+      //     from: "users",
+      //     localField: "companyId",
+      //     foreignField: "_id",
+      //     as: "company",
+      //   },
+      // },
+      // { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+      // {
+      //   $lookup: {
+      //     from: "companies",
+      //     localField: "company._id",
+      //     foreignField: "company",
+      //     as: "companyDetails",
+      //   },
+      // },
+      // {
+      //   $unwind: { path: "$companyDetails", preserveNullAndEmptyArrays: true },
+      // },
+      // {
+      //   $addFields: {
+      //     company: {
+      //       $mergeObjects: ["$company", "$companyDetails"],
+      //     },
+      //   },
+      // },
       {
         $lookup: {
           from: "users",
@@ -138,12 +138,12 @@ async function getAllShifts(req: Request, res: Response) {
                 createdAt: 1,
 
                 // flattened company info (user + company details merged)
-                "company._id": 1,
-                "company.name": 1,
-                "company.appName": 1,
-                "company.favicon": 1,
-                "company.logo": 1,
-                "company.lightLogo": 1,
+                // "company._id": 1,
+                // "company.name": 1,
+                // "company.appName": 1,
+                // "company.favicon": 1,
+                // "company.logo": 1,
+                // "company.lightLogo": 1,
 
                 // site info
                 "site._id": 1,
@@ -187,8 +187,6 @@ async function updateShifting(req: Request, res: Response) {
       isActive: 1,
       isDeleted: 0,
     });
-    if (!existingShift)
-      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
@@ -347,9 +345,7 @@ async function hasShiftConflict({
 
   if (excludeId) {
     query._id = { $ne: excludeId };
-  }
-  console.log({query});
-  
+  }  
   return await Shifting.findOne(query);
 }
 
