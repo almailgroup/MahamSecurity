@@ -288,6 +288,7 @@ export async function deleteCompanyApi(userId: string) {
     }
 }
 
+//Packages
 export async function getPackageApi() {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.getPackage);
@@ -301,12 +302,11 @@ export async function getPackageApi() {
     }
 }
 
+// Sites
 
-// GuardType Module
-
-export async function getGuardTypeList(params: any) {
+export async function sitesList(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList,{params: params,});
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params, });
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -317,6 +317,46 @@ export async function getGuardTypeList(params: any) {
     }
 }
 
+export async function updateSiteStatus(id: any) {
+    try {
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateSiteStatus}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function deleteSite(id: any) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteSite}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+
+// Guard Type
+export async function getGuardTypeList(params: any) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList,{params: params,});
+         const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
 
 export async function addGuardTypeApi(payload: any) {
     try {

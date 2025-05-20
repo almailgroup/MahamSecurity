@@ -1,4 +1,4 @@
-import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon } from "lucide-react";
+import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon, User } from "lucide-react";
 import permissionProvider from "@/context/PermissionProvider";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
@@ -103,8 +103,21 @@ export function useMenuList(pathname: string): Group[] {
             ]
           },
         ]
-      : [])
+      : []),
  
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "sites",
+          label: t("site.sites"),
+          active: pathname.includes("sites"),
+          icon: User,
+          submenus: []
+        }
+      ]
+    },
+
 
     // ...(payoutPermissions
     //   ? [

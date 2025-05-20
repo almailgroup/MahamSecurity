@@ -40,6 +40,15 @@ const ADMIN_API_URL = {
   addGuardType: path(BASE_URL, "/gaurd/add-guard-type"),
   editGuardType: path(BASE_URL, "/gaurd/update-guard-type"),
   deleteGuardType: path(BASE_URL, "/gaurd/delete-guard-type"),
+  
+  // Sites Module
+  sitesList: path(BASE_URL, "/site/site-list"),
+  addSite: path(BASE_URL, "/site/add-site"),
+  editSite: path(BASE_URL, "/site/update-site"),
+  updateSiteStatus: path(BASE_URL, "/site/site-status"),
+  deleteSite: path(BASE_URL, "/site/delete-site")
+ 
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

@@ -61,7 +61,13 @@
     "verify_otp": "Verify OTP",
     "send_otp": "Send OTP",
     "new_email": "New Email",
-    "new_mobile_number": "New Mobile Number"
+    "new_mobile_number": "New Mobile Number",
+    "id": "Id",
+    "edit": "Edit",
+    "delete": "Delete",
+    "action": "Action",
+    "profile_image": "Profile Image",
+    "status": "Status"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -86,8 +92,8 @@
   "company_module": {
     "company": "Company",
     "company_list": "Company List",
-    "add_company":"Add Company",
-    "edit_company":"Edit Company",
+    "add_company": "Add Company",
+    "edit_company": "Edit Company",
     "profile_image": "Profile Image",
     "company_name":"Company Name",
     "company_email":"Company Email",
@@ -145,6 +151,16 @@
     "profile_image": "Profile Image",
     "guard_name":"Guard Name",
     "guard_email":"Guard Email"
+  },
 
+
+  "site": {
+    "sites": "Sites",
+    "add_site": "Add Site",
+    "site_list": "Site List",
+    "site_name": "Site Name",
+    "site_email": "Site Email",
+    "mobile_no": "Mobile Number"
   }
+    
 }
