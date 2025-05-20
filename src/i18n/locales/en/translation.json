@@ -170,6 +170,7 @@
   "site": {
     "sites": "Sites",
     "add_site": "Add Site",
+    "edit_site": "Edit Site",
     "site_list": "Site List",
     "site_name": "Site Name",
     "site_email": "Site Email",

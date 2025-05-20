@@ -2,18 +2,18 @@
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
-import { sitesList, deleteCompanyApi, updateSiteStatus, deleteSite } from "@/actions/authAction"
+import { useQuery } from "react-query"
+import { sitesList, updateSiteStatus, deleteSite } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
-// import { siteList } from "@/modals/SiteModal"
 import Swal from "sweetalert2"
 import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
+import { useRouter } from "next/navigation"
 
 type Sites = {
     _id: string
@@ -28,10 +28,10 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
 
-    const [siteModal, setSiteModal] = useState(false)
-    const [editData, setEditData] = useState<Sites | null>(null)
+    // const [editData, setEditData] = useState(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const router = useRouter();
 
     // Create query key for react-query
     const queryKey = useMemo(
@@ -52,8 +52,6 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 page: currentPage,
                 limit: limit,
             })
-            console.log(response, "pooja");
-
             setTotal(response.meta.total)
             return response.data
         },
@@ -82,16 +80,10 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Handle edit company
-    const handleEditData = (data: Sites) => {
-        setEditData(data)
-        setSiteModal(true)
-    }
-
-    // Handle modal close
-    const handleModalClose = () => {
-        setSiteModal(false)
-        setEditData(null)
-    }
+    // const handleEditData = (data:any) => {
+    //     setEditData(data)
+    //     setSiteModal(true)
+    // }
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -108,79 +100,41 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     const handleChangeStatus = async (data: any) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"
-                } ${data.name} ?`,
+            text: `Are you sure, you want to ${data.isActive === 1 ? "inactive" : "active"} this site?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await updateSiteStatus(data?._id);
+                    Swal.fire(
+                        "Success",
+                        `This site has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
+                        "success"
+                    );
+                    return true;
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
         });
 
         if (confirmed.isConfirmed) {
-            try {
-                await updateSiteStatusApi(data);
-                Swal.fire(
-                    "Success",
-                    `${data.name} ${data.isActive === 1 ? "inactive" : "active"
-                    } successfully`,
-                    "success"
-                );
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to update status", "error");
-            }
+            refetch();
         }
     };
-    const { mutateAsync: updateSiteStatusApi } = useMutation(
-        async (data: any) => {
-            return await updateSiteStatus(data?._id);
-        },
-        {
-            onSuccess: (res: any) => {
-                refetch();
-            },
-            onError: (error: any) => { },
-        }
-    );
-    // const handleChangeStatus = async (data: any) => {
-    //     const confirmed = await Swal.fire({
-    //         title: "Are you sure?",
-    //         text: `Are you sure you want to ${data.isActive === 1 ? "deactivate" : "activate"} "${data.name}"?`,
-    //         icon: "warning",
-    //         showCancelButton: true,
-    //         confirmButtonColor: "#3085d6",
-    //         cancelButtonColor: "#d33",
-    //         confirmButtonText: "Yes",
-    //         cancelButtonText: "Cancel",
-    //         showLoaderOnConfirm: true,
-    //         preConfirm: async () => {
-    //             try {
-    //                 await updateSiteStatusApi(data);
-    //                 Swal.fire(
-    //                     "Success",
-    //                     `${data.name} ${data.isActive === 1 ? "deactivated" : "activated"} successfully`,
-    //                     "success"
-    //                 );
-    //                 return true;
-    //             } catch (error: any) {
-    //                 Swal.fire("Error", error.message || "Failed to update status", "error");
-    //                 return false;
-    //             }
-    //         },
-    //         allowOutsideClick: () => !Swal.isLoading(),
-    //     });
 
-    //     if (confirmed.isConfirmed) {
-    //         refetch();
-    //     }
-    // };
-
-
-    // Handle delete company
-    const handleDelete = async (data: Sites) => {
+    // Handle delete 
+    const handleDelete = async (data:any) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Do you want to delete "${data.name}" site?`,
+            text: `You want to delete this site?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -191,7 +145,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             preConfirm: async () => {
                 try {
                     await deleteSite(data._id)
-                    Swal.fire("Success", `${data.name} site deleted successfully`, "success")
+                    Swal.fire("Success", `This site has been deleted successfully`, "success")
                     return true
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to delete site", "error")
@@ -256,11 +210,10 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const isActive = data?.isActive === 1;
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={isActive ? "lightSuccess" : "lightDanger"}>
-                            {isActive ? "Active" : "Inactive"}
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
                         </Badge>
                     </button>
                 );
@@ -273,7 +226,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            <Tooltip>
+                            {/* <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
                                         <Edit size={20} />
@@ -282,7 +235,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                                 <TooltipContent>
                                     <p>{t("general_module.edit")}</p>
                                 </TooltipContent>
-                            </Tooltip>
+                            </Tooltip> */}
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -307,7 +260,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 title={t("site.site_list")}
                 columns={columns}
                 data={siteData || []}
-                searchKey="name, email"
+                searchKey="name, email, mobile"
                 searchPlaceholder="Search"
                 onSearch={handleSearch}
                 totalCount={total}
@@ -321,20 +274,13 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <Button type="button" onClick={() => setSiteModal(true)}>
+                    <Button type="button" onClick={() => router.push("add")}>
+                    {/* onClick={() => setSiteModal(true)}> */}
                         <Plus className="mr-2 h-4 w-4" />
                         {t("site.add_site")}
                     </Button>
                 }
             />
-
-            {/* {siteModal && (
-                <siteList
-                    open={siteModal}
-                    close={handleModalClose}
-                    editData={editData}
-                />
-            )} */}
 
             {imagePreviewModal && (
                 <ImagePreviewModal

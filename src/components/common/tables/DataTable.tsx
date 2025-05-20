@@ -158,28 +158,29 @@ export function DataTable<TData, TValue>({
     return (
         <Card className={`mb-6 ${className}`}>
             {(title || searchKey || headerActions) && (
-                <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                    {title && <CardTitle>{title}</CardTitle>}
-                    <div className="flex items-center gap-4 flex-wrap">
+                <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex flex-col gap-5">
+                        {title && <CardTitle>{title}</CardTitle>}
                         {searchKey && (
                             <div className="flex items-center gap-2">
                                 <Input
                                     placeholder={searchPlaceholder}
                                     onKeyDown={(ev) => {
-                                        if (ev.key === "Enter") {
-                                            handleSearch()
-                                        }
+                                        if (ev.key === "Enter") handleSearch()
                                     }}
                                     onChange={(e) => setSearchValue(e.target.value)}
                                     type="search"
                                     value={searchValue}
-                                    className="rounded-end-0"
+                                    className="max-w-xs"
                                 />
                             </div>
                         )}
+                    </div>
+                    <div className="flex items-center gap-2">
                         {headerActions}
                     </div>
                 </CardHeader>
+
             )}
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="w-full">
@@ -244,7 +245,7 @@ export function DataTable<TData, TValue>({
                                 </Select>
                             </div>
                             <PaginationCard
-                    
+
                                 totalCount={displayTotalCount}
                                 currentPage={displayPage}
                                 totalPages={displayTotalPages}

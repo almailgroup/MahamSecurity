@@ -74,40 +74,40 @@ export function useMenuList(pathname: string): Group[] {
 
     ...(adminData?.userType !== 1
       ? [
-          {
-            groupLabel: "",
-            menus: [
-              {
-                href: "guard-type",
-                label: t("guard_type_module.guard_type"),
-                active: pathname.includes("guard-type"),
-                icon: LayoutGrid,
-                submenus: []
-              }
-            ]
-          },
-          {
-            groupLabel: "",
-            menus: [
-              {
-                href: "guard",
-                label: t("guard_module.guard"),
-                active: pathname.includes("guard"),
-                icon: LayoutGrid,
-                submenus: []
-              }
-            ]
-          },
-        ]
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "guard-type",
+              label: t("guard_type_module.guard_type"),
+              active: pathname.includes("guard-type"),
+              icon: LayoutGrid,
+              submenus: []
+            }
+          ]
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "guard",
+              label: t("guard_module.guard"),
+              active: pathname.includes("guard"),
+              icon: LayoutGrid,
+              submenus: []
+            }
+          ]
+        },
+      ]
       : []),
- 
+
     {
       groupLabel: "",
       menus: [
         {
-          href: "sites",
+          href: "site/list",
           label: t("site.sites"),
-          active: pathname.includes("sites"),
+          active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit"),
           icon: User,
           submenus: []
         }
