@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { Leave } from "../models/leaveModel";
+import { Leave } from "../../models/leaveModel";
 import mongoose from "mongoose";
-import { LeaveStatus } from "../utils/enum";
+import { LeaveStatus } from "../../utils/enum";
 
 // Apply for leave
 export const applyLeave = async (req: Request, res: Response) => {
