@@ -8,6 +8,7 @@ import { StatusCodes } from "http-status-codes";
 import { Request } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
+import { Scheduling } from "../../models/schedulingModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -175,6 +176,17 @@ export async function checkValidGuardType(
     return false;
   }
 }
+
+export const findSchedulingById = async (schedulingId: any, companyId: any) => {
+  try {
+    return await Scheduling.findOne({
+      _id: new Types.ObjectId(schedulingId),
+      companyId: new Types.ObjectId(companyId)
+    });
+  } catch (error) {
+    return null;
+  }
+};
 
 // export const checkPermission = (permissionNames: string[] = []) => {
 //   return async (req: Request, res: Response, next: NextFunction) => {

@@ -294,7 +294,13 @@
     "to_date_required": "To date is required",
     "invalid_date_format": "Invalid date format",
     "from_must_be_less_than_to": "From date must be earlier than To date",
-    "schedulingId_required" : "Scheduling ID is required"
+
+    "schedulingId_required": "Scheduling ID is required.",
+    "schedulingId_invalid": "Invalid scheduling ID.",
+    "schedulingId_string": "Scheduling ID must be a string.",
+    "scheduling_not_found": "Scheduling not found.",
+    "scheduling_already_cancelled": "This scheduling has already been cancelled.",
+    "scheduling_cancelled_success": "Scheduling cancelled successfully."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -448,6 +454,9 @@
     "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
     "Shift_not_found": "Shift not found.",
     "Scheduling_updated": "Scheduling updated successfully.",
-    "FromDate_must_be_less_than_ToDate": "From date must be less than to date."
+    "FromDate_must_be_less_than_ToDate": "From date must be less than to date.",
+    "Cannot_cancel_past_scheduling": "Cannot cancel scheduling that has already started or completed.",
+    "Scheduling_cancelled_successfully": "Scheduling cancelled successfully.",
+    "Deleted_successfully": "Scheduling deleted successfully."
   }
 }

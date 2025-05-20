@@ -23,9 +23,7 @@ const changeCredentialValidator = (req: Request) =>
       token: z
         .string({ required_error: req.t("validation.token_required") })
         .min(1, req.t("validation.token_required")),
-      mobile: z.preprocess((value) => {
-        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
-      }, z.string().optional()),
+      mobile: z.string().optional(),
       email: z.string().optional(),
       // email: z.string().email(req.t("validation.invalid_email")).optional(),
     })

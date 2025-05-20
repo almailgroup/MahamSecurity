@@ -5,6 +5,7 @@ import {
   findUserByType,
   getCompanyId,
   shiftExists,
+  findSchedulingById,
 } from "../../helper/userHelper";
 import { UserType } from "../../enum";
 
@@ -137,7 +138,48 @@ const updateSchedulingValidator = (req: Request) =>
       }
     });
 
+// 🔹 Cancel Validator
+const cancelSchedulingValidator = (req: Request) =>
+  z
+    .object({
+      schedulingId: objectIdValidator(req, "schedulingId"),
+    })
+    .superRefine(async (data, ctx) => {
+      const companyId = await getCompanyId(req);
+      const scheduling = await findSchedulingById(data.schedulingId, companyId);
+
+      if (!scheduling) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.scheduling_not_found"),
+          path: ["schedulingId"],
+        });
+        return;
+      }
+
+      // Check if scheduling is already cancelled
+      if (scheduling.isCancel === 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.scheduling_already_cancelled"),
+          path: ["schedulingId"],
+        });
+        return;
+      }
+
+      // Check if scheduling is in the past
+      const currentDate = new Date();
+      if (new Date(scheduling.fromDate) < currentDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("scheduling.Cannot_cancel_past_scheduling"),
+          path: ["schedulingId"],
+        });
+      }
+    });
+
 export default {
   schedulingValidator,
   updateSchedulingValidator,
+  cancelSchedulingValidator,
 };

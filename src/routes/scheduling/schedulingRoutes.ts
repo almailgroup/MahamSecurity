@@ -21,6 +21,12 @@ const schedulingRoutesArray: RouteProps[] = [
   middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
 },
 {
+  method: "get",
+  path: "/guard/my-schedules",
+  handler: schedulingController.getGuardSchedules,
+  middleware: [JwtAuth([UserType.GUARD])]
+},
+{
   method: "put",
   path: "/update-scheduling",
   handler: schedulingController.updateScheduling,
@@ -31,6 +37,7 @@ const schedulingRoutesArray: RouteProps[] = [
   method: "patch",
   path: "/cancel-scheduling",
   handler: schedulingController.cancelScheduling,
+  validation: validation("cancelSchedulingValidator"),
   middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
 },
 {

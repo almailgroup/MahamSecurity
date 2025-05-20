@@ -8,12 +8,14 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { CheckConflictOptions } from "../../utils/interface/scheduling";
+import {
+  CheckConflictOptions,
+  PopulatedShift,
+} from "../../utils/interface/scheduling";
 import { Shifting } from "../../models/shiftingModel";
-import moment from "moment";
 import { throwError } from "../../utils/handler/errorHandler";
 
-// ✅ Create Scheduling
+// Create Scheduling
 async function createScheduling(req: Request, res: Response) {
   try {
     const companyId = await getCompanyId(req);
@@ -24,7 +26,7 @@ async function createScheduling(req: Request, res: Response) {
       guardId,
       shiftId,
       fromDate,
-      toDate
+      toDate,
     });
     if (hasConflict)
       return throwError(
@@ -58,7 +60,7 @@ async function createScheduling(req: Request, res: Response) {
   }
 }
 
-// ✅ Get All Scheduling
+// Get All Scheduling
 async function getAllScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
@@ -73,7 +75,11 @@ async function getAllScheduling(req: Request, res: Response) {
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
 
-    const match: any = { companyId: new Types.ObjectId(companyId) };
+    const match: any = {
+      companyId: new Types.ObjectId(companyId),
+      isCancel: 1,
+      isDeleted: 0,
+    };
 
     if (guardId && Types.ObjectId.isValid(guardId))
       match.guardId = new Types.ObjectId(guardId);
@@ -105,9 +111,6 @@ async function getAllScheduling(req: Request, res: Response) {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
-                isActive: 1,
-                location: 1,
-                address: 1,
               },
             },
           ],
@@ -117,28 +120,25 @@ async function getAllScheduling(req: Request, res: Response) {
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
 
       // 🔹 Populate company
-      {
-        $lookup: {
-          from: "users",
-          localField: "companyId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                mobile: 1,
-                profileImage: 1,
-                isActive: 1,
-                location: 1,
-                address: 1,
-              },
-            },
-          ],
-          as: "company",
-        },
-      },
-      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
+      // {
+      //   $lookup: {
+      //     from: "users",
+      //     localField: "companyId",
+      //     foreignField: "_id",
+      //     pipeline: [
+      //       {
+      //         $project: {
+      //           name: 1,
+      //           email: 1,
+      //           mobile: 1,
+      //           profileImage: 1,
+      //         },
+      //       },
+      //     ],
+      //     as: "company",
+      //   },
+      // },
+      // { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
 
       // 🔹 Populate site
       {
@@ -153,9 +153,6 @@ async function getAllScheduling(req: Request, res: Response) {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
-                isActive: 1,
-                location: 1,
-                address: 1,
               },
             },
           ],
@@ -216,13 +213,141 @@ async function getAllScheduling(req: Request, res: Response) {
   }
 }
 
-// ✅ Update Scheduling
+// Get Guard Schedules (Guard's own schedules)
+async function getGuardSchedules(req: Request, res: Response) {
+  try {
+    const guardId = req.user._id;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+
+    // Validate fromDate and toDate
+    if (fromDate && toDate) {
+      const fromDateObj = new Date(fromDate);
+      const toDateObj = new Date(toDate);
+
+      if (fromDateObj > toDateObj) {
+        return throwError(
+          "scheduling.FromDate_must_be_less_than_ToDate",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
+    const match: any = {
+      guardId: new Types.ObjectId(guardId),
+      isCancel: 1,
+      isDeleted: 0,
+    };
+
+    if (fromDate || toDate) {
+      if (fromDate && toDate) {
+        match.$or = [
+          { fromDate: { $gte: new Date(fromDate), $lte: new Date(toDate) } },
+          { toDate: { $gte: new Date(fromDate), $lte: new Date(toDate) } },
+          {
+            fromDate: { $lte: new Date(fromDate) },
+            toDate: { $gte: new Date(toDate) },
+          },
+        ];
+      } else if (fromDate) {
+        match.fromDate = { $gte: new Date(fromDate) };
+      } else if (toDate) {
+        match.toDate = { $lte: new Date(toDate) };
+      }
+    }
+
+    const pipeline: any[] = [
+      { $match: match },
+
+      // 🔹 Populate site
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1,
+              },
+            },
+          ],
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+
+      // 🔹 Populate shift
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "shiftId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+              },
+            },
+          ],
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+
+      // 🔸 Pagination and count
+      {
+        $facet: {
+          data: [
+            { $sort: { fromDate: 1 } },
+            { $skip: skip },
+            { $limit: limit },
+          ],
+          totalCount: [{ $count: "count" }],
+        },
+      },
+    ];
+
+    const result = await Scheduling.aggregate(pipeline);
+    const data = result[0]?.data || [];
+    const total = result[0]?.totalCount[0]?.count || 0;
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+      total,
+      page,
+      limit,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+// Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
     const { schedulingId, shiftId, guardId, siteId, fromDate, toDate } =
       req.body;
-
-    const scheduling = await Scheduling.findById(schedulingId);
+    const companyId: any = await getCompanyId(req);
+    const scheduling = await Scheduling.findOne({
+      _id: new Types.ObjectId(schedulingId),
+      companyId: new Types.ObjectId(companyId),
+      isCancel: 1,
+      isDeleted: 0,
+    });
     if (!scheduling)
       return throwError(
         "scheduling.Scheduling_Not_found",
@@ -280,48 +405,80 @@ async function updateScheduling(req: Request, res: Response) {
   }
 }
 
-// ✅ Cancel Scheduling
+// Cancel Scheduling
 async function cancelScheduling(req: Request, res: Response) {
   try {
-    const schedulingId = req.query.schedulingId as string;
-
+    const { schedulingId } = req.body;
     const scheduling = await Scheduling.findById(schedulingId);
-    if (!scheduling)
-      return throwError("scheduling.Not_found", StatusCodes.NOT_FOUND);
 
-    // scheduling.isCancel = true;
+    scheduling.isCancel = 2;
     await scheduling.save();
 
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      "scheduling.Cancelled"
+      "scheduling.Scheduling_cancelled_successfully"
     );
   } catch (error: any) {
-    return prepareErrorResponse(req, res, error.message, error.statusCode);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 }
 
-// ✅ Delete Scheduling
+// Delete Scheduling
 async function deleteScheduling(req: Request, res: Response) {
   try {
     const schedulingId = req.query.schedulingId as string;
+    if (!mongoose.Types.ObjectId.isValid(schedulingId)) {
+      return res
+        .status(400)
+        .json({ message: req.t("validation.Scheduling_Not_found") });
+    }
+    const companyId: any = await getCompanyId(req);
 
-    const scheduling = await Scheduling.findById(schedulingId);
-    if (!scheduling)
-      return throwError("scheduling.Not_found", StatusCodes.NOT_FOUND);
+    const scheduling = await Scheduling.findOne({
+      _id: new Types.ObjectId(schedulingId),
+      companyId: new Types.ObjectId(companyId),
+      isDeleted: 0,
+    });
+    if (!scheduling) {
+      return throwError(
+        "scheduling.Scheduling_Not_found",
+        StatusCodes.NOT_FOUND
+      );
+    }
 
-    await scheduling.deleteOne();
+    // Check if scheduling is in the past
+    // const currentDate = new Date();
+    // if (new Date(scheduling.fromDate) < currentDate) {
+    //   return throwError(
+    //     "scheduling.Cannot_delete_past_scheduling",
+    //     StatusCodes.BAD_REQUEST
+    //   );
+    // }
+
+    // Soft delete by updating isDeleted flag
+    scheduling.isDeleted = 1;
+    await scheduling.save();
 
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      "scheduling.Deleted"
+      "scheduling.Deleted_successfully"
     );
   } catch (error: any) {
-    return prepareErrorResponse(req, res, error.message, error.statusCode);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 }
 
@@ -332,82 +489,51 @@ async function checkGuardShiftConflict({
   toDate,
   schedulingId,
 }: CheckConflictOptions): Promise<boolean> {
-  const shift = await Shifting.findById(shiftId);
-  if (!shift) return false;
+  const newShift = await Shifting.findById(shiftId);
+  // console.log(newShift);
+  if (!newShift) return false;
 
-  // First check for exact duplicate shifts
-  const duplicateQuery: any = {
-    guardId: new mongoose.Types.ObjectId(guardId),
-    shiftId: new mongoose.Types.ObjectId(shiftId),
-    fromDate: new Date(fromDate),
-    toDate: new Date(toDate),
-    isCancel: 1
+  const existingSchedulings = await Scheduling.find({
+    guardId,
+    isDeleted: 0,
+    isCancel: 1,
+    _id: { $ne: schedulingId },
+  }).populate<{ shiftId: PopulatedShift }>("shiftId", "startTime endTime");
+  // console.log(existingSchedulings);
+
+  const timeToMinutes = (timeStr: string): number => {
+    const [hours, minutes] = timeStr.split(":").map(Number);
+    return hours * 60 + minutes;
   };
 
-  if (schedulingId) {
-    duplicateQuery._id = { $ne: new mongoose.Types.ObjectId(schedulingId) };
-  }
+  const newStartMin = timeToMinutes(newShift.startTime);
+  const newEndMin = timeToMinutes(newShift.endTime);
 
-  const duplicateExists = await Scheduling.findOne(duplicateQuery);
-  if (duplicateExists) {
-    return true; // Found exact duplicate
-  }
+  const fromDateObj = new Date(fromDate);
+  const toDateObj = new Date(toDate);
 
-  // Convert the input dates to proper datetime objects with shift times
-  const shiftStart = moment.utc(`${fromDate}T${shift.startTime}`).toDate();
-  const shiftEnd = moment.utc(`${toDate}T${shift.endTime}`).toDate();
+  for (const scheduling of existingSchedulings) {
+    if (scheduling.toDate < fromDateObj || scheduling.fromDate > toDateObj) {
+      continue;
+    }
 
-  // Query to find any existing schedules for this guard that overlap
-  const query: any = {
-    guardId: new mongoose.Types.ObjectId(guardId),
-    isCancel: 1, // Only check non-cancelled schedules
-    $or: [
-      // Check for schedules on the same date
-      {
-        fromDate: new Date(fromDate),
-        toDate: new Date(toDate)
-      }
-    ]
-  };
+    const existingStartMin = timeToMinutes(scheduling.shiftId.startTime);
+    const existingEndMin = timeToMinutes(scheduling.shiftId.endTime);
 
-  // Exclude the current scheduling if we're updating
-  if (schedulingId) {
-    query._id = { $ne: new mongoose.Types.ObjectId(schedulingId) };
-  }
-
-  // Fetch all potentially conflicting schedules
-  const conflicts = await Scheduling.find(query).populate("shiftId");
-
-  for (const conflict of conflicts) {
-    const existingShift: any = conflict.shiftId;
-    if (!existingShift?.startTime || !existingShift?.endTime) continue;
-
-    // Convert existing schedule times to proper datetime objects
-    const existingStart = moment
-      .utc(`${moment(conflict.fromDate).format("YYYY-MM-DD")}T${existingShift.startTime}`)
-      .toDate();
-    const existingEnd = moment
-      .utc(`${moment(conflict.toDate).format("YYYY-MM-DD")}T${existingShift.endTime}`)
-      .toDate();
-
-    // Check for time overlap only
-    const isOverlapping = (
-      (shiftStart >= existingStart && shiftStart < existingEnd) || // New shift starts during existing shift
-      (shiftEnd > existingStart && shiftEnd <= existingEnd) || // New shift ends during existing shift
-      (shiftStart <= existingStart && shiftEnd >= existingEnd) // New shift completely contains existing shift
-    );
-
-    if (isOverlapping) {
-      return true; // Conflict found
+    if (
+      (newStartMin < existingEndMin && newEndMin > existingStartMin) ||
+      (existingStartMin < newEndMin && existingEndMin > newStartMin)
+    ) {
+      return true;
     }
   }
-
-  return false; // No conflicts found
+  return false;
 }
 
 export default {
   createScheduling,
   getAllScheduling,
+  getGuardSchedules,
   updateScheduling,
   cancelScheduling,
   deleteScheduling,
