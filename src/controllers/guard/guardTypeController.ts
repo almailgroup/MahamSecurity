@@ -76,7 +76,8 @@ export const getGuardTypes = async (req: Request, res: Response) => {
                 .select(projection)
                 .skip(skip)
                 .limit(limit)
-                .sort({ title: 1 }),
+                .sort({ title: 1 })
+                .collation({ locale: 'en', strength: 2 }),
             GuardType.countDocuments(query),
         ]);
 
@@ -109,7 +110,7 @@ export const updateGuardType = async (req: Request, res: Response) => {
         const guardType = await GuardType.findOne({ _id, company: companyId, isDeleted: 0 });
 
         if (!guardType) {
-            return throwError("guardType.GuardType_not_found_or_deleted_or_unauthorized", StatusCodes.NOT_FOUND);
+            return throwError("guardType.GuardType_not_found", StatusCodes.NOT_FOUND);
         }
 
         if (title) {
@@ -160,14 +161,15 @@ export const updateGuardType = async (req: Request, res: Response) => {
 export const deleteGuardType = async (req: Request, res: Response) => {
     try {
         const { _id } = req.body;
-        const guardType = await GuardType.findById(_id);
+        const companyId = (req.user as UserPayload)._id;
+        const guardType = await GuardType.findOne({ _id, company: companyId });
         if (!guardType) {
             return throwError("guardType.GuardType_not_found", StatusCodes.NOT_FOUND);
         }
         if (guardType.isDeleted === 1) {
             return throwError("guardType.GuardType_already_deleted", StatusCodes.BAD_REQUEST);
         }
-         const guardsUsingType = await Guard.findOne({ guardType: _id });
+        const guardsUsingType = await Guard.findOne({company: companyId, guardType: _id });
         if (guardsUsingType) {
             return throwError(
                 "guardType.GuardType_in_use_by_guard",
@@ -196,12 +198,13 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
             return throwError("guardType.Invalid_guardTypeId", StatusCodes.BAD_REQUEST);
         }
 
-        const companyIdFromUser: any = await getCompanyId(req);
+        const companyId = await getCompanyId(req);
 
         const guardType = await GuardType.findOne({
             _id: guardTypeId,
             isDeleted: 0,
-            company: companyIdFromUser,
+            company: companyId,
+
         });
 
         if (!guardType) {
