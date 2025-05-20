@@ -343,6 +343,32 @@ export async function deleteSite(id: any) {
     }
 }
 
+export async function addSite(payload: any) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addSite, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function editSite(payload: any) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editSite, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
 
 // Guard Type
 export async function getGuardTypeList(params: any) {
