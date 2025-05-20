@@ -30,6 +30,9 @@ const ADMIN_API_URL = {
   addCompany: path(BASE_URL, "/company/create-company"),
   editCompany: path(BASE_URL, "/company/update-company"),
   deleteCompany: path(BASE_URL, "/company/delete-company"),
+  updateCompanyStatus: path(BASE_URL, "/company/update-status"),
+
+
 
   // Package Module
   getPackage: path(BASE_URL, "/package/get-package"),
@@ -40,7 +43,19 @@ const ADMIN_API_URL = {
   addGuardType: path(BASE_URL, "/gaurd/add-guard-type"),
   editGuardType: path(BASE_URL, "/gaurd/update-guard-type"),
   deleteGuardType: path(BASE_URL, "/gaurd/delete-guard-type"),
+  updateGuardTypeStatus: path(BASE_URL, "/gaurd/active-guard-types"),
+
+
+
+  // Guard Module
+  guardList: path(BASE_URL, "/gaurd/guard-list"),
+  addGuard: path(BASE_URL, "/gaurd/add-guard"),
+  editGuard: path(BASE_URL, "/gaurd/update-guard"),
+  deleteGuard: path(BASE_URL, "/gaurd/delete-guard"),
+  updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
+
   
+
   // Sites Module
   sitesList: path(BASE_URL, "/site/site-list"),
   addSite: path(BASE_URL, "/site/add-site"),

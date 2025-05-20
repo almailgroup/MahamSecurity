@@ -288,6 +288,26 @@ export async function deleteCompanyApi(userId: string) {
     }
 }
 
+export async function updateCompanyStatusApi(userId: string, isActive: number) {
+    try {
+        const response = await createAxiosPrivate().put(
+            ADMIN_API_URL.updateCompanyStatus,
+            {
+                userId,
+                isActive
+            }
+        );
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error.response?.data,
+            status: 2
+        };
+    }
+}
+
+
+
 //Packages
 export async function getPackageApi() {
     try {
@@ -396,5 +416,90 @@ export async function deleteGuardTypeApi(_id: string) {
             error: error.response?.data,
             status: 2
         }));
+    }
+}
+
+export async function updateGuardTypeStatusApi(guardTypeId: string) {
+    try {
+        const response = await createAxiosPrivate().patch(
+            `${ADMIN_API_URL.updateGuardTypeStatus}?guardTypeId=${guardTypeId}`
+        );
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+
+// Guard Module
+export async function getGuardList(params: any) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardList,{params: params,});
+         const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function addGuardApi(payload: any) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuard, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function editGuardApi(payload: any) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuard, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function deleteGuardApi(_id: string) {
+    try {
+        const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteGuard, {
+            data: { _id } // ✅ This sends body with DELETE
+        });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function updateGuardStatusApi(guardId: string) {
+    try {
+        const response = await createAxiosPrivate().patch(
+            `${ADMIN_API_URL.updateGuardStatus}?guardId=${guardId}`
+        );
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error.response?.data || "Unknown error",
+            status: 2
+        };
     }
 }
