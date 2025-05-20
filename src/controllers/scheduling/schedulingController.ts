@@ -15,6 +15,7 @@ import {
 import { CheckConflictOptions } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
+import { Guard } from "../../models/guardModel";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -28,6 +29,7 @@ async function createScheduling(req: Request, res: Response) {
       shiftId: shiftId,
       guardId: guardId,
       siteId: siteId,
+      fromDate: new Date(fromDate),
     });
 
     const hasConflict = await checkGuardShiftConflict({
@@ -84,7 +86,6 @@ async function getAllScheduling(req: Request, res: Response) {
 
     const match: any = {
       companyId: new Types.ObjectId(companyId),
-      isCancel: 1,
       isDeleted: 0,
     };
 
@@ -361,19 +362,20 @@ async function updateScheduling(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
 
-    // validate only the fields provided
-    await validateSchedulingData(companyId, {
-      shiftId: shiftId,
-      guardId: guardId,
-      siteId: siteId,
-    });
-
     // Final values for validation and conflict check
     const finalFromDate = fromDate || scheduling.fromDate;
     const finalToDate = toDate || scheduling.toDate;
+    const finalGuardId = guardId || scheduling.guardId;
+
+    // validate only the fields provided
+    await validateSchedulingData(companyId, {
+      shiftId: shiftId,
+      guardId: finalGuardId,
+      siteId: siteId,
+      fromDate: finalFromDate,
+    });
 
     // Use either new or existing values for conflict check
-    const finalGuardId = guardId || scheduling.guardId;
     const hasConflict = await checkGuardShiftConflict({
       guardId: finalGuardId,
       fromDate: finalFromDate,
@@ -508,6 +510,7 @@ async function deleteScheduling(req: Request, res: Response) {
   }
 }
 
+// Check guard shift conflict
 async function checkGuardShiftConflict({
   guardId,
   fromDate,
@@ -535,15 +538,17 @@ async function checkGuardShiftConflict({
   return existingSchedulings.length > 0;
 }
 
+// Validate body data
 async function validateSchedulingData(
   companyId: string,
   data: {
     shiftId?: string;
     guardId?: string;
     siteId?: string;
+    fromDate?: Date;
   }
 ) {
-  const { shiftId, guardId, siteId } = data;
+  const { shiftId, guardId, siteId, fromDate } = data;
 
   if (siteId) {
     const site = await findUserByCompany(siteId, companyId, UserType.SITES);
@@ -553,6 +558,22 @@ async function validateSchedulingData(
   if (guardId) {
     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
     if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+
+    // Get guard's join date from the database
+    const guardDetails = await Guard.findOne({ user: guardId })
+      .select("joinDate")
+      .lean();
+    if (guardDetails && fromDate && guardDetails.joinDate) {
+      const joinDate = new Date(guardDetails.joinDate);
+      const schedulingDate = new Date(fromDate);
+
+      if (schedulingDate < joinDate) {
+        throwError(
+          "scheduling.Cannot_schedule_before_join_date",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
   }
 
   if (shiftId) {

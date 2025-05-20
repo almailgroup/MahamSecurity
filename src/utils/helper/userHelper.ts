@@ -227,6 +227,50 @@ export const findShiftByName = async (
   return await Shifting.findOne(query);
 };
 
+export async function checkPackageLimits(
+  companyId: string,
+  type: UserType
+): Promise<boolean> {
+  try {
+    // Get company details with package info
+    const company = await User.findOne({ _id: companyId })
+      .populate("packageId")
+      .lean();
+
+    if (!company || !company.packageId) {
+      throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Check if package is expired
+    if (company.expiryDate && new Date(company.expiryDate) < new Date()) {
+      throwError("error.expiry_date_in_past", StatusCodes.BAD_REQUEST);
+    }
+
+    const packageData = company.packageId as any;
+    const limit =
+      type === UserType.GUARD ? packageData.guardLimit : packageData.siteLimit;
+
+    // Get current count
+    const count = await User.countDocuments({
+      companyId: new Types.ObjectId(companyId),
+      userType: type === UserType.GUARD ? UserType.GUARD : UserType.SITES,
+    });
+
+    if (count >= limit) {
+      throwError(
+        type === UserType.GUARD
+          ? "package.Guard_limit_exceeded"
+          : "package.Site_limit_exceeded",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    return true;
+  } catch (error: any) {
+    throw error;
+  }
+}
+
 // export const checkPermission = (permissionNames: string[] = []) => {
 //   return async (req: Request, res: Response, next: NextFunction) => {
 //     try {

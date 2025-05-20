@@ -82,7 +82,6 @@ async function getAllShifts(req: Request, res: Response) {
     // Build match conditions
     const matchStage: any = {
       companyId: new Types.ObjectId(companyId),
-      isActive: 1,
       isDeleted: 0,
     };
 
@@ -196,25 +195,17 @@ async function getAllShifts(req: Request, res: Response) {
 async function updateShifting(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { shiftingId, siteId, shiftName, startTime, endTime, description } =
-      req.body;
+    const { shiftingId, shiftName, startTime, endTime, description } = req.body;
 
     // Find existing shift
     const existingShift = await findShiftByCompany(shiftingId, companyId);
     if (!existingShift)
       return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
 
-    // DB Existence Checks
-    if (siteId) {
-      const site = await findUserByCompany(siteId, companyId, UserType.SITES);
-      if (!site)
-        return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-    }
-
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
     const newEndTime = endTime ?? existingShift.endTime;
-    const newSiteId = siteId ?? existingShift.siteId;
+    const newSiteId: any = existingShift.siteId;
 
     // Check for duplicate shift name in the same site (excluding current shift)
     if (shiftName) {
@@ -247,7 +238,6 @@ async function updateShifting(req: Request, res: Response) {
     }
 
     // Update only provided fields
-    if (siteId) existingShift.siteId = siteId;
     if (shiftName) existingShift.shiftName = shiftName;
     if (startTime) existingShift.startTime = startTime;
     if (endTime) existingShift.endTime = endTime;

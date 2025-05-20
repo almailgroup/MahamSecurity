@@ -11,7 +11,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId, checkPackageLimits } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import fs from "fs";
@@ -20,7 +20,11 @@ import path from "path";
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   try {
-    const companyIdFromUser = await getCompanyId(req);
+    const companyIdFromUser: any = await getCompanyId(req);
+    
+    // Check package limits before proceeding
+    await checkPackageLimits(companyIdFromUser, UserType.GUARD);
+
     const {
       name,
       email,
@@ -123,7 +127,6 @@ async function getAllGuards(req: Request, res: Response) {
     const matchStage: any = {
       userType: UserType.GUARD,
       companyId: companyId,
-      isActive: 1,
       isDeleted: 0,
     };
 

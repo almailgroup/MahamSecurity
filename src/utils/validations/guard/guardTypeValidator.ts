@@ -162,6 +162,14 @@ const guardValidator = (req: Request) =>
       .refine((val) => !isNaN(Date.parse(val)), {
         message: req.t("validation.join_date_invalid"),
       })
+      .refine((val) => {
+        const joinDate = new Date(val);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Set to start of day
+        return joinDate >= today;
+      }, {
+        message: req.t("validation.join_date_must_be_future"),
+      })
       .transform((val) => new Date(val)),
 
     address: z
@@ -289,6 +297,14 @@ const guardupdateValidator = (req: Request) =>
         .string()
         .refine((val) => !isNaN(Date.parse(val)), {
           message: req.t("validation.join_date_invalid"),
+        })
+        .refine((val) => {
+          const joinDate = new Date(val);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0); // Set to start of day
+          return joinDate >= today;
+        }, {
+          message: req.t("validation.join_date_must_be_future"),
         })
         .transform((val) => new Date(val))
         .optional(),
@@ -455,23 +471,23 @@ const guardupdateValidator = (req: Request) =>
       }
     });
 
-const guardStatusValidator = (req: Request) =>
-  z
-    .object({
-      guardId: objectIdValidator(req, "guardId"),
-      isActive: z.number({
-        required_error: req.t("validation.is_active_required"),
-        invalid_type_error: req.t("validation.is_active_number"),
-      }),
-    })
-    .superRefine((data, ctx: any) => {
-      if (![1, 2].includes(data.isActive)) {
-        ctx.addIssue({
-          path: ["isActive"],
-          message: req.t("validation.invalid_status_value"),
-        });
-      }
-    });
+// const guardStatusValidator = (req: Request) =>
+//   z
+//     .object({
+//       guardId: objectIdValidator(req, "guardId"),
+//       isActive: z.number({
+//         required_error: req.t("validation.is_active_required"),
+//         invalid_type_error: req.t("validation.is_active_number"),
+//       }),
+//     })
+//     .superRefine((data, ctx: any) => {
+//       if (![1, 2].includes(data.isActive)) {
+//         ctx.addIssue({
+//           path: ["isActive"],
+//           message: req.t("validation.invalid_status_value"),
+//         });
+//       }
+//     });
 
 export default {
   guardTypeValidator,

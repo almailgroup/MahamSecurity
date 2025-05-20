@@ -6,12 +6,16 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import { findUserByCompany, getCompanyId, checkPackageLimits } from "../../utils/helper/userHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
     try {
-        const companyIdFromUser = await getCompanyId(req);
+        const companyIdFromUser: any = await getCompanyId(req);
+        
+        // Check package limits before proceeding
+        await checkPackageLimits(companyIdFromUser, UserType.SITES);
+
         const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
         const hashedPassword = bcryptPassword(password);
         // User creation payload
@@ -54,7 +58,6 @@ async function getAllSites(req: Request, res: Response) {
         const matchStage: any = {
             userType: UserType.SITES,
             companyId: companyIdFromUser,
-            isActive: 1,
             isDeleted: 0
         };
 
