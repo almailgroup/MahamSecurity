@@ -12,3 +12,17 @@ export const objectIdValidator = (req: Request, fieldName: string) =>
     .refine((val) => mongoose.Types.ObjectId.isValid(val), {
       message: req.t(`validation.${fieldName}_invalid`),
     });
+
+export const MINIMUM_AGE = 18;
+
+export const validateMinimumAge = (dateString: string, minimumAge: number = MINIMUM_AGE) => {
+  const dob = new Date(dateString);
+  const today = new Date();
+  const age = today.getFullYear() - dob.getFullYear();
+  const monthDiff = today.getMonth() - dob.getMonth();
+  
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+    return age - 1 >= minimumAge;
+  }
+  return age >= minimumAge;
+};

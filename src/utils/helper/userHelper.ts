@@ -36,12 +36,33 @@ export async function findUserByType(
   return user;
 }
 
-export const shiftExists = async (shiftId: string) => {
-  return await Shifting.findOne({
-    _id: shiftId,
+export async function findUserByCompany(
+  _id: string | Types.ObjectId,
+  companyId: string | Types.ObjectId,
+  type: UserType
+) {
+  const user = await User.findOne({
+    _id: new Types.ObjectId(_id),
+    userType: type,
+    companyId,
     isActive: 1,
     isDeleted: 0,
-  }).lean();
+  })
+    .select("_id mobile email name userType")
+    .lean();
+  return user;
+}
+
+export const findShiftByCompany = async (
+  shiftId: string,
+  companyId: string | Types.ObjectId
+) => {
+  return await Shifting.findOne({
+    _id: shiftId,
+    companyId,
+    isActive: 1,
+    isDeleted: 0,
+  });
 };
 
 export async function findCompanyGuardById(
@@ -181,18 +202,22 @@ export const findSchedulingById = async (schedulingId: any, companyId: any) => {
   try {
     return await Scheduling.findOne({
       _id: new Types.ObjectId(schedulingId),
-      companyId: new Types.ObjectId(companyId)
+      companyId: new Types.ObjectId(companyId),
     });
   } catch (error) {
     return null;
   }
 };
 
-export const findShiftByName = async (siteId: string | Types.ObjectId, shiftName: string, excludeShiftId?: string | Types.ObjectId) => {
+export const findShiftByName = async (
+  siteId: string | Types.ObjectId,
+  shiftName: string,
+  excludeShiftId?: string | Types.ObjectId
+) => {
   const query: any = {
     siteId: siteId,
     shiftName: shiftName,
-    isDeleted: 0
+    isDeleted: 0,
   };
 
   if (excludeShiftId) {

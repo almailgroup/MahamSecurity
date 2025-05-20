@@ -203,6 +203,7 @@
     "dateOfBirth_required": "Date of birth is required.",
     "dateOfBirth_invalid": "Date of birth must be a valid date.",
     "dateOfBirth_invalid_type": "Date of birth must be a string.",
+    "dateOfBirth_must_be_past": "Date of birth cannot be a future date.",
 
     "guardId_required": "Guard ID is required.",
     "guardId_invalid_type": "Guard ID must be a string.",
@@ -295,6 +296,8 @@
     "to_date_required": "To date is required",
     "invalid_date_format": "Invalid date format",
     "from_must_be_less_than_to": "From date must be earlier than To date",
+    "from_date_must_be_future": "From date must be today or a future date.",
+    "to_date_must_be_future": "To date must be today or a future date.",
 
     "schedulingId_required": "Scheduling ID is required.",
     "schedulingId_invalid": "Invalid scheduling ID.",
@@ -401,8 +404,7 @@
     "Instruction_deactivated":"Instruction deactivated successfully.",
     "Invalid_status_value":"Invalid status value.",
     "Instruction_id_required":"Instruction id is required.",
-    "Instruction_already_exists": "Title already exists.",
-    "Invalid_instructionId": "Invalid instruction id."
+    "Instruction_already_exists": "Title already exists."
   },
   "site":{
     "Site_created": "Site created successfully.",
@@ -436,14 +438,7 @@
     "visitor_not_found":"Visitor not found.",
     "visitor_updated":"Visitor updated successfully.",
     "visitor_already_deleted":"Visitor already deleted.",
-    "visitor_deleted":"Visitor deleted successfully.",
-   "Check-in_date_cannot_be_in_the_past":"Check-in date cannot be in the past.",
-   "Check-in_and_check-out_must_not_exceed_allowed_range":"Check-in and check-out must not exceed allowed range.",
-   "Check-in_must_be_before_or_equal_to_check-out":"Check-in must be before or equal to check-out.",
-   "Duplicate_entry_for_this_time_range":"Duplicate entry for this time range.",
-   "Overlapping_visitor_entry_exists":"Overlapping visitor entry exists.",
-   "Check-in_must_not_exceed_allowed_range":"Check-in must not exceed allowed range.",
-   "Overlapping_site_scheduling_exists":"Overlapping site scheduling exists."
+    "visitor_deleted":"Visitor deleted successfully."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",

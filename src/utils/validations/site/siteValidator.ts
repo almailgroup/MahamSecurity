@@ -3,11 +3,9 @@ import { Request } from "express";
 import { objectIdValidator } from "../common/commonValidator";
 import {
   emailExistsForOtherUser,
-  findUserByType,
   mobileExistsForOtherUser,
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
-import { UserType } from "../../enum";
 
 const siteValidator = (req: Request) =>
   z.object({
@@ -206,15 +204,6 @@ const siteUpdateValidator = (req: Request) =>
         .optional(),
     })
     .superRefine(async (data, ctx: any) => {
-      // 🔸 DB Existence Checks
-      if (!(await findUserByType(data.siteId, UserType.SITES))) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: req.t("validation.site_not_found"),
-          path: ["siteId"],
-        });
-      }
-
       // Check email exist
       if (data.email && data.siteId) {
         const existingEmail = await emailExistsForOtherUser(
