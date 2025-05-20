@@ -6,7 +6,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import {  getCompanyId } from "../../utils/helper/userHelper";
+import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -122,11 +122,12 @@ async function getAllSites(req: Request, res: Response) {
 // Update site
 async function updateSite(req: Request, res: Response) {
     try {
-        const companyIdFromUser = await getCompanyId(req);
+        const companyIdFromUser: any = await getCompanyId(req);
         const { siteId, name, email, mobile, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
 
         // find site
-        const site = await User.findOne({ _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0, isActive: 1 });
+        const site = await findUserByCompany(siteId, companyIdFromUser, UserType.SITES)
+        if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         // Build address object
         const addressFields: any = {};
@@ -176,13 +177,8 @@ async function deleteSite(req: Request, res: Response) {
             isActive: 1
         });
 
-        if (!site) {
-            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        if (site.isDeleted === 1) {
-            return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
-        }
+        if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        if (site.isDeleted === 1) return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
 
         site.isDeleted = 1;
         await site.save();
@@ -209,9 +205,8 @@ async function updateSiteStatus(req: Request, res: Response) {
             isDeleted: 0
         });
 
-        if (!site) {
+        if (!site) 
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-        }
 
         // Toggle isActive
         const newStatus = site.isActive === 1 ? 2 : 1;

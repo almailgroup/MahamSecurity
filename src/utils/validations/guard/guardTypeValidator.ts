@@ -1,6 +1,6 @@
 import { Request } from "express";
 import { z } from "zod";
-import { objectIdValidator } from "../common/commonValidator";
+import { objectIdValidator, validateMinimumAge } from "../common/commonValidator";
 import {
   checkValidGuardType,
   emailExistsForOtherUser,
@@ -105,6 +105,16 @@ const guardValidator = (req: Request) =>
       .min(1, req.t("validation.dateOfBirth_required")) // handles empty strings
       .refine((val) => !isNaN(Date.parse(val)), {
         message: req.t("validation.dateOfBirth_invalid"),
+      })
+      .refine((val) => {
+        const dob = new Date(val);
+        const today = new Date();
+        return dob < today;
+      }, {
+        message: req.t("validation.dateOfBirth_must_be_past"),
+      })
+      .refine((val) => validateMinimumAge(val), {
+        message: req.t("validation.dateOfBirth_must_be_18"),
       })
       .transform((val) => new Date(val)),
 
@@ -418,6 +428,28 @@ const guardupdateValidator = (req: Request) =>
           ctx.addIssue({
             path: ["guardType"],
             message: req.t("guardType.GuardType_not_found"),
+          });
+        }
+      }
+
+      // Date of Birth validations
+      if (data.dateOfBirth) {
+        const dob = new Date(data.dateOfBirth);
+        const today = new Date();
+
+        // Check if date is in the past
+        if (dob >= today) {
+          ctx.addIssue({
+            path: ["dateOfBirth"],
+            message: req.t("validation.dateOfBirth_must_be_past"),
+          });
+        }
+
+        // Check minimum age requirement
+        if (!validateMinimumAge(data.dateOfBirth.toISOString())) {
+          ctx.addIssue({
+            path: ["dateOfBirth"],
+            message: req.t("validation.dateOfBirth_must_be_18"),
           });
         }
       }

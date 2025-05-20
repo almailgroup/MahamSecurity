@@ -90,4 +90,4 @@ const authRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(authRoutesArray, router, true);
+export default apiRouteHandler(authRoutesArray, router, false);

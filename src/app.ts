@@ -12,7 +12,6 @@ import i18next, { t } from "i18next"
 import { initI18n } from './i18n/i18n';
 import { createDirectoryIfNotExists } from './utils/common';
 import { applySecurityHeaders } from './utils/helmetConfig';
-import { initializeCronJobs } from './cronjobs';
 
 initI18n().catch((e) => console.log(e));
 
@@ -40,9 +39,6 @@ app.set('view engine', 'ejs');
 
 createDirectoryIfNotExists(join(__dirname, "../uploads/"));
 app.use("/uploads", express.static(join(__dirname, "../uploads/")));
-
-// Initialize cronjobs
-// initializeCronJobs();
 
 // handle routes
 app.use("/", routes)

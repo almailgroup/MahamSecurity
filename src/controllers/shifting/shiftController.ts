@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Shifting } from "../../models/shiftingModel";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import {
+  findShiftByCompany,
+  findShiftByName,
+  findUserByCompany,
+  getCompanyId,
+} from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import {
   prepareErrorResponse,
@@ -9,18 +14,30 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { Types } from "mongoose";
+import { UserType } from "../../utils/enum";
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
   try {
-    const companyId = await getCompanyId(req);
-
+    const companyId: any = await getCompanyId(req);
     const { siteId, shiftName, startTime, endTime, description } = req.body;
     const createdBy = req.user._id;
+
+    // DB Existence Checks for site
+    const site = await findUserByCompany(siteId, companyId, UserType.SITES);
+    if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     // Conflict check: same site, overlapping shift time
     const conflict = await hasShiftConflict({ siteId, startTime, endTime });
     if (conflict) throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
+
+    // Check for duplicate shift name in the same site
+    const existingShift = await findShiftByName(siteId, shiftName);
+    if (existingShift)
+      return throwError(
+        "validation.shift_name_already_exists",
+        StatusCodes.CONFLICT
+      );
 
     await Shifting.create({
       companyId,
@@ -64,7 +81,7 @@ async function getAllShifts(req: Request, res: Response) {
 
     // Build match conditions
     const matchStage: any = {
-      companyId : new Types.ObjectId(companyId),
+      companyId: new Types.ObjectId(companyId),
       isActive: 1,
       isDeleted: 0,
     };
@@ -178,20 +195,43 @@ async function getAllShifts(req: Request, res: Response) {
 // Update Shifting
 async function updateShifting(req: Request, res: Response) {
   try {
+    const companyId: any = await getCompanyId(req);
     const { shiftingId, siteId, shiftName, startTime, endTime, description } =
       req.body;
 
     // Find existing shift
-    const existingShift = await Shifting.findOne({
-      _id: shiftingId,
-      isActive: 1,
-      isDeleted: 0,
-    });
+    const existingShift = await findShiftByCompany(shiftingId, companyId);
+    if (!existingShift)
+      return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+
+    // DB Existence Checks
+    if (siteId) {
+      const site = await findUserByCompany(siteId, companyId, UserType.SITES);
+      if (!site)
+        return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+    }
 
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
     const newEndTime = endTime ?? existingShift.endTime;
     const newSiteId = siteId ?? existingShift.siteId;
+
+    // Check for duplicate shift name in the same site (excluding current shift)
+    if (shiftName) {
+      const existingShift = await findShiftByName(
+        newSiteId,
+        shiftName,
+        shiftingId
+      );
+
+      if (existingShift) {
+        return throwError(
+          "validation.shift_name_already_exists",
+          StatusCodes.CONFLICT
+        );
+      }
+    }
+
     validateStartEndTime(newStartTime, newEndTime);
 
     // If siteId, startTime and endTime are all present after update, check conflicts
@@ -234,6 +274,7 @@ async function updateShifting(req: Request, res: Response) {
 // Active and Deactive Shift
 async function updateShiftingStatus(req: Request, res: Response) {
   try {
+    const companyId: any = await getCompanyId(req);
     const shiftingId = req.query.shiftingId as string;
 
     if (!shiftingId || !Types.ObjectId.isValid(shiftingId))
@@ -242,6 +283,7 @@ async function updateShiftingStatus(req: Request, res: Response) {
     // Find existing shift, must not be deleted
     const existingShift = await Shifting.findOne({
       _id: shiftingId,
+      companyId,
       isDeleted: 0,
     });
     if (!existingShift)
@@ -286,16 +328,24 @@ async function updateShiftingStatus(req: Request, res: Response) {
 // Delete shift
 async function deleteShifting(req: Request, res: Response) {
   try {
-    const { shiftingId } = req.query;
+    const companyId: any = await getCompanyId(req);
+    const shiftingId = req.query.shiftingId as string;
+    if (!shiftingId || !Types.ObjectId.isValid(shiftingId))
+      return throwError("shifting.Invalid_shift_id", StatusCodes.BAD_REQUEST);
 
     // Find shift not already deleted
     const existingShift = await Shifting.findOne({
       _id: shiftingId,
-      isActive: 1,
-      isDeleted: 0,
+      companyId,
     });
     if (!existingShift)
       return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+
+    if (existingShift.isDeleted === 1)
+      return throwError(
+        "shifting.Shift_already_deleted",
+        StatusCodes.BAD_REQUEST
+      );
 
     existingShift.isDeleted = 1;
     existingShift.isActive = 2;
@@ -345,7 +395,7 @@ async function hasShiftConflict({
 
   if (excludeId) {
     query._id = { $ne: excludeId };
-  }  
+  }
   return await Shifting.findOne(query);
 }
 

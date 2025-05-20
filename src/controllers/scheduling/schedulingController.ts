@@ -2,29 +2,36 @@ import { Request, Response } from "express";
 import { Scheduling } from "../../models/schedulingModel";
 import { StatusCodes } from "http-status-codes";
 import mongoose, { Types } from "mongoose";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import {
+  findShiftByCompany,
+  findUserByCompany,
+  getCompanyId,
+} from "../../utils/helper/userHelper";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import {
-  CheckConflictOptions,
-  PopulatedShift,
-} from "../../utils/interface/scheduling";
-import { Shifting } from "../../models/shiftingModel";
+import { CheckConflictOptions } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
+import { UserType } from "../../utils/enum";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
   try {
-    const companyId = await getCompanyId(req);
+    const companyId: any = await getCompanyId(req);
     const { shiftId, guardId, siteId, fromDate, toDate } = req.body;
     const assignedBy = req.user._id;
 
+    // validate body
+    await validateSchedulingData(companyId, {
+      shiftId: shiftId,
+      guardId: guardId,
+      siteId: siteId,
+    });
+
     const hasConflict = await checkGuardShiftConflict({
       guardId,
-      shiftId,
       fromDate,
       toDate,
     });
@@ -354,25 +361,21 @@ async function updateScheduling(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
 
+    // validate only the fields provided
+    await validateSchedulingData(companyId, {
+      shiftId: shiftId,
+      guardId: guardId,
+      siteId: siteId,
+    });
+
     // Final values for validation and conflict check
     const finalFromDate = fromDate || scheduling.fromDate;
     const finalToDate = toDate || scheduling.toDate;
 
-    // Validate fromDate < toDate
-    if (new Date(finalFromDate) >= new Date(finalToDate)) {
-      return throwError(
-        "scheduling.FromDate_must_be_less_than_ToDate",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     // Use either new or existing values for conflict check
     const finalGuardId = guardId || scheduling.guardId;
-    const finalShiftId = shiftId || scheduling.shiftId;
-
     const hasConflict = await checkGuardShiftConflict({
       guardId: finalGuardId,
-      shiftId: finalShiftId,
       fromDate: finalFromDate,
       toDate: finalToDate,
       schedulingId, // exclude current scheduling
@@ -408,8 +411,31 @@ async function updateScheduling(req: Request, res: Response) {
 // Cancel Scheduling
 async function cancelScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId } = req.body;
-    const scheduling = await Scheduling.findById(schedulingId);
+    const schedulingId = req.query.schedulingId as string;
+    if (!mongoose.Types.ObjectId.isValid(schedulingId)) {
+      return res
+        .status(400)
+        .json({ message: req.t("validation.schedulingId_invalid") });
+    }
+
+    const companyId: any = await getCompanyId(req);
+    const scheduling = await Scheduling.findOne({
+      _id: new Types.ObjectId(schedulingId),
+      companyId: new Types.ObjectId(companyId),
+      isDeleted: 0,
+    });
+    if (!scheduling)
+      return throwError(
+        "scheduling.Scheduling_Not_found",
+        StatusCodes.NOT_FOUND
+      );
+
+    // Check if scheduling is already cancelled
+    if (scheduling.isCancel === 2)
+      return throwError(
+        "validation.scheduling_already_cancelled",
+        StatusCodes.NOT_FOUND
+      );
 
     scheduling.isCancel = 2;
     await scheduling.save();
@@ -437,7 +463,7 @@ async function deleteScheduling(req: Request, res: Response) {
     if (!mongoose.Types.ObjectId.isValid(schedulingId)) {
       return res
         .status(400)
-        .json({ message: req.t("validation.Scheduling_Not_found") });
+        .json({ message: req.t("validation.schedulingId_invalid") });
     }
     const companyId: any = await getCompanyId(req);
 
@@ -484,51 +510,104 @@ async function deleteScheduling(req: Request, res: Response) {
 
 async function checkGuardShiftConflict({
   guardId,
-  shiftId,
   fromDate,
   toDate,
   schedulingId,
 }: CheckConflictOptions): Promise<boolean> {
-  const newShift = await Shifting.findById(shiftId);
-  // console.log(newShift);
-  if (!newShift) return false;
+  const fromDateObj = new Date(fromDate);
+  const toDateObj = new Date(toDate);
 
+  // Get all existing scheduling entries for this guard that overlap the new range
   const existingSchedulings = await Scheduling.find({
     guardId,
     isDeleted: 0,
     isCancel: 1,
     _id: { $ne: schedulingId },
-  }).populate<{ shiftId: PopulatedShift }>("shiftId", "startTime endTime");
-  // console.log(existingSchedulings);
+    $or: [
+      {
+        fromDate: { $lte: toDateObj },
+        toDate: { $gte: fromDateObj },
+      },
+    ],
+  });
 
-  const timeToMinutes = (timeStr: string): number => {
-    const [hours, minutes] = timeStr.split(":").map(Number);
-    return hours * 60 + minutes;
-  };
-
-  const newStartMin = timeToMinutes(newShift.startTime);
-  const newEndMin = timeToMinutes(newShift.endTime);
-
-  const fromDateObj = new Date(fromDate);
-  const toDateObj = new Date(toDate);
-
-  for (const scheduling of existingSchedulings) {
-    if (scheduling.toDate < fromDateObj || scheduling.fromDate > toDateObj) {
-      continue;
-    }
-
-    const existingStartMin = timeToMinutes(scheduling.shiftId.startTime);
-    const existingEndMin = timeToMinutes(scheduling.shiftId.endTime);
-
-    if (
-      (newStartMin < existingEndMin && newEndMin > existingStartMin) ||
-      (existingStartMin < newEndMin && existingEndMin > newStartMin)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  // If any overlapping scheduling exists for the same day(s), conflict is true
+  return existingSchedulings.length > 0;
 }
+
+async function validateSchedulingData(
+  companyId: string,
+  data: {
+    shiftId?: string;
+    guardId?: string;
+    siteId?: string;
+  }
+) {
+  const { shiftId, guardId, siteId } = data;
+
+  if (siteId) {
+    const site = await findUserByCompany(siteId, companyId, UserType.SITES);
+    if (!site) throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+  }
+
+  if (guardId) {
+    const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
+    if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+  }
+
+  if (shiftId) {
+    const shift = await findShiftByCompany(shiftId, companyId);
+    if (!shift) throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+  }
+}
+
+// async function checkGuardShiftConflict({
+//   guardId,
+//   shiftId,
+//   fromDate,
+//   toDate,
+//   schedulingId,
+// }: CheckConflictOptions): Promise<boolean> {
+//   const newShift = await Shifting.findById(shiftId);
+//   // console.log(newShift);
+//   if (!newShift) return false;
+
+//   const existingSchedulings = await Scheduling.find({
+//     guardId,
+//     isDeleted: 0,
+//     isCancel: 1,
+//     _id: { $ne: schedulingId },
+//   }).populate<{ shiftId: PopulatedShift }>("shiftId", "startTime endTime");
+//   // console.log(existingSchedulings);
+
+//   const timeToMinutes = (timeStr: string): number => {
+//     const [hours, minutes] = timeStr.split(":").map(Number);
+//     return hours * 60 + minutes;
+//   };
+
+//   const newStartMin = timeToMinutes(newShift.startTime);
+//   const newEndMin = timeToMinutes(newShift.endTime);
+
+//   const fromDateObj = new Date(fromDate);
+//   const toDateObj = new Date(toDate);
+
+//   for (const scheduling of existingSchedulings) {
+//     if (scheduling.toDate < fromDateObj || scheduling.fromDate > toDateObj) {
+//       continue;
+//     }
+
+//     const existingStartMin = timeToMinutes(scheduling.shiftId.startTime);
+//     const existingEndMin = timeToMinutes(scheduling.shiftId.endTime);
+
+//     if (
+//       (newStartMin < existingEndMin && newEndMin > existingStartMin) ||
+//       (existingStartMin < newEndMin && existingEndMin > newStartMin)
+//     ) {
+//       return true;
+//     }
+//   }
+//   return false;
+// }
 
 export default {
   createScheduling,

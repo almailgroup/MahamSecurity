@@ -1,16 +1,6 @@
 import mongoose, { Schema, Document, model } from 'mongoose';
 import AppStatic from '../utils/common/AppStatic';
-
-export enum Days {
-    SUNDAY = 0,
-    MONDAY = 1,
-    TUESDAY = 2,
-    WEDNESDAY = 3,
-    THURSDAY = 4,
-    FRIDAY = 5,
-    SATURDAY = 6
-}
-
+import { Days } from '../utils/enum';
 export interface AvailabilitySetting extends Document {
     user: mongoose.Types.ObjectId;
     days: Days[];

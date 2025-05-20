@@ -37,7 +37,6 @@ const schedulingRoutesArray: RouteProps[] = [
   method: "patch",
   path: "/cancel-scheduling",
   handler: schedulingController.cancelScheduling,
-  validation: validation("cancelSchedulingValidator"),
   middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
 },
 {
