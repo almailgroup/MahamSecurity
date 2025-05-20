@@ -69,7 +69,7 @@ export const getGuardTypes = async (req: Request, res: Response) => {
         }
 
         // Fields to return: only _id and title as in your sample
-        const projection = "title";
+        const projection = "title isActive";
 
         const [guardTypes, total] = await Promise.all([
             GuardType.find(query)

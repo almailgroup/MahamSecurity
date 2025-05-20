@@ -42,7 +42,7 @@ const instructionRoutesArray: RouteProps[] = [
         ],
     },
     {
-        method: 'put',
+        method: 'patch',
         path: '/update-instruction-status',
         handler: instructionController.updateInstructionStatus,
         middleware: [

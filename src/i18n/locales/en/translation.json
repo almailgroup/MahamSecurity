@@ -390,7 +390,8 @@
     "Instruction_deactivated":"Instruction deactivated successfully.",
     "Invalid_status_value":"Invalid status value.",
     "Instruction_id_required":"Instruction id is required.",
-    "Instruction_already_exists": "Title already exists."
+    "Instruction_already_exists": "Title already exists.",
+    "Invalid_instructionId": "Invalid instruction id."
   },
   "site":{
     "Site_created": "Site created successfully.",
@@ -424,7 +425,14 @@
     "visitor_not_found":"Visitor not found.",
     "visitor_updated":"Visitor updated successfully.",
     "visitor_already_deleted":"Visitor already deleted.",
-    "visitor_deleted":"Visitor deleted successfully."
+    "visitor_deleted":"Visitor deleted successfully.",
+   "Check-in_date_cannot_be_in_the_past":"Check-in date cannot be in the past.",
+   "Check-in_and_check-out_must_not_exceed_allowed_range":"Check-in and check-out must not exceed allowed range.",
+   "Check-in_must_be_before_or_equal_to_check-out":"Check-in must be before or equal to check-out.",
+   "Duplicate_entry_for_this_time_range":"Duplicate entry for this time range.",
+   "Overlapping_visitor_entry_exists":"Overlapping visitor entry exists.",
+   "Check-in_must_not_exceed_allowed_range":"Check-in must not exceed allowed range.",
+   "Overlapping_site_scheduling_exists":"Overlapping site scheduling exists."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",

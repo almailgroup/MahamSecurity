@@ -4,7 +4,7 @@ import { Instruction } from "../../models/instructionModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { findUserByType } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
 
@@ -100,11 +100,12 @@ export const updateInstruction = async (req: Request, res: Response) => {
 export const deleteInstruction = async (req: Request, res: Response) => {
   try {
     const instructionId = req.query.instructionId as string;
+    const userId = (req.user as UserPayload)._id;
     if (!instructionId || typeof instructionId !== 'string') {
       return throwError("instruction.Instruction_id_required", StatusCodes.BAD_REQUEST);
     }
 
-    const instruction = await Instruction.findById(instructionId);
+    const instruction = await Instruction.findOne({ _id: instructionId, company: userId, isDeleted: 0 });
 
     if (!instruction) {
       return await prepareErrorResponse(req, res, "instruction.Instruction_not_found", StatusCodes.NOT_FOUND)
@@ -129,36 +130,44 @@ export const deleteInstruction = async (req: Request, res: Response) => {
 
 export const updateInstructionStatus = async (req: Request, res: Response) => {
   try {
-    const { instructionId, isActive } = req.body;
-    const activeStatus = typeof isActive === 'string' ? parseInt(isActive) : isActive;
+    const instructionId = req.query.instructionId as string;
 
-    if (isNaN(activeStatus) || ![1, 2].includes(activeStatus)) {
-      return throwError(
-        "instruction.Invalid_status_value",
-        StatusCodes.UNPROCESSABLE_ENTITY,
-        { validValues: [1, 2] }
-      );
+    if (!instructionId || !Types.ObjectId.isValid(instructionId)) {
+      return throwError("instruction.Invalid_instructionId", StatusCodes.BAD_REQUEST);
     }
-    const instruction = await Instruction.findById(instructionId);
 
-    instruction.isActive = activeStatus;
+    const instruction = await Instruction.findOne({
+      _id: instructionId,
+      isDeleted: 0,
+    });
+
+    if (!instruction) {
+      return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Toggle active status
+    const newStatus = instruction.isActive === 1 ? 2 : 1;
+
+    instruction.isActive = newStatus;
     await instruction.save();
-    const message = activeStatus === 1
-      ? "instruction.Instruction_activated"
-      : "instruction.Instruction_deactivated";
+
+    const message =
+      newStatus === 1
+        ? "instruction.Instruction_activated"
+        : "instruction.Instruction_deactivated";
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
-
   } catch (error: any) {
-    console.error('Error updating instruction status:', error);
+    console.error("Error updating instruction status:", error);
     return await prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR,
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   }
 };
+
 
 export default {
   createInstruction,
