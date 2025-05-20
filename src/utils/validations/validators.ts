@@ -60,4 +60,5 @@ export default {
   // scheduling validator
   schedulingValidator : schedulingValidator.schedulingValidator,
   updateSchedulingValidator: schedulingValidator.updateSchedulingValidator,
+  cancelSchedulingValidator: schedulingValidator.cancelSchedulingValidator,
 };

@@ -10,6 +10,7 @@ interface schedulingModelDoc {
   fromDate: Date;
   toDate: Date;
   isCancel?: number;
+  isDeleted?: number;
 }
 
 const schedulingModelSchema = new Schema<schedulingModelDoc>(
@@ -45,6 +46,11 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
       type: Number,
       default: 1,
       comment: "1 -> No | 2 -> Yes",
+    },
+    isDeleted: {
+      type: Number,
+      default: 0,
+      comment: "0 -> No | 1 -> Yes",
     },
   },
   { timestamps: true }

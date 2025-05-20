@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
+import { mobileExistsForOtherUser } from "../../helper/userHelper";
 
 const sendOtpToOldCredentialValidator = (req: Request) =>
   z.object({
@@ -22,13 +23,11 @@ const changeCredentialValidator = (req: Request) =>
       token: z
         .string({ required_error: req.t("validation.token_required") })
         .min(1, req.t("validation.token_required")),
-      mobile: z.preprocess((value) => {
-        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
-      }, z.string().optional()),
+      mobile: z.string().optional(),
       email: z.string().optional(),
       // email: z.string().email(req.t("validation.invalid_email")).optional(),
     })
-    .superRefine((data, ctx: any) => {
+    .superRefine(async (data, ctx: any) => {
       if (data?.type == 1 && !data?.mobile) {
         ctx.addIssue({
           path: ["mobile"],
@@ -62,6 +61,24 @@ const changeCredentialValidator = (req: Request) =>
               message: req.t("validation.invalid_email"),
             });
           }
+        }
+      }
+
+      if (data?.type == 1 && data?.mobile) {
+        const existingMobile = await mobileExistsForOtherUser(data.mobile);
+        if (existingMobile) {
+          ctx.addIssue({
+            path: ["mobile"],
+            message: req.t("validation.mobile_already_exist"),
+          });
+        }
+
+        const phoneCheck = checkValidPhoneNumber(data.mobile);
+        if (!phoneCheck) {
+          ctx.addIssue({
+            path: ["mobile"],
+            message: req.t("validation.mobile_invalid"),
+          });
         }
       }
     });

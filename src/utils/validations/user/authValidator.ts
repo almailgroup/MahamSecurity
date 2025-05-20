@@ -12,10 +12,7 @@ const loginValidator = (req: Request) =>
       password: z
         .string({ required_error: req.t("validation.password_required") })
         .min(1, req.t("validation.password_required")),
-      mobile: z.preprocess((value) => {
-        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
-      }, z.string().optional()),
-
+      mobile: z.string().optional(),
       email: z.string().email(req.t("validation.invalid_email")).optional(),
     })
     .superRefine((data, ctx: any) => {
@@ -66,9 +63,7 @@ const google2faCheckLoginTimeValidator = (req: Request) =>
         .string({ required_error: req.t("validation.otp_required") })
         .min(1, req.t("validation.otp_required")),
 
-      mobile: z.preprocess((value) => {
-        return typeof value === "string" ? value.replace(/[\s+]/g, "") : value;
-      }, z.string().optional()),
+      mobile: z.string().optional(),
 
       email: z.string().email(req.t("validation.invalid_email")).optional(),
     })

@@ -1,7 +1,12 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
-import { findUserByType, shiftExists } from "../../helper/userHelper";
+import {
+  findUserByType,
+  getCompanyId,
+  shiftExists,
+  findSchedulingById,
+} from "../../helper/userHelper";
 import { UserType } from "../../enum";
 
 // 🔹 Base Schema
@@ -36,7 +41,8 @@ const schedulingValidator = (req: Request) =>
     }
 
     // 🔸 DB Existence Checks
-    if (!(await findUserByType(data.siteId, UserType.SITES))) {
+    const site = await findUserByType(data.siteId, UserType.SITES);
+    if (!site) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.site_not_found"),
@@ -44,7 +50,8 @@ const schedulingValidator = (req: Request) =>
       });
     }
 
-    if (!(await shiftExists(data.shiftId))) {
+    const shift = await shiftExists(data.shiftId);
+    if (!shift) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.shift_not_found"),
@@ -52,12 +59,28 @@ const schedulingValidator = (req: Request) =>
       });
     }
 
-    if (!(await findUserByType(data.guardId, UserType.GUARD))) {
+    const guard = await findUserByType(data.guardId, UserType.GUARD);
+    if (!guard) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("validation.guard_not_found"),
         path: ["guardId"],
       });
+    }
+
+    // 🔸 Additional Match Check for Company & Site (if both site and shift exist)
+    const companyId = await getCompanyId(req);
+    if (shift && site) {
+      if (
+        shift?.companyId?.toString() !== companyId?.toString() ||
+        shift?.siteId?.toString() !== data.siteId
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.shift_site_company_mismatch"),
+          path: ["shiftId"],
+        });
+      }
     }
   });
 
@@ -115,7 +138,48 @@ const updateSchedulingValidator = (req: Request) =>
       }
     });
 
+// 🔹 Cancel Validator
+const cancelSchedulingValidator = (req: Request) =>
+  z
+    .object({
+      schedulingId: objectIdValidator(req, "schedulingId"),
+    })
+    .superRefine(async (data, ctx) => {
+      const companyId = await getCompanyId(req);
+      const scheduling = await findSchedulingById(data.schedulingId, companyId);
+
+      if (!scheduling) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.scheduling_not_found"),
+          path: ["schedulingId"],
+        });
+        return;
+      }
+
+      // Check if scheduling is already cancelled
+      if (scheduling.isCancel === 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.scheduling_already_cancelled"),
+          path: ["schedulingId"],
+        });
+        return;
+      }
+
+      // Check if scheduling is in the past
+      const currentDate = new Date();
+      if (new Date(scheduling.fromDate) < currentDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("scheduling.Cannot_cancel_past_scheduling"),
+          path: ["schedulingId"],
+        });
+      }
+    });
+
 export default {
   schedulingValidator,
   updateSchedulingValidator,
+  cancelSchedulingValidator,
 };

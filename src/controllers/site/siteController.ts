@@ -63,7 +63,7 @@ async function getAllSites(req: Request, res: Response) {
             const searchRegex = { $regex: search, $options: "i" };
             matchStage["$or"] = [
                 { name: searchRegex },
-                // { email: searchRegex },
+                { email: searchRegex },
                 { mobile: searchRegex },
                 { "address.fullAddress": searchRegex },
                 { "address.city": searchRegex },
@@ -126,10 +126,7 @@ async function updateSite(req: Request, res: Response) {
         const { siteId, name, email, mobile, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
 
         // find site
-        const user = await User.findOne({ _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0, isActive: 1 });
-        if (!user) {
-            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-        }
+        const site = await User.findOne({ _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0, isActive: 1 });
 
         // Build address object
         const addressFields: any = {};
@@ -142,7 +139,7 @@ async function updateSite(req: Request, res: Response) {
 
         // Merge with existing address
         const mergedAddress = Object.keys(addressFields).length
-            ? { address: { ...(user.address || {}), ...addressFields } }
+            ? { address: { ...(site.address || {}), ...addressFields } }
             : {};
 
         // Construct update object
