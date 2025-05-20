@@ -98,7 +98,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.getDateFormats
   },
   {
-    method: "put",
+    method: "patch",
     path: "/update-status",
     handler: companyController.updateCompanyStatus,
     middleware: [

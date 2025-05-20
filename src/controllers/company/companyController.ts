@@ -12,8 +12,10 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
+import { getCompanyId } from "../../utils/helper/userHelper";
+import { Package } from "../../models/packageModel";
 dotenv.config();
 
 
@@ -21,9 +23,39 @@ dotenv.config();
 export const createCompany = async (req: Request, res: Response) => {
     try {
         const { name, email, password, mobile, packageId, expiryDate } = req.body;
+        // Validate packageId
+        const packageExists = await Package.findById(packageId);
+        if (!packageExists) {
+            return await prepareErrorResponse(req, res, "error.package_not_found", StatusCodes.BAD_REQUEST);
+        }
+
+        // Parse expiry date and today's date
+        const expiry = new Date(expiryDate);
+        const today = new Date();
+
+        // Only compare year/month/day by stripping time
+        const expiryDateOnly = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
+        const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+        // Disallow if expiry date is today or in the past
+        if (expiryDateOnly <= todayDateOnly) {
+            return await prepareErrorResponse(req, res, "error.expiry_date_must_be_future", StatusCodes.BAD_REQUEST);
+        }
+
         const hashedPassword = bcryptPassword(password);
-        const company = await User.create({ name, email, password: hashedPassword, mobile, userType: UserType.COMPANY,packageId,expiryDate });
+
+        const company = await User.create({
+            name,
+            email,
+            password: hashedPassword,
+            mobile,
+            userType: UserType.COMPANY,
+            packageId,
+            expiryDate,
+        });
+
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
+
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -34,6 +66,9 @@ export const createCompany = async (req: Request, res: Response) => {
     }
 };
 
+
+
+
 // 2. Get All Company
 export const getAllCompany = async (req: Request, res: Response) => {
     try {
@@ -41,30 +76,40 @@ export const getAllCompany = async (req: Request, res: Response) => {
         const limitNumber = parseInt(req.query.limit as string) || 10;
         const search = (req.query.search as string)?.trim();
 
-        const baseFilter = {
+        const currentUser = req.user;
+        const isCompanyUser = currentUser?.userType === UserType.COMPANY;
+
+        // Base filter always filters companies that are not deleted
+        let baseFilter: any = {
             isDeleted: 0,
             userType: UserType.COMPANY,
         };
 
-        const searchFilter = search
-            ? {
-                $or: [
-                    // { firstName: { $regex: search, $options: "i" } },
-                    // { lastName: { $regex: search, $options: "i" } },
-                    { name: { $regex: search, $options: "i" } },
-                    { email: { $regex: search, $options: "i" } },
-                    { mobile: { $regex: search, $options: "i" } },
-                ],
-            }
-            : {};
+        // Add filter for company user to restrict them to their own record
+        if (isCompanyUser) {
+            baseFilter = {
+                ...baseFilter,
+                _id: currentUser._id,
+            };
+        }
 
-        const finalFilter = search ? { ...baseFilter, ...searchFilter } : baseFilter;
+        // Add search filter if search is present
+        if (search) {
+            baseFilter.$or = [
+                { name: { $regex: search, $options: "i" } },
+                { email: { $regex: search, $options: "i" } },
+                { mobile: { $regex: search, $options: "i" } },
+            ];
+        }
 
-        const totalCompanies = await User.countDocuments(finalFilter);
+        const totalCompanies = await User.countDocuments(baseFilter);
 
-        const companies = await User.find(finalFilter)
-            .select("-google2faSecret -google2faStatus -language -location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v -isDeleted")
-            .sort({ createdAt: -1 })
+        const companies = await User.find(baseFilter)
+            .select(
+                "-google2faSecret -google2faStatus -language -location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v -isDeleted"
+            )
+            .sort()
+            .populate("packageId", "title")
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
 
@@ -85,41 +130,62 @@ export const getAllCompany = async (req: Request, res: Response) => {
 
 
 
+
 export const updateCompany = async (req: Request, res: Response) => {
-  try {
-      const { userId, name, email, mobile, password, packageId, expiryDate } = req.body;
-    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-      return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
+    try {
+        const { userId, name, email, mobile, password, packageId, expiryDate } = req.body;
+
+        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
+        }
+        const packageExists = await Package.findById(packageId);
+        if (!packageExists) {
+            return await prepareErrorResponse(req, res, "error.package_not_found", StatusCodes.BAD_REQUEST);
+        }
+
+        const company = await User.findById(userId);
+        if (!company) {
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Validate expiryDate if it's provided
+        if (expiryDate) {
+            const expiry = new Date(expiryDate);
+            const today = new Date();
+
+            const expiryDateOnly = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
+            const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+            if (expiryDateOnly <= todayDateOnly) {
+                return await prepareErrorResponse(req, res, "error.expiry_date_must_be_future", StatusCodes.BAD_REQUEST);
+            }
+
+            company.expiryDate = expiryDate;
+        }
+
+        // Update other fields
+        company.name = name || company.name;
+        company.email = email || company.email;
+        company.mobile = mobile || company.mobile;
+        company.packageId = packageId || company.packageId;
+
+        if (password) {
+            company.password = bcryptPassword(password);
+        }
+
+        await company.save();
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    const company = await User.findById(userId);
-    if (!company) {
-      return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    // Update fields
-    company.name = name || company.name;
-    company.email = email || company.email;
-      company.mobile = mobile || company.mobile;
-    company.expiryDate = expiryDate || company.expiryDate;
-    company.packageId = packageId || company.packageId;
-
-
-    if (password) {
-      company.password = bcryptPassword(password);
-    }
-    await company.save();
-
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_updated");
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
 };
+
 
 
 
@@ -291,45 +357,45 @@ export const getDateFormats = async (req: Request, res: Response) => {
 
 
 export const updateCompanyStatus = async (req: Request, res: Response) => {
-    try {
-        const { userId, isActive } = req.body;
+  try {
+    const userId = req.query.userId as string;
 
-        if (typeof isActive !== "number" || ![1, 2].includes(isActive)) {
-            return throwError("company.Invalid_status_value", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
-
-        const company = await User.findById(userId);
-
-        if (!company || company.isDeleted) {
-            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        if (company.isActive === isActive) {
-            return throwError(
-                isActive === 1
-                    ? "company.Already_activated"
-                    : "company.Already_deactivated",
-                StatusCodes.BAD_REQUEST
-            );
-        }
-
-        company.isActive = isActive;
-        await company.save();
-
-        const message =
-            isActive === 1
-                ? "company.Company_activated_successfully"
-                : "company.Company_deactivated_successfully";
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+    // Validate userId
+    if (!userId || !Types.ObjectId.isValid(userId)) {
+      return throwError("company.Invalid_userId", StatusCodes.BAD_REQUEST);
     }
+
+    // Find company
+    const company = await User.findOne({
+      _id: userId,
+      isDeleted: 0,
+    });
+
+    if (!company) {
+      return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Toggle active status
+    const newStatus = company.isActive === 1 ? 2 : 1;
+    company.isActive = newStatus;
+    await company.save();
+
+    // Prepare success message
+    const message =
+      newStatus === 1
+        ? "company.Company_activated_successfully"
+        : "company.Company_deactivated_successfully";
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
+  } catch (error: any) {
+    console.error("Error updating company status:", error);
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
 
 
