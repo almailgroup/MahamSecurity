@@ -37,7 +37,15 @@
   "common": {
     "mobile": "mobile",
     "email": "email",
-    "user": "User"
+    "user": "User",
+    "Countries_retrieved": "Countries retrieved successfully.",
+    "Countries_not_found": "Countries not found.",
+    "country_id_required": "Country id required.",
+    "States_not_found": "States not found.",
+    "States_retrieved": "States retrieved successfully.",
+    "state_id_required": "State id required.",
+    "Cities_not_found": "Cities not found.",
+    "Cities_retrieved": "Cities retrieved successfully."
   },
   "error": {
     "internal_server_error": "Internal server error.",
