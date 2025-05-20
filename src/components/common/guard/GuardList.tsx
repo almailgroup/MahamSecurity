@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import { getCompany, deleteCompanyApi } from "@/actions/authAction"
+import { getGuardList, deleteGuardApi , updateGuardStatusApi } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -14,12 +14,16 @@ import ImagePreviewModal from "../ImagePreviewModal"
 import { t } from "i18next"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge"
+import moment from "moment"
 
-type Company = {
+type Guard = {
     _id: string
     profileImage?: string
     name: string
     email: string
+    isActive: boolean
+    joinDate: string
 }
 
 const GuardList = () => {
@@ -29,7 +33,7 @@ const GuardList = () => {
     const [total, setTotal] = useState(0)
 
     const [companyModal, setCompanyModal] = useState(false)
-    const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
+    const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
 
@@ -41,13 +45,13 @@ const GuardList = () => {
 
     // Fetch data using react-query
     const {
-        data: companyData,
+        data: guardData,
         isFetching,
         refetch,
     } = useQuery(
         queryKey,
         async () => {
-            const response = await getCompany({
+            const response = await getGuardList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
@@ -79,8 +83,8 @@ const GuardList = () => {
         setCurrentPage(1) // Reset to first page when changing limit
     }
 
-    // Handle edit company
-    const handleEditData = (data: Company) => {
+    // Handle edit Guard
+    const handleEditData = (data: Guard) => {
         setEditDeviceData(data)
         setCompanyModal(true)
     }
@@ -104,8 +108,36 @@ const GuardList = () => {
         setImagePreviewModal(false)
     }
 
+    const handleChangeStatus = async (data: any) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"
+                } ${data.name} ?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+        });
+
+        if (confirmed.isConfirmed) {
+            try {
+                await updateGuardStatusApi(data._id);
+                Swal.fire(
+                    "Success",
+                    `${data.name} ${data.isActive === 1 ? "inactive" : "active"
+                    } successfully`,
+                    "success"
+                );
+                refetch()
+            } catch (error: any) {
+                Swal.fire("Error", error.message || "Failed to update status", "error");
+            }
+        }
+    };
+
     // Handle delete company
-    const handleDelete = async (data: Company) => {
+    const handleDelete = async (data: Guard) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Do you want to delete "${data.name}" guard?`,
@@ -118,7 +150,7 @@ const GuardList = () => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteCompanyApi(data._id)
+                    await deleteGuardApi(data._id)
                     Swal.fire("Success", `${data.name} guard deleted successfully`, "success")
                     return true
                 } catch (error: any) {
@@ -135,7 +167,7 @@ const GuardList = () => {
     }
 
     // Define table columns
-    const columns: ColumnDef<Company>[] = [
+    const columns: ColumnDef<Guard>[] = [
         {
             accessorKey: "id",
             header: t("guard_module.id"),
@@ -169,11 +201,33 @@ const GuardList = () => {
         },
         {
             accessorKey: "name",
-            header: t("guard_module.company_name"),
+            header: t("guard_module.name"),
         },
         {
             accessorKey: "email",
-            header: t("guard_module.company_email"),
+            header: t("guard_module.email"),
+        },
+        {
+            accessorKey: "guard.joinDate",
+            header: t("guard_module.join_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YY") : "-";
+            },
+        },
+        {
+            accessorKey: "isActive",
+            header: t("guard_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    </button>
+                );
+            },
         },
         {
             id: "actions",
@@ -215,7 +269,7 @@ const GuardList = () => {
             <DataTable
                 title={t("guard_module.guard_list")}
                 columns={columns}
-                data={companyData || []}
+                data={guardData || []}
                 searchKey="name, email"
                 searchPlaceholder="Search"
                 onSearch={handleSearch}

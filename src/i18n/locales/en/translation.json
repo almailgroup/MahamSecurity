@@ -101,6 +101,8 @@
     "id" : "Id",
     "edit":"Edit",
     "delete" : "Delete",
+    "status" : "Status",
+    "is_active" : "Is Active",
     "name" : "Name",
     "email" : "Email",
     "password" : "Password",
@@ -134,6 +136,8 @@
     "id" : "Id",
     "edit":"Edit",
     "delete" : "Delete",
+    "status" : "Status",
+    "is_active" : "Is Active",
     "guard_type_name" : "Guard Type Name",
     "guard_type_list_name" : "Guard Type List",
     "name_required" : "Name is required",
@@ -150,7 +154,16 @@
     "edit_guard":"Edit Guard",
     "profile_image": "Profile Image",
     "guard_name":"Guard Name",
-    "guard_email":"Guard Email"
+    "guard_email":"Guard Email",
+    "actions" : "Actions",
+    "name" : "Name",
+    "email" : "Email",
+    "password" : "Password",
+    "phone_number" : "Phone Number",
+    "status" : "Status",
+    "is_active" : "Is Active",
+    "join_date" : "Join Date"
+
   },
 
 

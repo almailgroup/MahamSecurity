@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import { getCompany, deleteCompanyApi } from "@/actions/authAction"
+import { getCompany, deleteCompanyApi, updateCompanyStatusApi } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -14,6 +14,7 @@ import ImagePreviewModal from "../ImagePreviewModal"
 import { t } from "i18next"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge"
 
 type Company = {
     _id: string
@@ -104,6 +105,35 @@ const CompanyList = () => {
         setImagePreviewModal(false)
     }
 
+    const handleChangeStatus = async (data: any) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"} ${data.name} ?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+        });
+
+        if (confirmed.isConfirmed) {
+            try {
+                const newStatus = data.isActive === 1 ? 2 : 1;
+                await updateCompanyStatusApi(data._id, newStatus);
+
+                Swal.fire(
+                    "Success",
+                    `${data.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
+                    "success"
+                );
+                refetch()
+            } catch (error: any) {
+                Swal.fire("Error", error.message || "Failed to update status", "error");
+            }
+        }
+    };
+
+
     // Handle delete company
     const handleDelete = async (data: Company) => {
         const confirmed = await Swal.fire({
@@ -174,6 +204,20 @@ const CompanyList = () => {
         {
             accessorKey: "email",
             header: t("company_module.company_email"),
+        },
+        {
+            accessorKey: "isActive",
+            header: t("company_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    </button>
+                );
+            },
         },
         {
             id: "actions",

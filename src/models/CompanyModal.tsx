@@ -101,20 +101,12 @@ const CompanyModal: FC<CompanyModalProps> = ({
             }
         },
         onSubmit: async (values) => {
-            const payload = {
-                ...values,
-                expiryDate: values.expiryDate
-                    ? new Date(values.expiryDate).toISOString()
-                    : "",
-                userId: editDeviceData?._id ?? undefined,
-                packageId: values.packageId,
-            };
             setBtnLoading(true);
 
             if (editDeviceData) {
-                await editCompanyApiData(payload);
+                await editCompanyApiData(values);
             } else {
-                await addCompanyApiData(payload);
+                await addCompanyApiData(values);
             }
         },
 
@@ -223,13 +215,6 @@ const CompanyModal: FC<CompanyModalProps> = ({
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                    {editDeviceData && (
-                                        <input
-                                            type="hidden"
-
-                                            {...getFieldProps("userId")}
-                                        />
-                                    )}
                                     <label
                                         htmlFor="name"
                                         className="block text-sm font-medium"

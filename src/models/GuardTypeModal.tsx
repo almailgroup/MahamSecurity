@@ -69,16 +69,12 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
             }
         },
         onSubmit: async (values) => {
-            const payload = {
-                ...values,
-                guardTypeId: editGuardTypeData?._id ?? undefined
-            };
             setBtnLoading(true);
 
             if (editGuardTypeData) {
-                await editGuardTypeApiData(payload);
+                await editGuardTypeApiData(values);
             } else {
-                await addGuardTypeApiData(payload);
+                await addGuardTypeApiData(values);
             }
         },
 
@@ -187,13 +183,6 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                    {editGuardTypeData && (
-                                        <input
-                                            type="hidden"
-
-                                            {...getFieldProps("guardTypeId")}
-                                        />
-                                    )}
                                     <label
                                         htmlFor="title"
                                         className="block text-sm font-medium"
