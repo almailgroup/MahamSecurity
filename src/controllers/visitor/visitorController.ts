@@ -72,7 +72,7 @@ export const getVisitor = async (req: Request, res: Response) => {
                 return throwError("auth.unauthorized", StatusCodes.FORBIDDEN);
         }
 
-        const visitors = await Visitor.find(filter).sort({ createdAt: -1 });
+        const visitors = await Visitor.find(filter).sort();
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_fetched",visitors);
 
@@ -89,8 +89,8 @@ export const getVisitor = async (req: Request, res: Response) => {
 export const updateVisitor = async (req: Request, res: Response) => {
     try {
         const { visitorId, site, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
-
-        const visitor = await Visitor.findById(visitorId);
+        const userId = (req.user as UserPayload)._id;
+        const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
         if (!visitor) {
             return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
         }
@@ -125,28 +125,35 @@ export const updateVisitor = async (req: Request, res: Response) => {
 export const deleteVisitor = async (req: Request, res: Response) => {
     try {
         const visitorId = req.query.visitorId as string;
+        const userId = (req.user as UserPayload)._id;
+
         if (!mongoose.Types.ObjectId.isValid(visitorId)) {
             return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
         }
-        const visitor = await Visitor.findById(visitorId);
+
+        const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
+
+
         if (!visitor) {
             return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
         }
+
         if (visitor.isDeleted === 1) {
             return throwError("visitor.visitor_already_deleted", StatusCodes.BAD_REQUEST);
         }
+
         visitor.isDeleted = 1;
         await visitor.save();
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_deleted");
+
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_deleted");
+
     } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+        const message = error?.message || "error.internal_server_error";
+        const statusCode = error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR;
+
+        return prepareErrorResponse(req, res, message, statusCode);
     }
-}
+};
 
 export default {
     createVisitor,
