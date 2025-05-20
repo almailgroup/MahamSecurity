@@ -17,8 +17,8 @@ const stateModelSchema = new Schema<stateModelDoc>(
     },
     isActive: {
       type: Number,
-      default: 1,
-      comment: "1 -> Active | 2 -> In-Active",
+      default: 0,
+      comment: "0 -> Active | 1 -> In-Active",
     },
   },
   { timestamps: true }

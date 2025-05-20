@@ -1,6 +1,5 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { UserType } from "../utils/enum";
 
 export interface guardModelDoc {
     user: mongoose.ObjectId;
