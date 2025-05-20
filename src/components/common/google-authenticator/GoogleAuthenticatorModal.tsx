@@ -99,7 +99,7 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
                                 </div>
                             </div>
                             <div className="text-center">
-                                <Button type="submit" disabled={btnLoading || values.otp.length !== 6} size="sm">
+                                <Button type="submit" disabled={true} size="sm">
                                     {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
                                 </Button>
                             </div>

@@ -191,7 +191,7 @@ const OtpVerify = () => {
                                         )}
                                     </div>
 
-                                    <Button type="submit" disabled={btnLoading || values.otp.length !== 4} size="sm">
+                                    <Button type="submit" disabled={true} size="sm">
                                         {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
                                     </Button>
                                 </div>
