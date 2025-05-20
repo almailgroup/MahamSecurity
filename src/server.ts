@@ -16,6 +16,7 @@ import { User } from "./models/userModel";
 import { bcryptPassword } from "./utils/helper/passwordHelper";
 import { UserType } from "./utils/enum";
 import { initializeCronJobs } from "./cronjobs";
+config()
 
 // Create main App server
 const server = createServer(app)
@@ -28,7 +29,7 @@ const io = new Server(server);
 //         await User.create({
 //             name: "Super Admin",
 //             email: "saas@admin.com",
-//             mobile:"+91 8141362869"
+//             mobile:"+91 8141362869",
 //             password: hasPwd,
 //             userType:UserType.ADMIN
 //         })
@@ -43,8 +44,8 @@ server.listen(ENV.PORT, () => {
     console.log(AppString.server_connection_established)
     // initializeSuperAdmin()
     let env = ENV.NODE_ENV ?? '';
+    console.log(env);
     // Summon Env variables
-    config()
     if (env == 'production') initializeCronJobs()
 
 })
