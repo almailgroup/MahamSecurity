@@ -8,6 +8,9 @@ const nextConfig = {
   },
 
   async headers() {
+    if (process.env.NEXT_PUBLIC_ENV === 'development') {
+      return [];
+    }
     return [
       {
         source: "/:path*",
