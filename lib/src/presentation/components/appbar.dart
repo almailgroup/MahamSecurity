@@ -45,7 +45,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: centerTitle,
       leadingWidth: leadingWidth ?? (showLeading || centerTitle ? 56 : Spacing.large),
       backgroundColor: color ?? context.colorScheme.surfaceContainerHighest,
-      title: titleWidget ?? Text(title ?? '', style: context.theme.textTheme.titleSmall),
+      title:
+          titleWidget ??
+          Text(title ?? '', style: context.theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
       actions: action,
       titleSpacing: 0,
     );

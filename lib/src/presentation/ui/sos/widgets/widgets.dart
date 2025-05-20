@@ -24,7 +24,10 @@ void sosDialog(BuildContext context) {
             const Gap(Spacing.small),
             Flexible(
               child: ElevatedButton(
-                onPressed: () => context.pop(),
+                onPressed: () {
+                  context.pop();
+                  showSuccessMessage(context: context, content: 'SOS alert sent successfully.');
+                },
                 style: ElevatedButtonPrimaryStyle(context, buttonColor: context.colorScheme.error),
                 child: const Text('Yes'),
               ),

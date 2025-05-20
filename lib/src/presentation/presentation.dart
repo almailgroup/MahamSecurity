@@ -16,6 +16,7 @@ export 'ui/intro_view/intro_view.dart';
 export 'ui/main_view/main_view.dart';
 export 'ui/notifications/notifications_screen.dart';
 export 'ui/profile/options/attendance/attendance_view.dart';
+export 'ui/profile/options/attendance/location_provider/location_provider_view.dart';
 export 'ui/profile/options/edit_profile/add_mobile_email/add_mobile_email_view.dart';
 export 'ui/profile/options/edit_profile/edit_profile_view.dart';
 export 'ui/profile/options/instruction/instruction_screen.dart';

@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/presentation/components/bottom_bar.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 
-
 class MainView extends StatelessWidget {
   const MainView({super.key});
 

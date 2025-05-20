@@ -2,11 +2,14 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/attendance/logic/attendance_info_bloc.dart';
+import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 
 class AttendanceInfoView extends StatelessWidget {
   const AttendanceInfoView({super.key});
@@ -30,7 +33,16 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Attendance Info'),
+      appBar: CustomAppBar(
+        title: AppLocalizations.of(context).attendanceInfo,
+        action: [
+          IconButton(
+            onPressed: () => context.push('/home/profile/attendance'),
+            icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+          ),
+          const Gap(Spacing.small),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +107,14 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
                             ),
                           ],
                         ),
-                        const Row(children: [SvgImageFromAsset(SvgIcons.icnLocation, height: 22)]),
+                        Row(
+                          children: [
+                            GestureDetector(
+                              onTap: () => showTimeLogDialog(context, DateTime.now()),
+                              child: const SvgImageFromAsset(SvgIcons.icnLocation, height: 22),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

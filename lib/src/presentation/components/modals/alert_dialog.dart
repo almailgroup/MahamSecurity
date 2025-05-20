@@ -3,12 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
 class CustomAlertDialog extends StatelessWidget {
-  const CustomAlertDialog({super.key, this.icon, required this.title, required this.description, required this.action});
+  const CustomAlertDialog({
+    super.key,
+    this.icon,
+    required this.title,
+    required this.description,
+    this.action,
+    this.descriptionWidget,
+  });
 
   final Widget? icon;
   final String title;
   final String? description;
-  final Widget action;
+  final Widget? action;
+  final Widget? descriptionWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +44,10 @@ class CustomAlertDialog extends StatelessWidget {
                     ),
                     if (description != null)
                       DefaultTextStyle.merge(textAlign: TextAlign.center, child: Text(description!)),
+                    descriptionWidget ?? Container(),
                   ],
                 ),
-                action,
+                action ?? const SizedBox.shrink(),
               ],
             ),
           ),

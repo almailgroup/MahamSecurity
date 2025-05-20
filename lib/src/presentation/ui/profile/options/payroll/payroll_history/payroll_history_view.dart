@@ -62,15 +62,14 @@ class _PayrollHistoryView extends StatelessWidget {
 
             child: CustomScrollView(
               slivers: [
-                SliverGap(mediaQueryPadding.top + Spacing.normal),
-
+                const SliverGap(Spacing.large),
                 _SliverPayrollHistoryList(
                   itemCount: list.length,
                   itemBuilder: (context, index) {
                     return Card(
                       elevation: 1,
                       color: colorScheme.surfaceContainerHighest,
-                      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+                      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
                       child: ListTile(
                         leading: SvgImageFromAsset.square(
                           SvgIcons.icnBank,
@@ -117,11 +116,11 @@ class _SliverPayrollHistoryList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      minimum: const EdgeInsets.symmetric(horizontal: Spacing.large),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => Divider(color: context.colorScheme.onPrimary, height: Spacing.xSmall),
+        separatorBuilder: (context, index) => const Gap(Spacing.large),
       ),
     );
   }
@@ -133,8 +132,13 @@ class _PayrollHistoryItemShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const TransparentCard(
-      shape: RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
-      child: ListTile(contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal), title: TextShimmer(width: 120)),
+      shape: RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
+      child: ListTile(
+        contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal),
+        title: TextShimmer(width: 120),
+        leading: IconShimmer(size: 35),
+        trailing: IconShimmer(size: 38),
+      ),
     );
   }
 }

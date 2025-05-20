@@ -71,6 +71,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
+    List<String> vehicleList = ['Car', 'Bike', 'Tempo', 'Truck', 'None'];
     return AutofillGroup(
       child: Column(
         spacing: Spacing.xLarge,
@@ -154,28 +155,38 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
-              InputFieldDecoration(
-                labelText: localizations.vehicleNumber,
-                child: CommonTextField(
-                  controller: _vehicleNumberController,
-                  focusNode: _vehicleNumberFocusNode,
-                  hintText: localizations.egMh12ab1234,
-                  textInputAction: TextInputAction.done,
-                  onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
-                  onEditingComplete: () => _vehicleTypeFocusNode.requestFocus(),
-                ),
+              BlocSelector<VisitorEntryCubit, VisitorEntryState, String>(
+                selector: (state) => state.vehicleType,
+                builder: (context, vehicleType) {
+                  if (vehicleList.contains(context.read<VisitorEntryCubit>().state.vehicleType) &&
+                      context.read<VisitorEntryCubit>().state.vehicleType != vehicleList.last) {
+                    return InputFieldDecoration(
+                      labelText: localizations.vehicleNumber,
+                      child: CommonTextField(
+                        controller: _vehicleNumberController,
+                        focusNode: _vehicleNumberFocusNode,
+                        hintText: localizations.egMh12ab1234,
+                        textInputAction: TextInputAction.done,
+                        onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
+                        onEditingComplete: () => _vehicleTypeFocusNode.requestFocus(),
+                      ),
+                    );
+                  } else {
+                    return Container(height: 0, width: 0);
+                  }
+                },
               ),
               InputFieldDecoration(
                 labelText: localizations.vehicleType,
-                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
+                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, String>(
                   selector: (state) => state.vehicleType,
                   builder: (context, vehicleType) {
                     return CustomDropDown(
-                      items: ['Car', 'Bike', 'Tempo', 'Truck', 'None'],
+                      items: vehicleList,
                       focus: _vehicleTypeFocusNode,
-                      value: vehicleType.value,
+                      value: vehicleType,
                       onChanged: (value) {
-                        context.read<VisitorEntryCubit>().onVehicleTypeChanged(vehicleType.value);
+                        context.read<VisitorEntryCubit>().onVehicleTypeChanged(value ?? '');
                       },
                       hintText: localizations.pleaseSelectVehicleType,
                     );

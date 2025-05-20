@@ -1504,6 +1504,16 @@ class AppLocalizations {
   String get readLess {
     return Intl.message('read less', name: 'readLess', desc: '', args: []);
   }
+
+  /// `Attendance Info`
+  String get attendanceInfo {
+    return Intl.message(
+      'Attendance Info',
+      name: 'attendanceInfo',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

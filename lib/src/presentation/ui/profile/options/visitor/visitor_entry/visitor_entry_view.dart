@@ -69,9 +69,7 @@ class _VisitorEntryView extends StatelessWidget {
           },
         ),
       ),
-      appBar: CustomAppBar(
-        title: localizations.visitorEntryTitle,
-      ),
+      appBar: CustomAppBar(title: localizations.visitorEntryTitle),
       body: CustomScrollView(
         slivers: [
           SliverSafeArea(

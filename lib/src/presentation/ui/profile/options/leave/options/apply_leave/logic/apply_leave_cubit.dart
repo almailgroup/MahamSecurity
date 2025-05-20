@@ -24,9 +24,16 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     emit(state.copyWith(note: ExtraInput.dirty(value)));
   }
 
-  void setDate({required DateTime startDate, required DateTime endDate}) {
+  void setDate({DateTime? startDate, DateTime? endDate}) {
     Log.debug('start Date >>>> ${startDate.toString()}');
     emit(state.copyWith(startDate: ExtraInput.dirty(startDate.toString()), endDate: ExtraInput.dirty(endDate.toString())));
+  }
+  void setStartDate(DateTime date) {
+    emit(state.copyWith(startDate: ExtraInput.dirty(date.toString())));
+  }
+
+  void setEndDate(DateTime date) {
+    emit(state.copyWith(endDate: ExtraInput.dirty(date.toString())));
   }
 
   Future<void> submitEntry() async {

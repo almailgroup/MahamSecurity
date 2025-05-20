@@ -94,7 +94,7 @@
   "settings": "Settings",
   "shiftDetails": "Shift Details",
   "language": "Language",
-  "changeLanguage": "Change Language",
+  "changeLanguage": "Sprache ändern",
   "support": "Support",
   "legal": "Legal",
   "appSettings": "App Settings",
@@ -162,5 +162,10 @@
   "leaveTypeBalance": "{leaveType} Balance",
   "pleaseSelectVehicleType": "Please select vehicle type",
   "payroll": "Payroll",
-  "attendance": "Attendance"
+  "deleteMarkOrNote": "Are you sure you want to delete?",
+  "cancel": "Cancel",
+  "attendance": "Attendance",
+  "instruction": "Instruction",
+  "readMore": "read more",
+  "readLess": "read less"
 }

@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
+import 'package:security_saas/src/presentation/components/common_divider.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
 import '../../../../../utils/log.dart';
@@ -175,4 +179,38 @@ Future<geocoding.Placemark?> getLocationToAddress({
 
     return null;
   }
+}
+
+Future<void> showCheckInDialog(BuildContext context, {required VoidCallback onTap, required bool isCheckIn}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        title: !isCheckIn ? 'Check-in' : 'Check-out',
+        description: !isCheckIn ? 'Are you sure want to check-in?' : 'Are you sure want to check-out?',
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () {
+                  context.pop();
+                },
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(!isCheckIn ? 'Check-in' : 'Check-out'),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

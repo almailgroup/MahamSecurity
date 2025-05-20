@@ -2,12 +2,13 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/model/attendance_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/widgets/widgets.dart';
 import 'logic/attendance_bloc.dart';
 import 'logic/attendance_event.dart';
 
@@ -90,7 +91,6 @@ class _AttendanceViewState extends State<_AttendanceView> {
               ),
             ),
             const Gap(Spacing.large),
-
             Expanded(
               child: Scrollbar(
                 child: CustomScrollView(
@@ -120,17 +120,26 @@ class _AttendanceViewState extends State<_AttendanceView> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(child: Text(DateFormat('MMM d, E').format(attendanceModel.dateTime))),
-                              // Flexible(child: SvgImageFromAsset(SvgIcons.icnLocation)),
+                              Expanded(child: Text((attendanceModel.dateTime.toLocalString('MMM d, E')))),
                               Flexible(
-                                child: IconButton(
-                                  onPressed: () {},
-                                  icon: const SvgImageFromAsset(SvgIcons.icnLocation),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    context.push('/home/profile/attendance/location-provider');
+                                  },
+                                  child: SvgImageFromAsset(
+                                    SvgIcons.icnLocation,
+                                    color: colorScheme.outline.applyOpacity(0.3),
+                                  ),
                                 ),
                               ),
                               Expanded(child: Text(attendanceModel.duration)),
                               Flexible(
-                                child: IconButton(onPressed: () {}, icon: const SvgImageFromAsset(SvgIcons.icnInfo)),
+                                child: IconButton(
+                                  onPressed: () {
+                                    showTimeLogDialog(context, attendanceModel.dateTime);
+                                  },
+                                  icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+                                ),
                               ),
                             ],
                           ),

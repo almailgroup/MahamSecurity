@@ -7,6 +7,7 @@ import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
@@ -80,7 +81,7 @@ class _VisitorListView extends StatelessWidget {
 
                           return CustomScrollView(
                             slivers: [
-                              const SliverGap(Spacing.normal),
+                              const SliverGap(Spacing.large),
                               _SliverVisitorList(
                                 itemCount: visitors.length,
                                 itemBuilder: (context, index) => _VisitorItemView(data: visitors[index]),
@@ -127,11 +128,11 @@ class _SliverVisitorList extends StatelessWidget {
     return SliverSafeArea(
       top: false,
       bottom: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+      // minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
       sliver: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.normal),
+        separatorBuilder: (context, index) => const Gap(Spacing.large),
       ),
     );
   }
@@ -150,12 +151,13 @@ class _VisitorItemView extends StatelessWidget {
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
         child: Card(
+          margin: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
           elevation: 3,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CircleAvatar(
                   radius: 30,
@@ -168,6 +170,7 @@ class _VisitorItemView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(data.fullName, style: context.textTheme.titleMedium),
+                      CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                       iconTextRow(
                         icon: Icons.phone,
                         text: data.mobileNumber,
@@ -213,6 +216,7 @@ class _VisitorItemShimmer extends StatelessWidget {
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
         child: const TransparentCard(
+          margin: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
           child: ListTile(
             leading: IconShimmer(),
             contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),

@@ -156,15 +156,15 @@ class _CustomDropDownState extends State<CustomDropDown> {
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: _itemList.value.length > 3 ? 174 : _itemList.value.length * 48,
+                    maxHeight: _itemList.value.length >= 3 ? 130 : _itemList.value.length * 48,
                   ),
                   child: ValueListenableBuilder<Iterable<String>>(
                     valueListenable: _itemList,
                     builder: (context, list, __) {
                       return list.isEmpty
                           ? const Center(child: Text('No Data Found'))
-                          : TransparentCard(
-                        color: widget.dropDownListBackgroundColor,
+                          : /*TransparentCard(
+                            color: widget.dropDownListBackgroundColor,
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(Spacing.normal, Spacing.xSmall, Spacing.normal, 0),
                               child: ListView.separated(
@@ -198,39 +198,39 @@ class _CustomDropDownState extends State<CustomDropDown> {
                                 itemCount: list.length,
                               ),
                             ),
-                          );
-                      /*CustomScrollView(
+                          );*/ TransparentCard(
+                            color: widget.dropDownListBackgroundColor,
+                            child: CustomScrollView(
                               clipBehavior: Clip.hardEdge,
                               scrollBehavior: ScrollConfiguration.of(context).copyWith(
                                 scrollbars: true,
                                 overscroll: false,
-                                physics: list.isEmpty ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
+                                physics:
+                                    list.isEmpty ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
                                 platform: context.theme.platform,
                               ),
                               slivers: [
                                 SliverPadding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    Spacing.normal,
-                                    Spacing.xSmall,
-                                    Spacing.normal,
-                                    0,
-                                  ),
+                                  padding: const EdgeInsets.fromLTRB(Spacing.normal, Spacing.xSmall, Spacing.normal, 0),
                                   sliver: SliverList.separated(
-                                    separatorBuilder: (context, index) => Divider(color: context.colorScheme.onSurface.applyOpacity(0.08)),
+                                    separatorBuilder:
+                                        (context, index) =>
+                                            Divider(color: context.colorScheme.onSurface.applyOpacity(0.08)),
                                     itemBuilder: (context, index) {
                                       final item = list.elementAt(index);
                                       return ListTile(
                                         dense: true,
-                                        shape: const RoundedRectangleBorder(
-                                          borderRadius: ShapeBorderRadius.small,
-                                        ),
+                                        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
                                         contentPadding: EdgeInsets.zero,
                                         tileColor: Colors.transparent,
                                         visualDensity: VisualDensity.compact,
                                         title: Text(
                                           item.toString(),
                                           style: context.textTheme.bodyMedium?.copyWith(
-                                            color: item == _selectedItem ? context.colorScheme.primary : context.colorScheme.onSurface,
+                                            color:
+                                                item == _selectedItem
+                                                    ? context.colorScheme.primary
+                                                    : context.colorScheme.onSurface,
                                             fontWeight: item == _selectedItem ? FontWeight.w600 : FontWeight.w500,
                                           ),
                                         ),
@@ -241,7 +241,8 @@ class _CustomDropDownState extends State<CustomDropDown> {
                                   ),
                                 ),
                               ],
-                            );*/
+                            ),
+                          );
                     },
                   ),
                 ),

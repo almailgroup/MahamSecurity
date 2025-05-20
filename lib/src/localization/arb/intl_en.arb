@@ -167,5 +167,6 @@
   "attendance": "Attendance",
   "instruction": "Instruction",
   "readMore": "read more",
-  "readLess": "read less"
+  "readLess": "read less",
+  "attendanceInfo": "Attendance Info"
 }

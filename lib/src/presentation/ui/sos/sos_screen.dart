@@ -42,7 +42,7 @@ class _SosScreenState extends State<_SosScreen> {
         child: Column(
           children: [
             Text(
-              'Note : By sending an SOS alert, your live location will be shared with the emergency contacts immediately.',
+              'Note: By sending an SOS alert, your live location will be shared with the emergency contacts immediately.',
               style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.error),
             ),
             const Gap(Spacing.normal),
@@ -72,7 +72,7 @@ class _SosScreenState extends State<_SosScreen> {
               maxLines: 3,
               textInputAction: TextInputAction.done,
               controller: _emergencyController,
-              inputFieldLabel: 'Emergency note',
+              inputFieldLabel: 'Emergency Note',
               hintText: 'Please enter emergency note',
             ),
             const Gap(Spacing.xxxLarge),

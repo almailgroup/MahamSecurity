@@ -54,6 +54,7 @@ dependencies:
   extended_image: ^10.0.1
   dotted_border: ^2.1.0
   syncfusion_flutter_datepicker: ^29.2.4
+  google_maps_flutter: ^2.12.1
 
   cross_file: ^0.3.4+2
   permission_handler: ^12.0.0+1
@@ -66,6 +67,7 @@ dependencies:
   url_launcher: ^6.3.1
   flutter_local_notifications: ^19.1.0
   geocoding: ^3.0.0
+  google_geocoding_api: ^1.5.2
   geolocator: ^14.0.0
   fading_edge_scrollview: ^4.1.1
   flutter_fgbg: ^0.7.1

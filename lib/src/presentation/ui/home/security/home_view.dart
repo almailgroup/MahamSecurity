@@ -17,6 +17,7 @@ import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_state.dart';
 import 'package:security_saas/src/presentation/ui/home/security/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
@@ -106,11 +107,26 @@ class _HomeViewState extends State<_HomeView> {
                   child: Stack(
                     alignment: Alignment.topRight,
                     children: [
-                      GestureDetector(
-                        onTap: () {
-                          context.push('/home/attendance-info');
-                        },
-                        child: SvgImageFromAsset(SvgIcons.icnArrowForward, color: colorScheme.onPrimaryContainer),
+                      Material(
+                        borderRadius: ShapeBorderRadius.xxxLarge,
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          borderRadius: ShapeBorderRadius.xxxLarge,
+                          splashColor: colorScheme.primary.applyOpacity(0.5),
+                          splashFactory: InkSplash.splashFactory,
+                          highlightColor: colorScheme.primary.applyOpacity(0.5),
+                          onTap: () => context.push('/home/attendance-info'),
+                          child: SizedBox(
+                            height: 25,
+                            width: 25,
+                            child: SvgImageFromAsset(
+                              SvgIcons.icnArrowForward,
+                              color: colorScheme.onPrimaryContainer,
+                              height: 20,
+                              fit: BoxFit.scaleDown,
+                            ),
+                          ),
+                        ),
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -139,7 +155,16 @@ class _HomeViewState extends State<_HomeView> {
                           const Gap(Spacing.medium),
                           ElevatedButton(
                             onPressed: () {
-                              context.read<HomeBloc>().add(const CheckInEvent());
+                              // if (state.isCheckIn) {
+                                showCheckInDialog(
+                                  context,
+                                  onTap: () {
+                                    context.pop();
+                                    context.read<HomeBloc>().add(const CheckInEvent());
+                                  },
+                                  isCheckIn: state.isCheckIn,
+                                );
+                              // } else {}
                             },
                             style: ElevatedButtonPrimaryStyle(
                               context,
@@ -219,6 +244,33 @@ class _HomeViewState extends State<_HomeView> {
                       ),
                     ),
                   ],
+                ),
+                const Gap(Spacing.medium),
+                GestureDetector(
+                  onTap: () {
+                    context.push('/home/profile/visitor-log');
+                  },
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: PaddingValue.medium,
+                    decoration: BoxDecoration(
+                      borderRadius: ShapeBorderRadius.small,
+                      gradient: LinearGradient(
+                        colors: [
+                          colorScheme.primary,
+                          colorScheme.primary.applyOpacity(0.8),
+                          colorScheme.primary.applyOpacity(0.6),
+                          colorScheme.primary.applyOpacity(0.5),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Text(
+                      DrawerOptionEnum.visitor.title,
+                      style: textTheme.labelLarge?.copyWith(color: colorScheme.onPrimary),
+                    ),
+                  ),
                 ),
                 const Gap(Spacing.medium),
                 CommonContainer(

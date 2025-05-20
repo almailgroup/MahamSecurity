@@ -22,7 +22,6 @@ class LoginForm extends StatefulWidget {
 class _LoginFormState extends State<LoginForm> {
   late final MobileNumberController _mobileNumberController;
   late final TextEditingController _passwordController;
-  late final FocusNode _emailFocusNode;
   late final FocusNode _passwordFocusNode;
 
   @override
@@ -31,7 +30,6 @@ class _LoginFormState extends State<LoginForm> {
     final state = context.read<LoginCubit>().state;
     _mobileNumberController = MobileNumberController(text: state.emailMobileInput.value);
     _passwordController = TextEditingController(text: state.passwordInput.value);
-    _emailFocusNode = FocusNode();
     _passwordFocusNode = FocusNode();
   }
 
@@ -39,7 +37,6 @@ class _LoginFormState extends State<LoginForm> {
   void dispose() {
     _mobileNumberController.dispose();
     _passwordController.dispose();
-    _emailFocusNode.dispose();
     _passwordFocusNode.dispose();
     super.dispose();
   }

@@ -1,4 +1,4 @@
-package com.secuirtysaas
+package com.securitysaas
 
 import io.flutter.embedding.android.FlutterActivity
 

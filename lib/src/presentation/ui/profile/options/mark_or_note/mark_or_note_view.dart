@@ -80,14 +80,21 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                   itemBuilder: (context, index) {
                     return MarkOrNoteContainer(
                       onTapEdit: () {
-                        context.push(
-                          '/home/profile/mark-or-note/add-mark-or-note',
-                          extra: AddMarkOrNoteArgs(
-                            moduleType: NotesType.edit.value,
-                            title: 'Guards to Report',
-                            description: "It's a key tool for guards to report unusual events, routine checks.",
-                            date: '15-11-2025',
-                          ),
+                        onEditMarkOrNote(
+                          context,
+                          onTap:
+                              () {
+                                context.pop();
+                                context.push(
+                                '/home/profile/mark-or-note/add-mark-or-note',
+                                extra: AddMarkOrNoteArgs(
+                                  moduleType: NotesType.edit.value,
+                                  title: 'Guards to Report',
+                                  description: "It's a key tool for guards to report unusual events, routine checks.",
+                                  date: '15-11-2025',
+                                ),
+                              );
+                              },
                         );
                       },
                       onTapDelete: () {

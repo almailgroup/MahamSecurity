@@ -88,18 +88,15 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: Text(
-                                          l10n.general,
-                                          style: theme.bodyMedium?.copyWith(
-                                            color: colorScheme.surfaceContainerHigh,
-                                            height: 1.2,
-                                          ),
+                                      Text(
+                                        l10n.general,
+                                        style: theme.bodyMedium?.copyWith(
+                                          color: colorScheme.surfaceContainerHigh,
+                                          height: 1.2,
                                         ),
                                       ),
                                       const Gap(Spacing.small),
-                                      Expanded(
-                                        flex: 4,
+                                      Flexible(
                                         child: Text(
                                           shiftList[index].time,
                                           style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
@@ -111,18 +108,15 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: Text(
-                                          l10n.address,
-                                          style: theme.bodyMedium?.copyWith(
-                                            color: colorScheme.surfaceContainerHigh,
-                                            height: 1.2,
-                                          ),
+                                      Text(
+                                        l10n.address,
+                                        style: theme.bodyMedium?.copyWith(
+                                          color: colorScheme.surfaceContainerHigh,
+                                          height: 1.2,
                                         ),
                                       ),
                                       const Gap(Spacing.small),
-                                      Expanded(
-                                        flex: 4,
+                                      Flexible(
                                         child: Text(
                                           shiftList[index].address,
                                           style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w500),

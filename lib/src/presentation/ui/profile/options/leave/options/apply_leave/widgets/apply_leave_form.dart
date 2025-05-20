@@ -173,20 +173,30 @@ class _DateRangeCardState extends State<DateRangeCard> {
     }
   }
 
-  void _handleSubmit() {
+  void _handleStartDateSubmit() {
+    if (tempRange != null && tempRange!.startDate != null) {
+      final cubit = context.read<LeaveCubit>();
+      cubit.setStartDate(tempRange!.startDate!);
+      context.pop();
+    }
+  }
+
+  void _handleEndDateSubmit() {
     if (tempRange != null) {
       final cubit = context.read<LeaveCubit>();
-      cubit.setDate(
-        startDate: tempRange!.startDate ?? DateTime.now(),
-        endDate: tempRange!.endDate ?? tempRange!.startDate ?? DateTime.now(),
-      );
+      final start = cubit.state.startDate.value;
+      final end = tempRange!.endDate ?? tempRange!.startDate;
 
+      final startDate = DateTime.parse(start);
+      if (end != null && end.isBefore(startDate)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('End date cannot be earlier than Start date')));
+        return context.pop();
+      }
+
+      cubit.setEndDate(end!);
       context.pop();
-      /*setState(() {
-        startDate = tempRange!.startDate;
-        endDate = tempRange!.endDate ?? tempRange!.startDate;
-      });
-      context.pop();*/
     }
   }
 
@@ -231,44 +241,44 @@ class _DateRangeCardState extends State<DateRangeCard> {
     final Color borderColor = Colors.grey.applyOpacity(0.3);
     final Color dateColor = context.colorScheme.onPrimary;
 
-    return GestureDetector(
-      onTap: () {
-        showDialog<void>(
-          context: context,
-          builder: (context) {
-            return CommonAlertDialog(
-              title: 'Select Date',
-              customContent: SfDateRangePicker(
-                selectionMode: DateRangePickerSelectionMode.range,
-                onSelectionChanged: _onSelectionChanged,
-                onSubmit: (_) => _handleSubmit(),
-                onCancel: () => context.pop(),
-                showActionButtons: true,
-                minDate: DateTime.now(),
-                maxDate: DateTime.now().add(const Duration(days: 30)),
-                monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
-                selectionColor: context.colorScheme.primary,
-                todayHighlightColor: context.colorScheme.primary,
-                backgroundColor: context.colorScheme.onPrimary,
-                headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
-              ),
-            );
-          },
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.colorScheme.primary,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Row(
-              children: [
-                Expanded(
+    return Container(
+      decoration: BoxDecoration(
+        color: context.colorScheme.primary,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    showDialog<void>(
+                      context: context,
+                      builder: (context) {
+                        return CommonAlertDialog(
+                          title: 'Select Date',
+                          customContent: SfDateRangePicker(
+                            selectionMode: DateRangePickerSelectionMode.range,
+                            onSelectionChanged: _onSelectionChanged,
+                            onSubmit: (_) => _handleStartDateSubmit(),
+                            onCancel: () => context.pop(),
+                            showActionButtons: true,
+                            minDate: DateTime.now(),
+                            maxDate: DateTime.now().add(const Duration(days: 30)),
+                            monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
+                            selectionColor: context.colorScheme.primary,
+                            todayHighlightColor: context.colorScheme.primary,
+                            backgroundColor: context.colorScheme.onPrimary,
+                            headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
+                          ),
+                        );
+                      },
+                    );
+                  },
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -286,7 +296,48 @@ class _DateRangeCardState extends State<DateRangeCard> {
                     ],
                   ),
                 ),
-                Expanded(
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    final startDate = context.read<LeaveCubit>().state.startDate.value;
+                    if (startDate.isNullOrEmpty) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text('Please select Start Date first')));
+                      return;
+                    }
+                    final cubit = context.read<LeaveCubit>();
+
+                    final startDateString = cubit.state.startDate.value;
+                    final endDateString = cubit.state.endDate.value;
+
+                    final selectStartDate = DateTime.parse(startDateString);
+                    final endDate = endDateString.isNotEmpty ? DateTime.parse(endDateString) : null;
+                    showDialog<void>(
+                      context: context,
+                      builder: (context) {
+                        return CommonAlertDialog(
+                          title: 'Select Date',
+                          customContent: SfDateRangePicker(
+                            selectionMode: DateRangePickerSelectionMode.range,
+                            onSelectionChanged: _onSelectionChanged,
+                            onSubmit: (_) => _handleEndDateSubmit(),
+                            onCancel: () => context.pop(),
+                            showActionButtons: true,
+                            minDate: DateTime.now(),
+                            maxDate: DateTime.now().add(const Duration(days: 30)),
+                            monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
+                            selectionColor: context.colorScheme.primary,
+                            todayHighlightColor: context.colorScheme.primary,
+                            backgroundColor: context.colorScheme.onPrimary,
+                            headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
+                            initialSelectedRange: PickerDateRange(selectStartDate, endDate ?? selectStartDate),
+                          ),
+                        );
+                      },
+                    );
+                  },
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -304,32 +355,32 @@ class _DateRangeCardState extends State<DateRangeCard> {
                     ],
                   ),
                 ),
-              ],
-            ),
-            BlocSelector<LeaveCubit, LeaveState, ({ExtraInput? startDate, ExtraInput? endDate})>(
-              selector: (state) => (startDate: state.startDate, endDate: state.endDate),
-              builder: (context, state) {
-                if (state.startDate != null && state.endDate != null) {
-                  return Positioned(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: dateColor),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${_calculateDaysBetween(state.startDate!.value, state.endDate!.value)} day${_calculateDaysBetween(state.startDate!.value, state.endDate!.value) > 1 ? 's' : ''}',
-                        style: TextStyle(color: dateColor, fontSize: 14),
-                      ),
+              ),
+            ],
+          ),
+          BlocSelector<LeaveCubit, LeaveState, ({ExtraInput? startDate, ExtraInput? endDate})>(
+            selector: (state) => (startDate: state.startDate, endDate: state.endDate),
+            builder: (context, state) {
+              if (state.startDate != null && state.endDate != null) {
+                return Positioned(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: dateColor),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                  );
-                } else {
-                  return const SizedBox.shrink();
-                }
-              },
-            ),
-          ],
-        ),
+                    child: Text(
+                      '${_calculateDaysBetween(state.startDate!.value, state.endDate!.value)} day${_calculateDaysBetween(state.startDate!.value, state.endDate!.value) > 1 ? 's' : ''}',
+                      style: TextStyle(color: dateColor, fontSize: 14),
+                    ),
+                  ),
+                );
+              } else {
+                return const SizedBox.shrink();
+              }
+            },
+          ),
+        ],
       ),
     );
   }

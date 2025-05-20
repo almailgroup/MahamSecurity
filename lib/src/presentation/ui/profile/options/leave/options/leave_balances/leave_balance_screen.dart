@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -53,7 +54,7 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
 
     if (showPlaceholders) {
       return Scaffold(
-        appBar: const CustomAppBar(title: 'Leave', showLeading: false),
+        appBar: const CustomAppBar(title: 'Leave Balance and History'),
         body: EmptyStateView<LeaveBalanceBloc>(
           onRetry: () => context.read<LeaveBalanceBloc>().add(const FetchLeaveBalance()),
           placeholder: SafeArea(
@@ -69,7 +70,7 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
     }
 
     return Scaffold(
-      appBar: CustomAppBar(title: localizations.leave, showLeading: false),
+      appBar: const CustomAppBar(title: 'Leave Balance and History'),
       body: Column(
         children: [
           FillTabBar(
@@ -106,7 +107,7 @@ class _LeaveBalanceTabView extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.all(Spacing.normal),
       itemCount: leaves.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.dividerColor),
       itemBuilder: (context, index) {
         final leave = leaves[index];
         return _LeaveBalanceTile(
@@ -203,20 +204,22 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            colorScheme.primary.applyOpacity(0.4),
-            colorScheme.primary.applyOpacity(0.6),
-            colorScheme.primary.applyOpacity(0.8),
-          ],
+          colors: [colorScheme.primary, colorScheme.primary, colorScheme.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         color: context.colorScheme.primary,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: EdgeInsetsDirectional.only(
+        start: Spacing.large,
+        end: Spacing.large,
+        bottom: Spacing.large,
+        top: Spacing.large,
+      ),
+      child: ListView(
+        shrinkWrap: true,
+        // mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -225,15 +228,15 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
                 localizations.leaveTypeBalance(leaveType),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: colorScheme.onPrimary),
               ),
-              IconButton(
-                icon: Icon(Icons.close, color: colorScheme.onPrimary),
-                onPressed: () => Navigator.of(context).pop(),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Icon(Icons.close, color: colorScheme.onPrimary),
               ),
             ],
           ),
           const Gap(20),
           _CircularLeaveStatus(available: available),
-          const Gap(30),
+          const Gap(20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -246,8 +249,7 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: context.colorScheme.onPrimary,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Spacing.medium)),
             ),
             onPressed: () {
               context.pop();
@@ -389,7 +391,7 @@ class _LeaveBalanceItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData(:colorScheme) = context.theme;
+    final ThemeData(:colorScheme, :textTheme) = context.theme;
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -403,7 +405,21 @@ class _LeaveBalanceItemView extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
             titleAlignment: ListTileTitleAlignment.titleHeight,
             title: Text(data.title),
-            subtitle: Text(data.message, style: TextStyle(color: colorScheme.onSurfaceVariant)),
+            subtitle: ReadMoreText(
+              data.message,
+              trimMode: TrimMode.Line,
+              trimLines: 3,
+              trimCollapsedText: AppLocalizations.of(context).readMore,
+              trimExpandedText: AppLocalizations.of(context).readLess,
+              lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                height: 1.2,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+            ),
           ),
         ),
       ),

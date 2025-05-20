@@ -35,15 +35,12 @@ class _NotificationListView extends StatelessWidget {
     final localizations = context.localizations;
 
     bool showPlaceholders = context.select<NotificationListBloc, bool>(
-          (value) => !value.state.loading && !value.state.hasData,
+      (value) => !value.state.loading && !value.state.hasData,
     );
 
     if (showPlaceholders) {
       return Scaffold(
-        appBar: CustomAppBar(
-          title: localizations.notificationScreenTitle,
-          showLeading: false,
-        ),
+        appBar: CustomAppBar(title: localizations.notificationScreenTitle, showLeading: false),
         body: EmptyStateView<NotificationListBloc>(
           onRetry: () => context.read<NotificationListBloc>().add(const FetchNotificationList()),
           placeholder: SafeArea(
@@ -59,10 +56,7 @@ class _NotificationListView extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: localizations.notificationScreenTitle,
-        showLeading: false,
-      ),
+      appBar: CustomAppBar(title: localizations.notificationScreenTitle, showLeading: false),
       body: Scrollbar(
         child: RefreshIndicator(
           displacement: mediaQueryPadding.top + Spacing.small,
@@ -75,21 +69,19 @@ class _NotificationListView extends StatelessWidget {
             child: Builder(
               builder: (context) {
                 final notifications = context.select<NotificationListBloc, List<NotificationData>>(
-                      (value) => value.state.data,
+                  (value) => value.state.data,
                 );
 
                 return CustomScrollView(
                   slivers: [
-                    const SliverGap( Spacing.normal),
+                    const SliverGap(Spacing.normal),
                     _SliverNotificationList(
                       itemCount: notifications.length,
                       itemBuilder: (context, index) => _NotificationItemView(data: notifications[index]),
                     ),
                     Builder(
                       builder: (context) {
-                        final loading = context.select<NotificationListBloc, bool>(
-                              (value) => value.state.loading,
-                        );
+                        final loading = context.select<NotificationListBloc, bool>((value) => value.state.loading);
 
                         return SliverVisibility(
                           visible: loading,
@@ -177,6 +169,7 @@ class _NotificationItemShimmer extends StatelessWidget {
         constraints: LayoutConstraints.medium,
         child: const TransparentCard(
           child: ListTile(
+            leading: IconShimmer(),
             contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
             titleAlignment: ListTileTitleAlignment.titleHeight,
             title: TextShimmer(width: 120),

@@ -118,6 +118,13 @@ class AppRoutes with ChangeNotifier {
 
               ///apply-leave
               GoRoute(path: 'apply_leave', builder: (context, state) => const ApplyLeaveScreen()),
+
+              ///visitor-logs
+              GoRoute(
+                path: 'visitor-log',
+                builder: (context, state) => const VisitorListScreen(),
+                routes: [GoRoute(path: 'visitor-entry', builder: (context, state) => const VisitorEntryScreen())],
+              ),
               GoRoute(
                 path: 'profile',
                 builder: (context, state) => const ProfileView(),
@@ -153,7 +160,13 @@ class AppRoutes with ChangeNotifier {
                   ),
 
                   ///attendance view
-                  GoRoute(path: 'attendance', builder: (context, state) => const AttendanceView(), routes: []),
+                  GoRoute(
+                    path: 'attendance',
+                    builder: (context, state) => const AttendanceView(),
+                    routes: [
+                      GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
+                    ],
+                  ),
 
                   ///leave screen
                   GoRoute(
@@ -227,7 +240,11 @@ class AppRoutes with ChangeNotifier {
               ),
 
               ///attendance-info screen
-              GoRoute(path: 'attendance-info', builder: (context, state) => const AttendanceInfoView()),
+              GoRoute(
+                path: 'attendance-info',
+                builder: (context, state) => const AttendanceInfoView(),
+                routes: [GoRoute(path: 'attendance', builder: (context, state) => const AttendanceView())],
+              ),
 
               ///language screen
               GoRoute(path: 'language', builder: (context, state) => const LanguageScreen()),

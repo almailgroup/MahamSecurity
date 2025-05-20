@@ -25,10 +25,18 @@ class _PayrollView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localization = context.localizations;
-    final colorScheme = context.colorScheme;
 
     return Scaffold(
-      appBar: CustomAppBar(title: localization.payroll),
+      appBar: CustomAppBar(
+        title: localization.payroll,
+        action: [
+          IconButton(
+            onPressed: () => context.push('/home/profile/payroll/payroll-history'),
+            icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+          ),
+          const Gap(Spacing.small),
+        ],
+      ),
       bottomNavigationBar: _buildBottomActions(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       body: SafeArea(
@@ -57,7 +65,7 @@ class _PayrollView extends StatelessWidget {
   }
 
   Widget _commonGap() {
-    return const SliverGap(Spacing.medium);
+    return const SliverGap(Spacing.large);
   }
 
   Widget _buildBottomActions(BuildContext context) {
@@ -67,7 +75,7 @@ class _PayrollView extends StatelessWidget {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.xxLarge).copyWith(top: Spacing.small),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.large).copyWith(top: Spacing.small),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -86,15 +94,15 @@ class _PayrollView extends StatelessWidget {
                 ],
               ),
             ),
-            const Gap(Spacing.small),
-            ElevatedButton(
-              onPressed: () => context.push('/home/profile/payroll/payroll-history'),
-              style: ElevatedButtonSecondaryStyle(context, borderColor: colorScheme.primary),
-              child: Text(
-                localization.viewPaymentHistory,
-                style: textTheme.titleMedium?.copyWith(color: colorScheme.primary),
-              ),
-            ),
+            // const Gap(Spacing.small),
+            // ElevatedButton(
+            //   onPressed: () => context.push('/home/profile/payroll/payroll-history'),
+            //   style: ElevatedButtonSecondaryStyle(context, borderColor: colorScheme.primary),
+            //   child: Text(
+            //     localization.viewPaymentHistory,
+            //     style: textTheme.titleMedium?.copyWith(color: colorScheme.primary),
+            //   ),
+            // ),
           ],
         ),
       ),
@@ -110,7 +118,7 @@ class _PayrollView extends StatelessWidget {
         elevation: 1,
         color: colorScheme.surfaceContainerHighest,
         margin: const EdgeInsets.symmetric(horizontal: Spacing.large),
-        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
         child: Padding(
           padding: PaddingValue.large,
           child: Column(
@@ -146,7 +154,7 @@ class _PayrollView extends StatelessWidget {
 
     return SliverToBoxAdapter(
       child: TransparentCard(
-        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
 
         elevation: 1,
         color: colorScheme.surfaceContainerHighest,
@@ -162,9 +170,10 @@ class _PayrollView extends StatelessWidget {
               _labelRow(context, 'Bonus', '\$1,000'),
               Divider(height: Spacing.xxLarge, color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(child: Text('Net Pay', style: textTheme.labelLarge)),
-                  Expanded(child: Text('\$25,000', style: textTheme.labelLarge)),
+                  Flexible(child: Text('\$25,000', style: textTheme.labelLarge)),
                 ],
               ),
             ],
@@ -214,7 +223,7 @@ class _PayrollView extends StatelessWidget {
     final colorScheme = context.colorScheme;
 
     return TransparentCard(
-      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
       elevation: 1,
       color: colorScheme.surfaceContainerHighest,
       margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
@@ -237,10 +246,11 @@ class _PayrollView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.xSmall),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(child: Text(label, style: theme.titleSmall)),
-          Expanded(child: Text(value, style: theme.labelLarge)),
+          Flexible(child: Text(value, style: theme.labelLarge)),
         ],
       ),
     );

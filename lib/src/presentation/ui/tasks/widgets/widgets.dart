@@ -58,31 +58,38 @@ class _TaskReportsTabViewState extends State<TaskReportsTabView> {
             children: [
               Text(widget.tabIndex == 0 ? 'Task' : 'Report', style: theme.bodyLarge),
               CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.2)),
-              LinkText(
-                spans: [
-                  TextSpan(text: 'Title : ', style: theme.bodyMedium?.copyWith(fontWeight: FontWeight.w400)),
-                  TextSpan(
-                    text: widget.list[index].title,
-                    style: theme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colorScheme.onPrimaryContainer,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Title : ', style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400)),
+                  Flexible(
+                    child: Text(
+                      widget.list[index].title,
+                      style: theme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                 ],
               ),
-              LinkText(
-                spans: [
-                  TextSpan(text: 'Subtitle : ', style: theme.bodyMedium?.copyWith(fontWeight: FontWeight.w400)),
-                  TextSpan(
-                    text: widget.list[index].subTitle,
-                    style: theme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colorScheme.onPrimaryContainer,
+              const Gap(Spacing.small),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Subtitle : ', style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400)),
+                  Flexible(
+                    child: Text(
+                      widget.list[index].subTitle,
+                      style: theme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const Gap(Spacing.xSmall),
+              const Gap(Spacing.small),
               CustomDropDown(
                 dropDownFillColor: colorScheme.onPrimary,
                 dropDownListBackgroundColor: colorScheme.onPrimary,

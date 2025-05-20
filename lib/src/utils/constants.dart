@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
 abstract interface class AppConstants {
   static final emailPatternRegExp = RegExp(r'^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.(com|co|in)$', caseSensitive: false);
   static final namePatternRegExp = RegExp(r'^[a-zA-Z.]+( [a-zA-Z.]+)*$');
@@ -24,4 +28,11 @@ abstract interface class AppConstants {
 
   static const String playStoreDeepLink = '';
   static const String appStoreDeepLink = '';
+
+  static String googleMapKey =
+      kIsWeb
+          ? 'AIzaSyCI0iYOMznlX8p5ZMvSk9spIpN4jBmv1JM'
+          : Platform.isAndroid
+          ? 'AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo'
+          : 'AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY';
 }

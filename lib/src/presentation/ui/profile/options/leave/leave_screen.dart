@@ -25,50 +25,60 @@ class _LeaveScreenState extends State<LeaveScreen> {
               spacing: Spacing.normal,
               children: [
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => context.push('/home/profile/leave/apply-leave'),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 150),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: context.colorScheme.primary), // Border color
-                        borderRadius: BorderRadius.circular(12), // Rounded corners
-                      ),
-                      padding: PaddingValue.small,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Column(
-                          spacing: Spacing.xMedium,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SvgImageFromAsset(SvgIcons.leave),
-                            Text('Apply Leave', style: context.textTheme.titleMedium),
-                            Text('Apply for your next leave here', style: context.textTheme.bodySmall),
-                          ],
+                  child: Material(
+                    child: InkWell(
+                      splashColor: context.colorScheme.primary,
+                      overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
+                      borderRadius: ShapeBorderRadius.medium,
+                      onTap: () => context.push('/home/profile/leave/apply-leave'),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 150),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: context.colorScheme.primary), // Border color
+                          borderRadius: BorderRadius.circular(12), // Rounded corners
+                        ),
+                        padding: PaddingValue.small,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            spacing: Spacing.xMedium,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SvgImageFromAsset(SvgIcons.leave),
+                              Text('Apply Leave', style: context.textTheme.titleMedium),
+                              Text('Apply for your next leave here', style: context.textTheme.bodySmall),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => context.push('/home/profile/leave/leave-balance'),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 150),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: context.colorScheme.primary), // Border color
-                        borderRadius: BorderRadius.circular(12), // Rounded corners
-                      ),
-                      padding: PaddingValue.small,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10,),
-                        child: Column(
-                          spacing: Spacing.xMedium,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SvgImageFromAsset(SvgIcons.leave),
-                            Text('Leave Balances', style: context.textTheme.titleMedium),
-                            Text('View your leave balances and history', style: context.textTheme.bodySmall),
-                          ],
+                  child: Material(
+                    child: InkWell(
+                      splashColor: context.colorScheme.primary,
+                      overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
+                      borderRadius: ShapeBorderRadius.medium,
+                      onTap: () => context.push('/home/profile/leave/leave-balance'),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 150),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: context.colorScheme.primary), // Border color
+                          borderRadius: BorderRadius.circular(12), // Rounded corners
+                        ),
+                        padding: PaddingValue.small,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            spacing: Spacing.xMedium,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SvgImageFromAsset(SvgIcons.leave),
+                              Text('Leave Balances', style: context.textTheme.titleMedium),
+                              Text('View your leave balances and history', style: context.textTheme.bodySmall),
+                            ],
+                          ),
                         ),
                       ),
                     ),

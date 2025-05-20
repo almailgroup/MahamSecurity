@@ -116,7 +116,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
             ],
           ),
           BlocSelector<ResetPasswordCubit, ResetPasswordState, bool>(
-            selector: (state) => state.isValid,
+            selector: (state) => state.isValid && (state.confirmPasswordInput.value == state.passwordInput.value),
             builder: (context, isValid) {
               return ElevatedButton(
                 style: ElevatedButtonPrimaryStyle(context),

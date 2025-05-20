@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
@@ -78,7 +79,9 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
           return completer.completeError('Location services are disabled.');
         }
 
-        final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        );
         completer.complete(position);
       } catch (e) {
         final fallbackPosition = await Geolocator.getLastKnownPosition();
@@ -89,21 +92,42 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
     return completer.future;
   }
 
+  Future<String?> getAddressFromCoordinates(double latitude, double longitude) async {
+    try {
+      List<Placemark> placeMarks = await placemarkFromCoordinates(latitude, longitude);
+      if (placeMarks.isNotEmpty) {
+        Placemark place = placeMarks[0];
+        String street = place.street ?? '';
+        String name = place.name ?? '';
+        String subLocality = place.subLocality ?? '';
+        String locality = place.locality ?? '';
+        String administrativeArea = place.administrativeArea ?? '';
+        String postalCode = place.postalCode ?? '';
+        String country = place.country ?? '';
+
+        List<String> addressParts = [name, street, subLocality, locality, administrativeArea, postalCode, country];
+        return addressParts.where((part) => part.isNotEmpty).join(', ');
+      } else {
+        return 'No address found for the given coordinates.';
+      }
+    } catch (e) {
+      return null;
+    }
+  }
+
   Future<void> getLocation(CurrentLocation event, Emitter<HomeState> emit) async {
     try {
       final position = await getCurrentLocation();
       if (emit.isDone) return;
 
-      final place = await getLocationToAddress(latitude: position?.latitude ?? 0, longitude: position?.longitude ?? 0);
+      String? fullAddress = await getAddressFromCoordinates(position?.latitude ?? 0, position?.longitude ?? 0);
 
-      final address =
-          '${place?.name ?? ''} ${place?.subLocality ?? ''}, '
-          '${place?.locality ?? ''}, ${place?.administrativeArea ?? ''}, ${place?.postalCode ?? ''}';
+      /// when billing will be enable in console account comment above code and uncomment below code for get proper address.
+      // final api = GoogleGeocodingApi(AppConstants.googleMapKey);
+      // final address = await api.reverse('${position?.latitude ?? 0},${position?.longitude ?? 0}', language: 'en');
+      // final fullAddress = address.results.first.formattedAddress;
 
-      emit(state.copyWith(fullAddress: address));
-      Log.debug('address=====>$address');
-      Log.debug('address=====>${place?.locality}');
-      Log.debug('address=====>${place?.street}');
+      emit(state.copyWith(fullAddress: fullAddress ?? ''));
     } catch (error) {
       Log.debug('Location fetch error: $error');
     }

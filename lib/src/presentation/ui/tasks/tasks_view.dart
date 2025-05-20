@@ -66,8 +66,6 @@ class _TasksViewState extends State<_TasksView> with TickerProviderStateMixin {
       body: BlocSelector<TasksBloc, TasksState, ({List<TaskModel> taskModel, int index, String value})>(
         selector: (state) => (taskModel: state.taskList ?? [], index: state.tabIndex, value: state.statusValue),
         builder: (context, state) {
-          Log.debug('tabIndex====>${context.read<TasksBloc>().state.tabIndex}');
-          Log.debug('statusValue====>${context.read<TasksBloc>().state.statusValue}');
           return Column(
             children: [
               FillTabBar(

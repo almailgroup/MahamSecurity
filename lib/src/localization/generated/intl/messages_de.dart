@@ -50,7 +50,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "available": MessageLookupByLibrary.simpleMessage("available"),
     "camera": MessageLookupByLibrary.simpleMessage("Camera"),
     "cameraPermissionLabel": MessageLookupByLibrary.simpleMessage("Kamera"),
-    "changeLanguage": MessageLookupByLibrary.simpleMessage("Change Language"),
+    "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
+    "changeLanguage": MessageLookupByLibrary.simpleMessage("Sprache ändern"),
     "checkin": MessageLookupByLibrary.simpleMessage("Check-in"),
     "checkout": MessageLookupByLibrary.simpleMessage("Check-out"),
     "confirmPasswordFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -72,6 +73,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dataNotFound": MessageLookupByLibrary.simpleMessage("Data Not Found"),
     "date": MessageLookupByLibrary.simpleMessage("Date"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
+    "deleteMarkOrNote": MessageLookupByLibrary.simpleMessage(
+      "Are you sure you want to delete?",
+    ),
     "description": MessageLookupByLibrary.simpleMessage("Description"),
     "didntReceivedCode": MessageLookupByLibrary.simpleMessage(
       "Didn’t receive code?",
@@ -176,6 +180,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "general": MessageLookupByLibrary.simpleMessage("General:"),
     "getStarted": MessageLookupByLibrary.simpleMessage("Get Started"),
     "helpLegal": MessageLookupByLibrary.simpleMessage("Help & Legal"),
+    "instruction": MessageLookupByLibrary.simpleMessage("Instruction"),
     "internetErrorDescription": MessageLookupByLibrary.simpleMessage(
       "Es sieht so aus, als wären Sie derzeit nicht mit dem Internet verbunden. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     ),
@@ -263,6 +268,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please select vehicle type",
     ),
     "purposeOfVisit": MessageLookupByLibrary.simpleMessage("Purpose of Visit"),
+    "readLess": MessageLookupByLibrary.simpleMessage("read less"),
+    "readMore": MessageLookupByLibrary.simpleMessage("read more"),
     "resendCodeLink": MessageLookupByLibrary.simpleMessage("Resend Code"),
     "resendIn": MessageLookupByLibrary.simpleMessage("Resend in "),
     "resendTimer": m4,

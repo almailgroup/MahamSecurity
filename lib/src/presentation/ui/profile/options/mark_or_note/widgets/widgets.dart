@@ -95,8 +95,9 @@ class MarkOrNoteContainer extends StatelessWidget {
     );
   }
 }
-Future<void> onDeleteMarkOrNote(BuildContext context,{required VoidCallback onTap}) async {
-  final localizations=context.localizations;
+
+Future<void> onDeleteMarkOrNote(BuildContext context, {required VoidCallback onTap}) async {
+  final localizations = context.localizations;
   await showDialog<void>(
     context: context,
     builder: (context) {
@@ -109,7 +110,7 @@ Future<void> onDeleteMarkOrNote(BuildContext context,{required VoidCallback onTa
           children: [
             Flexible(
               child: ElevatedButton(
-                onPressed: (){
+                onPressed: () {
                   context.pop();
                 },
                 style: ElevatedButtonSecondaryStyle(context),
@@ -117,11 +118,42 @@ Future<void> onDeleteMarkOrNote(BuildContext context,{required VoidCallback onTa
               ),
             ),
             Flexible(
-              child : ElevatedButton(
+              child: ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButtonPrimaryStyle(context),
                 child: Text(localizations.delete),
               ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Future<void> onEditMarkOrNote(BuildContext context, {required VoidCallback onTap}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        // icon: LottieBuilder.asset(LottieFiles., fit: BoxFit.cover),
+        title: 'Edit',
+        description: 'Are you sure want to edit?',
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () {
+                  context.pop();
+                },
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(onPressed: onTap, style: ElevatedButtonPrimaryStyle(context), child: const Text('Edit')),
             ),
           ],
         ),

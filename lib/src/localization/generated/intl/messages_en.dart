@@ -47,6 +47,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "appSettings": MessageLookupByLibrary.simpleMessage("App Settings"),
     "applyLeave": MessageLookupByLibrary.simpleMessage("Apply Leave"),
     "attendance": MessageLookupByLibrary.simpleMessage("Attendance"),
+    "attendanceInfo": MessageLookupByLibrary.simpleMessage("Attendance Info"),
     "available": MessageLookupByLibrary.simpleMessage("available"),
     "camera": MessageLookupByLibrary.simpleMessage("Camera"),
     "cameraPermissionLabel": MessageLookupByLibrary.simpleMessage("Camera"),

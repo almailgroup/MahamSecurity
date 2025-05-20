@@ -11,9 +11,9 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   VisitorEntryCubit({
     // required VisitorRepository visitorRepository,
     required LoadingHandler loadingHandler,
-  })  : /*_visitorRepository = visitorRepository,*/
-        _loadingHandler = loadingHandler,
-        super(const VisitorEntryState());
+  }) : /*_visitorRepository = visitorRepository,*/
+       _loadingHandler = loadingHandler,
+       super(const VisitorEntryState());
 
   // final VisitorRepository _visitorRepository;
   final LoadingHandler _loadingHandler;
@@ -21,6 +21,7 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   void onFirstNameChanged(String value) {
     emit(state.copyWith(firstName: UserNameInput.dirty(value)));
   }
+
   void onLastNameChanged(String value) {
     emit(state.copyWith(lastName: UserNameInput.dirty(value)));
   }
@@ -34,7 +35,7 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onVehicleTypeChanged(String value) {
-    emit(state.copyWith(vehicleType: ExtraInput.dirty(value)));
+    emit(state.copyWith(vehicleType: value));
   }
 
   void onVehicleNumberChanged(String value) {
@@ -43,8 +44,9 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
 
   Future<void> submitEntry() async {
     if (state.isNotValid) return;
+    if (state.vehicleNumber.isEmpty) return;
 
-   /* await handleLoading(
+    /* await handleLoading(
       handler: _loadingHandler,
       emit: emit,
       future: () async {
