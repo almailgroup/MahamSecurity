@@ -30,6 +30,7 @@ const io = new Server(server);
 //         await User.create({
 //             name: "Super Admin",
 //             email: "saas@admin.com",
+//             mobile:"+91 8141362869"
 //             password: hasPwd,
 //             userType:UserType.ADMIN
 //         })
@@ -43,8 +44,8 @@ server.listen(ENV.PORT, () => {
     import('./db/mongoDbClient')
     console.log(AppString.server_connection_established)
     // initializeSuperAdmin()
-    let env= ENV.NODE_ENV ?? '';
-    if(env=='production') initializeCronjobs()
+    let env = ENV.NODE_ENV ?? '';
+    if (env == 'production') initializeCronjobs()
 
 })
 

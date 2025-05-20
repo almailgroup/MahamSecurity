@@ -16,6 +16,17 @@ export enum LeaveType {
   FLOATER = 4,
 }
 
+export enum LeaveStatus {
+  PENDING = "Pending",
+  APPROVED = "Approved",
+  REJECTED = "Rejected"
+}
+
+export enum LeaveDurationType {
+  FULL_DAY = "Full Day",
+  HALF_DAY = "Half Day",
+  CUSTOM_HOURS = "Custom Hours"
+}
 
 export enum tokenVerificationType {
   FORGOT_PASSWORD = 1,
