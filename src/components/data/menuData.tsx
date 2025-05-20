@@ -46,18 +46,14 @@ export function useMenuList(pathname: string): Group[] {
       !hasSubAdmin) &&
     roleStatus;
 
-    console.log(adminData?.userType, "pppppppppp");
-    
-
-
   return [
     {
       groupLabel: "",
       menus: [
         {
-          href: "/dashboard",
+          href: "dashboard",
           label: t("general_module.dashboard"),
-          active: pathname.includes("/dashboard"),
+          active: pathname.includes("dashboard"),
           icon: LayoutGrid,
           submenus: []
         }
@@ -67,9 +63,9 @@ export function useMenuList(pathname: string): Group[] {
       groupLabel: "",
       menus: [
         {
-          href: "/company",
+          href: "company",
           label: t("company_module.company"),
-          active: pathname.includes("/company"),
+          active: pathname.includes("company"),
           icon: LayoutGrid,
           submenus: []
         }
@@ -82,9 +78,9 @@ export function useMenuList(pathname: string): Group[] {
             groupLabel: "",
             menus: [
               {
-                href: "/guard-type",
+                href: "guard-type",
                 label: t("guard_type_module.guard_type"),
-                active: pathname.includes("/guard-type"),
+                active: pathname.includes("guard-type"),
                 icon: LayoutGrid,
                 submenus: []
               }
@@ -94,9 +90,9 @@ export function useMenuList(pathname: string): Group[] {
             groupLabel: "",
             menus: [
               {
-                href: "/guard",
+                href: "guard",
                 label: t("guard_module.guard"),
-                active: pathname.includes("/guard"),
+                active: pathname.includes("guard"),
                 icon: LayoutGrid,
                 submenus: []
               }
