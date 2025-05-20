@@ -1,7 +1,5 @@
 import { createServer } from "http";
 import { config } from "dotenv";
-// Summon Env variables
-config()
 import { verifyEnv } from "./utils/config/envValidator";
 verifyEnv()
 import { app } from "./app";
@@ -9,7 +7,6 @@ import { ENV } from "./utils/config/envConfig";
 import { AppString } from "./utils/common/AppString";
 import redisClient from "./utils/helper/redisHelper";
 // import { Admin } from "./models/adminModel";
-import initializeCronjobs from "./controllers/common/cronJobController";
 import { Server } from "socket.io";
 import { socketConnectionHandler } from "./socket/socketHandler";
 import { insertTimezones } from "./models/timezoneModel";
@@ -18,6 +15,7 @@ import { insertDateFormats } from "./models/dateFormatModel";
 import { User } from "./models/userModel";
 import { bcryptPassword } from "./utils/helper/passwordHelper";
 import { UserType } from "./utils/enum";
+import { initializeCronJobs } from "./cronjobs";
 
 // Create main App server
 const server = createServer(app)
@@ -30,6 +28,7 @@ const io = new Server(server);
 //         await User.create({
 //             name: "Super Admin",
 //             email: "saas@admin.com",
+//             mobile:"+91 8141362869"
 //             password: hasPwd,
 //             userType:UserType.ADMIN
 //         })
@@ -43,8 +42,10 @@ server.listen(ENV.PORT, () => {
     import('./db/mongoDbClient')
     console.log(AppString.server_connection_established)
     // initializeSuperAdmin()
-    let env= ENV.NODE_ENV ?? '';
-    if(env=='production') initializeCronjobs()
+    let env = ENV.NODE_ENV ?? '';
+    // Summon Env variables
+    config()
+    if (env == 'production') initializeCronJobs()
 
 })
 

@@ -1,0 +1,158 @@
+import mongoose, { model, Schema } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+
+export interface attendanceModelDoc {
+    userId: mongoose.ObjectId;
+    shiftId: mongoose.ObjectId;
+    checkIn: Date;
+    checkOut: Date;
+    ipAddress: string;
+    deviceInfo: string;
+    autoCheckedOut: boolean;
+    checkInLocation: {
+        address: {
+            fullAddress: string;
+            country: string;
+            state: string;
+            city: string;
+            street: string;
+            zipCode: string;
+        };
+        countryId: mongoose.ObjectId;
+        stateId: mongoose.ObjectId;
+        cityId: mongoose.ObjectId;
+        location: {
+            type: string;
+            coordinates: [number, number];
+        };
+    },
+    checkOutLocation: {
+        address: {
+            fullAddress: string;
+            country: string;
+            state: string;
+            city: string;
+            street: string;
+            zipCode: string;
+        };
+        countryId: mongoose.ObjectId;
+        stateId: mongoose.ObjectId;
+        cityId: mongoose.ObjectId;
+        location: {
+            type: string;
+            coordinates: [number, number];
+        };
+    },
+    isDeleted: number;
+}
+
+const attendanceModelSchema = new Schema<attendanceModelDoc>(
+    {
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: true,
+        },
+        shiftId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: true,
+        },
+        checkIn: {
+            type: Date,
+            default: null,
+        },
+        checkOut: {
+            type: Date,
+            default: null,
+        },
+        ipAddress: {
+            type: String,
+            default: null,
+        },
+        deviceInfo: {
+            type: String,
+            default: null,
+        },
+        autoCheckedOut: {
+            type: Boolean,
+            default: false,
+        },
+        checkInLocation: {
+            address: {
+                fullAddress: String,
+                country: String,
+                state: String,
+                city: String,
+                street: String,
+                zipCode: String,
+            },
+            countryId: {
+                type: mongoose.Types.ObjectId,
+                ref: AppStatic.modelConstants.CountriesModel,
+            },
+            stateId: {
+                type: mongoose.Types.ObjectId,
+                ref: AppStatic.modelConstants.StateModel,
+            },
+            cityId: {
+                type: mongoose.Types.ObjectId,
+                ref: AppStatic.modelConstants.CityModel,
+            },
+            location: {
+                type: {
+                    default: "Point",
+                    type: String,
+                },
+                coordinates: {
+                    default: [0, 0],
+                    type: [Number],
+                },
+            },
+        },
+        checkOutLocation: {
+            address: {
+                fullAddress: String,
+                country: String,
+                state: String,
+                city: String,
+                street: String,
+                zipCode: String,
+            },
+            countryId: {
+                type: mongoose.Types.ObjectId,
+                ref: AppStatic.modelConstants.CountriesModel,
+            },
+            stateId: {
+                type: mongoose.Types.ObjectId,
+                ref: AppStatic.modelConstants.StateModel,
+            },
+            cityId: {
+                type: mongoose.Types.ObjectId,
+                ref: AppStatic.modelConstants.CityModel,
+            },
+            location: {
+                type: {
+                    default: "Point",
+                    type: String,
+                },
+                coordinates: {
+                    default: [0, 0],
+                    type: [Number],
+                },
+            },
+        },
+        isDeleted: {
+            type: Number,
+            default: 0,
+            comment: "0 -> No | 1 -> Yes",
+        },
+    },
+    { timestamps: true }
+);
+attendanceModelSchema.index({ "checkInLocation.location": "2dsphere" });
+attendanceModelSchema.index({ "checkOutLocation.location": "2dsphere" });
+export const Attendance = model<attendanceModelDoc>(
+    AppStatic.modelConstants.AttendanceModel,
+    attendanceModelSchema
+); 

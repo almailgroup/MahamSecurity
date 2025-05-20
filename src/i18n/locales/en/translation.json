@@ -49,7 +49,10 @@
     "File_size_exceeds_the_maximum_limit": "File size exceeds the maximum limit, please upload ${isVideo ? 'videos under 30 MB' : 'images under 5 MB'}",
     "Missing_upload_type": "Missing upload type",
     "Only_image_files_allowed_for_profile": "Profile uploads only allow: PNG, JPG, JPEG, WEBP",
-    "Missing_required_parameters": "Missing required parameters"
+    "Missing_required_parameters": "Missing required parameters",
+    "package_not_found": "Package not found.",
+    "expiry_date_in_past": "Expiry date is in the past.",
+    "expiry_date_must_be_future": "Expiry date must be in the future."
   },
   "validation": {
     "token_required": "Token is required.",

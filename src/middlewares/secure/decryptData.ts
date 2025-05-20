@@ -2,7 +2,8 @@ import { NextFunction, Request, Response } from "express"
 import { ENV } from "../../utils/config/envConfig";
 import crypto from "crypto"
 import { throwError } from "../../utils/handler/errorHandler";
-
+import { config } from "dotenv";
+config()
 const API_KEY_DEC = ENV.API_KEY_DEC
 const API_DECRYPT_VI_KEY = ENV.API_DECRYPT_VI_KEY
 async function DecryptedDataResponse(req: Request, res: Response, next: NextFunction) {
