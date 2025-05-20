@@ -22,19 +22,19 @@ config()
 const server = createServer(app)
 const io = new Server(server);
 
-// async function initializeSuperAdmin() {
-//     const admin = await User.findOne({ hasSubAdmin: 0 })
-//     if (!admin) {
-//         const hasPwd = bcryptPassword("Admin@123")
-//         await User.create({
-//             name: "Super Admin",
-//             email: "saas@admin.com",
-//             mobile:"+91 8141362869",
-//             password: hasPwd,
-//             userType:UserType.ADMIN
-//         })
-//     }
-// }
+async function initializeSuperAdmin() {
+    const admin = await User.findOne({ userType: UserType.ADMIN })
+    if (!admin) {
+        const hasPwd = bcryptPassword("Admin@123")
+        await User.create({
+            name: "Super Admin",
+            email: "saas@admin.com",
+            mobile: "+91 8141362869",
+            password: hasPwd,
+            userType: UserType.ADMIN
+        })
+    }
+}
 
 server.listen(ENV.PORT, () => {
     redisClient.on('connect', () => console.log(AppString.redis_connection_established))
@@ -42,9 +42,8 @@ server.listen(ENV.PORT, () => {
     // socketConnectionHandler(io)
     import('./db/mongoDbClient')
     console.log(AppString.server_connection_established)
-    // initializeSuperAdmin()
+    initializeSuperAdmin()
     let env = ENV.NODE_ENV ?? '';
-    console.log(env);
     // Summon Env variables
     if (env == 'production') initializeCronJobs()
 
