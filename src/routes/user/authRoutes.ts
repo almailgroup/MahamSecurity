@@ -83,9 +83,7 @@ const authRoutesArray: RouteProps[] = [
     method: "patch",
     path: "/log-out",
     handler: authController.logOut,
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
-    ],
+    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
   },
 ];
 
