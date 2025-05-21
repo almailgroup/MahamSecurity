@@ -8,34 +8,35 @@ import { sign, verify } from "jsonwebtoken";
 import { throwError } from "../utils/handler/errorHandler";
 import { prepareErrorResponse } from "../utils/handler/responseHandler";
 import { checkCompanyPackage, PACKAGE_CHECK_USER_TYPES } from "./checkCompanyPackage";
+import { StatusCodes } from "http-status-codes";
 
 const JwtAuth = (allowedRoles: UserType[] = []) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
             const token = getAccessToken(req);
-            if (!token) return throwError("Access token missing", 401);
+            if (!token) return throwError("Access token missing", StatusCodes.UNAUTHORIZED);
 
             let decodedToken: any;
             try {
                 decodedToken = verifyJwtToken(token);
             } catch (err: any) {
-                return throwError("Invalid token", 401);
+                return throwError("Invalid token", StatusCodes.UNAUTHORIZED);
             }
 
             const userId = decodedToken.id;
-            if (!userId) return throwError("Invalid token payload", 401);
+            if (!userId) return throwError("Invalid token payload", StatusCodes.UNAUTHORIZED);
 
             // Check token exists in Redis
             const tokenExists = await checkTokenInRedis(token, userId);
-            if (!tokenExists) return throwError("Token expired or invalidated", 401);
+            if (!tokenExists) return throwError("Token expired or invalidated", StatusCodes.UNAUTHORIZED);
 
             // Fetch user
             const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
                 "_id name mobile email userType isActive"
             );
-            if (!user) return throwError(AppString.not_found("User"), 404);
+            if (!user) return throwError(AppString.not_found("User"), StatusCodes.NOT_FOUND);
             if (user.isActive !== 1)
-                return throwError("Your account is inactive", 403);
+                return throwError("Your account is inactive", StatusCodes.FORBIDDEN);
 
             // Check role permission
             if (allowedRoles.length > 0 && !allowedRoles.includes(user.userType)) {
@@ -43,7 +44,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
                 const currentRole = UserType[user.userType];
                 return throwError(
                     `Access denied. Required roles: [${allowed}], but your role is: ${currentRole}`,
-                    403
+                    StatusCodes.NOT_ACCEPTABLE
                 );
             }
 
@@ -54,9 +55,9 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
             req.user = user;
 
             // Check package if user type requires it
-            if (PACKAGE_CHECK_USER_TYPES.includes(user.userType)) 
+            if (PACKAGE_CHECK_USER_TYPES.includes(user.userType))
                 await checkCompanyPackage(req, user.userType);
-        
+
             next();
         } catch (error: any) {
             return await prepareErrorResponse(
@@ -71,7 +72,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
 
 export function getAccessToken(req: Request): string {
     const authHeader = req.get("Authorization");
-    if (!authHeader) throwError(AppString.token_not_found, 401);
+    if (!authHeader) throwError(AppString.token_not_found, StatusCodes.UNAUTHORIZED);
     const token = authHeader.split(" ")[1];
     return token;
 }
@@ -92,7 +93,7 @@ export function verifyJwtToken(token: string): { id: string } {
     try {
         const decoded = verify(token, ENV.JWT_ACCESS_SECRET) as { id: string };
         if (!decoded || !decoded.id)
-            return throwError(AppString.token_expired, 422);
+            return throwError(AppString.token_expired, StatusCodes.UNPROCESSABLE_ENTITY);
         return decoded;
     } catch (error: any) {
         return throwError(error.message, error?.statusCode);

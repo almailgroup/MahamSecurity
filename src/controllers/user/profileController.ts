@@ -13,17 +13,23 @@ import { checkAvailable } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload } from "../../utils/interface/user";
 import redisClient from "../../utils/helper/redisHelper";
+import { UserType } from "../../utils/enum";
+import { Company } from "../../models/companyModel";
+import { Guard } from "../../models/guardModel";
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
-        const { _id } = req.user;
+        const { _id, userType } = req.user;
 
         // Validate _id exists and is a valid ObjectId
         if (!_id || !mongoose.Types.ObjectId.isValid(_id)) {
             throwError("user.invalid_user_id", StatusCodes.BAD_REQUEST);
         }
 
+        let userData: any = {};
+
+        // Get base user data
         const [user] = await User.aggregate([
             { $match: { _id: new mongoose.Types.ObjectId(_id), isDeleted: 0 } },
             {
@@ -40,7 +46,31 @@ async function getProfile(req: Request, res: Response) {
             throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, null, user);
+        userData = { ...user };
+
+        // Get additional data based on user type
+        switch (userType) {
+            case UserType.COMPANY:
+                const company = await Company.findOne({ company: _id})
+                    .select('-isDeleted -__v -updatedAt')
+                    .lean();
+                if (company) {
+                    userData.companyDetails = company;
+                }
+                break;
+
+            case UserType.GUARD:
+                const guard = await Guard.findOne({ user: _id })
+                    .select('-isDeleted -__v -updatedAt')
+                    .lean();
+                    
+                if (guard) {
+                    userData.guardDetails = guard;
+                }
+                break;
+        }
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, null, userData);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
