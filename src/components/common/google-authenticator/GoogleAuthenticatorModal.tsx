@@ -1,17 +1,12 @@
 import { google2faCheck } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
 import CustomInputOtp from "@/components/ui/custom-input-otp";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useTranslation } from "@/i18n/client";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
-import { Loader } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "react-query";
@@ -77,36 +72,45 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
     const { handleSubmit, values, setFieldError } = formik;
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) setIsOpen(false); }} >
-            <DialogContent className="xsm:max-w-[530px]">
-                <DialogHeader>
-
-                    <DialogTitle className="text-center">
-                        {messageStatus == 0
-                            ? t("authenticator.enable")
-                            : messageStatus == 1
-                                ? t("authenticator.disable")
-                                : t("authenticator.enter_code")}
-                    </DialogTitle>
-                </DialogHeader>
-                <div className="">
-                    <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit}>
-                            <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
-                                <div className="mb-6">
-                                    {/* Custom OTP Input - Auto submits when last digit is entered */}
-                                    <CustomInputOtp errorClassName="ms-14" className="" formik={formik} handleSubmit={handleSubmit} />
-                                </div>
-                            </div>
-                            <div className="text-center">
-                                <Button type="submit" disabled={true} size="sm">
-                                    {btnLoading ? <Loader /> : t("auth.verify_and_continue")}
-                                </Button>
-                            </div>
-                        </form>
-                    </FormikProvider>
+        <Dialog open={isOpen} as="div" className="relative z-20 focus:outline-none" onClose={close}>
+            <DialogBackdrop className="fixed inset-0 bg-black/60" />
+            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
+                <div className="flex min-h-full items-center justify-center p-4">
+                    <DialogPanel
+                        transition
+                        className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
+                    >
+                        <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
+                            <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight text-center">
+                                {messageStatus == 0
+                                    ? t("authenticator.enable")
+                                    : messageStatus == 1
+                                        ? t("authenticator.disable")
+                                        : t("authenticator.enter_code")}
+                            </DialogTitle>
+                            <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                                <X className="h-3 w-3" />
+                            </Button>
+                        </div>
+                        <div className="dialog-body">
+                            <FormikProvider value={formik}>
+                                <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                    <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
+                                        <div className="mb-3">
+                                            <CustomInputOtp errorClassName="ms-14" className="" formik={formik} handleSubmit={handleSubmit} />
+                                        </div>
+                                        <Button type="submit" disabled={true} size="sm">
+                                            {btnLoading ? <Loader /> : t("auth.verify")}
+                                        </Button>
+                                    </div>
+                                </form>
+                            </FormikProvider>
+                        </div>
+                    </DialogPanel>
                 </div>
-            </DialogContent>
+            </div>
         </Dialog>
-    )
+    );
+
+
 }
