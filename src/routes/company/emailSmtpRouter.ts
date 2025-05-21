@@ -10,7 +10,7 @@ import { UserType } from "../../utils/enum";
 const emailSmtpRoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/crete-email-settings",
+        path: "/create-email-settings",
         handler: emailSmtpController.createEmailSmtpSettings,
         validation: validation("emailSmtpValidator"),
         middleware: [
