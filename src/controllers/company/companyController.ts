@@ -108,8 +108,8 @@ export const getAllCompany = async (req: Request, res: Response) => {
             .select(
                 "-google2faSecret -google2faStatus -language -location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v -isDeleted"
             )
-            .sort()
-            .populate("packageId", "title")
+            .sort({ createdAt: -1 })
+            .populate("packageId", "title amount guardLimit siteLimit")
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
 

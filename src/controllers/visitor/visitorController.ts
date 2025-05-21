@@ -166,7 +166,7 @@ export const getVisitor = async (req: Request, res: Response) => {
 
 export const updateVisitor = async (req: Request, res: Response) => {
     try {
-        const { visitorId, site, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
+        const { visitorId, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
         const userId = (req.user as UserPayload)._id;
 
         const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
@@ -174,17 +174,9 @@ export const updateVisitor = async (req: Request, res: Response) => {
             return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const updatedSite = site ?? visitor.site;
         const updatedMobile = mobile ?? visitor.mobile;
         const updatedCheckIn = checkIn ?? visitor.checkIn;
         const updatedCheckOut = checkOut ?? visitor.checkOut;
-
-        // Validate site exists (if changed)
-        if (site) {
-            const findSite = await findUserByType(site, UserType.SITES);
-            if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-            visitor.site = site;
-        }
 
         const now = new Date();
         const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -204,7 +196,6 @@ export const updateVisitor = async (req: Request, res: Response) => {
         // Overlapping visitor entries (excluding current one)
         const overlappingVisitor = await Visitor.findOne({
             _id: { $ne: visitorId }, // exclude current visitor
-            site: updatedSite,
             mobile: updatedMobile,
             isDeleted: 0,
             $or: [
@@ -219,9 +210,8 @@ export const updateVisitor = async (req: Request, res: Response) => {
             return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
         }
 
-        // Scheduling conflict check
+        // Scheduling conflict check 
         const overlappingSchedule = await Scheduling.findOne({
-            siteId: updatedSite,
             fromDate: { $lte: checkOutDate },
             toDate: { $gte: checkInDate }
         });
@@ -230,7 +220,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
             return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
         }
 
-        // Update fields
+        // Update fields  
         if (name !== undefined) visitor.name = name;
         if (mobile !== undefined) visitor.mobile = mobile;
         if (checkIn !== undefined) visitor.checkIn = checkIn;

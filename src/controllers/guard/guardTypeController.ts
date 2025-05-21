@@ -21,15 +21,6 @@ export const createGuardType = async (req: Request, res: Response) => {
             isDeleted: 0,
         });
 
-        if (existing) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "guardType.GuardType_already_exists",
-                StatusCodes.CONFLICT
-            );
-        }
-
         const newGuardType = new GuardType({
             title,
             company: companyId,
@@ -51,53 +42,58 @@ export const createGuardType = async (req: Request, res: Response) => {
 
 // READ all GuardTypes (not deleted) with Pagination
 export const getGuardTypes = async (req: Request, res: Response) => {
-    try {
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-        const skip = (page - 1) * limit;
-        const search = req.query.search as string;
+  try {
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+    const search = req.query.search as string;
+    const isActive = req.query.isActive as string;
 
-        const companyId = (req.user as UserPayload)._id;
+    const companyId = (req.user as UserPayload)._id;
 
-        const query: any = {
-            isDeleted: 0,
-            company: companyId,
-        };
+    const query: any = {
+      isDeleted: 0,
+      company: companyId
+    };
 
-        if (search) {
-            query.title = { $regex: search, $options: "i" };
-        }
-
-        // Fields to return: only _id and title as in your sample
-        const projection = "title isActive";
-
-        const [guardTypes, total] = await Promise.all([
-            GuardType.find(query)
-                .select(projection)
-                .skip(skip)
-                .limit(limit)
-                .sort({ title: 1 })
-                .collation({ locale: 'en', strength: 2 }),
-            GuardType.countDocuments(query),
-        ]);
-
-        const meta = {
-            total,
-            page,
-            limit,
-        };
-
-        return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, meta);
-
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+    if (search) {
+      query.title = { $regex: search, $options: "i" };
     }
+
+    if (isActive === "1" || isActive === "2") {
+      query.isActive = Number(isActive); 
+    }
+
+    const projection = "title isActive";
+
+    const [guardTypes, total] = await Promise.all([
+      GuardType.find(query)
+        .select(projection)
+        .skip(skip)
+        .limit(limit)
+        .sort({ title: 1 })
+        .collation({ locale: "en", strength: 2 }),
+      GuardType.countDocuments(query),
+    ]);
+
+    const meta = {
+      total,
+      page,
+      limit,
+    };
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, meta);
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
+
+
 
 
 
@@ -120,15 +116,6 @@ export const updateGuardType = async (req: Request, res: Response) => {
                 company: companyId,
                 isDeleted: 0,
             });
-
-            if (existing) {
-                return await prepareErrorResponse(
-                    req,
-                    res,
-                    "guardType.GuardType_already_exists",
-                    StatusCodes.CONFLICT
-                );
-            }
         }
 
         const updateData: Record<string, any> = {};

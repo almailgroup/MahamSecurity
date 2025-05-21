@@ -303,3 +303,9 @@ export async function checkPackageLimits(
 //     }
 //   };
 // };
+
+
+export async function someCheckTitleExists(title: string): Promise<boolean> {
+  const existing = await GuardType.findOne({ title });
+  return !!existing; // true if exists, false otherwise
+}

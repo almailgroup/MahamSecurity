@@ -83,11 +83,6 @@ export const visitorValidator = (req: Request) =>
 export const visitorUpdateValidator = (req: Request) =>
   z.object({
     visitorId: objectIdValidator(req, "visitorId"),
-    site: z
-      .string({
-        required_error: req.t("validation.site_required"),
-      })
-      .min(2, req.t("validation.site_required")),
     name: z.preprocess(
       preprocessEmptyToUndefined,
       z.string({

@@ -6,6 +6,7 @@ import {
   emailExistsForOtherUser,
   getCompanyId,
   mobileExistsForOtherUser,
+  someCheckTitleExists,
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 
@@ -18,8 +19,17 @@ const guardTypeValidator = (req: Request) =>
         invalid_type_error: req.t("validation.title_string"),
       })
       .min(2, req.t("validation.title_min"))
-      .max(50, req.t("validation.title_max")),
-  });
+      .max(50, req.t("validation.title_max"))
+      .superRefine(async (title, ctx:any) => {
+        const exists = await someCheckTitleExists(title);
+        if (exists) {
+          ctx.addIssue({
+            message: req.t("validation.title_already_exists"),
+          });
+        }
+      }),
+  });;
+
 
 const updateGuardTypeValidator = (req: Request) =>
   z.object({
@@ -36,7 +46,15 @@ const updateGuardTypeValidator = (req: Request) =>
         invalid_type_error: req.t("validation.title_string"),
       })
       .min(2, req.t("validation.title_min"))
-      .max(50, req.t("validation.title_max")),
+      .max(50, req.t("validation.title_max"))
+      .superRefine(async (title, ctx:any) => {
+        const exists = await someCheckTitleExists(title);
+        if (exists) {
+          ctx.addIssue({
+            message: req.t("validation.title_already_exists"),
+          });
+        }
+      }),
   });
 
 // Validator for creating or updating Guard

@@ -12,6 +12,8 @@ import packageRouter from "./package/packageRouter";
 import shiftingRouter from "./shifting/shiftingRoutes";
 import schedulingRouter from "./scheduling/schedulingRoutes";
 import countryRouter from "./common/countryRouter";
+import leavePolicyRouter from "./leavePolicy/leavePolicyRouter";
+import leaveSettingRouter from "./leaveSetting/leaveSettingRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -28,6 +30,8 @@ router.use('/package', packageRouter)
 router.use('/shifting', shiftingRouter)
 router.use('/scheduling', schedulingRouter)
 router.use('/countries', countryRouter)
+router.use('/leave-policy', leavePolicyRouter)
+router.use('/leave-setting', leaveSettingRouter)
 
 
 export default router;
