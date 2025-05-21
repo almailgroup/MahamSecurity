@@ -76,6 +76,7 @@ async function getAllScheduling(req: Request, res: Response) {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
+    const search = (req.query.search as string)?.trim();
 
     const guardId = req.query.guardId as string;
     const siteId = req.query.siteId as string;
@@ -106,7 +107,7 @@ async function getAllScheduling(req: Request, res: Response) {
     const pipeline: any[] = [
       { $match: match },
 
-      // 🔹 Populate guard
+      // Populate guard
       {
         $lookup: {
           from: "users",
@@ -169,7 +170,7 @@ async function getAllScheduling(req: Request, res: Response) {
       },
       { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
 
-      // 🔹 Populate shift
+      // Populate shift
       {
         $lookup: {
           from: "shiftings",
@@ -189,7 +190,26 @@ async function getAllScheduling(req: Request, res: Response) {
       },
       { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
 
-      // 🔸 Pagination and count
+      // Add search filter if search term exists
+      ...(search
+        ? [
+            {
+              $match: {
+                $or: [
+                  { "guard.name": { $regex: search, $options: "i" } },
+                  { "guard.email": { $regex: search, $options: "i" } },
+                  { "guard.mobile": { $regex: search, $options: "i" } },
+                  { "site.name": { $regex: search, $options: "i" } },
+                  { "site.email": { $regex: search, $options: "i" } },
+                  { "site.mobile": { $regex: search, $options: "i" } },
+                  { "shift.shiftName": { $regex: search, $options: "i" } },
+                ],
+              },
+            },
+          ]
+        : []),
+
+      // Pagination and count
       {
         $facet: {
           data: [
@@ -221,13 +241,15 @@ async function getAllScheduling(req: Request, res: Response) {
   }
 }
 
-// Get Guard Schedules (Guard's own schedules)
-async function getGuardSchedules(req: Request, res: Response) {
+// Get Schedules (Guard's own schedules or Site's schedules)
+async function getSchedules(req: Request, res: Response) {
   try {
-    const guardId = req.user._id;
+    const userId = req.user._id;
+    const userType = req.user.userType;
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
+    const search = (req.query.search as string)?.trim();
 
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
@@ -246,11 +268,18 @@ async function getGuardSchedules(req: Request, res: Response) {
     }
 
     const match: any = {
-      guardId: new Types.ObjectId(guardId),
       isCancel: 1,
       isDeleted: 0,
     };
 
+    // Set filter based on user type
+    if (userType === UserType.GUARD) {
+      match.guardId = new Types.ObjectId(userId);
+    } else if (userType === UserType.SITES) {
+      match.siteId = new Types.ObjectId(userId);
+    }
+
+    // Date range filter
     if (fromDate || toDate) {
       if (fromDate && toDate) {
         match.$or = [
@@ -271,7 +300,7 @@ async function getGuardSchedules(req: Request, res: Response) {
     const pipeline: any[] = [
       { $match: match },
 
-      // 🔹 Populate site
+      // Populate site
       {
         $lookup: {
           from: "users",
@@ -292,7 +321,28 @@ async function getGuardSchedules(req: Request, res: Response) {
       },
       { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
 
-      // 🔹 Populate shift
+      // Populate guard
+      {
+        $lookup: {
+          from: "users",
+          localField: "guardId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1,
+              },
+            },
+          ],
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+
+      // Populate shift
       {
         $lookup: {
           from: "shiftings",
@@ -312,7 +362,22 @@ async function getGuardSchedules(req: Request, res: Response) {
       },
       { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
 
-      // 🔸 Pagination and count
+      // Add search filter if search term exists
+      ...(search
+        ? [
+            {
+              $match: {
+                $or: [
+                  { "site.name": { $regex: search, $options: "i" } },
+                  { "guard.name": { $regex: search, $options: "i" } },
+                  { "shift.shiftName": { $regex: search, $options: "i" } },
+                ],
+              },
+            },
+          ]
+        : []),
+
+      // Pagination and count
       {
         $facet: {
           data: [
@@ -687,7 +752,7 @@ async function validateSchedulingData(
 export default {
   createScheduling,
   getAllScheduling,
-  getGuardSchedules,
+  getSchedules,
   updateScheduling,
   cancelScheduling,
   deleteScheduling,
