@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi} from "@/actions/authAction";
+import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi } from "@/actions/authAction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -21,6 +21,7 @@ import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 
@@ -60,30 +61,38 @@ const GuardTypeList = ({ }: Props) => {
     const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
+    const [statusFilter, setStatusFilter] = useState<string>("all");
 
     const queryKey = useMemo(
-        () => ["guardTypeList", debouncedSearchText, currentPage, limit],
-        [debouncedSearchText, currentPage, limit]
+        () => ["guardTypeList", debouncedSearchText, currentPage, limit, statusFilter],
+        [debouncedSearchText, currentPage, limit, statusFilter]
     );
 
-    const { data: guardTypeData, isFetching, isLoading, refetch, } = useQuery(
-        ["guardTypeList", debouncedSearchText, currentPage, limit],
-        () =>
-            getGuardTypeList({
-                search: debouncedSearchText,
-                page: currentPage,
-                limit: limit,
-            }),
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-            keepPreviousData: true,
-            onSuccess: (data) => {
-                setListData(data.data);
-                setTotal(data.meta.total);
-            },
-        }
-    );
+    const { data: guardTypeData, isFetching, isLoading, refetch } = useQuery(
+    ["guardTypeList", debouncedSearchText, currentPage, limit, statusFilter],
+    () => {
+        let isActive;
+        if (statusFilter === "active") isActive = 1;
+        else if (statusFilter === "inactive") isActive = 2;
+
+        const params = {
+            search: debouncedSearchText,
+            page: currentPage,
+            limit: limit,
+            ...(isActive !== undefined && { isActive }),
+        };
+        return getGuardTypeList(params);
+    },
+    {
+        enabled: true,
+        refetchOnWindowFocus: false,
+        keepPreviousData: true,
+        onSuccess: (data) => {
+            setListData(data.data);
+            setTotal(data.meta.total);
+        },
+    }
+);
 
     const handleSearch = (value: string) => {
         setSearchText(value)
@@ -124,7 +133,7 @@ const GuardTypeList = ({ }: Props) => {
     const handleChangeStatus = async (data: any) => {
 
         console.log("data", data);
-        
+
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
@@ -267,10 +276,32 @@ const GuardTypeList = ({ }: Props) => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <Button type="button" onClick={() => setGuardTypeModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("guard_type_module.add_guard_type")}
-                    </Button>
+                    <div className="flex gap-4 items-center">
+                        {/* Status Filter Dropdown */}
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                                setStatusFilter(value);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[150px]">
+                                <SelectValue placeholder="Select Status" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Status</SelectLabel>
+                                    <SelectItem value="all">All</SelectItem>
+                                    <SelectItem value="active">Active</SelectItem>
+                                    <SelectItem value="inactive">Inactive</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        <Button type="button" onClick={() => setGuardTypeModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("guard_type_module.add_guard_type")}
+                        </Button>
+                    </div>
                 }
             />
 

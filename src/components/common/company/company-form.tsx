@@ -15,6 +15,8 @@ import { t } from "i18next"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 type Company = {
     _id: string
@@ -28,6 +30,7 @@ const CompanyList = () => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
+    const [statusFilter, setStatusFilter] = useState<string>("all");
 
     const [companyModal, setCompanyModal] = useState(false)
     const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
@@ -36,8 +39,8 @@ const CompanyList = () => {
 
     // Create query key for react-query
     const queryKey = useMemo(
-        () => ["companyList", currentPage, limit, searchText],
-        [currentPage, limit, searchText]
+        () => ["companyList", currentPage, limit, searchText, statusFilter],
+        [currentPage, limit, searchText, statusFilter]
     )
 
     // Fetch data using react-query
@@ -48,13 +51,20 @@ const CompanyList = () => {
     } = useQuery(
         queryKey,
         async () => {
-            const response = await getCompany({
-                search: searchText,
-                page: currentPage,
-                limit: limit,
-            })
-            setTotal(response.meta.total)
-            return response.data
+            let isActive;
+            if (statusFilter === "active") isActive = 1;
+            else if (statusFilter === "inactive") isActive = 2;
+
+            const params: any = {
+            search: searchText,
+            page: currentPage,
+            limit: limit,
+            ...(isActive !== undefined && { isActive }),
+        };
+        
+        const response = await getCompany(params);
+        setTotal(response.meta.total);
+        return response.data;
         },
         {
             enabled: true,
@@ -274,10 +284,34 @@ const CompanyList = () => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <Button type="button" onClick={() => setCompanyModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("company_module.add_company")}
-                    </Button>
+                    <div className="flex gap-4 items-center">
+                        {/* Status Filter Dropdown */}
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                                setStatusFilter(value);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[150px]">
+                                <SelectValue placeholder="Select Status" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Status</SelectLabel>
+                                    <SelectItem value="all">All</SelectItem>
+                                    <SelectItem value="active">Active</SelectItem>
+                                    <SelectItem value="inactive">Inactive</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        {/* Add Company Button */}
+                        <Button type="button" onClick={() => setCompanyModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("company_module.add_company")}
+                        </Button>
+                    </div>
                 }
             />
 

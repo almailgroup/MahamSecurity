@@ -389,12 +389,25 @@ export async function editSite(payload: any) {
     }
 }
 
+export async function getOneSite(id: any) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
 
 // Guard Type
 export async function getGuardTypeList(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList,{params: params,});
-         const responseDataObject: DataResponse = response.data
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardTypeList, { params: params, });
+        const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
@@ -464,8 +477,8 @@ export async function updateGuardTypeStatusApi(guardTypeId: string) {
 // Guard Module
 export async function getGuardList(params: any) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardList,{params: params,});
-         const responseDataObject: DataResponse = response.data
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.guardList, { params: params, });
+        const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
@@ -520,6 +533,21 @@ export async function updateGuardStatusApi(guardId: string) {
     try {
         const response = await createAxiosPrivate().patch(
             `${ADMIN_API_URL.updateGuardStatus}?guardId=${guardId}`
+        );
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error.response?.data || "Unknown error",
+            status: 2
+        };
+    }
+}
+
+
+export async function getGuardByIdApi(guardId: string){
+ try {
+        const response = await createAxiosPrivate().get(
+            `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}`
         );
         return response.data;
     } catch (error: any) {
