@@ -5,7 +5,6 @@ interface countryModelDoc {
   code: string;
   name: string;
   phoneCode: number;
-  deliveryDays: number;
   isActive: number;
 }
 
@@ -14,7 +13,6 @@ const countryModelSchema = new Schema<countryModelDoc>(
     code: { type: String, required: false },
     name: { type: String, required: false },
     phoneCode: { type: Number, required: false },
-    deliveryDays: { type: Number, required: false },
     isActive: {
       type: Number,
       default: 0,
