@@ -98,21 +98,21 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "site/list",
+              label: t("site.sites"),
+              active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit"),
+              icon: User,
+              submenus: []
+            }
+          ]
+        },
       ]
       : []),
-
-    {
-      groupLabel: "",
-      menus: [
-        {
-          href: "site/list",
-          label: t("site.sites"),
-          active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit"),
-          icon: User,
-          submenus: []
-        }
-      ]
-    },
 
 
     // ...(payoutPermissions
