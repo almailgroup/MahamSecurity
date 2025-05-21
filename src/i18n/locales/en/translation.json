@@ -59,7 +59,8 @@
     "Only_image_files_allowed_for_profile": "Profile uploads only allow: PNG, JPG, JPEG, WEBP",
     "Missing_required_parameters": "Missing required parameters",
     "package_not_found": "Package not found.",
-    "expiry_date_in_past": "Your package has expired.",
+    "expiry_date_in_past": "Company package has expired.",
+    "Contact_company_expire_package": "Your company package has expired, please contact the company to renew it.",
     "expiry_date_must_be_future": "Expiry date must be in the future."
   },
   "validation": {

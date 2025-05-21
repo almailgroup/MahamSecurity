@@ -11,7 +11,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { getCompanyId, checkPackageLimits } from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import fs from "fs";
@@ -21,9 +21,6 @@ import path from "path";
 async function createGuard(req: Request, res: Response) {
   try {
     const companyIdFromUser: any = await getCompanyId(req);
-    
-    // Check package limits before proceeding
-    await checkPackageLimits(companyIdFromUser, UserType.GUARD);
 
     const {
       name,
@@ -63,7 +60,7 @@ async function createGuard(req: Request, res: Response) {
       countryId,
       stateId,
       cityId,
-      coordinates,
+      location: { coordinates },
       address: {
         fullAddress: address,
         city,
@@ -179,7 +176,7 @@ async function getAllGuards(req: Request, res: Response) {
           pipeline: [
             {
               $match: {
-                type: UserDocumentType.ADD_GURD
+                type: UserDocumentType.ADD_GURD,
               },
             },
           ],
@@ -317,7 +314,7 @@ async function updateGuard(req: Request, res: Response) {
         countryId,
         stateId,
         cityId,
-        coordinates,
+        location: { coordinates },
       }).filter(
         ([_, value]) => value !== undefined && value !== null && value !== ""
       )

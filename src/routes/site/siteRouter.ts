@@ -5,6 +5,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import siteController from "../../controllers/site/siteController";
 import { validation } from "../../utils/validations/validateRequest";
+import { checkPackageLimitMiddleware } from "../../middlewares/packageLimit";
 
 const siteRoutesArray: RouteProps[] = [
     {
@@ -12,7 +13,10 @@ const siteRoutesArray: RouteProps[] = [
         path: "/add-site",
         handler: siteController.createSite,
         validation: validation("siteValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkPackageLimitMiddleware(UserType.SITES)
+        ],
     },
     {
         method: "get",
