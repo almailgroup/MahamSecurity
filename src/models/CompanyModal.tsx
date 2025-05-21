@@ -79,7 +79,9 @@ const CompanyModal: FC<CompanyModalProps> = ({
             password: editDeviceData?.password ?? "",
             mobile: editDeviceData?.mobile ?? "",
             package: editDeviceData?.package ?? "",
-            packageId: editDeviceData?.packageId ?? "",
+            // packageId: editDeviceData?.packageId ?? "",
+            packageId: editDeviceData?.packageId?._id ?? "",
+
             expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
         },
         validateOnBlur: false,
@@ -101,12 +103,20 @@ const CompanyModal: FC<CompanyModalProps> = ({
             }
         },
         onSubmit: async (values) => {
+            const payload = {
+                ...values,
+                expiryDate: values.expiryDate
+                    ? new Date(values.expiryDate).toISOString()
+                    : "",
+                userId: editDeviceData?._id ?? undefined,
+                packageId: values.packageId,
+            };
             setBtnLoading(true);
 
             if (editDeviceData) {
-                await editCompanyApiData(values);
+                await editCompanyApiData(payload);
             } else {
-                await addCompanyApiData(values);
+                await addCompanyApiData(payload);
             }
         },
 
@@ -303,39 +313,37 @@ const CompanyModal: FC<CompanyModalProps> = ({
                                         {t("company_module.select_package")}
                                     </label>
 
-                                    <div className="flex items-center gap-2">
-                                        <Select
-                                            value={values.packageId}
-                                            onValueChange={(value) => {
-                                                console.log({ value });
+                                    <div className="flex flex-col gap-1 min-w-[130px]">
+    <Select
+        value={values.packageId}
+        onValueChange={(value) => {
+            console.log({ value });
+            setFieldValue("packageId", value);
+        }}
+    >
+        <SelectTrigger className="input-class text-muted">
+            <SelectValue placeholder="Select Package Type" />
+        </SelectTrigger>
+        <SelectContent>
+            <SelectGroup>
+                <SelectLabel>Select Package</SelectLabel>
+                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                {packageData?.map((pkg: any) => (
+                    <SelectItem key={pkg._id} value={pkg._id}>
+                        {`${pkg.title} - $${pkg.amount} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
+                    </SelectItem>
+                ))}
+            </SelectGroup>
+        </SelectContent>
+    </Select>
 
-                                                setFieldValue("packageId", value);
-                                            }}
-                                        >
-                                            <SelectTrigger className="input-class text-muted min-w-[130px]">
-                                                <SelectValue placeholder="Select Package Type" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectLabel>Select Package</SelectLabel>
-                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+    <ErrorMessage
+        name="packageId"
+        component="span"
+        className="text-red-600 text-sm"
+    />
+</div>
 
-                                                    {packageData?.map((pkg: any) => (
-                                                        <SelectItem key={pkg._id} value={pkg._id}>
-                                                            {`${pkg.title} - ₹${pkg.amount} | Site: ${pkg.siteLimit}| Guards: ${pkg.guardLimit}`}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-
-                                            </SelectContent>
-                                        </Select>
-
-                                        <ErrorMessage
-                                            name="packageId"
-                                            component="span"
-                                            className="text-red-600 text-sm self-end pt-1"
-                                        />
-                                    </div>
 
 
                                     <div>
