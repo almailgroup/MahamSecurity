@@ -75,7 +75,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
         const pageNumber = parseInt(req.query.page as string) || 1;
         const limitNumber = parseInt(req.query.limit as string) || 10;
         const search = (req.query.search as string)?.trim();
-
+        const isActive = req.query.isActive as string;
         const currentUser = req.user;
         const isCompanyUser = currentUser?.userType === UserType.COMPANY;
 
@@ -100,6 +100,9 @@ export const getAllCompany = async (req: Request, res: Response) => {
                 { email: { $regex: search, $options: "i" } },
                 { mobile: { $regex: search, $options: "i" } },
             ];
+        }
+        if (isActive === "1" || isActive === "2") {
+            baseFilter.isActive = Number(isActive); 
         }
 
         const totalCompanies = await User.countDocuments(baseFilter);
