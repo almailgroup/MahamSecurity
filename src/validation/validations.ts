@@ -138,8 +138,6 @@ export const getChangePasswordSchema = (t: any) => {
     });
 };
 
-
-
 export const companyValidationSchema = (t: any, isEdit = false) =>
   z.object({
     name: z.preprocess(
@@ -270,3 +268,120 @@ export const siteValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("site.city_required") }),
   });
+
+export const changeEmailSettingValidationSchema = (t: any) => {
+  return z.object({
+    senderName: z
+      .string()
+      .trim()
+      .nonempty({ message: t("email_setting.senderName_required") })
+      .max(100, { message: t("email_setting.senderName_max_length") }),
+    senderEmail: z
+      .string()
+      .trim()
+      .superRefine((val, ctx) => {
+        if (!val || val.trim().length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.senderEmail_required"),
+          });
+          return;
+        }
+        const emailValidation = z.string().email();
+        if (!emailValidation.safeParse(val).success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.senderEmail_invalid"),
+          });
+        }
+      }),
+    smtpDriver: z
+      .string()
+      .trim()
+      .nonempty({ message: t("email_setting.smtpDriver_required") })
+      .max(20, { message: t("email_setting.smtpDriver_max_length") }),
+    smtpHost: z
+      .string()
+      .trim()
+      .max(255, { message: t("email_setting.smtpHost_max_length") })
+      .superRefine((val, ctx) => {
+        if (!val || val.trim().length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpHost_required"),
+          });
+          return;
+        }
+        const hostRegex = /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/;
+        if (!hostRegex.test(val)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpHost_invalid"),
+          });
+        }
+      }),
+    smtpUsername: z
+      .string()
+      .trim()
+      .nonempty({ message: t("email_setting.smtpUsername_required") })
+      .max(255, { message: t("email_setting.smtpUsername_max_length") }),
+    smtpPassword: z
+      .string()
+      .trim()
+      .nonempty({ message: t("email_setting.smtpPassword_required") })
+      .max(128, { message: t("email_setting.smtpPassword_max_length") }),
+    smtpEncryption: z
+      .string()
+      .trim()
+      .superRefine((val, ctx) => {
+        if (!val || val.trim().length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpEncryption_required"),
+          });
+          return;
+        }
+        if (!["tls", "ssl", "none"].includes(val.toLowerCase())) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpEncryption_invalid"),
+          });
+        }
+      }),
+    smtpPort: z
+      .string()
+      .trim()
+      .superRefine((val, ctx) => {
+        if (!val || val.trim().length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpPort_required"),
+          });
+          return;
+        }
+
+        if (!/^\d+$/.test(val)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpPort_must_be_number"),
+          });
+          return;
+        }
+
+        const portNum = Number(val);
+        if (portNum > 65535) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpPort_max_value"),
+          });
+          return;
+        }
+        if (![25, 465, 587, 2525].includes(portNum)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("email_setting.smtpPort_common_ports"),
+          });
+        }
+      }),
+  });
+};

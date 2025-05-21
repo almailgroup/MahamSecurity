@@ -1,0 +1,263 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { changeEmailSettingValidationSchema } from "@/validation/validations";
+import { Loader } from "lucide-react";
+import { useMutation, useQuery } from "react-query";
+import { toast } from "react-toastify";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { Input } from "@/components/ui/input";
+import { createEmailSettings, CreateEmailSettingsPayload, getEmailSettings } from "@/actions/profileAction";
+import { ErrorMessage, FormikProvider, useFormik } from "formik";
+import { useMemo } from "react";
+import Loading from "../loader";
+
+const EmailSettings = ({ t }: { t: (key: string) => string }) => {
+
+    const { data: emailSettingData, isFetching } = useQuery(
+        useMemo(() => ["getEmailSettingData"], []),
+        async () => {
+            const response = await getEmailSettings();
+            return response?.data;
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const schema = changeEmailSettingValidationSchema(t);
+    const { mutateAsync: createEmailSettingsApi, isLoading: btnLoading } = useMutation(
+        async (data: CreateEmailSettingsPayload) => {
+            console.log(data);
+            const response = await createEmailSettings(data);
+            return response;
+        },
+        {
+            onSuccess: (response) => {
+                const errorStatus = response?.status;
+                if (errorStatus == 2) {
+                    handleApiError(response?.error, setFieldError);
+                } else {
+                    toast.success(response.message);
+                }
+            },
+            onError: (error: any) => {
+            },
+            onSettled: () => {
+            },
+        }
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            senderName: emailSettingData?.senderName ?? "",
+            senderEmail: emailSettingData?.senderEmail ?? "",
+            smtpDriver: emailSettingData?.smtpDriver ?? "",
+            smtpHost: emailSettingData?.smtpHost ?? "",
+            smtpUsername: emailSettingData?.smtpUsername ?? "",
+            smtpPassword: emailSettingData?.smtpPassword ?? "",
+            smtpEncryption: emailSettingData?.smtpEncryption ?? "",
+            smtpPort: emailSettingData?.smtpPort ?? "",
+        },
+        validateOnBlur: false,
+        validate: createZodValidator(schema),
+        onSubmit: async (values) => {
+            await createEmailSettingsApi(values);
+        },
+    });
+
+    const {
+        handleSubmit,
+        getFieldProps,
+        setFieldError,
+    } = formik;
+
+    return (
+        <Card>
+            {isFetching ?
+                <Loading />
+                :
+                <>
+                    <CardHeader className="pb-0 xl:pb-0">
+                    </CardHeader>
+                    <CardContent>
+                        <FormikProvider value={formik}>
+                            <form onSubmit={handleSubmit} className="">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
+
+                                    <div>
+                                        <label
+                                            htmlFor="senderName"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.sender_name")}
+                                        </label>
+                                        <Input
+                                            id="senderName"
+                                            type="text"
+                                            placeholder={t("general_module.enter_sender_name")}
+                                            {...getFieldProps("senderName")}
+                                        />
+                                        <ErrorMessage
+                                            name="senderName"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="senderEmail"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.sender_email")}
+                                        </label>
+                                        <Input
+                                            id="senderEmail"
+                                            type="text"
+                                            placeholder={t("general_module.enter_sender_email")}
+                                            {...getFieldProps("senderEmail")}
+                                        />
+                                        <ErrorMessage
+                                            name="senderEmail"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="title"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.smtp_driver")}
+                                        </label>
+                                        <Input
+                                            id="title"
+                                            type="text"
+                                            placeholder={t("general_module.enter_smtp_driver")}
+                                            {...getFieldProps("smtpDriver")}
+                                        />
+                                        <ErrorMessage
+                                            name="smtpDriver"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="title"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.smtp_host")}
+                                        </label>
+                                        <Input
+                                            id="title"
+                                            type="text"
+                                            placeholder={t("general_module.enter_smtp_host")}
+                                            {...getFieldProps("smtpHost")}
+                                        />
+                                        <ErrorMessage
+                                            name="smtpHost"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="title"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.smtp_username")}
+                                        </label>
+                                        <Input
+                                            id="title"
+                                            type="text"
+                                            placeholder={t("general_module.enter_smtp_username")}
+                                            {...getFieldProps("smtpUsername")}
+                                        />
+                                        <ErrorMessage
+                                            name="smtpUsername"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="title"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.smtp_password")}
+                                        </label>
+                                        <Input
+                                            id="title"
+                                            type="text"
+                                            placeholder={t("general_module.enter_smtp_password")}
+                                            {...getFieldProps("smtpPassword")}
+                                        />
+                                        <ErrorMessage
+                                            name="smtpPassword"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="title"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.smtp_encryption")}
+                                        </label>
+                                        <Input
+                                            id="title"
+                                            type="text"
+                                            placeholder={t("general_module.enter_smtp_encryption")}
+                                            {...getFieldProps("smtpEncryption")}
+                                        />
+                                        <ErrorMessage
+                                            name="smtpEncryption"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="title"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.smtp_port")}
+                                        </label>
+                                        <Input
+                                            id="title"
+                                            type="text"
+                                            placeholder={t("general_module.enter_smtp_port")}
+                                            {...getFieldProps("smtpPort")}
+                                        />
+                                        <ErrorMessage
+                                            name="smtpPort"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                </div>
+
+                                <Button disabled={btnLoading} type="submit" className="w-full">
+                                    {btnLoading ? <Loader /> : t("auth.save")}
+                                </Button>
+                            </form>
+                        </FormikProvider>
+                    </CardContent>
+                </>}
+        </Card>
+    );
+}
+
+export default EmailSettings;
