@@ -1,0 +1,25 @@
+import { Router } from "express";
+import { RouteProps } from "../../utils/interface/common";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import { validation } from "../../utils/validations/validateRequest";
+import { UserType } from "../../utils/enum";
+import JwtAuth from "../../middlewares/jwtAuth";
+import attendanceController from "../../controllers/attendance/attendanceController";
+
+const attendanceRoutesArray: RouteProps[] = [
+  {
+    method: "post",
+    path: "/check-in",
+    handler: attendanceController.checkIn,
+    middleware: [JwtAuth([UserType.GUARD])]
+  },
+  {
+    method: "post",
+    path: "/check-out",
+    handler: attendanceController.checkOut,
+    middleware: [JwtAuth([UserType.GUARD])]
+  }
+];
+
+const router = Router();
+export default apiRouteHandler(attendanceRoutesArray, router, true); 

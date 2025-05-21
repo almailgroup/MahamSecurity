@@ -62,7 +62,7 @@ const siteValidator = (req: Request) =>
         invalid_type_error: req.t("validation.address_string"),
       })
       .min(2, req.t("validation.address_min"))
-      .max(100, req.t("validation.address_max")),
+      .max(255, req.t("validation.address_max")),
 
     city: z
       .string({
@@ -146,7 +146,7 @@ const siteUpdateValidator = (req: Request) =>
           invalid_type_error: req.t("validation.address_string"),
         })
         .min(2, req.t("validation.address_min"))
-        .max(50, req.t("validation.address_max"))
+        .max(255, req.t("validation.address_max"))
         .optional(),
 
       city: z

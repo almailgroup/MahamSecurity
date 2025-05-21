@@ -14,6 +14,7 @@ import schedulingRouter from "./scheduling/schedulingRoutes";
 import countryRouter from "./common/countryRouter";
 import leavePolicyRouter from "./leavePolicy/leavePolicyRouter";
 import leaveSettingRouter from "./leaveSetting/leaveSettingRouter";
+import attendanceRouter from "./attendance/attendanceRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -32,6 +33,6 @@ router.use('/scheduling', schedulingRouter)
 router.use('/countries', countryRouter)
 router.use('/leave-policy', leavePolicyRouter)
 router.use('/leave-setting', leaveSettingRouter)
-
+router.use('/attendance', attendanceRouter)
 
 export default router;

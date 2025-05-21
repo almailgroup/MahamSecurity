@@ -70,9 +70,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/change-password",
     handler: authController.changePassword,
     validation: validation("changePasswordValidator"),
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
-    ],
+    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
   },
   {
     method: 'get',
