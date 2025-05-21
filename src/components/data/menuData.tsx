@@ -90,9 +90,9 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "guard",
+              href: "guard/list",
               label: t("guard_module.guard"),
-              active: pathname.includes("guard"),
+              active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
               icon: LayoutGrid,
               submenus: []
             }

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import { getGuardList, deleteGuardApi , updateGuardStatusApi } from "@/actions/authAction"
+import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -16,6 +16,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import moment from "moment"
+import { useRouter } from "next/navigation"
+
 
 type Guard = {
     _id: string
@@ -36,6 +38,7 @@ const GuardList = () => {
     const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const router = useRouter();
 
     // Create query key for react-query
     const queryKey = useMemo(
@@ -284,7 +287,8 @@ const GuardList = () => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <Button type="button" onClick={() => setCompanyModal(true)}>
+                    <Button type="button" onClick={() => router.push("add")}>
+                        {/* onClick={() => setSiteModal(true)}> */}
                         <Plus className="mr-2 h-4 w-4" />
                         {t("guard_module.add_guard")}
                     </Button>
