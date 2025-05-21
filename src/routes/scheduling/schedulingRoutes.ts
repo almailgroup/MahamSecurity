@@ -22,9 +22,9 @@ const schedulingRoutesArray: RouteProps[] = [
 },
 {
   method: "get",
-  path: "/guard/my-schedules",
-  handler: schedulingController.getGuardSchedules,
-  middleware: [JwtAuth([UserType.GUARD])]
+  path: "/assigned-schedules",
+  handler: schedulingController.getSchedules,
+  middleware: [JwtAuth([UserType.GUARD, UserType.SITES])]
 },
 {
   method: "put",
