@@ -53,6 +53,8 @@ const ADMIN_API_URL = {
   editGuard: path(BASE_URL, "/gaurd/update-guard"),
   deleteGuard: path(BASE_URL, "/gaurd/delete-guard"),
   updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
+  guardByIdApi: path(BASE_URL, "/gaurd/get-guard"),
+
 
 
 

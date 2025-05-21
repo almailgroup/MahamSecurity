@@ -39,6 +39,7 @@ const GuardList = () => {
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
+    const [editData, setEditData] = useState<Guard | null>(null);
 
     // Create query key for react-query
     const queryKey = useMemo(
@@ -88,8 +89,8 @@ const GuardList = () => {
 
     // Handle edit Guard
     const handleEditData = (data: Guard) => {
-        setEditDeviceData(data)
-        setCompanyModal(true)
+        setEditData(data)
+        router.push(`edit?id=${data?._id}`);
     }
 
     // Handle modal close

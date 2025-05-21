@@ -1,0 +1,695 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FC, useState, useMemo, useEffect } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
+// import { roleValidationSchema } from "@/validation/validations";
+import { useRouter, useSearchParams } from "next/navigation";
+import { InputPassWord } from "@/components/ui/input-password";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { handleApiError } from "@/lib/validation";
+import { countriesList, stateList, citiesList, addGuardApi, getGuardByIdApi, editGuardApi, getGuardTypeList } from "@/actions/authAction";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { useFieldArray, useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { LocateFixed } from "lucide-react";
+import GoogleMapModal from "@/modals/GoogleMapModal"
+import Image from "next/image";
+import PhoneInput from "@/components/ui/phone-input";
+import { InputIcon } from "@/components/ui/input-icon";
+import { useParams } from "next/navigation"
+
+
+
+
+
+
+
+type Permission = {
+    _id: string;
+    showName: string;
+};
+
+const formatDateForInput = (date: Date | null) => {
+    if (!date) return "";
+    return new Date(date).toISOString().split("T")[0];
+};
+
+const todayDate = new Date().toISOString().split("T")[0];
+
+const EditGuard = ({ t }: { t: (key: string) => string }) => {
+    const queryClient = useQueryClient();
+    const [btnLoading, setBtnLoading] = useState(false);
+    const router = useRouter();
+    const [countryId, setCountryId] = useState<any>()
+    const [stateId, setStateId] = useState<any>()
+    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+    const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
+    const [allLocationData, setAllLocationData] = useState<any>();
+    const [selectedImages, setSelectedImages] = useState<File[]>([]);
+    const [guardDocument, setGuardDocument] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const searchParams = useSearchParams();
+    const guardId: any = searchParams.get("id");
+
+    type GuardDoc = {
+        name: string;
+        size: number;
+        type: string;
+        path: string;
+        thumbnail: string | null;
+    };
+
+
+    // country list
+    const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
+    const { data: countriesData, isFetching: countryFetching } = useQuery(
+        listCountriesQueryKey,
+        async () => {
+            const response = await countriesList({ params: { isAll: 1 } })
+            return response?.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    // state list
+    const listStatesQueryKey: [string, any] = useMemo(() => ["list-states", countryId], [countryId])
+    const { data: statesData, isFetching: stateFetching } = useQuery(
+        listStatesQueryKey,
+        async () => {
+            if (countryId) {
+                const response = await stateList(countryId)
+                return response?.data
+            }
+        },
+        {
+            enabled: !!countryId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    // city list
+    const listCityQueryKey: [string, any] = useMemo(() => ["list-cities", stateId], [stateId])
+    const { data: citiesData, isFetching: cityFetching } = useQuery(
+        listCityQueryKey,
+        async () => {
+            if (stateId) {
+                const response = await citiesList(stateId)
+                return response?.data
+            }
+        },
+        {
+            enabled: !!stateId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    const getGuardDetailsQueryKey: [string] = useMemo(() => ["get-guard-details"], [])
+    const { data: siteData, isLoading: isGuardDetailLoading, } = useQuery(
+        getGuardDetailsQueryKey,
+        async () => {
+            const response = await getGuardByIdApi(guardId);
+
+            console.log("response123456", response);
+
+            return response?.data?.guard
+        },
+        {
+            enabled: !!guardId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    const formik = useFormik({
+        enableReinitialize: true,
+
+        initialValues: {
+            _id: siteData?._id ?? "",
+            name: siteData?.name ?? "",
+            email: siteData?.email ?? "",
+            mobile: siteData?.mobile ?? "",
+            password: "",
+            gender: siteData?.guard?.gender ?? "",
+            dateOfBirth: siteData?.guard?.dateOfBirth
+                ? siteData.guard.dateOfBirth.split("T")[0]
+                : "",
+            height: siteData?.guard?.height ?? "",
+            weight: siteData?.guard?.weight ?? "",
+            language: siteData?.guard?.language ?? "",
+            guard: siteData?.guard ?? "", // <-- might not be needed, check your use case
+            guardType: siteData?.guardType?._id ?? "",
+            joinDate: siteData?.guard?.joinDate
+                ? siteData.guard.joinDate.split("T")[0]
+                : "",
+            street: siteData?.address?.street ?? "",
+            city: siteData?.address?.city ?? "",
+            state: siteData?.address?.state ?? "",
+            country: siteData?.address?.country ?? "",
+            zipcode: siteData?.address?.zipCode ?? "",
+            address: siteData?.address?.fullAddress ?? "",
+            notes: siteData?.guard?.notes ?? "",
+            guardDocument: siteData?.guardDocuments ?? [],
+            location: siteData?.location ?? { type: "Point", coordinates: [0, 0] },
+            countryId: siteData?.countryId ?? "",
+            stateId: siteData?.stateId ?? "",
+            cityId: siteData?.cityId ?? "",
+        },
+
+
+        validateOnBlur: false,
+        onSubmit: async (values) => {
+            try {
+                console.log("values", values);
+
+                setBtnLoading(true);
+                const data = await editGuard(values); // assume this returns a response
+            }
+            catch {
+                setBtnLoading(false);
+            }
+        }
+    })
+
+    const { mutateAsync: editGuard } = useMutation(
+        async (data: any) => {
+            return await editGuardApi(data)
+        },
+        {
+            onSuccess: async (data: any) => {
+                const errorStatus = data?.status
+                console.log(data?.error, "data?.error")
+
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError)
+                } else {
+                    toast.success("Guard added successfully.")
+                    router.push(`list`)
+                    queryClient.invalidateQueries(["GuardList"])
+                }
+                setBtnLoading(false)
+            },
+            onError: (error) => {
+                setBtnLoading(false)
+            },
+        },
+    )
+
+    const {
+        data: guardTypeData, isFetching, isLoading: isGuardTypeLoading, refetch, } = useQuery(
+            ["guardTypeList", currentPage, limit],
+            () => getGuardTypeList({ page: currentPage, limit }),
+            {
+                enabled: true,
+                refetchOnWindowFocus: false,
+                keepPreviousData: true,
+            }
+        );
+
+    const handleClickLocationData = (data: any) => {
+        if (data) {
+            setAllLocationData(data)
+
+            // Update form fields with the location data
+            const locationDetails = data.locationDetails;
+            const formattedAddress = data.formattedAdd;
+
+            // Set the main address field
+            setFieldValue("address", formattedAddress || "");
+
+            // Set individual address components
+            if (locationDetails) {
+                setFieldValue("street", locationDetails.address1 || locationDetails.street || "");
+                setFieldValue("city", locationDetails.city || locationDetails.locality || "");
+                setFieldValue("state", locationDetails.state || "");
+                setFieldValue("country", locationDetails.country || "");
+                setFieldValue("zipcode", locationDetails.zipCode || "");
+
+                // Auto-select corresponding country, state, and city from dropdowns
+                autoSelectLocationDropdowns(locationDetails);
+            }
+            // Set coordinates
+            if (data.markerPosition) {
+                setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat]);
+            }
+            setLocationFiledDisable(false)
+        }
+    }
+
+    // Auto select country, state, and city when selecting location
+    const autoSelectLocationDropdowns = async (locationDetails: any) => {
+        try {
+            // 1. Find and select country
+            if (locationDetails.country && countriesData) {
+                const matchedCountry = countriesData.find((country: any) =>
+                    country.name.toLowerCase() === locationDetails.country.toLowerCase()
+                );
+
+                if (matchedCountry) {
+                    setFieldValue("countryId", matchedCountry._id);
+                    setCountryId(matchedCountry._id);
+
+                    // Wait a bit for state data to load
+                    setTimeout(async () => {
+                        // 2. Find and select state
+                        if (locationDetails.state) {
+                            const stateResponse = await stateList(matchedCountry._id);
+                            const statesData = stateResponse?.data;
+
+                            if (statesData) {
+                                const matchedState = statesData.find((state: any) =>
+                                    state.name.toLowerCase() === locationDetails.state.toLowerCase()
+                                );
+
+                                if (matchedState) {
+                                    setFieldValue("stateId", matchedState._id);
+                                    setStateId(matchedState._id);
+
+                                    // Wait a bit for city data to load
+                                    setTimeout(async () => {
+                                        // 3. Find and select city
+                                        if (locationDetails.city || locationDetails.locality) {
+                                            const cityResponse = await citiesList(matchedState._id);
+                                            const citiesData = cityResponse?.data;
+
+                                            if (citiesData) {
+                                                const cityName = locationDetails.city || locationDetails.locality;
+                                                const matchedCity = citiesData.find((city: any) =>
+                                                    city.name.toLowerCase() === cityName.toLowerCase()
+                                                );
+
+                                                if (matchedCity) {
+                                                    setFieldValue("cityId", matchedCity._id);
+                                                }
+                                            }
+                                        }
+                                    }, 500);
+                                }
+                            }
+                        }
+                    }, 500);
+                }
+            }
+        } catch (error) {
+            console.error("Error auto-selecting location dropdowns:", error);
+        }
+    }
+
+    const handleFindLocation = () => {
+        setIsModalOpen(true);
+    };
+
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+
+        const uploadedDocs = files.map((file: File) => ({
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            path: URL.createObjectURL(file), // Replace with real upload path in production
+            thumbnail: null,
+        }));
+
+        // Set to Formik's guardDocument
+        formik.setFieldValue("guardDocument", [
+            ...(formik.values.guardDocument || []),
+            ...uploadedDocs,
+        ]);
+    };
+
+    const handleRemoveImage = (index: number) => {
+        const updatedImages = [...formik.values.guardDocument];
+        updatedImages.splice(index, 1);
+        formik.setFieldValue("guardDocument", updatedImages);
+    };
+
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
+
+    return (
+        <Card className="mb-6">
+            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                <CardTitle>{t("guard_module.edit_guard")}</CardTitle>
+                <div className="flex justify-end items-center gap-2">
+                    <Button className={'ps-2'} size={'sm'} onClick={() => router.back()}><ArrowLeft className="me-1" /> Back</Button>
+                </div>
+            </CardHeader>
+            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                <div className="dialog-body">
+                    <FormikProvider value={formik}>
+                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+
+                            {/* Two fields per row */}
+                            <div className="grid grid-cols-2 gap-4">
+                                {/* Name */}
+                                <div>
+                                    <label htmlFor="name" className="block text-sm font-bold">{t("guard_module.name")}</label>
+                                    <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
+                                    <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* Email */}
+                                <div>
+                                    <label htmlFor="email" className="block text-sm font-bold">{t("guard_module.email")}</label>
+                                    <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
+                                    <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* Mobile */}
+                                {/* <div>
+                                    <label htmlFor="mobile" className="block text-sm font-bold">{t("guard_module.mobile")}</label>
+                                    <Input id="mobile" type="text" placeholder={t("guard_module.enter_mobile")} {...getFieldProps("mobile")} />
+                                    <ErrorMessage name="mobile" component="span" className="pt-1 text-red-500 text-md" />
+                                </div> */}
+
+                                <div>
+                                    <label htmlFor="number" className="block text-sm font-medium">
+                                        {t("guard_module.mobile")}
+                                    </label>
+                                    <PhoneInput
+                                        field={{
+                                            name: "mobile",
+                                            value: formik.values.mobile,
+                                            onChange: (value: string) => setFieldValue("mobile", value),
+                                            onBlur: () => setFieldTouched("mobile", true),
+                                        }}
+                                    />
+                                    <ErrorMessage
+                                        name="mobile"
+                                        component="span"
+                                        className="pt-1 text-red-600 text-sm"
+                                    />
+                                </div>
+
+                                {/* Password */}
+                                <div>
+                                    <label htmlFor="password" className="block text-sm font-bold">{t("guard_module.password")}</label>
+                                    <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
+                                    <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                <div>
+                                    <label htmlFor="gender" className="block text-sm font-medium">
+                                        {t("guard_module.gender")}
+                                    </label>
+
+                                    <Select
+                                        value={values.gender}
+                                        onValueChange={(value) => {
+                                            setFieldValue("gender", value);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted">
+                                            <SelectValue placeholder={t("guard_module.select_gender")} />
+                                        </SelectTrigger>
+
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
+
+                                                <SelectItem value="male">Male</SelectItem>
+                                                <SelectItem value="female">Female</SelectItem>
+                                                <SelectItem value="other">Other</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+
+                                    <ErrorMessage
+                                        name="gender"
+                                        component="span"
+                                        className="text-red-600 text-sm"
+                                    />
+                                </div>
+
+                                <div>
+                                    <InputIcon
+                                        name="dateOfBirth"
+                                        type="date"
+                                        value={formatDateForInput(values.dateOfBirth)} // format Date -> "YYYY-MM-DD"
+                                        onChange={(e) => {
+                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
+                                            setFieldValue("dateOfBirth", dateValue); // save as Date object
+                                        }}
+                                        onBlur={() => setFieldTouched("joinDate", true)}
+                                        max={todayDate}
+                                        prefixIcon={<Calendar className="text-primary" />}
+                                        labelText={t("guard_module.date_of_birth")}
+                                        placeholder="Enter the date"
+                                        className="w-full"
+                                    />
+
+                                    <ErrorMessage
+                                        name="dateOfBirth"
+                                        component="div"
+                                        className="text-red-500 text-sm mt-1"
+                                    />
+                                </div>
+
+                                {/* Height */}
+                                <div>
+                                    <label htmlFor="height" className="block text-sm font-bold">{t("guard_module.height")}</label>
+                                    <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} />
+                                    <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* Weight */}
+                                <div>
+                                    <label htmlFor="weight" className="block text-sm font-bold">{t("guard_module.weight")}</label>
+                                    <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
+                                    <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* Language */}
+                                <div>
+                                    <label htmlFor="language" className="block text-sm font-bold">{t("guard_module.language")}</label>
+                                    <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
+                                    <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                <div>
+                                    <label htmlFor="package" className="block text-sm font-medium">
+                                        {t("guard_module.select_guard_type")}
+                                    </label>
+                                    <Select
+                                        value={values.guardType}
+                                        onValueChange={(value) => {
+                                            console.log({ value });
+                                            setFieldValue("guardType", value);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted">
+                                            <SelectValue placeholder="Select Guard Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+                                                {isGuardTypeLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                {guardTypeData?.data?.map((pkg: any) => (
+                                                    <SelectItem key={pkg._id} value={pkg._id}>
+                                                        {`${pkg.title}`}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+
+                                    <ErrorMessage
+                                        name="packageId"
+                                        component="span"
+                                        className="text-red-600 text-sm"
+                                    />
+                                </div>
+
+                                <div>
+                                    <InputIcon
+                                        name="joinDate"
+                                        type="date"
+                                        value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
+                                        onChange={(e) => {
+                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
+                                            setFieldValue("joinDate", dateValue); // save as Date object
+                                        }}
+                                        onBlur={() => setFieldTouched("joinDate", true)}
+                                        min={todayDate}
+                                        prefixIcon={<Calendar className="text-primary" />}
+                                        labelText="Join Date"
+                                        placeholder="Enter the date"
+                                        className="w-full"
+                                    />
+
+                                    <ErrorMessage
+                                        name="joinDate"
+                                        component="div"
+                                        className="text-red-500 text-sm mt-1"
+                                    />
+                                </div>
+
+
+                                <div>
+                                    <label className="block text-md font-medium mb-2">Location</label>
+                                    <div className="relative">
+                                        <Input
+                                            id="address"
+                                            type="text"
+                                            placeholder="Enter Area and Number"
+                                            {...getFieldProps("address")}
+                                            disabled={locationFiledDisable}
+                                        />
+                                        <span className="absolute top-1/2 right-4 -translate-y-1/2">
+                                            <LocateFixed
+                                                className="w-6 h-6 text-primary cursor-pointer"
+                                                onClick={handleFindLocation}
+                                            />
+                                        </span>
+                                    </div>
+                                    <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
+
+                                {/* Country */}
+                                <div>
+                                    <label className="block text-md font-medium mb-2">Country</label>
+                                    <Select
+                                        value={getFieldProps("countryId").value}
+                                        onValueChange={(value) => {
+                                            setFieldValue("countryId", value)
+                                            setCountryId(value)
+                                            setFieldValue("stateId", "")
+                                            setFieldValue("cityId", "")
+                                            setStateId(undefined)
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class h-10 text-md">
+                                            <SelectValue placeholder="Select Country" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {countriesData?.map((country: any) => (
+                                                <SelectItem key={country._id} value={country._id} className="text-md">
+                                                    {country.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
+                                {/* State */}
+                                <div>
+                                    <label className="block text-md font-medium mb-2">State</label>
+                                    <Select
+                                        value={getFieldProps("stateId").value}
+                                        onValueChange={(value) => {
+                                            setFieldValue("stateId", value)
+                                            setStateId(value)
+                                            setFieldValue("cityId", "")
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class h-10 text-md">
+                                            <SelectValue placeholder="Select State" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {statesData?.map((state: any) => (
+                                                <SelectItem key={state._id} value={state._id} className="text-md">
+                                                    {state.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
+                                {/* City */}
+                                <div>
+                                    <label className="block text-md font-medium mb-2">City</label>
+                                    <Select
+                                        value={getFieldProps("cityId").value}
+                                        onValueChange={(value) => setFieldValue("cityId", value)}
+                                    >
+                                        <SelectTrigger className="input-class h-10 text-md">
+                                            <SelectValue placeholder="Select City" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {citiesData?.map((city: any) => (
+                                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                                    {city.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
+                                {/* Zipcode */}
+                                <div>
+                                    <label htmlFor="zipcode" className="block text-sm font-bold">{t("guard_module.zipcode")}</label>
+                                    <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
+                                    <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* Notes */}
+                                <div>
+                                    <label htmlFor="notes" className="block text-sm font-bold">{t("guard_module.notes")}</label>
+                                    <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
+                                    <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* File Upload */}
+                                <div className="mt-4">
+                                    <label className="block text-sm font-bold">Upload Images</label>
+                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+
+                                    <div className="flex flex-wrap mt-2 gap-2">
+                                        {formik.values.guardDocument.map((file, idx) => (
+                                            <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                <Image
+                                                    src={file.path}
+                                                    alt={`preview-${idx}`}
+                                                    className="object-cover"
+                                                    fill
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveImage(idx)}
+                                                    className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                >
+                                                    <X className="w-4 h-4 text-red-600" />
+                                                </button>
+                                            </div>
+                                        ))}
+
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="border-t border-border pt-4">
+                                <Button type="submit" disabled={btnLoading} className="w-full">
+                                    {btnLoading ? <Loader /> : "Submit"}
+                                </Button>
+                            </div>
+                        </form>
+
+                    </FormikProvider>
+                </div>
+
+            </CardContent>
+            <GoogleMapModal
+                open={isModalOpen}
+                close={() => setIsModalOpen(false)}
+                handleClickLocationData={handleClickLocationData}
+                locationData={allLocationData}
+                isDisable={false}
+            />
+        </Card >
+    );
+};
+
+export default EditGuard;

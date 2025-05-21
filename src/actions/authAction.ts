@@ -530,6 +530,21 @@ export async function updateGuardStatusApi(guardId: string) {
     }
 }
 
+
+export async function getGuardByIdApi(guardId: string){
+ try {
+        const response = await createAxiosPrivate().get(
+            `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}`
+        );
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error.response?.data || "Unknown error",
+            status: 2
+        };
+    }
+}
+
 // country
 export async function countriesList(params: any) {
     try {
