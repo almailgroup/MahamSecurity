@@ -9,6 +9,7 @@ interface cityModelDoc {
   countryCode: string;
   latitude: number;
   longitude: number;
+  isActive: number;
   flag: number;
 }
 
@@ -25,6 +26,11 @@ const cityModelSchema = new Schema<cityModelDoc>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CountriesModel,
       required: false,
+    },
+    isActive: {
+      type: Number,
+      default: 0,
+      comment: "0 -> Active | 1 -> In-Active",
     },
     countryCode: { type: String, required: false },
     latitude: { type: Number, required: false },

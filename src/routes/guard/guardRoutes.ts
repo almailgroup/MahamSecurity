@@ -6,6 +6,7 @@ import guardTypeController from "../../controllers/guard/guardTypeController";
 import guardController from "../../controllers/guard/guardController";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
+import { checkPackageLimitMiddleware } from "../../middlewares/packageLimit";
 
 const guardRoutesArray: RouteProps[] = [
     {
@@ -45,12 +46,21 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard",
         handler: guardController.createGuard,
         validation: validation("guardValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkPackageLimitMiddleware(UserType.GUARD)
+        ],
     },
     {
         method: "get",
         path: "/guard-list",
         handler: guardController.getAllGuards,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "get",
+        path: "/get-guard",
+        handler: guardController.getGuardById,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
@@ -72,7 +82,6 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.updateGaurdStatus,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
-
 ];
 
 const router = Router();

@@ -6,16 +6,12 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import { findUserByCompany, getCompanyId, checkPackageLimits } from "../../utils/helper/userHelper";
+import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
     try {
         const companyIdFromUser: any = await getCompanyId(req);
-        
-        // Check package limits before proceeding
-        await checkPackageLimits(companyIdFromUser, UserType.SITES);
-
         const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
         const hashedPassword = bcryptPassword(password);
         // User creation payload
@@ -25,7 +21,8 @@ async function createSite(req: Request, res: Response) {
             password: hashedPassword,
             companyId: companyIdFromUser,
             countryId, stateId, cityId,
-            coordinates,
+            // coordinates,
+            location: { type: "Point", coordinates },
             address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
         };
 
@@ -122,6 +119,43 @@ async function getAllSites(req: Request, res: Response) {
     }
 }
 
+// Get site by ID
+async function getSiteById(req: Request, res: Response) {
+    try {
+        const companyIdFromUser = await getCompanyId(req);
+        const siteId = req.query.siteId as string;
+
+        if (!siteId || !mongoose.Types.ObjectId.isValid(siteId)) {
+            return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const site = await User.findOne({
+            _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0
+        }).select({
+            name: 1, email: 1, mobile: 1, profileImage: 1, address: 1, isActive: 1, createdAt: 1, updatedAt: 1, countryId: 1, stateId: 1, cityId: 1, location: 1
+        });
+
+        if (!site) {
+            return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "site.Site_fetched",
+            site
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 // Update site
 async function updateSite(req: Request, res: Response) {
     try {
@@ -149,7 +183,7 @@ async function updateSite(req: Request, res: Response) {
         // Construct update object
         const updateData = Object.fromEntries(
             Object.entries({
-                name, email, mobile, ...mergedAddress, countryId, stateId, cityId, coordinates
+                name, email, mobile, ...mergedAddress, countryId, stateId, cityId, location: { type: "Point", coordinates },
             }).filter(([_, v]) => v !== undefined && v !== null && v !== "")
         );
 
@@ -208,7 +242,7 @@ async function updateSiteStatus(req: Request, res: Response) {
             isDeleted: 0
         });
 
-        if (!site) 
+        if (!site)
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         // Toggle isActive
@@ -235,6 +269,7 @@ async function updateSiteStatus(req: Request, res: Response) {
 export default {
     createSite,
     getAllSites,
+    getSiteById,
     updateSite,
     deleteSite,
     updateSiteStatus

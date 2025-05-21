@@ -15,6 +15,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { Types } from "mongoose";
 import { UserType } from "../../utils/enum";
+import { Scheduling } from "../../models/schedulingModel";
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
@@ -294,6 +295,16 @@ async function updateShiftingStatus(req: Request, res: Response) {
       if (conflict)
         return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
     }
+    // Check if shift has schedules
+    else {
+      const existingSchedules = await checkExistingScheduling(shiftingId);
+      if (existingSchedules) {
+        return throwError(
+          "shifting.Cannot_deactivate_shift_with_schedules",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
 
     // Update status
     existingShift.isActive = newStatus;
@@ -336,6 +347,15 @@ async function deleteShifting(req: Request, res: Response) {
         "shifting.Shift_already_deleted",
         StatusCodes.BAD_REQUEST
       );
+
+    // Check if shift has schedules
+    const existingSchedules = await checkExistingScheduling(shiftingId);
+    if (existingSchedules) {
+      return throwError(
+        "shifting.Cannot_delete_shift_with_schedules",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     existingShift.isDeleted = 1;
     existingShift.isActive = 2;
@@ -394,6 +414,39 @@ function validateStartEndTime(startTime: string, endTime: string) {
   if (toMinutes(startTime) >= toMinutes(endTime)) {
     throw new Error("validation.start_must_be_less_than_end");
   }
+}
+
+// Check for existing scheduling
+async function checkExistingScheduling(shiftingId: string) {
+  const today = new Date();
+
+  // Check for existing schedules
+  const existingSchedules = await Scheduling.findOne({
+    shiftId: shiftingId,
+    isDeleted: 0,
+    isCancel: 1,
+    $or: [
+      // Schedule starts today or in future
+      {
+        $expr: {
+          $gte: [
+            { $dateToString: { format: "%Y-%m-%d", date: "$fromDate" } },
+            { $dateToString: { format: "%Y-%m-%d", date: today } },
+          ],
+        },
+      },
+      // Schedule ends today or in future
+      {
+        $expr: {
+          $gte: [
+            { $dateToString: { format: "%Y-%m-%d", date: "$toDate" } },
+            { $dateToString: { format: "%Y-%m-%d", date: today } },
+          ],
+        },
+      },
+    ],
+  });
+  return existingSchedules;
 }
 
 // async function hasShiftConflict({

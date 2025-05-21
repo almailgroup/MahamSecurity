@@ -59,7 +59,8 @@
     "Only_image_files_allowed_for_profile": "Profile uploads only allow: PNG, JPG, JPEG, WEBP",
     "Missing_required_parameters": "Missing required parameters",
     "package_not_found": "Package not found.",
-    "expiry_date_in_past": "Your package has expired.",
+    "expiry_date_in_past": "Company package has expired.",
+    "Contact_company_expire_package": "Your company package has expired, please contact the company to renew it.",
     "expiry_date_must_be_future": "Expiry date must be in the future."
   },
   "validation": {
@@ -359,6 +360,7 @@
   "guard": {
     "Guard_created": "Guard created successfully.",
     "Guard_not_found": "Guard not found.",
+    "Guard_fetched": "Guard fetched successfully.",
     "Guard_updated": "Guard updated successfully.",
     "Guard_already_deleted": "Guard already deleted.",
     "Guard_deleted": "Guard deleted successfully.",
@@ -442,6 +444,7 @@
     "Site_created": "Site created successfully.",
     "Invalid_site_id": "Invalid site id.",
     "Site_not_found": "Site not found.",
+    "Site_fetched": "Site fetched successfully.",
     "Site_updated": "Site updated successfully.",
     "Site_already_deleted": "Site already deleted.",
     "Site_deleted": "Site deleted successfully.",
@@ -491,7 +494,9 @@
     "Shift_activated_successfully": "Shift activated successfully.",
     "Shift_deactivated_successfully": "Shift deactivated successfully.",
     "Shift_already_deleted": "Shift already deleted.",
-    "Shift_deleted_successfully": "Shift deleted successfully."
+    "Shift_deleted_successfully": "Shift deleted successfully.",
+    "Cannot_deactivate_shift_with_schedules": "Cannot deactivate shift with active guard schedules. Cancel schedules first.",
+    "Cannot_delete_shift_with_schedules": "Cannot delete shift with active guard schedules. Cancel schedules first."
   },
   "scheduling": {
     "Scheduling_Not_found": "Scheduling not found.",
@@ -519,6 +524,9 @@
     "Leave_setting_updated": "The leave setting has been successfully updated.",
     "Leave_setting_already_updated": "This leave setting has already been updated once and cannot be changed again.",
     "Leave_setting_not_found": "No leave setting found for the specified leave type.",
-    "Leave_setting_retrieved": "Leave setting fetched successfully."
+    "Leave_setting_retrieved": "Leave setting fetched successfully.",
+    "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
+    "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",
+    "ToDate_must_be_future": "End date must be a future date."
   }
 }

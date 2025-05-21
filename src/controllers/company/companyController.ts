@@ -3,7 +3,6 @@ import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import { Company } from "../../models/companyModel";
-import { isRemoveImageFromStorage } from "../../utils/common";
 import dotenv from 'dotenv';
 import { Timezone } from "../../models/timezoneModel";
 import { DateFormat } from "../../models/dateFormatModel";
@@ -14,7 +13,6 @@ import { UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
-import { getCompanyId } from "../../utils/helper/userHelper";
 import { Package } from "../../models/packageModel";
 dotenv.config();
 
@@ -51,6 +49,8 @@ export const createCompany = async (req: Request, res: Response) => {
             mobile,
             userType: UserType.COMPANY,
             packageId,
+            guardLimit: packageExists.guardLimit,
+            siteLimit: packageExists.siteLimit,
             expiryDate,
         });
 
@@ -163,11 +163,16 @@ export const updateCompany = async (req: Request, res: Response) => {
             company.expiryDate = expiryDate;
         }
 
+        if (packageId) {
+            company.packageId = packageId;
+            company.siteLimit = packageExists.siteLimit;
+            company.guardLimit = packageExists.guardLimit;
+        }
+
         // Update other fields
         company.name = name || company.name;
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
-        company.packageId = packageId || company.packageId;
 
         if (password) {
             company.password = bcryptPassword(password);
@@ -228,12 +233,12 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
         const updated = await Company.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
             { $set: { appName, logo, lightLogo, favicon, company: userId } }, { new: true, upsert: true });
-         if(isEmpty(findData?.appName)){
+        if (isEmpty(findData?.appName)) {
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_add_settings_fetched");
-            
+
         } else {
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "generalSettings.General_settings_fetched");
-            
+
         }
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -250,17 +255,17 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
         const userId = (req.user as UserPayload)._id;
         const { companyName, address, clientNumberPrefix } = req.body;
         const findData = await Company.findOne({ company: userId });
-        
+
         const update = await Company.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
             { $set: { companyName, address, clientNumberPrefix } }, { new: true, upsert: true, runValidators: true });
-        
-        if(isEmpty(findData?.companyName)){
+
+        if (isEmpty(findData?.companyName)) {
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_add_settings_updated");
-            
+
         } else {
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_updated");
-            
+
         }
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -280,7 +285,7 @@ export const getCompanySettings = async (req: Request, res: Response) => {
             return throwError("companySettings.Company_settings_not_found", StatusCodes.NOT_FOUND);
         }
         const { company, isDeleted, __v, isActive, createdAt, updatedAt, ...filteredSettings } = settings.toObject() as any;
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", filteredSettings );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", filteredSettings);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -357,45 +362,45 @@ export const getDateFormats = async (req: Request, res: Response) => {
 
 
 export const updateCompanyStatus = async (req: Request, res: Response) => {
-  try {
-    const userId = req.query.userId as string;
+    try {
+        const userId = req.query.userId as string;
 
-    // Validate userId
-    if (!userId || !Types.ObjectId.isValid(userId)) {
-      return throwError("company.Invalid_userId", StatusCodes.BAD_REQUEST);
+        // Validate userId
+        if (!userId || !Types.ObjectId.isValid(userId)) {
+            return throwError("company.Invalid_userId", StatusCodes.BAD_REQUEST);
+        }
+
+        // Find company
+        const company = await User.findOne({
+            _id: userId,
+            isDeleted: 0,
+        });
+
+        if (!company) {
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Toggle active status
+        const newStatus = company.isActive === 1 ? 2 : 1;
+        company.isActive = newStatus;
+        await company.save();
+
+        // Prepare success message
+        const message =
+            newStatus === 1
+                ? "company.Company_activated_successfully"
+                : "company.Company_deactivated_successfully";
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
+    } catch (error: any) {
+        console.error("Error updating company status:", error);
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    // Find company
-    const company = await User.findOne({
-      _id: userId,
-      isDeleted: 0,
-    });
-
-    if (!company) {
-      return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    // Toggle active status
-    const newStatus = company.isActive === 1 ? 2 : 1;
-    company.isActive = newStatus;
-    await company.save();
-
-    // Prepare success message
-    const message =
-      newStatus === 1
-        ? "company.Company_activated_successfully"
-        : "company.Company_deactivated_successfully";
-
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
-  } catch (error: any) {
-    console.error("Error updating company status:", error);
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
 };
 
 

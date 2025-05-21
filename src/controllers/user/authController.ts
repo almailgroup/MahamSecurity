@@ -42,6 +42,7 @@ import { verify } from "jsonwebtoken";
 import { ENV } from "../../utils/config/envConfig";
 import { StatusCodes } from "http-status-codes";
 import { tokenVerificationType } from "../../utils/enum";
+import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPackage";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -69,7 +70,7 @@ async function loginUser(req: Request, res: Response) {
     else if (type === 2) filter.email = email;
 
     const user = await User.findOne({ ...filter }).select(
-      "_id password name mobile email profileImage google2faStatus userType isActive"
+      "_id password name mobile email profileImage google2faStatus userType isActive companyId"
     );
 
     if (isEmpty(user))
@@ -80,6 +81,9 @@ async function loginUser(req: Request, res: Response) {
     const isPasswordMatch = await compare(password, user.password);
     if (!isPasswordMatch)
       return throwError("validation.password_miss_match", StatusCodes.NOT_FOUND);
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(user)
 
     // Get user's IP and browser details
     const ipAdd = req.ip.split(":").pop();
@@ -159,6 +163,9 @@ async function generateGoogle2fa(req: Request, res: Response) {
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(user)
+
     // Generate 2FA secret and QR code
     const secret = speakeasy.generateSecret({ length: 20 });
     QRCode.toDataURL(secret.otpauth_url, async (err: any, data_url: any) => {
@@ -202,6 +209,9 @@ async function google2faCheck(req: Request, res: Response) {
     const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(user)
 
     // Verify the OTP
     const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
@@ -255,10 +265,13 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
     else if (type === 2 && email) filter.email = email;
 
     const user = await User.findOne(filter).select(
-      "_id password name email mobile profileImage userType google2faStatus google2faSecret"
+      "_id password name email mobile profileImage userType google2faStatus google2faSecret companyId"
     );
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(user)
 
     const ipAdd = req.ip.split(":").pop();
     const userAgent = req.get("User-Agent");
@@ -341,6 +354,9 @@ async function forgotPassword(req: Request, res: Response) {
         }`,
         StatusCodes.BAD_REQUEST
       );
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(isValidUser)
     const token = await generateOtpToken(data, type, tokenVerificationType.FORGOT_PASSWORD);
 
     return await prepareSuccessResponse(
@@ -456,7 +472,9 @@ async function resetPassword(req: Request, res: Response) {
     const user = await User.findOne(filter);
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
-    const userId = user._id
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(user)
 
     // Prevent reusing same password
     const isPasswordMatch = await compare(password, user.password);
@@ -554,6 +572,9 @@ async function refreshToken(req: Request, res: Response) {
     let userInDb = await findUser(decoded?.id);
     if (isEmpty(userInDb))
       return throwError("user.user_not_found", StatusCodes.UNAUTHORIZED);
+
+    // check compnay package
+    await checkCompanyPackageWithoutAuth(userInDb)
 
     // Generate new access token and refresh token
     const newAccessToken = generateJwtAccessToken({ id: decoded.id });

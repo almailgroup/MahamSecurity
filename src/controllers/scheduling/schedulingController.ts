@@ -344,24 +344,79 @@ async function getGuardSchedules(req: Request, res: Response) {
   }
 }
 
+// Validate running scheduling update
+async function validateRunningSchedulingUpdate(
+  scheduling: any,
+  updateData: {
+    shiftId?: string;
+    guardId?: string;
+    fromDate?: Date;
+    toDate?: Date;
+  }
+) {
+  const today = new Date();
+  const isRunning = scheduling.fromDate <= today && scheduling.toDate >= today;
+
+  if (!isRunning) return false;
+
+  // Check if trying to update restricted fields
+  if (updateData.shiftId || updateData.guardId || updateData.fromDate) {
+    throwError(
+      "scheduling.Cannot_update_running_scheduling",
+      StatusCodes.BAD_REQUEST
+    );
+  }
+  if (updateData.toDate) {
+    const newToDate = new Date(updateData.toDate);
+    if (newToDate < today) {
+      throwError("scheduling.ToDate_must_be_future", StatusCodes.BAD_REQUEST);
+    }
+  }
+
+  return true;
+}
+
 // Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId, shiftId, guardId, siteId, fromDate, toDate } =
-      req.body;
+    const { schedulingId, shiftId, guardId, fromDate, toDate } = req.body;
     const companyId: any = await getCompanyId(req);
+
+    // Find scheduling
     const scheduling = await Scheduling.findOne({
       _id: new Types.ObjectId(schedulingId),
       companyId: new Types.ObjectId(companyId),
       isCancel: 1,
       isDeleted: 0,
     });
+
     if (!scheduling)
       return throwError(
         "scheduling.Scheduling_Not_found",
         StatusCodes.NOT_FOUND
       );
 
+    // Check if it's a running scheduling update
+    const isRunningUpdate = await validateRunningSchedulingUpdate(scheduling, {
+      shiftId,
+      guardId,
+      fromDate,
+      toDate,
+    });
+
+    if (isRunningUpdate) {
+      scheduling.toDate = toDate;
+      await scheduling.save();
+
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "scheduling.Scheduling_updated"
+      );
+    }
+
+    // For non-running scheduling, proceed with normal update
     // Final values for validation and conflict check
     const finalFromDate = fromDate || scheduling.fromDate;
     const finalToDate = toDate || scheduling.toDate;
@@ -371,7 +426,7 @@ async function updateScheduling(req: Request, res: Response) {
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
       guardId: finalGuardId,
-      siteId: siteId,
+      siteId: "",
       fromDate: finalFromDate,
     });
 
@@ -393,7 +448,6 @@ async function updateScheduling(req: Request, res: Response) {
     // Proceed with update if no conflict
     if (shiftId) scheduling.shiftId = shiftId;
     if (guardId) scheduling.guardId = guardId;
-    if (siteId) scheduling.siteId = siteId;
     if (fromDate) scheduling.fromDate = fromDate;
     if (toDate) scheduling.toDate = toDate;
 
