@@ -231,38 +231,31 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
 
-                                {/* <div className="mb-4 col-span-2">
-                                    <FormField
-                                        control={form.control}
-                                        name="areaNumber"
-                                        render={({ field }) => (
-                                            <FormItem className="space-y-2.5">
-                                                <FormLabel className="text-sm font-semibold text-dark">
-                                                    Area and Number
-                                                </FormLabel>
-                                                <FormControl>
-                                                    <div className="relative">
-                                                        <Input
-                                                            {...field}
-                                                            disabled={locationFiledDisable}
-                                                            className="py-3.5 pe-12 text-sm bg-primary/10 border-border"
-                                                            placeholder="Enter Area and Number"
-                                                            value={field.value}
-                                                        />
-                                                        <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                                            <LocateFixed
-                                                                className="w-6 h-6 text-primary cursor-pointer"
-                                                                onClick={handleFindLocation}
-                                                            />
-                                                        </span>
-                                                    </div>
-                                                </FormControl>
-                                                <FormControl></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div> */}
+                                <div className="mb-4 col-span-2">
+                                    <label className="text-sm font-semibold text-dark mb-2 block">
+                                        Area and Number
+                                    </label>
+                                    <div className="relative">
+                                        <Input
+                                            id="address" // or use "areaNumber" if that is the correct field name in Formik
+                                            name="address"
+                                            disabled={locationFiledDisable}
+                                            className="py-3.5 pe-12 text-sm bg-primary/10 border-border"
+                                            placeholder="Enter Area and Number"
+                                            {...formik.getFieldProps("address")}
+                                        />
+                                        <span className="absolute top-1/2 right-4 -translate-y-1/2">
+                                            <LocateFixed
+                                                className="w-6 h-6 text-primary cursor-pointer"
+                                                onClick={handleFindLocation}
+                                            />
+                                        </span>
+                                    </div>
+                                    <ErrorMessage name="address">
+                                        {(msg) => <p className="text-sm text-red-500 mt-1">{msg}</p>}
+                                    </ErrorMessage>
+                                </div>
+
 
                                 <div>
                                     <label htmlFor="countryName" className="block text-sm font-medium">

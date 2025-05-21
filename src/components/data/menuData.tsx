@@ -72,7 +72,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
     },
 
-    ...(adminData?.userType !== 1
+    ...(adminData?.userType === 3 || adminData?.userType === 4
       ? [
         {
           groupLabel: "",
