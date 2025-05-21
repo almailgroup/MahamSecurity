@@ -25,6 +25,12 @@ const siteRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
+        method: "get",
+        path: "/get-site",
+        handler: siteController.getSiteById,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
         method: "put",
         path: "/update-site",
         handler: siteController.updateSite,

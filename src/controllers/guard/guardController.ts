@@ -247,6 +247,125 @@ async function getAllGuards(req: Request, res: Response) {
   }
 }
 
+// Get guard by ID
+async function getGuardById(req: Request, res: Response) {
+    try {
+        const companyIdFromUser = await getCompanyId(req);
+        const guardId = req.query.guardId as string;
+
+        if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
+            return throwError("guard.Invalid_guard_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const pipeline = [
+            // Match the guard user
+            {
+                $match: {
+                    _id: new mongoose.Types.ObjectId(guardId),
+                    companyId: companyIdFromUser,
+                    userType: UserType.GUARD,
+                    isDeleted: 0
+                }
+            },
+
+            // Lookup from guards collection
+            {
+                $lookup: {
+                    from: "guards",
+                    localField: "_id",
+                    foreignField: "user",
+                    as: "guard"
+                }
+            },
+            { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+
+            // Lookup guard type
+            {
+                $lookup: {
+                    from: "guardtypes",
+                    localField: "guard.guardType",
+                    foreignField: "_id",
+                    as: "guardType"
+                }
+            },
+            { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
+
+            // Lookup documents
+            {
+                $lookup: {
+                    from: "documents",
+                    localField: "_id",
+                    foreignField: "user",
+                    as: "guardDocuments",
+                    pipeline: [
+                        {
+                            $match: {
+                                type: UserDocumentType.ADD_GURD,
+                                isDeleted: 0
+                            }
+                        }
+                    ]
+                }
+            },
+
+            // Project final fields
+            {
+                $project: {
+                    _id: 1,
+                    name: 1,
+                    email: 1,
+                    mobile: 1,
+                    profileImage: 1,
+                    address: 1,
+                    isActive: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+                    countryId: 1,
+                    stateId: 1,
+                    cityId: 1,
+                    location: 1,
+                    // Guard-specific fields
+                    guard: {
+                        gender: "$guard.gender",
+                        dateOfBirth: "$guard.dateOfBirth",
+                        height: "$guard.height",
+                        weight: "$guard.weight",
+                        joinDate: "$guard.joinDate",
+                        notes: "$guard.notes",
+                        language: "$guard.language"
+                    },
+                    guardType: {
+                        _id: "$guardType._id",
+                        title: "$guardType.title"
+                    },
+                    guardDocuments: 1
+                }
+            }
+        ];
+
+        const [guard] = await User.aggregate(pipeline);
+
+        if (!guard) {
+            return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "guard.Guard_fetched",
+            { guard }
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
   try {
@@ -493,6 +612,7 @@ function extractAddressFields(body: any) {
 export default {
   createGuard,
   getAllGuards,
+  getGuardById,
   updateGuard,
   deleteGuard,
   updateGaurdStatus,

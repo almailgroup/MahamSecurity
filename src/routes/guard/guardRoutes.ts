@@ -14,10 +14,7 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard-type",
         handler: guardTypeController.createGuardType,
         validation: validation("guardTypeValidator"),
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkPackageLimitMiddleware(UserType.SITES)
-        ],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
@@ -49,12 +46,21 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard",
         handler: guardController.createGuard,
         validation: validation("guardValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkPackageLimitMiddleware(UserType.GUARD)
+        ],
     },
     {
         method: "get",
         path: "/guard-list",
         handler: guardController.getAllGuards,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "get",
+        path: "/get-guard",
+        handler: guardController.getGuardById,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
@@ -76,7 +82,6 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.updateGaurdStatus,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
-
 ];
 
 const router = Router();

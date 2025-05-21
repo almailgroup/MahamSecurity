@@ -423,6 +423,7 @@
     "Site_created": "Site created successfully.",
     "Invalid_site_id": "Invalid site id.",
     "Site_not_found": "Site not found.",
+    "Site_fetched": "Site fetched successfully.",
     "Site_updated": "Site updated successfully.",
     "Site_already_deleted": "Site already deleted.",
     "Site_deleted": "Site deleted successfully.",
