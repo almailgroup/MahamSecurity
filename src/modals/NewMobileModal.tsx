@@ -9,6 +9,7 @@ import { changeCredential } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { getNewMobileSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useMutation } from "react-query";
 interface NewMobileModalProps {
     open: boolean;
     close: () => void;
@@ -37,35 +38,50 @@ const NewMobileModal: FC<NewMobileModalProps> = ({
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                const response = await changeCredential(values);
-                setBtnLoading(false);
-
-                const errorStatus = response?.status;
-                if (errorStatus == 2) {
-                    handleApiError(response?.error);
-                }
-                if (response.message) {
-                    toast.success(response.message);
-
-                    // Update auth data with new mobile and token
-                    updateUserAuthData({
-                        ...userAuthData,
-                        mobile: values.mobile,
-                        token: response?.data?.token,
-                        verifyType: response?.data?.verifyType,
-                        mobileToken: response?.data?.token // Store token for later use in profile update
-                    });
-
-                    setBtnLoading(false);
-                    handleClose();
-                    setVerifyOtpModalOpen(true);
-                }
-            } catch (error: any) {
-                toast.error("Something went wrong! Please try again.");
+                await changeCredentialApi(values);
+            } catch (error) {
                 setBtnLoading(false);
             }
         }
     });
+
+
+    const { mutateAsync: changeCredentialApi } = useMutation(
+        async (data: any) => {
+            const response = await changeCredential(data);
+            return response;
+        },
+        {
+            onSuccess: async (data: any) => {
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    if (data.message) {
+                        toast.success(data.message);
+
+                        // Update auth data with new mobile and token
+                        updateUserAuthData({
+                            ...userAuthData,
+                            mobile: values.mobile,
+                            token: data?.data?.token,
+                            verifyType: data?.data?.verifyType,
+                            mobileToken: data?.data?.token // Store token for later use in profile update
+                        });
+
+                        setBtnLoading(false);
+                        handleClose();
+                        setVerifyOtpModalOpen(true);
+                    }
+
+                }
+                setBtnLoading(false);
+            },
+            onError: (error: any) => {
+                setBtnLoading(false);
+            },
+        }
+    );
 
     // Update token when modal opens or userAuthData changes
     useEffect(() => {
@@ -90,7 +106,7 @@ const NewMobileModal: FC<NewMobileModalProps> = ({
         }
     }, [open]);
 
-    const { handleSubmit, setFieldValue, setFieldTouched } = formik;
+    const { handleSubmit, setFieldValue, setFieldTouched, setFieldError, values } = formik;
 
     return (
         <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
