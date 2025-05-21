@@ -340,6 +340,7 @@
   "guard": {
     "Guard_created": "Guard created successfully.",
     "Guard_not_found": "Guard not found.",
+    "Guard_fetched": "Guard fetched successfully.",
     "Guard_updated": "Guard updated successfully.",
     "Guard_already_deleted": "Guard already deleted.",
     "Guard_deleted": "Guard deleted successfully.",
@@ -469,7 +470,9 @@
     "Shift_activated_successfully": "Shift activated successfully.",
     "Shift_deactivated_successfully": "Shift deactivated successfully.",
     "Shift_already_deleted": "Shift already deleted.",
-    "Shift_deleted_successfully": "Shift deleted successfully."
+    "Shift_deleted_successfully": "Shift deleted successfully.",
+    "Cannot_deactivate_shift_with_schedules": "Cannot deactivate shift with active guard schedules. Cancel schedules first.",
+    "Cannot_delete_shift_with_schedules": "Cannot delete shift with active guard schedules. Cancel schedules first."
   },
   "scheduling": {
     "Scheduling_Not_found": "Scheduling not found.",
@@ -481,6 +484,8 @@
     "Cannot_cancel_past_scheduling": "Cannot cancel scheduling that has already started or completed.",
     "Scheduling_cancelled_successfully": "Scheduling cancelled successfully.",
     "Deleted_successfully": "Scheduling deleted successfully.",
-    "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date."
+    "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
+    "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",
+    "ToDate_must_be_future": "End date must be a future date."
   }
 }

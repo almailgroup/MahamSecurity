@@ -233,9 +233,7 @@ export async function checkPackageLimits(
 ): Promise<boolean> {
   try {
     // Get company details with package info
-    const company = await User.findOne({ _id: companyId })
-      .populate("packageId")
-      .lean();
+    const company = await User.findOne({ _id: companyId }).lean();
 
     if (!company || !company.packageId) {
       throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
@@ -246,9 +244,8 @@ export async function checkPackageLimits(
       throwError("error.expiry_date_in_past", StatusCodes.BAD_REQUEST);
     }
 
-    const packageData = company.packageId as any;
     const limit =
-      type === UserType.GUARD ? packageData.guardLimit : packageData.siteLimit;
+      type === UserType.GUARD ? company.guardLimit : company.siteLimit;
 
     // Get current count
     const count = await User.countDocuments({

@@ -2,7 +2,7 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { UserType } from "../utils/enum";
 
-export enum roleEnum {}
+export enum roleEnum { }
 export interface userModelDoc {
   // firstName: string;
   // lastName: string;
@@ -19,6 +19,8 @@ export interface userModelDoc {
   hasSubAdmin: number;
   companyId: mongoose.ObjectId;
   packageId: mongoose.ObjectId;
+  guardLimit: number;
+  siteLimit: number;
   roleId: mongoose.ObjectId;
   userType: number;
   lastLogin: Date;
@@ -74,6 +76,8 @@ const userModelSchema = new Schema<userModelDoc>(
       ref: AppStatic.modelConstants.PackageModel,
       default: null,
     },
+    guardLimit: { type: Number },
+    siteLimit: { type: Number },
     roleId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.RoleModel,
