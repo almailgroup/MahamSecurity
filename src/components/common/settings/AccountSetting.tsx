@@ -37,6 +37,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
     const [isLoading, setIsLoading] = useState<boolean>(true)
+    const [emailChangeLoading, setEmailChangeLoading] = useState(false);
+    const [mobileChangeLoading, setMobileChangeLoading] = useState(false);
 
     const { adminData } = authStore();
     const schema = getAccountSchema(t);
@@ -67,6 +69,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             name: "",
             email: "",
             mobile: "",
+            profileImage: ""
         },
     });
 
@@ -152,34 +155,48 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
 
     // Function for handle send OTP to Email
-    async function handleSendOtpToEmail() {
-        const { data, message }: DataResponse = await updateCredential({ type: 2 })
+   async function handleSendOtpToEmail() {
+        setEmailChangeLoading(true);
+        try {
+            const { data, message }: DataResponse = await updateCredential({ type: 2 })
 
-        const errorStatus = data?.status;
-        if (errorStatus == 2) {
-            handleApiError(data?.error);
-        }
+            const errorStatus = data?.status;
+            if (errorStatus == 2) {
+                handleApiError(data?.error);
+            }
 
-        if (message) {
-            toast.success(message)
-            updateUserAuthData({ ...userAuthData, token: data?.token, verifyType: data?.verifyType, type: 2, isFirstTimeForEmail: true })
-            setVerifyOtpModalOpen(true)
+            if (message) {
+                toast.success(message)
+                updateUserAuthData({ ...userAuthData, token: data?.token, verifyType: data?.verifyType, type: 2, isFirstTimeForEmail: true })
+                setVerifyOtpModalOpen(true)
+            }
+        } catch (error) {
+            console.error("Error sending OTP to email:", error);
+        } finally {
+            setEmailChangeLoading(false);
         }
     }
 
     // Function for handle send OTP to Mobile
     async function handleSendOtpToMobile() {
-        const { data, message }: DataResponse = await updateCredential({ type: 1 })
+        setMobileChangeLoading(true);
+        try {
+            const { data, message }: DataResponse = await updateCredential({ type: 1 })
 
-        const errorStatus = data?.status;
-        if (errorStatus == 2) {
-            handleApiError(data?.error);
-        }
+            const errorStatus = data?.status;
+            if (errorStatus == 2) {
+                handleApiError(data?.error);
+            }
 
-        if (message) {
-            toast.success(message)
-            updateUserAuthData({ ...userAuthData, token: data?.token, type: 1, verifyType: data?.verifyType, isFirstTimeForMobile: true })
-            setVerifyOtpModalOpen(true)
+            if (message) {
+                toast.success(message)
+                updateUserAuthData({ ...userAuthData, token: data?.token, type: 1, verifyType: data?.verifyType, isFirstTimeForMobile: true })
+                setVerifyOtpModalOpen(true)
+            }
+        } catch (error) {
+            console.error("Error sending OTP to mobile:", error);
+        } finally {
+            setMobileChangeLoading(false);
         }
     }
 
@@ -232,11 +249,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     };
 
     useEffect(() => {
-        if (adminData?.profileImage) {
-            const image = `${BASE_URL}/${adminData?.profileImage}`;
+        if (profileData?.profileImage) {
+            const image = `${BASE_URL}/${profileData?.profileImage}`;
             setSelectedImage(image);
         }
-    }, [adminData]);
+    }, [profileData]);
 
     return (
         <Card>
@@ -332,8 +349,15 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                                     {...field}
                                                     disabled={true}
                                                 />
-                                                <Button variant={true ? "default" : "outline"} className='absolute top-8 right-2 min-w-[70px] rounded-full text-xs h-7' type='button' onClick={handleSendOtpToEmail} >
-                                                    {'Change'}
+                                                <Button variant={true ? "default" : "outline"} className='absolute top-8 right-2 min-w-[70px] rounded-full text-xs h-7' type='button'
+                                                    onClick={handleSendOtpToEmail}
+                                                    disabled={emailChangeLoading}
+                                                >
+                                                    {emailChangeLoading ? (
+                                                        <Loader />
+                                                    ) : (
+                                                       t("general_module.change")
+                                                    )}
                                                 </Button>
                                             </div>
                                         </FormControl>
@@ -361,8 +385,15 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                                         }}
                                                         disabled={true}
                                                     />
-                                                    <Button variant={true ? "default" : "outline"} className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7' type='button' onClick={handleSendOtpToMobile}>
-                                                        {'Change'}
+                                                    <Button variant={true ? "default" : "outline"} className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7' type='button'
+                                                        onClick={handleSendOtpToMobile}
+                                                        disabled={mobileChangeLoading}
+                                                    >
+                                                        {mobileChangeLoading ? (
+                                                            <Loader />
+                                                        ) : (
+                                                            t("general_module.change")
+                                                        )}
                                                     </Button>
                                                 </div>
                                             </div>

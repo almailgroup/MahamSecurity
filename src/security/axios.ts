@@ -54,15 +54,20 @@ const ADMIN_API_URL = {
   deleteGuard: path(BASE_URL, "/gaurd/delete-guard"),
   updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
 
-  
+
 
   // Sites Module
   sitesList: path(BASE_URL, "/site/site-list"),
   addSite: path(BASE_URL, "/site/add-site"),
   editSite: path(BASE_URL, "/site/update-site"),
   updateSiteStatus: path(BASE_URL, "/site/site-status"),
-  deleteSite: path(BASE_URL, "/site/delete-site")
- 
+  deleteSite: path(BASE_URL, "/site/delete-site"),
+
+  
+  // country state and city list
+  countriesList: path(BASE_URL, "/countries/list-countries"),
+  stateList: path(BASE_URL, "/countries/list-states"),
+  citiesList: path(BASE_URL, "/countries/list-cities"),
 
 };
 

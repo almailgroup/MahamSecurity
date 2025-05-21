@@ -20,9 +20,8 @@ export const uploadFile = async (file: File, type: string) => {
                 },
             }
         );
-
         // Return the file path from the response
-        return res.data.data.path;
+        return res.data.data[0].path;
     } catch (error: any) {
         let message = error.response?.data?.message ?? error.message;
         throw new Error(message);
