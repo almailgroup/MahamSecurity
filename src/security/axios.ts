@@ -64,8 +64,8 @@ const ADMIN_API_URL = {
   editSite: path(BASE_URL, "/site/update-site"),
   updateSiteStatus: path(BASE_URL, "/site/site-status"),
   deleteSite: path(BASE_URL, "/site/delete-site"),
+  getSiteDetails: path(BASE_URL, "/site/get-site"),
 
-  
   // country state and city list
   countriesList: path(BASE_URL, "/countries/list-countries"),
   stateList: path(BASE_URL, "/countries/list-states"),
