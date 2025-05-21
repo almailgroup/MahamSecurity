@@ -70,8 +70,8 @@ export const emailSmtpValidator = (req: Request) =>
         req.t("validation.smtpEncryption_invalid"))
     ),
 
-    smptPort: z.preprocess(
-      val => val === "" ? undefined : val,
+    smtpPort: z.preprocess(
+      val => val === "" ? undefined : Number(val),
       z.number({
         required_error: req.t("validation.smtpPort_required"),
         invalid_type_error: req.t("validation.smtpPort_must_be_number"),
