@@ -314,35 +314,35 @@ const CompanyModal: FC<CompanyModalProps> = ({
                                     </label>
 
                                     <div className="flex flex-col gap-1 min-w-[130px]">
-    <Select
-        value={values.packageId}
-        onValueChange={(value) => {
-            console.log({ value });
-            setFieldValue("packageId", value);
-        }}
-    >
-        <SelectTrigger className="input-class text-muted">
-            <SelectValue placeholder="Select Package Type" />
-        </SelectTrigger>
-        <SelectContent>
-            <SelectGroup>
-                <SelectLabel>Select Package</SelectLabel>
-                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                {packageData?.map((pkg: any) => (
-                    <SelectItem key={pkg._id} value={pkg._id}>
-                        {`${pkg.title} - $${pkg.amount} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
-                    </SelectItem>
-                ))}
-            </SelectGroup>
-        </SelectContent>
-    </Select>
+                                        <Select
+                                            value={values.packageId}
+                                            onValueChange={(value) => {
+                                                console.log({ value });
+                                                setFieldValue("packageId", value);
+                                            }}
+                                        >
+                                            <SelectTrigger className="input-class text-muted">
+                                                <SelectValue placeholder="Select Package Type" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectLabel>Select Package</SelectLabel>
+                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                    {packageData?.map((pkg: any) => (
+                                                        <SelectItem key={pkg._id} value={pkg._id}>
+                                                            {`${pkg.title} - $${pkg.amount} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
 
-    <ErrorMessage
-        name="packageId"
-        component="span"
-        className="text-red-600 text-sm"
-    />
-</div>
+                                        <ErrorMessage
+                                            name="packageId"
+                                            component="span"
+                                            className="text-red-600 text-sm"
+                                        />
+                                    </div>
 
 
 
