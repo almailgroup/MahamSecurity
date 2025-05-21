@@ -21,7 +21,8 @@ async function createSite(req: Request, res: Response) {
             password: hashedPassword,
             companyId: companyIdFromUser,
             countryId, stateId, cityId,
-            coordinates,
+            // coordinates,
+            location: {type: "Point", coordinates},
             address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
         };
 
@@ -145,7 +146,7 @@ async function updateSite(req: Request, res: Response) {
         // Construct update object
         const updateData = Object.fromEntries(
             Object.entries({
-                name, email, mobile, ...mergedAddress, countryId, stateId, cityId, coordinates
+                name, email, mobile, ...mergedAddress, countryId, stateId, cityId, location: {type: "Point", coordinates},
             }).filter(([_, v]) => v !== undefined && v !== null && v !== "")
         );
 
