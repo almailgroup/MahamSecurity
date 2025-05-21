@@ -1,0 +1,4500 @@
+[{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e21"
+  },
+  "code": "DZ",
+  "name": "Algeria",
+  "phonecode": 213,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.141Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-05T08:13:58.215Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e20"
+  },
+  "code": "AL",
+  "name": "Albania",
+  "phonecode": 355,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.141Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-05T08:13:55.257Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e26"
+  },
+  "code": "AQ",
+  "name": "Antarctica",
+  "phonecode": 0,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e22"
+  },
+  "code": "AS",
+  "name": "American Samoa",
+  "phonecode": 1684,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.141Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-05T08:14:01.220Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e25"
+  },
+  "code": "AI",
+  "name": "Anguilla",
+  "phonecode": 1264,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e24"
+  },
+  "code": "AO",
+  "name": "Angola",
+  "phonecode": 244,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2025-01-29T12:57:26.335Z"
+  },
+  "__v": 0,
+  "shippingCharge": 17,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e27"
+  },
+  "code": "AG",
+  "name": "Antigua And Barbuda",
+  "phonecode": 1268,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e23"
+  },
+  "code": "AD",
+  "name": "Andorra",
+  "phonecode": 376,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-05T08:14:04.068Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e2a"
+  },
+  "code": "AW",
+  "name": "Aruba",
+  "phonecode": 297,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e2e"
+  },
+  "code": "BS",
+  "name": "The Bahamas",
+  "phonecode": 1242,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e2b"
+  },
+  "code": "AU",
+  "name": "Australia",
+  "phonecode": 61,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e2c"
+  },
+  "code": "AT",
+  "name": "Austria",
+  "phonecode": 43,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e2f"
+  },
+  "code": "BH",
+  "name": "Bahrain",
+  "phonecode": 973,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e2d"
+  },
+  "code": "AZ",
+  "name": "Azerbaijan",
+  "phonecode": 994,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e32"
+  },
+  "code": "BY",
+  "name": "Belarus",
+  "phonecode": 375,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e30"
+  },
+  "code": "BD",
+  "name": "Bangladesh",
+  "phonecode": 880,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e33"
+  },
+  "code": "BE",
+  "name": "Belgium",
+  "phonecode": 32,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e31"
+  },
+  "code": "BB",
+  "name": "Barbados",
+  "phonecode": 1246,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e36"
+  },
+  "code": "BM",
+  "name": "Bermuda",
+  "phonecode": 1441,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e35"
+  },
+  "code": "BJ",
+  "name": "Benin",
+  "phonecode": 229,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e37"
+  },
+  "code": "BT",
+  "name": "Bhutan",
+  "phonecode": 975,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e34"
+  },
+  "code": "BZ",
+  "name": "Belize",
+  "phonecode": 501,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e38"
+  },
+  "code": "BO",
+  "name": "Bolivia",
+  "phonecode": 591,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e3b"
+  },
+  "code": "BV",
+  "name": "Bouvet Island",
+  "phonecode": 0,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e3a"
+  },
+  "code": "BW",
+  "name": "Botswana",
+  "phonecode": 267,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e39"
+  },
+  "code": "BA",
+  "name": "Bosnia and Herzegovina",
+  "phonecode": 387,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e3c"
+  },
+  "code": "BR",
+  "name": "Brazil",
+  "phonecode": 55,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e3d"
+  },
+  "code": "IO",
+  "name": "British Indian Ocean Territory",
+  "phonecode": 246,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e3f"
+  },
+  "code": "BG",
+  "name": "Bulgaria",
+  "phonecode": 359,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e3e"
+  },
+  "code": "BN",
+  "name": "Brunei",
+  "phonecode": 673,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e40"
+  },
+  "code": "BF",
+  "name": "Burkina Faso",
+  "phonecode": 226,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e41"
+  },
+  "code": "BI",
+  "name": "Burundi",
+  "phonecode": 257,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e43"
+  },
+  "code": "CM",
+  "name": "Cameroon",
+  "phonecode": 237,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e42"
+  },
+  "code": "KH",
+  "name": "Cambodia",
+  "phonecode": 855,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e45"
+  },
+  "code": "CV",
+  "name": "Cape Verde",
+  "phonecode": 238,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e44"
+  },
+  "code": "CA",
+  "name": "Canada",
+  "phonecode": 1,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e48"
+  },
+  "code": "TD",
+  "name": "Chad",
+  "phonecode": 235,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e46"
+  },
+  "code": "KY",
+  "name": "Cayman Islands",
+  "phonecode": 1345,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e47"
+  },
+  "code": "CF",
+  "name": "Central African Republic",
+  "phonecode": 236,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e49"
+  },
+  "code": "CL",
+  "name": "Chile",
+  "phonecode": 56,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e4a"
+  },
+  "code": "CN",
+  "name": "China",
+  "phonecode": 86,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e4c"
+  },
+  "code": "CC",
+  "name": "Cocos (Keeling) Islands",
+  "phonecode": 672,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e4d"
+  },
+  "code": "CO",
+  "name": "Colombia",
+  "phonecode": 57,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e4e"
+  },
+  "code": "KM",
+  "name": "Comoros",
+  "phonecode": 269,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2025-01-30T04:33:58.707Z"
+  },
+  "__v": 0,
+  "shippingCharge": 10,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e4f"
+  },
+  "code": "CG",
+  "name": "Congo",
+  "phonecode": 242,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e29"
+  },
+  "code": "AM",
+  "name": "Armenia",
+  "phonecode": 374,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e4b"
+  },
+  "code": "CX",
+  "name": "Christmas Island",
+  "phonecode": 61,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e50"
+  },
+  "code": "CD",
+  "name": "Democratic Republic of the Congo",
+  "phonecode": 242,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e52"
+  },
+  "code": "CR",
+  "name": "Costa Rica",
+  "phonecode": 506,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e53"
+  },
+  "code": "CI",
+  "name": "Cote D\\'Ivoire (Ivory Coast)",
+  "phonecode": 225,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e54"
+  },
+  "code": "HR",
+  "name": "Croatia",
+  "phonecode": 385,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e55"
+  },
+  "code": "CU",
+  "name": "Cuba",
+  "phonecode": 53,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e56"
+  },
+  "code": "CY",
+  "name": "Cyprus",
+  "phonecode": 357,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e57"
+  },
+  "code": "CZ",
+  "name": "Czech Republic",
+  "phonecode": 420,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e58"
+  },
+  "code": "DK",
+  "name": "Denmark",
+  "phonecode": 45,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e28"
+  },
+  "code": "AR",
+  "name": "Argentina",
+  "phonecode": 54,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.142Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e59"
+  },
+  "code": "DJ",
+  "name": "Djibouti",
+  "phonecode": 253,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e5b"
+  },
+  "code": "DO",
+  "name": "Dominican Republic",
+  "phonecode": 1809,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e5c"
+  },
+  "code": "TP",
+  "name": "East Timor",
+  "phonecode": 670,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e5d"
+  },
+  "code": "EC",
+  "name": "Ecuador",
+  "phonecode": 593,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e5e"
+  },
+  "code": "EG",
+  "name": "Egypt",
+  "phonecode": 20,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e60"
+  },
+  "code": "GQ",
+  "name": "Equatorial Guinea",
+  "phonecode": 240,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e5f"
+  },
+  "code": "SV",
+  "name": "El Salvador",
+  "phonecode": 503,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e63"
+  },
+  "code": "ET",
+  "name": "Ethiopia",
+  "phonecode": 251,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e62"
+  },
+  "code": "EE",
+  "name": "Estonia",
+  "phonecode": 372,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e61"
+  },
+  "code": "ER",
+  "name": "Eritrea",
+  "phonecode": 291,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e64"
+  },
+  "code": "FK",
+  "name": "Falkland Islands",
+  "phonecode": 500,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e67"
+  },
+  "code": "FI",
+  "name": "Finland",
+  "phonecode": 358,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e66"
+  },
+  "code": "FJ",
+  "name": "Fiji Islands",
+  "phonecode": 679,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e65"
+  },
+  "code": "FO",
+  "name": "Faroe Islands",
+  "phonecode": 298,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e68"
+  },
+  "code": "FR",
+  "name": "France",
+  "phonecode": 33,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e6b"
+  },
+  "code": "TF",
+  "name": "French Southern Territories",
+  "phonecode": 0,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e6d"
+  },
+  "code": "GM",
+  "name": "Gambia The",
+  "phonecode": 220,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e6a"
+  },
+  "code": "PF",
+  "name": "French Polynesia",
+  "phonecode": 689,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e6c"
+  },
+  "code": "GA",
+  "name": "Gabon",
+  "phonecode": 241,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e69"
+  },
+  "code": "GF",
+  "name": "French Guiana",
+  "phonecode": 594,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e6e"
+  },
+  "code": "GE",
+  "name": "Georgia",
+  "phonecode": 995,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e6f"
+  },
+  "code": "DE",
+  "name": "Germany",
+  "phonecode": 49,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2025-01-30T05:26:35.064Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e70"
+  },
+  "code": "GH",
+  "name": "Ghana",
+  "phonecode": 233,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e73"
+  },
+  "code": "GL",
+  "name": "Greenland",
+  "phonecode": 299,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e74"
+  },
+  "code": "GD",
+  "name": "Grenada",
+  "phonecode": 1473,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e75"
+  },
+  "code": "GP",
+  "name": "Guadeloupe",
+  "phonecode": 590,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e71"
+  },
+  "code": "GI",
+  "name": "Gibraltar",
+  "phonecode": 350,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e72"
+  },
+  "code": "GR",
+  "name": "Greece",
+  "phonecode": 30,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e78"
+  },
+  "code": "XU",
+  "name": "Guernsey and Alderney",
+  "phonecode": 44,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e76"
+  },
+  "code": "GU",
+  "name": "Guam",
+  "phonecode": 1671,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e77"
+  },
+  "code": "GT",
+  "name": "Guatemala",
+  "phonecode": 502,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e7a"
+  },
+  "code": "GW",
+  "name": "Guinea-Bissau",
+  "phonecode": 245,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e79"
+  },
+  "code": "GN",
+  "name": "Guinea",
+  "phonecode": 224,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e7b"
+  },
+  "code": "GY",
+  "name": "Guyana",
+  "phonecode": 592,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e7d"
+  },
+  "code": "HN",
+  "name": "Honduras",
+  "phonecode": 504,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e7c"
+  },
+  "code": "HT",
+  "name": "Haiti",
+  "phonecode": 509,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e7f"
+  },
+  "code": "HU",
+  "name": "Hungary",
+  "phonecode": 36,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e82"
+  },
+  "code": "ID",
+  "name": "Indonesia",
+  "phonecode": 62,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e80"
+  },
+  "code": "IS",
+  "name": "Iceland",
+  "phonecode": 354,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2025-01-30T04:29:22.241Z"
+  },
+  "__v": 0,
+  "shippingCharge": 15,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e7e"
+  },
+  "code": "HK",
+  "name": "Hong Kong S.A.R.",
+  "phonecode": 852,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e85"
+  },
+  "code": "IE",
+  "name": "Ireland",
+  "phonecode": 353,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e84"
+  },
+  "code": "IQ",
+  "name": "Iraq",
+  "phonecode": 964,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e81"
+  },
+  "code": "IN",
+  "name": "India",
+  "phonecode": 91,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-05T12:59:21.031Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e87"
+  },
+  "code": "IT",
+  "name": "Italy",
+  "phonecode": 39,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e83"
+  },
+  "code": "IR",
+  "name": "Iran",
+  "phonecode": 98,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e86"
+  },
+  "code": "IL",
+  "name": "Israel",
+  "phonecode": 972,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e88"
+  },
+  "code": "JM",
+  "name": "Jamaica",
+  "phonecode": 1876,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e8a"
+  },
+  "code": "XJ",
+  "name": "Jersey",
+  "phonecode": 44,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e8c"
+  },
+  "code": "KZ",
+  "name": "Kazakhstan",
+  "phonecode": 7,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e8d"
+  },
+  "code": "KE",
+  "name": "Kenya",
+  "phonecode": 254,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e8e"
+  },
+  "code": "KI",
+  "name": "Kiribati",
+  "phonecode": 686,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e89"
+  },
+  "code": "JP",
+  "name": "Japan",
+  "phonecode": 81,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e8f"
+  },
+  "code": "KP",
+  "name": "North Korea",
+  "phonecode": 850,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e90"
+  },
+  "code": "KR",
+  "name": "South Korea",
+  "phonecode": 82,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e91"
+  },
+  "code": "KW",
+  "name": "Kuwait",
+  "phonecode": 965,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e8b"
+  },
+  "code": "JO",
+  "name": "Jordan",
+  "phonecode": 962,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e92"
+  },
+  "code": "KG",
+  "name": "Kyrgyzstan",
+  "phonecode": 996,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e93"
+  },
+  "code": "LA",
+  "name": "Laos",
+  "phonecode": 856,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e94"
+  },
+  "code": "LV",
+  "name": "Latvia",
+  "phonecode": 371,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e95"
+  },
+  "code": "LB",
+  "name": "Lebanon",
+  "phonecode": 961,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e96"
+  },
+  "code": "LS",
+  "name": "Lesotho",
+  "phonecode": 266,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e51"
+  },
+  "code": "CK",
+  "name": "Cook Islands",
+  "phonecode": 682,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e99"
+  },
+  "code": "LI",
+  "name": "Liechtenstein",
+  "phonecode": 423,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e97"
+  },
+  "code": "LR",
+  "name": "Liberia",
+  "phonecode": 231,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e9a"
+  },
+  "code": "LT",
+  "name": "Lithuania",
+  "phonecode": 370,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e9d"
+  },
+  "code": "MK",
+  "name": "North Macedonia",
+  "phonecode": 389,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e9c"
+  },
+  "code": "MO",
+  "name": "Macau S.A.R.",
+  "phonecode": 853,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e9e"
+  },
+  "code": "MG",
+  "name": "Madagascar",
+  "phonecode": 261,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e9f"
+  },
+  "code": "MW",
+  "name": "Malawi",
+  "phonecode": 265,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e9b"
+  },
+  "code": "LU",
+  "name": "Luxembourg",
+  "phonecode": 352,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea1"
+  },
+  "code": "MV",
+  "name": "Maldives",
+  "phonecode": 960,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea2"
+  },
+  "code": "ML",
+  "name": "Mali",
+  "phonecode": 223,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea0"
+  },
+  "code": "MY",
+  "name": "Malaysia",
+  "phonecode": 60,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea4"
+  },
+  "code": "XM",
+  "name": "Man (Isle of)",
+  "phonecode": 44,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea6"
+  },
+  "code": "MQ",
+  "name": "Martinique",
+  "phonecode": 596,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e5a"
+  },
+  "code": "DM",
+  "name": "Dominica",
+  "phonecode": 1767,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.143Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea3"
+  },
+  "code": "MT",
+  "name": "Malta",
+  "phonecode": 356,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea7"
+  },
+  "code": "MR",
+  "name": "Mauritania",
+  "phonecode": 222,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea8"
+  },
+  "code": "MU",
+  "name": "Mauritius",
+  "phonecode": 230,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea9"
+  },
+  "code": "YT",
+  "name": "Mayotte",
+  "phonecode": 269,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eac"
+  },
+  "code": "MD",
+  "name": "Moldova",
+  "phonecode": 373,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ead"
+  },
+  "code": "MC",
+  "name": "Monaco",
+  "phonecode": 377,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eab"
+  },
+  "code": "FM",
+  "name": "Micronesia",
+  "phonecode": 691,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eaa"
+  },
+  "code": "MX",
+  "name": "Mexico",
+  "phonecode": 52,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eae"
+  },
+  "code": "MN",
+  "name": "Mongolia",
+  "phonecode": 976,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eaf"
+  },
+  "code": "MS",
+  "name": "Montserrat",
+  "phonecode": 1664,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb0"
+  },
+  "code": "MA",
+  "name": "Morocco",
+  "phonecode": 212,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb2"
+  },
+  "code": "MM",
+  "name": "Myanmar",
+  "phonecode": 95,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb1"
+  },
+  "code": "MZ",
+  "name": "Mozambique",
+  "phonecode": 258,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb3"
+  },
+  "code": "NA",
+  "name": "Namibia",
+  "phonecode": 264,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb4"
+  },
+  "code": "NR",
+  "name": "Nauru",
+  "phonecode": 674,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb5"
+  },
+  "code": "NP",
+  "name": "Nepal",
+  "phonecode": 977,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb6"
+  },
+  "code": "NL",
+  "name": "Netherlands",
+  "phonecode": 31,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb7"
+  },
+  "code": "NC",
+  "name": "New Caledonia",
+  "phonecode": 687,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb8"
+  },
+  "code": "NZ",
+  "name": "New Zealand",
+  "phonecode": 64,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eba"
+  },
+  "code": "NE",
+  "name": "Niger",
+  "phonecode": 227,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ebb"
+  },
+  "code": "NG",
+  "name": "Nigeria",
+  "phonecode": 234,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eb9"
+  },
+  "code": "NI",
+  "name": "Nicaragua",
+  "phonecode": 505,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ebc"
+  },
+  "code": "NU",
+  "name": "Niue",
+  "phonecode": 683,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ebe"
+  },
+  "code": "MP",
+  "name": "Northern Mariana Islands",
+  "phonecode": 1670,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ebd"
+  },
+  "code": "NF",
+  "name": "Norfolk Island",
+  "phonecode": 672,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ebf"
+  },
+  "code": "NO",
+  "name": "Norway",
+  "phonecode": 47,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec0"
+  },
+  "code": "OM",
+  "name": "Oman",
+  "phonecode": 968,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec1"
+  },
+  "code": "PK",
+  "name": "Pakistan",
+  "phonecode": 92,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec2"
+  },
+  "code": "PW",
+  "name": "Palau",
+  "phonecode": 680,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec3"
+  },
+  "code": "PS",
+  "name": "Palestinian Territory Occupied",
+  "phonecode": 970,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec4"
+  },
+  "code": "PA",
+  "name": "Panama",
+  "phonecode": 507,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec5"
+  },
+  "code": "PG",
+  "name": "Papua new Guinea",
+  "phonecode": 675,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec7"
+  },
+  "code": "PE",
+  "name": "Peru",
+  "phonecode": 51,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec6"
+  },
+  "code": "PY",
+  "name": "Paraguay",
+  "phonecode": 595,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec9"
+  },
+  "code": "PN",
+  "name": "Pitcairn Island",
+  "phonecode": 0,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eca"
+  },
+  "code": "PL",
+  "name": "Poland",
+  "phonecode": 48,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ec8"
+  },
+  "code": "PH",
+  "name": "Philippines",
+  "phonecode": 63,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ecb"
+  },
+  "code": "PT",
+  "name": "Portugal",
+  "phonecode": 351,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ecc"
+  },
+  "code": "PR",
+  "name": "Puerto Rico",
+  "phonecode": 1787,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ecd"
+  },
+  "code": "QA",
+  "name": "Qatar",
+  "phonecode": 974,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ece"
+  },
+  "code": "RE",
+  "name": "Reunion",
+  "phonecode": 262,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ecf"
+  },
+  "code": "RO",
+  "name": "Romania",
+  "phonecode": 40,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed1"
+  },
+  "code": "RW",
+  "name": "Rwanda",
+  "phonecode": 250,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed0"
+  },
+  "code": "RU",
+  "name": "Russia",
+  "phonecode": 70,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed3"
+  },
+  "code": "KN",
+  "name": "Saint Kitts And Nevis",
+  "phonecode": 1869,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed2"
+  },
+  "code": "SH",
+  "name": "Saint Helena",
+  "phonecode": 290,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed4"
+  },
+  "code": "LC",
+  "name": "Saint Lucia",
+  "phonecode": 1758,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed5"
+  },
+  "code": "PM",
+  "name": "Saint Pierre and Miquelon",
+  "phonecode": 508,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed6"
+  },
+  "code": "VC",
+  "name": "Saint Vincent And The Grenadines",
+  "phonecode": 1784,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed8"
+  },
+  "code": "SM",
+  "name": "San Marino",
+  "phonecode": 378,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eda"
+  },
+  "code": "SA",
+  "name": "Saudi Arabia",
+  "phonecode": 966,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed7"
+  },
+  "code": "WS",
+  "name": "Samoa",
+  "phonecode": 684,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1edb"
+  },
+  "code": "SN",
+  "name": "Senegal",
+  "phonecode": 221,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ed9"
+  },
+  "code": "ST",
+  "name": "Sao Tome and Principe",
+  "phonecode": 239,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1edc"
+  },
+  "code": "RS",
+  "name": "Serbia",
+  "phonecode": 381,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1edd"
+  },
+  "code": "SC",
+  "name": "Seychelles",
+  "phonecode": 248,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee1"
+  },
+  "code": "SI",
+  "name": "Slovenia",
+  "phonecode": 386,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1edf"
+  },
+  "code": "SG",
+  "name": "Singapore",
+  "phonecode": 65,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee2"
+  },
+  "code": "SB",
+  "name": "Solomon Islands",
+  "phonecode": 677,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee9"
+  },
+  "code": "SD",
+  "name": "Sudan",
+  "phonecode": 249,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee8"
+  },
+  "code": "LK",
+  "name": "Sri Lanka",
+  "phonecode": 94,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1e98"
+  },
+  "code": "LY",
+  "name": "Libya",
+  "phonecode": 218,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.144Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ede"
+  },
+  "code": "SL",
+  "name": "Sierra Leone",
+  "phonecode": 232,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eea"
+  },
+  "code": "SR",
+  "name": "Suriname",
+  "phonecode": 597,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee6"
+  },
+  "code": "SS",
+  "name": "South Sudan",
+  "phonecode": 211,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eeb"
+  },
+  "code": "SJ",
+  "name": "Svalbard And Jan Mayen Islands",
+  "phonecode": 47,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee5"
+  },
+  "code": "GS",
+  "name": "South Georgia",
+  "phonecode": 0,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee0"
+  },
+  "code": "SK",
+  "name": "Slovakia",
+  "phonecode": 421,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee3"
+  },
+  "code": "SO",
+  "name": "Somalia",
+  "phonecode": 252,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee7"
+  },
+  "code": "ES",
+  "name": "Spain",
+  "phonecode": 34,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eec"
+  },
+  "code": "SZ",
+  "name": "Swaziland",
+  "phonecode": 268,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eed"
+  },
+  "code": "SE",
+  "name": "Sweden",
+  "phonecode": 46,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef0"
+  },
+  "code": "TW",
+  "name": "Taiwan",
+  "phonecode": 886,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eee"
+  },
+  "code": "CH",
+  "name": "Switzerland",
+  "phonecode": 41,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef2"
+  },
+  "code": "TZ",
+  "name": "Tanzania",
+  "phonecode": 255,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef1"
+  },
+  "code": "TJ",
+  "name": "Tajikistan",
+  "phonecode": 992,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef3"
+  },
+  "code": "TH",
+  "name": "Thailand",
+  "phonecode": 66,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef6"
+  },
+  "code": "TO",
+  "name": "Tonga",
+  "phonecode": 676,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eef"
+  },
+  "code": "SY",
+  "name": "Syria",
+  "phonecode": 963,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef5"
+  },
+  "code": "TK",
+  "name": "Tokelau",
+  "phonecode": 690,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef8"
+  },
+  "code": "TN",
+  "name": "Tunisia",
+  "phonecode": 216,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef4"
+  },
+  "code": "TG",
+  "name": "Togo",
+  "phonecode": 228,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef7"
+  },
+  "code": "TT",
+  "name": "Trinidad And Tobago",
+  "phonecode": 1868,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ef9"
+  },
+  "code": "TR",
+  "name": "Turkey",
+  "phonecode": 90,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1efa"
+  },
+  "code": "TM",
+  "name": "Turkmenistan",
+  "phonecode": 7370,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1efb"
+  },
+  "code": "TC",
+  "name": "Turks And Caicos Islands",
+  "phonecode": 1649,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1efd"
+  },
+  "code": "UG",
+  "name": "Uganda",
+  "phonecode": 256,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1eff"
+  },
+  "code": "AE",
+  "name": "United Arab Emirates",
+  "phonecode": 971,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ea5"
+  },
+  "code": "MH",
+  "name": "Marshall Islands",
+  "phonecode": 692,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.145Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f00"
+  },
+  "code": "GB",
+  "name": "United Kingdom",
+  "phonecode": 44,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1efe"
+  },
+  "code": "UA",
+  "name": "Ukraine",
+  "phonecode": 380,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f01"
+  },
+  "code": "US",
+  "name": "United States",
+  "phonecode": 1,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f03"
+  },
+  "code": "UY",
+  "name": "Uruguay",
+  "phonecode": 598,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1ee4"
+  },
+  "code": "ZA",
+  "name": "South Africa",
+  "phonecode": 27,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.146Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f07"
+  },
+  "code": "VE",
+  "name": "Venezuela",
+  "phonecode": 58,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f05"
+  },
+  "code": "VU",
+  "name": "Vanuatu",
+  "phonecode": 678,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f02"
+  },
+  "code": "UM",
+  "name": "United States Minor Outlying Islands",
+  "phonecode": 1,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f09"
+  },
+  "code": "VG",
+  "name": "Virgin Islands (British)",
+  "phonecode": 1284,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f08"
+  },
+  "code": "VN",
+  "name": "Vietnam",
+  "phonecode": 84,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f06"
+  },
+  "code": "VA",
+  "name": "Vatican City State (Holy See)",
+  "phonecode": 39,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f0a"
+  },
+  "code": "VI",
+  "name": "Virgin Islands (US)",
+  "phonecode": 1340,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f0c"
+  },
+  "code": "EH",
+  "name": "Western Sahara",
+  "phonecode": 212,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f0b"
+  },
+  "code": "WF",
+  "name": "Wallis And Futuna Islands",
+  "phonecode": 681,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f0d"
+  },
+  "code": "YE",
+  "name": "Yemen",
+  "phonecode": 967,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f0f"
+  },
+  "code": "ZW",
+  "name": "Zimbabwe",
+  "phonecode": 263,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f12"
+  },
+  "code": "CW",
+  "name": "Curaçao",
+  "phonecode": 599,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f11"
+  },
+  "code": "BQ",
+  "name": "Bonaire, Sint Eustatius and Saba",
+  "phonecode": 599,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f10"
+  },
+  "code": "AX",
+  "name": "Aland Islands",
+  "phonecode": 35818,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-05T08:13:51.906Z"
+  },
+  "__v": 0,
+  "shippingCharge": 10,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f0e"
+  },
+  "code": "ZM",
+  "name": "Zambia",
+  "phonecode": 260,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f14"
+  },
+  "code": "XK",
+  "name": "Kosovo",
+  "phonecode": 383,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f15"
+  },
+  "code": "ME",
+  "name": "Montenegro",
+  "phonecode": 382,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f16"
+  },
+  "code": "BL",
+  "name": "Saint-Barthelemy",
+  "phonecode": 590,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f18"
+  },
+  "code": "SX",
+  "name": "Sint Maarten (Dutch part)",
+  "phonecode": 721,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f17"
+  },
+  "code": "MF",
+  "name": "Saint-Martin (French part)",
+  "phonecode": 590,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f13"
+  },
+  "code": "HM",
+  "name": "Heard Island and McDonald Islands",
+  "phonecode": 672,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1f04"
+  },
+  "code": "UZ",
+  "name": "Uzbekistan",
+  "phonecode": 998,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "669915331ae47e5ab5be1efc"
+  },
+  "code": "TV",
+  "name": "Tuvalu",
+  "phonecode": 688,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "updatedAt": {
+    "$date": "2024-07-18T13:14:27.147Z"
+  },
+  "__v": 0,
+  "shippingCharge": 5,
+  "deliveryDays": 5
+},
+{
+  "_id": {
+    "$oid": "67c54726b219d81825a5ea3f"
+  },
+  "code": "AF",
+  "name": "Afghanistan",
+  "phonecode": 93,
+  "is_active": 1,
+  "createdAt": {
+    "$date": "2024-07-18T13:14:27.141Z"
+  },
+  "updatedAt": {
+    "$date": "2025-05-06T05:58:04.288Z"
+  },
+  "__v": 0,
+  "shippingCharge": 15,
+  "deliveryDays": 5
+}]
