@@ -81,12 +81,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             email: "",
             mobile: "",
             password: "",
-            address: "",  // Changed from object to string
-            street: "",   // Added individual fields
+            address: "",
+            street: "",
             city: "",
             state: "",
             country: "",
-            zipcode: "",  // Changed from zipCode to zipcode to match API
+            zipcode: "",
             countryId: "",
             stateId: "",
             cityId: "",
@@ -112,14 +112,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status
-                console.log(data?.error, "data?.error")
-
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)
                 } else {
                     toast.success("Site added successfully.")
                     router.push(`list`)
-                    queryClient.invalidateQueries(["SiteList"])
                 }
                 setBtnLoading(false)
             },
@@ -242,7 +239,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-md font-medium mb-2">Name</label>
+                                    <label htmlFor="name" className="block text-md font-medium mb-2">Site Name</label>
                                     <Input id="name" type="text" placeholder="Enter site name" {...getFieldProps("name")} />
                                     <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
@@ -273,11 +270,22 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
+                                {/* Password */}
+                                <div>
+                                    <label className="block text-md font-medium mb-2">Password</label>
+                                    <InputPassWord
+                                        type="password"
+                                        placeholder="Enter password"
+                                        {...getFieldProps("password")}
+                                    />
+                                    <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
+                                </div>
+
                                 {/* Location */}
                                 <div>
                                     <label className="block text-md font-medium mb-2">Location</label>
                                     <div className="relative">
-                                        <Input
+                                        <InputIcon
                                             id="address"
                                             type="text"
                                             placeholder="Enter Area and Number"
@@ -292,17 +300,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         </span>
                                     </div>
                                     <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
-                                </div>
-
-                                {/* Password */}
-                                <div>
-                                    <label className="block text-md font-medium mb-2">Password</label>
-                                    <InputPassWord
-                                        type="password"
-                                        placeholder="Enter password"
-                                        {...getFieldProps("password")}
-                                    />
-                                    <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
                                 {/* Country */}

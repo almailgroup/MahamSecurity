@@ -28,7 +28,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
 
-    // const [editData, setEditData] = useState(null);
+    const [editData, setEditData] = useState(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
@@ -79,11 +79,11 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
         setCurrentPage(1) // Reset to first page when changing limit
     }
 
-    // Handle edit company
-    // const handleEditData = (data:any) => {
-    //     setEditData(data)
-    //     setSiteModal(true)
-    // }
+    // Handle edit site
+    const handleEditData = (data: any) => {
+        setEditData(data)
+        router.push(`edit?id=${data?._id}`);
+    }
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -131,7 +131,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     };
 
     // Handle delete 
-    const handleDelete = async (data:any) => {
+    const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `You want to delete this site?`,
@@ -226,7 +226,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            {/* <Tooltip>
+                            <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
                                         <Edit size={20} />
@@ -235,7 +235,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                                 <TooltipContent>
                                     <p>{t("general_module.edit")}</p>
                                 </TooltipContent>
-                            </Tooltip> */}
+                            </Tooltip>
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -275,7 +275,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 loadingComponent={<Loading />}
                 headerActions={
                     <Button type="button" onClick={() => router.push("add")}>
-                    {/* onClick={() => setSiteModal(true)}> */}
+                        {/* onClick={() => setSiteModal(true)}> */}
                         <Plus className="mr-2 h-4 w-4" />
                         {t("site.add_site")}
                     </Button>
