@@ -1,13 +1,13 @@
-import { autoCheckoutJob } from './autoCheckout';
+import { startAutoCheckoutJob, stopAutoCheckoutJob } from './autoCheckout';
 
 export const initializeCronJobs = () => {
     // Start the auto checkout job
-    autoCheckoutJob.start();
+    startAutoCheckoutJob();
     console.log('Auto checkout cronjob started');
 };
 
 export const stopCronJobs = () => {
     // Stop the auto checkout job
-    autoCheckoutJob.stop();
+    stopAutoCheckoutJob();
     console.log('Auto checkout cronjob stopped');
 }; 

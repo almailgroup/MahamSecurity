@@ -45,7 +45,9 @@ server.listen(ENV.PORT, () => {
     initializeSuperAdmin()
     let env = ENV.NODE_ENV ?? '';
     // Summon Env variables
-    if (env == 'production') initializeCronJobs()
+    if (env == 'production') {
+        initializeCronJobs()
+    }
 
 })
 
