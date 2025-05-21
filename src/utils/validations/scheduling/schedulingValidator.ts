@@ -12,6 +12,7 @@ const baseSchedulingSchema = (req: Request) =>
       required_error: req.t("validation.from_date_required"),
     }),
     toDate: z.string({ required_error: req.t("validation.to_date_required") }),
+    instructions: z.array(objectIdValidator(req, "instructionId")).default([]),
   });
 
 function validateDateRange(

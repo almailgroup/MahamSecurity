@@ -11,11 +11,12 @@ interface schedulingModelDoc {
   toDate: Date;
   isCancel?: number;
   isDeleted?: number;
+  instructions: mongoose.Types.ObjectId[];
 }
 
 const schedulingModelSchema = new Schema<schedulingModelDoc>(
   {
-    companyId: {
+companyId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CompanyModel,
       required: true,
@@ -52,6 +53,11 @@ const schedulingModelSchema = new Schema<schedulingModelDoc>(
       default: 0,
       comment: "0 -> No | 1 -> Yes",
     },
+    instructions: [{
+      type: Schema.Types.ObjectId,
+      ref: "instructions",
+      default: []
+    }]
   },
   { timestamps: true }
 );

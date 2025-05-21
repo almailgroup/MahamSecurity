@@ -16,12 +16,14 @@ import { CheckConflictOptions } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
+import { Instruction } from "../../models/instructionModel";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { shiftId, guardId, siteId, fromDate, toDate } = req.body;
+    const { shiftId, guardId, siteId, fromDate, toDate, instructions } =
+      req.body;
     const assignedBy = req.user._id;
 
     // validate body
@@ -43,6 +45,9 @@ async function createScheduling(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
 
+    // Validate instructions if provided
+    await validateInstructions(instructions, siteId);
+
     await Scheduling.create({
       companyId,
       shiftId,
@@ -51,6 +56,7 @@ async function createScheduling(req: Request, res: Response) {
       assignedBy,
       fromDate,
       toDate,
+      instructions: instructions || [],
     });
 
     return prepareSuccessResponse(
@@ -189,6 +195,24 @@ async function getAllScheduling(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+
+      // Populate instructions
+      {
+        $lookup: {
+          from: "instructions",
+          localField: "instructions",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                title: 1,
+                description: 1,
+              },
+            },
+          ],
+          as: "instructions",
+        },
+      },
 
       // Add search filter if search term exists
       ...(search
@@ -362,6 +386,24 @@ async function getSchedules(req: Request, res: Response) {
       },
       { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
 
+      // Populate instructions
+      {
+        $lookup: {
+          from: "instructions",
+          localField: "instructions",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                title: 1,
+                description: 1,
+              },
+            },
+          ],
+          as: "instructions",
+        },
+      },
+
       // Add search filter if search term exists
       ...(search
         ? [
@@ -444,7 +486,8 @@ async function validateRunningSchedulingUpdate(
 // Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId, shiftId, guardId, fromDate, toDate } = req.body;
+    const { schedulingId, shiftId, guardId, fromDate, toDate, instructions } =
+      req.body;
     const companyId: any = await getCompanyId(req);
 
     // Find scheduling
@@ -461,6 +504,9 @@ async function updateScheduling(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
 
+    // Validate instructions if provided
+    await validateInstructions(instructions, scheduling.siteId);
+
     // Check if it's a running scheduling update
     const isRunningUpdate = await validateRunningSchedulingUpdate(scheduling, {
       shiftId,
@@ -471,6 +517,7 @@ async function updateScheduling(req: Request, res: Response) {
 
     if (isRunningUpdate) {
       scheduling.toDate = toDate;
+      if (instructions) scheduling.instructions = instructions;
       await scheduling.save();
 
       return prepareSuccessResponse(
@@ -515,6 +562,7 @@ async function updateScheduling(req: Request, res: Response) {
     if (guardId) scheduling.guardId = guardId;
     if (fromDate) scheduling.fromDate = fromDate;
     if (toDate) scheduling.toDate = toDate;
+    if (instructions) scheduling.instructions = instructions;
 
     await scheduling.save();
 
@@ -698,6 +746,28 @@ async function validateSchedulingData(
   if (shiftId) {
     const shift = await findShiftByCompany(shiftId, companyId);
     if (!shift) throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
+  }
+}
+
+async function validateInstructions(
+  instructions: string[],
+  siteId: string | mongoose.ObjectId
+) {
+  // Validate instructions if provided
+  if (instructions && Array.isArray(instructions)) {
+    // Validate each instruction belongs to the site
+    const siteInstructions = await Instruction.find({
+      _id: { $in: instructions },
+      site: siteId,
+      isDeleted: 0,
+    });
+
+    if (siteInstructions.length !== instructions.length) {
+      return throwError(
+        "instruction.Invalid_instructions",
+        StatusCodes.BAD_REQUEST
+      );
+    }
   }
 }
 

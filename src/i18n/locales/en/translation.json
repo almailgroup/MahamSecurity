@@ -342,7 +342,11 @@
     "annualFloaterLeave_min": "Annual Floater Leave must be at least 0.",
     "annualFloaterLeave_max": "Annual Floater Leave cannot exceed 365.",
 
-    "title_already_exists": "Title already exists."
+    "title_already_exists": "Title already exists.",
+
+    "instructionId_required": "Instruction ID is required.",
+    "instructionId_string": "Instruction ID must be a string.",
+    "instructionId_invalid": "Invalid Instruction ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -441,7 +445,8 @@
     "Instruction_deactivated":"Instruction deactivated successfully.",
     "Invalid_status_value":"Invalid status value.",
     "Instruction_id_required":"Instruction id is required.",
-    "Instruction_already_exists": "Title already exists."
+    "Instruction_already_exists": "Title already exists.",
+    "Invalid_instructions": "Invalid instructions."
   },
   "site":{
     "Site_created": "Site created successfully.",
