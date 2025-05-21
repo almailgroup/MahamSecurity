@@ -59,18 +59,22 @@ export function useMenuList(pathname: string): Group[] {
         }
       ]
     },
-    {
-      groupLabel: "",
-      menus: [
+    ...(adminData?.userType === 1 || adminData?.userType === 2
+      ? [
         {
-          href: "company",
-          label: t("company_module.company"),
-          active: pathname.includes("company"),
-          icon: LayoutGrid,
-          submenus: []
-        }
+          groupLabel: "",
+          menus: [
+            {
+              href: "company",
+              label: t("company_module.company"),
+              active: pathname.includes("company"),
+              icon: LayoutGrid,
+              submenus: []
+            }
+          ]
+        },
       ]
-    },
+      : []),
 
     ...(adminData?.userType === 3 || adminData?.userType === 4
       ? [

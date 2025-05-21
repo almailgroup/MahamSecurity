@@ -5,18 +5,23 @@ import { FC, useState, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { ArrowLeft, Loader } from "lucide-react";
+import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
 // import { roleValidationSchema } from "@/validation/validations";
 import { useRouter } from "next/navigation";
+import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
-import { countriesList, stateList, citiesList, addGuardApi } from "@/actions/authAction";
+import { countriesList, stateList, citiesList, addGuardApi, getGuardTypeList } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { useFieldArray, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { LocateFixed } from "lucide-react";
 import GoogleMapModal from "@/modals/GoogleMapModal"
+import Image from "next/image";
+import PhoneInput from "@/components/ui/phone-input";
+import { InputIcon } from "@/components/ui/input-icon";
+
 
 
 
@@ -28,6 +33,13 @@ type Permission = {
     showName: string;
 };
 
+const formatDateForInput = (date: Date | null) => {
+    if (!date) return "";
+    return new Date(date).toISOString().split("T")[0];
+};
+
+const todayDate = new Date().toISOString().split("T")[0];
+
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -37,6 +49,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
     const [allLocationData, setAllLocationData] = useState<any>();
+    const [selectedImages, setSelectedImages] = useState<File[]>([]);
+    const [guardDocument, setGuardDocument] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+
+    type GuardDoc = {
+        name: string;
+        size: number;
+        type: string;
+        path: string;
+        thumbnail: string | null;
+    };
+
 
     // country list
     const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
@@ -67,9 +92,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         },
     )
-
-    console.log(statesData, "countriesData")
-
+    console.log(statesData, "statesData")
 
     // city list
     const listCityQueryKey: [string, any] = useMemo(() => ["list-cities", stateId], [stateId])
@@ -91,6 +114,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const formik = useFormik({
         enableReinitialize: true,
+
         initialValues: {
             name: "",
             email: "",
@@ -101,6 +125,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             height: "",
             weight: "",
             language: "",
+            guard: "",
             guardType: "",
             joinDate: "",
             street: "",
@@ -122,10 +147,28 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         validateOnBlur: false,
         onSubmit: async (values) => {
+
+            console.log("values Guard", values);
+
             setBtnLoading(true);
             await addGuardApi(values);
         },
     });
+
+    const { data: guardTypeData, isFetching, isLoading, refetch, } = useQuery(
+        ["guardTypeList", currentPage, limit],
+        () =>
+            getGuardTypeList({
+                page: currentPage,
+                limit: limit,
+            }),
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    );
+
 
     const handleFindLocation = () => {
         setIsModalOpen(true);
@@ -136,7 +179,31 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         setLocationFiledDisable(false);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+
+        const uploadedDocs = files.map((file: File) => ({
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            path: URL.createObjectURL(file), // Replace with real upload path in production
+            thumbnail: null,
+        }));
+
+        // Set to Formik's guardDocument
+        formik.setFieldValue("guardDocument", [
+            ...(formik.values.guardDocument || []),
+            ...uploadedDocs,
+        ]);
+    };
+
+    const handleRemoveImage = (index: number) => {
+        const updatedImages = [...formik.values.guardDocument];
+        updatedImages.splice(index, 1);
+        formik.setFieldValue("guardDocument", updatedImages);
+    };
+
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
 
     return (
         <Card className="mb-6">
@@ -168,31 +235,110 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Mobile */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="mobile" className="block text-sm font-bold">{t("guard_module.mobile")}</label>
                                     <Input id="mobile" type="text" placeholder={t("guard_module.enter_mobile")} {...getFieldProps("mobile")} />
                                     <ErrorMessage name="mobile" component="span" className="pt-1 text-red-500 text-md" />
+                                </div> */}
+
+                                <div>
+                                    <label htmlFor="number" className="block text-sm font-medium">
+                                        {t("guard_module.mobile")}
+                                    </label>
+                                    <PhoneInput
+                                        field={{
+                                            name: "mobile",
+                                            value: formik.values.mobile,
+                                            onChange: (value: string) => setFieldValue("mobile", value),
+                                            onBlur: () => setFieldTouched("mobile", true),
+                                        }}
+                                    />
+                                    <ErrorMessage
+                                        name="mobile"
+                                        component="span"
+                                        className="pt-1 text-red-600 text-sm"
+                                    />
                                 </div>
 
                                 {/* Password */}
                                 <div>
                                     <label htmlFor="password" className="block text-sm font-bold">{t("guard_module.password")}</label>
-                                    <Input id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
+                                    <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* Gender */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="gender" className="block text-sm font-bold">{t("guard_module.gender")}</label>
                                     <Input id="gender" type="text" placeholder={t("guard_module.enter_gender")} {...getFieldProps("gender")} />
                                     <ErrorMessage name="gender" component="span" className="pt-1 text-red-500 text-md" />
+                                </div> */}
+
+
+                                <div>
+                                    <label htmlFor="gender" className="block text-sm font-medium">
+                                        {t("guard_module.gender")}
+                                    </label>
+
+                                    <Select
+                                        value={values.gender}
+                                        onValueChange={(value) => {
+                                            setFieldValue("gender", value);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted">
+                                            <SelectValue placeholder={t("guard_module.select_gender")} />
+                                        </SelectTrigger>
+
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
+
+                                                <SelectItem value="Male">Male</SelectItem>
+                                                <SelectItem value="Female">Female</SelectItem>
+                                                <SelectItem value="Other">Other</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+
+                                    <ErrorMessage
+                                        name="gender"
+                                        component="span"
+                                        className="text-red-600 text-sm"
+                                    />
                                 </div>
 
+
                                 {/* Date of Birth */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="dateOfBirth" className="block text-sm font-bold">{t("guard_module.date_of_birth")}</label>
                                     <Input id="dateOfBirth" type="date" {...getFieldProps("dateOfBirth")} />
                                     <ErrorMessage name="dateOfBirth" component="span" className="pt-1 text-red-500 text-md" />
+                                </div> */}
+
+
+                                <div>
+                                    <InputIcon
+                                        name="dateOfBirth"
+                                        type="date"
+                                        value={formatDateForInput(values.dateOfBirth)} // format Date -> "YYYY-MM-DD"
+                                        onChange={(e) => {
+                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
+                                            setFieldValue("dateOfBirth", dateValue); // save as Date object
+                                        }}
+                                        onBlur={() => setFieldTouched("joinDate", true)}
+                                        max={todayDate}
+                                        prefixIcon={<Calendar className="text-primary" />}
+                                        labelText={t("guard_module.date_of_birth")}
+                                        placeholder="Enter the date"
+                                        className="w-full"
+                                    />
+
+                                    <ErrorMessage
+                                        name="dateOfBirth"
+                                        component="div"
+                                        className="text-red-500 text-sm mt-1"
+                                    />
                                 </div>
 
                                 {/* Height */}
@@ -217,17 +363,75 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Guard Type */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="guardType" className="block text-sm font-bold">{t("guard_module.guard_type")}</label>
                                     <Input id="guardType" type="text" placeholder={t("guard_module.enter_guard")} {...getFieldProps("guardType")} />
                                     <ErrorMessage name="guardType" component="span" className="pt-1 text-red-500 text-md" />
+                                </div> */}
+
+
+                                <div>
+                                    <label htmlFor="package" className="block text-sm font-medium">
+                                        {t("guard_module.select_guard_type")}
+                                    </label>
+                                    <Select
+                                        value={values.guardType}
+                                        onValueChange={(value) => {
+                                            console.log({ value });
+                                            setFieldValue("guardType", value);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted">
+                                            <SelectValue placeholder="Select Guard Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+                                                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                {guardTypeData?.data?.map((pkg: any) => (
+                                                    <SelectItem key={pkg._id} value={pkg._id}>
+                                                        {`${pkg.title}`}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+
+                                    <ErrorMessage
+                                        name="packageId"
+                                        component="span"
+                                        className="text-red-600 text-sm"
+                                    />
                                 </div>
 
                                 {/* Join Date */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="joinDate" className="block text-sm font-bold">{t("guard_module.join_date")}</label>
                                     <Input id="joinDate" type="date" {...getFieldProps("joinDate")} />
                                     <ErrorMessage name="joinDate" component="span" className="pt-1 text-red-500 text-md" />
+                                </div> */}
+                                <div>
+                                    <InputIcon
+                                        name="joinDate"
+                                        type="date"
+                                        value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
+                                        onChange={(e) => {
+                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
+                                            setFieldValue("joinDate", dateValue); // save as Date object
+                                        }}
+                                        onBlur={() => setFieldTouched("joinDate", true)}
+                                        min={todayDate}
+                                        prefixIcon={<Calendar className="text-primary" />}
+                                        labelText="Join Date"
+                                        placeholder="Enter the date"
+                                        className="w-full"
+                                    />
+
+                                    <ErrorMessage
+                                        name="joinDate"
+                                        component="div"
+                                        className="text-red-500 text-sm mt-1"
+                                    />
                                 </div>
 
 
@@ -364,6 +568,34 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <label htmlFor="notes" className="block text-sm font-bold">{t("guard_module.notes")}</label>
                                     <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
+                                </div>
+
+                                {/* File Upload */}
+                                <div className="mt-4">
+                                    <label className="block text-sm font-bold">Upload Images</label>
+                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+
+                                    <div className="flex flex-wrap mt-2 gap-2">
+                                        {formik.values.guardDocument.map((file, idx) => (
+                                            <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                <Image
+                                                    src={file.path}
+                                                    alt={`preview-${idx}`}
+                                                    className="object-cover"
+                                                    fill
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveImage(idx)}
+                                                    className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                >
+                                                    <X className="w-4 h-4 text-red-600" />
+                                                </button>
+                                            </div>
+                                        ))}
+
+
+                                    </div>
                                 </div>
                             </div>
 
