@@ -10,7 +10,7 @@ export interface EmailSmtpSettingDoc {
     smtpUsername: string;
     smtpPassword: string;
     smtpEncryption: string;
-    smptPort: number;
+    smtpPort: number;
     isActive: number;
     isDeleted: number;
 }
@@ -24,7 +24,7 @@ const emailSmptSettingModelSchema = new Schema<EmailSmtpSettingDoc>({
     smtpUsername: { type: String },
     smtpPassword: { type: String },
     smtpEncryption: { type: String },
-    smptPort: { type: Number },
+    smtpPort: { type: Number },
     isActive: { type: Number, default: 1 },
     isDeleted: { type: Number, default: 0 },
 }, { timestamps: true })
