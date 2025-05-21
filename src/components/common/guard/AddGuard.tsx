@@ -7,17 +7,17 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { ArrowLeft, Loader } from "lucide-react";
 // import { roleValidationSchema } from "@/validation/validations";
-// import { addRole, addSite, permissionList } from "@/actions/authAction";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
-import { addSite } from "@/actions/authAction";
+import { countriesList, stateList, citiesList, addGuardApi } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { useFieldArray, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { LocateFixed } from "lucide-react";
-import GoogleMapModal from '../../components/models/GoogleMapModal';
+import GoogleMapModal from "@/modals/GoogleMapModal"
+
 
 
 
@@ -38,34 +38,54 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
     const [allLocationData, setAllLocationData] = useState<any>();
 
-    const form = useForm<FormValues>({
-        // resolver: zodResolver(formSchema),
-        reValidateMode: "onChange",
-        mode: "onChange",
-        // defaultValues,
-    })
-
-    const { data: countryData, isFetching: isFetchingCountry, isLoading: isLoadingCountry, refetch: refetchCountry,
-    } = useQuery({
-        queryKey: ["countryData"],
-        queryFn: async () => {
-            const res = await getCountryApi();
-            return res.data.packages;
+    // country list
+    const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
+    const { data: countriesData, isFetching: countryFetching } = useQuery(
+        listCountriesQueryKey,
+        async () => {
+            const response = await countriesList({ params: { isAll: 1 } })
+            return response?.data
         },
-        enabled: true,
-        refetchOnWindowFocus: false,
-    });
-
-    const { data: stateData, isFetching: isFetchingState, isLoading: isLoadingState, refetch: refetchState,
-    } = useQuery({
-        queryKey: ["stateData"],
-        queryFn: async () => {
-            const res = await getStateApi();
-            return res.data.packages;
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
         },
-        enabled: true,
-        refetchOnWindowFocus: false,
-    });
+    )
+
+    // state list
+    const listStatesQueryKey: [string, any] = useMemo(() => ["list-states", countryId], [countryId])
+    const { data: statesData, isFetching: stateFetching } = useQuery(
+        listStatesQueryKey,
+        async () => {
+            if (countryId) {
+                const response = await stateList(countryId)
+                return response?.data
+            }
+        },
+        {
+            enabled: !!countryId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    console.log(statesData, "countriesData")
+
+
+    // city list
+    const listCityQueryKey: [string, any] = useMemo(() => ["list-cities", stateId], [stateId])
+    const { data: citiesData, isFetching: cityFetching } = useQuery(
+        listCityQueryKey,
+        async () => {
+            if (stateId) {
+                const response = await citiesList(stateId)
+                return response?.data
+            }
+        },
+        {
+            enabled: !!stateId,
+            refetchOnWindowFocus: false,
+        },
+    )
 
 
 
@@ -103,7 +123,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: false,
         onSubmit: async (values) => {
             setBtnLoading(true);
-            await addSiteApi(values);
+            await addGuardApi(values);
         },
     });
 
@@ -115,28 +135,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         setAllLocationData(data);
         setLocationFiledDisable(false);
     };
-
-    const { mutateAsync: addSiteApi } = useMutation(
-        async (data: any) => {
-            return await addSite(data);
-        },
-        {
-            onSuccess: async (data: any) => {
-                const errorStatus = data?.status;
-                if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
-                } else {
-                    toast.success("Site added successfully.");
-                    router.push(`site/list`);
-                    queryClient.invalidateQueries(["SiteList"]);
-                }
-                setBtnLoading(false);
-            },
-            onError: (error) => {
-                setBtnLoading(false);
-            },
-        }
-    );
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
@@ -233,7 +231,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
 
-                                <div className="mb-4 col-span-2">
+                                {/* <div className="mb-4 col-span-2">
                                     <FormField
                                         control={form.control}
                                         name="areaNumber"
@@ -264,112 +262,102 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             </FormItem>
                                         )}
                                     />
+                                </div> */}
+
+                                <div>
+                                    <label htmlFor="countryName" className="block text-sm font-medium">
+                                        Country
+                                    </label>
+                                    <Select
+                                        value={getFieldProps("countryId").value}
+                                        onValueChange={(value) => {
+                                            setFieldValue("countryId", value)
+                                            setCountryId(value)
+                                            setFieldValue("stateId", "")
+                                            setFieldValue("cityId", "")
+                                            setStateId(undefined)
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted text-xs h-[32px]">
+                                            <SelectValue placeholder="Select Country" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {countriesData?.map((country: any) => (
+                                                <SelectItem key={country?._id} className="text-xs" value={country?._id}>
+                                                    {country?.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="countryId" component="span" className="pt-1 text-red-600 text-sm" />
                                 </div>
 
-                                {/* Address */}
-                                {/* <div>
+                                <div>
+                                    <label htmlFor="stateName" className="block text-sm font-medium">
+                                        State
+                                    </label>
+                                    <Select
+                                        value={getFieldProps("stateId").value}
+                                        onValueChange={(value) => {
+                                            setFieldValue("stateId", value)
+                                            setStateId(value)
+                                            setFieldValue("cityId", "")
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted text-xs h-[32px]">
+                                            <SelectValue placeholder="Select State" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {statesData?.map((state: any) => (
+                                                <SelectItem key={state?._id} className="text-xs" value={state?._id}>
+                                                    {state?.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="stateId" component="span" className="pt-1 text-red-600 text-sm" />
+                                </div>
+
+                                <div>
+                                    <label htmlFor="cityName" className="block text-sm font-medium">
+                                        City
+                                    </label>
+                                    <Select value={getFieldProps("cityId").value} onValueChange={(value) => setFieldValue("cityId", value)}>
+                                        <SelectTrigger className="input-class text-muted text-xs h-[32px]">
+                                            <SelectValue placeholder="Select City" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {citiesData?.map((city: any) => (
+                                                <SelectItem key={city?._id} className="text-xs" value={city?._id}>
+                                                    {city?.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="cityId" component="span" className="pt-1 text-red-600 text-sm" />
+                                </div>
+
+                                {/* Address *
+                                 <div>
                                     <label htmlFor="address" className="block text-sm font-bold">{t("guard_module.full_address")}</label>
                                     <Input id="address" type="text" placeholder={t("guard_module.enter_full_address")} {...getFieldProps("address")} />
                                     <ErrorMessage name="address" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
+                                 </div>
 
                                 {/* Street */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="street" className="block text-sm font-bold">{t("guard_module.street")}</label>
                                     <Input id="street" type="text" placeholder={t("guard_module.enter_street_address")} {...getFieldProps("street")} />
                                     <ErrorMessage name="street" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                </div> */}
 
                                 {/* City */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="city" className="block text-sm font-bold">{t("guard_module.city")}</label>
                                     <Input id="city" type="text" placeholder={t("guard_module.enter_city")} {...getFieldProps("city")} />
                                     <ErrorMessage name="city" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                </div>  */}
 
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-4 gap-2">
-                                    <FormField
-                                        disabled={true}
-                                        control={form.control}
-                                        name="country"
-                                        render={({ field }) => (
-                                            <FormItem className="sm:space-y-2 space-y-1">
-                                                <FormLabel className="text-sm font-semibold text-dark">Country</FormLabel>
-                                                <Select
-                                                    disabled={true}
-                                                    onValueChange={(field) => {
-                                                        form.setValue("country", field)
-                                                        setCountryId(field)
-                                                    }}
-                                                    defaultValue={field.value}
-                                                    value={field.value}
-                                                >
-                                                    <SelectTrigger className="input-class text-muted min-w-[130px]">
-                                                        <SelectValue placeholder="Select Country" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectGroup>
-                                                            <SelectLabel>Select Country</SelectLabel>
-                                                            {countryData?.map((country: any) => (
-                                                                <SelectItem key={country._id} value={country._id}>
-                                                                    {country.title}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectGroup>
-
-                                                    </SelectContent>
-                                                </Select>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                    <FormField
-                                        disabled={true}
-                                        control={form.control}
-                                        name="state"
-                                        render={({ field }) => (
-                                            <FormItem className="sm:space-y-2 space-y-1">
-                                                <FormLabel className="text-sm font-semibold text-dark">State</FormLabel>
-                                                <Select
-                                                    disabled={true}
-                                                    onValueChange={field.onChange}
-                                                    defaultValue={field.value || ""}
-                                                    value={field.value || ""}
-                                                >
-                                                    <SelectTrigger className="input-class text-muted min-w-[130px]">
-                                                        <SelectValue placeholder="Select State" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectGroup>
-                                                            <SelectLabel>Select State</SelectLabel>
-                                                            {stateData?.map((state: any) => (
-                                                                <SelectItem key={state._id} value={state._id}>
-                                                                    {state.title}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectGroup>
-
-                                                    </SelectContent>
-                                                </Select>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-                                {/* State */}
-                                {/* <div>
-                                    <label htmlFor="state" className="block text-sm font-bold">{t("guard_module.state")}</label>
-                                    <Input id="state" type="text" placeholder={t("guard_module.enter_state")} {...getFieldProps("state")} />
-                                    <ErrorMessage name="state" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
-
-                                {/* Country */}
-                                {/* <div>
-                                    <label htmlFor="country" className="block text-sm font-bold">{t("guard_module.country")}</label>
-                                    <Input id="country" type="text" placeholder={t("guard_module.enter_country")} {...getFieldProps("country")} />
-                                    <ErrorMessage name="country" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
 
                                 {/* Zipcode */}
                                 <div>
