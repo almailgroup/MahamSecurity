@@ -219,3 +219,54 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
         .max(100, { message: t("guard_type_module.name_max") })
     ),
   });
+
+
+export const siteValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.name_required") })
+      .min(1, { message: t("site.name_required") })
+      .max(100, { message: t("site.name_max") }),
+
+    email: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.email_required") })
+      .email({ message: t("site.email_invalid") }),
+
+    mobile: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.mobile_required") })
+      .min(8, { message: t("site.mobile_min") })
+      .max(16, { message: t("site.mobile_max") }),
+
+    password: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.password_required") })
+      .min(8, { message: t("site.password_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("site.password_format"),
+      }),
+
+    address: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.address_required") })
+      .min(5, { message: t("site.address_min") }),
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("site.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("site.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("site.city_required") }),
+  });

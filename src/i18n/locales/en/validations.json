@@ -25,5 +25,23 @@
         "mobile_min": "Mobile number must be at least 8 digits.",
         "mobile_max": "Mobile number must be at most 16 digits.",
         "otp_required": "OTP is required."
+    },
+    "site": {
+        "name_required": "Site name is required",
+        "name_min": "Site name must be at least 2 characters",
+        "name_max": "Site name must be at most 100 characters",
+        "email_required": "Email is required",
+        "email_invalid": "Enter a valid email address",
+        "mobile_required": "Mobile number is required",
+        "mobile_min": "Mobile number must be at least 8 digits",
+        "mobile_max": "Mobile number must be at most 16 digits",
+        "password_required": "Password is required",
+        "password_min": "Password must be at least 8 characters",
+        "password_format": "Password must contain uppercase, lowercase, and a number",
+        "address_required": "Address is required",
+        "address_min": "Address must be at least 5 characters",
+        "country_required": "Country selection is required",
+        "state_required": "State selection is required",
+        "city_required": "City selection is required"
     }
 }

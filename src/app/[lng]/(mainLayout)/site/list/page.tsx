@@ -15,11 +15,11 @@ export default function SiteListpage({ }: Props) {
   const router = useRouter();
 
   useEffect(() => {
-    if (adminData?.userType !== 3 || adminData?.userType !== 4) {
+    if (adminData && adminData.userType !== 3 && adminData.userType !== 4) {
       router.replace("/dashboard");
     }
   }, [adminData, router]);
-  
+
   return (
     <ContentLayout title={t("site.sites")}>
       <SitesList t={t} />
