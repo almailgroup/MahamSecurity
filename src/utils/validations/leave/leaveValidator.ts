@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { Request } from "express";
-import { LeaveDurationType } from "../../enum";
 
 export const leaveValidator = (req: Request) =>
   z.object({
     leaveType: z.preprocess(
-      val => val === "" ? undefined : val,
+      val => val === "" ? undefined : Number(val),
       z.number({
         required_error: req.t("validation.leaveType_required"),
         invalid_type_error: req.t("validation.leaveType_invalid")
@@ -19,10 +18,9 @@ export const leaveValidator = (req: Request) =>
       z.string({
         required_error: req.t("validation.startDate_required"),
         invalid_type_error: req.t("validation.startDate_invalid")
+      }).refine((val) => !isNaN(Date.parse(val)), {
+        message: req.t("validation.startDate_invalid")
       })
-        .refine((val) => !isNaN(Date.parse(val)), {
-          message: req.t("validation.startDate_invalid")
-        })
     ),
 
     endDate: z.preprocess(
@@ -30,10 +28,9 @@ export const leaveValidator = (req: Request) =>
       z.string({
         required_error: req.t("validation.endDate_required"),
         invalid_type_error: req.t("validation.endDate_invalid")
+      }).refine((val) => !isNaN(Date.parse(val)), {
+        message: req.t("validation.endDate_invalid")
       })
-        .refine((val) => !isNaN(Date.parse(val)), {
-          message: req.t("validation.endDate_invalid")
-        })
     ),
 
     totalDays: z.preprocess(
@@ -41,23 +38,19 @@ export const leaveValidator = (req: Request) =>
       z.number({
         required_error: req.t("validation.totalDays_required"),
         invalid_type_error: req.t("validation.totalDays_invalid")
-      })
-        .positive(req.t("validation.totalDays_positive"))
+      }).positive(req.t("validation.totalDays_positive"))
     ),
 
     durationType: z.preprocess(
-      val => val === "" ? undefined : val,
-      z.enum(
-        [
-          LeaveDurationType.FULL_DAY,
-          LeaveDurationType.HALF_DAY,
-          LeaveDurationType.CUSTOM_HOURS
-        ] as [string, ...string[]],
-        {
-          required_error: req.t("validation.durationType_required"),
-          invalid_type_error: req.t("validation.durationType_invalid")
-        }
-      )
+      val => val === "" ? undefined : Number(val),
+      z.number({
+        required_error: req.t("validation.durationType_required"),
+        invalid_type_error: req.t("validation.durationType_invalid")
+      })
+        .int(req.t("validation.durationType_invalid"))
+        .refine(val => [1, 2, 3, 4].includes(val), {
+          message: req.t("validation.durationType_invalid")
+        })
     ),
 
     reason: z.preprocess(
@@ -78,6 +71,7 @@ export const leaveValidator = (req: Request) =>
     path: ["endDate"]
   });
 
+
   export const approveLeaveValidator = (req: Request) =>
   z.object({
     leaveId: z.string({
@@ -91,7 +85,27 @@ export const leaveValidator = (req: Request) =>
     }).min(1, req.t("validation.approvedBy_required"))
   });
 
+  export const rejectLeaveValidator = (req: Request) =>
+  z.object({
+    leaveId: z.string({
+      required_error: req.t("validation.leaveId_required"),
+      invalid_type_error: req.t("validation.leaveId_invalid")
+    }).min(1, req.t("validation.leaveId_required")),
+
+    approvedBy: z.string({
+      required_error: req.t("validation.approvedBy_required"),
+      invalid_type_error: req.t("validation.approvedBy_invalid")
+    }).min(1, req.t("validation.approvedBy_required")),
+
+    rejectionReason: z.string({
+      required_error: req.t("validation.rejectionReason_required"),
+      invalid_type_error: req.t("validation.rejectionReason_invalid")
+    }).min(2, req.t("validation.rejectionReason_too_short"))
+  });
+
+
 export default {
     leaveValidator,
-    approveLeaveValidator
+    approveLeaveValidator,
+    rejectLeaveValidator
 };

@@ -8,9 +8,9 @@ export interface leaveModelDoc {
     startDate: Date;
     endDate: Date;
     totalDays: number;
-    durationType: LeaveDurationType;
+    durationType: number;
     reason: string;
-    status: LeaveStatus;
+    status: number;
     approvedBy?: mongoose.ObjectId;
     approvedAt?: Date;
     rejectionReason?: string;
@@ -40,15 +40,15 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
             required: true,
         },
         durationType: {
-            type: String,
-            enum: Object.values(LeaveDurationType),
+            type: Number,
+            enum: LeaveDurationType,
         },
         reason: {
             type: String,
         },
         status: {
-            type: String,
-            enum: Object.values(LeaveStatus),
+            type: Number,
+            enum: LeaveStatus,
             default: LeaveStatus.PENDING,
         },
         approvedBy: {

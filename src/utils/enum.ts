@@ -23,19 +23,20 @@ export enum LeaveType {
   PAID = 1,
   UNPAID = 2,
   COMP_OFFS = 3,
-  FLOATER = 4,
+  FLOATER = 4
 }
 
 export enum LeaveStatus {
-  PENDING = "Pending",
-  APPROVED = "Approved",
-  REJECTED = "Rejected"
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3
 }
 
 export enum LeaveDurationType {
-  FULL_DAY = "Full Day",
-  HALF_DAY = "Half Day",
-  CUSTOM_HOURS = "Custom Hours"
+  FIRST_HALF = 1,
+  SECOND_HALF = 2,
+  FULL_DAY = 3,
+  CUSTOM_HOURS = 4
 }
 
 export enum tokenVerificationType {

@@ -370,7 +370,10 @@
     "approvedBy_invalid": "Approver ID must be a valid string.",
     "attendanceId_required": "Attendance ID is required.",
     "attendanceId_string": "Attendance ID must be a string.",
-    "attendanceId_invalid": "Invalid Attendance ID."
+    "attendanceId_invalid": "Invalid Attendance ID.",
+    "rejectionReason_required": "Rejection reason is required.",
+    "rejectionReason_invalid":"Rejection reason must be a string.",
+    "rejectionReason_too_short":"Rejection reason must be at least 2 characters."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -570,7 +573,9 @@
     "Leave_updated":"Leave updated successfully.",
     "Leave_already_approved":"Leave has already been approved.",
     "Leave_already_rejected":"Leave has already been rejected.",
-    "Leave_already_updated":"Leave has already been updated."
+    "Leave_already_updated":"Leave has already been updated.",
+    "Leave_details":"Leave details.",
+    "Leave_already_applied_for_date_range":"Leave has already been applied for this date range."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

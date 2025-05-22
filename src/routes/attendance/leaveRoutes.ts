@@ -8,26 +8,39 @@ import attendanceController from "../../controllers/attendance/attendanceControl
 import leaveController from "../../controllers/attendance/leaveController";
 
 const leaveRoutesArray: RouteProps[] = [
-  {
-    method: "post",
-    path: "/apply-leave",
-    handler: leaveController.applyLeave,
-    validation: validation("leaveValidator"),
-    middleware: [JwtAuth([UserType.GUARD])]
+    {
+        method: "post",
+        path: "/apply-leave",
+        handler: leaveController.applyLeave,
+        validation: validation("leaveValidator"),
+        middleware: [JwtAuth([UserType.GUARD])]
     },
     {
         method: "get",
         path: "/leave-list",
         handler: leaveController.getLeaveList,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD,UserType.SITES])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES])]
     },
     {
-    method: "post",
-    path: "/approve-leave",
-    handler: leaveController.approveLeave,
-    validation: validation("approveLeaveValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
-  }
+        method: "post",
+        path: "/approve-leave",
+        handler: leaveController.approveLeave,
+        validation: validation("approveLeaveValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+    },
+    {
+        method: "post",
+        path: "/reject-leave",
+        handler: leaveController.rejectLeave,
+        validation: validation("rejectLeaveValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+    },
+    {
+        method: "get",
+        path: "/leave-details/:leaveId",
+        handler: leaveController.getLeaveDetails,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])]
+    }
 ];
 
 const router = Router();
