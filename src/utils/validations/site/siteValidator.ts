@@ -41,7 +41,6 @@ const siteValidator = (req: Request) =>
       .max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
         const existingMobile = await mobileExistsForOtherUser(mobile);
-        console.log({ existingMobile });
         if (existingMobile) {
           ctx.addIssue({
             message: req.t("validation.mobile_already_exist"),

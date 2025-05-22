@@ -11,15 +11,17 @@ const attendanceRoutesArray: RouteProps[] = [
     method: "post",
     path: "/check-in",
     handler: attendanceController.checkIn,
-    middleware: [JwtAuth([UserType.GUARD])]
+    validation: validation("checkInValidator"),
+    middleware: [JwtAuth([UserType.GUARD])],
   },
   {
     method: "post",
     path: "/check-out",
     handler: attendanceController.checkOut,
-    middleware: [JwtAuth([UserType.GUARD])]
-  }
+    validation: validation("checkOutValidator"),
+    middleware: [JwtAuth([UserType.GUARD])],
+  },
 ];
 
 const router = Router();
-export default apiRouteHandler(attendanceRoutesArray, router, true); 
+export default apiRouteHandler(attendanceRoutesArray, router, true);

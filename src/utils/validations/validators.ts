@@ -12,6 +12,7 @@ import schedulingValidator from "./scheduling/schedulingValidator";
 import leavePolicyValidator from "./leavePolicy/leavePolicyValidator";
 import leaveSettingValidator from "./leaveSetting/leaveSettingValidator";
 import leaveValidator from "./leave/leaveValidator";
+import attendanceValidator from "./attendance/attendanceValidator";
 
 export default {
   // User auth validator
@@ -72,5 +73,8 @@ export default {
 
   //leave validator
   leaveValidator: leaveValidator.leaveValidator,
-  approveLeaveValidator: leaveValidator.approveLeaveValidator
+  approveLeaveValidator: leaveValidator.approveLeaveValidator,
+  //attendance validator
+  checkInValidator: attendanceValidator.checkInValidator,
+  checkOutValidator: attendanceValidator.checkOutValidator
 };

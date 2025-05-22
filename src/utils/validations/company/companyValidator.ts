@@ -44,7 +44,6 @@ export const companyValidator = (req: Request) =>
     }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
         const existingMobile = await mobileExistsForOtherUser(mobile)
-        console.log({ existingMobile });
         if (existingMobile) {
           ctx.addIssue({
             message: req.t("validation.mobile_already_exist"),

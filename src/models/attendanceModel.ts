@@ -3,7 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 
 export interface attendanceModelDoc {
     userId: mongoose.ObjectId;
-    shiftId: mongoose.ObjectId;
+    schedulingId: mongoose.ObjectId;
     checkIn: Date;
     checkOut: Date;
     ipAddress: string;
@@ -53,9 +53,9 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
             ref: AppStatic.modelConstants.UserModel,
             required: true,
         },
-        shiftId: {
+        schedulingId: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
+            ref: AppStatic.modelConstants.SchedulingModel,
             required: true,
         },
         checkIn: {

@@ -367,7 +367,10 @@
     "leaveId_required": "Leave ID is required.",
     "leaveId_invalid": "Leave ID must be a valid string.",
     "approvedBy_required": "Approver ID is required.",
-    "approvedBy_invalid": "Approver ID must be a valid string."
+    "approvedBy_invalid": "Approver ID must be a valid string.",
+    "attendanceId_required": "Attendance ID is required.",
+    "attendanceId_string": "Attendance ID must be a string.",
+    "attendanceId_invalid": "Invalid Attendance ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -568,5 +571,12 @@
     "Leave_already_approved":"Leave has already been approved.",
     "Leave_already_rejected":"Leave has already been rejected.",
     "Leave_already_updated":"Leave has already been updated."
+  },
+  "attendance": {
+    "No_active_scheduling": "Scheduling not found.",
+    "Check_in_successful": "Check-in successful.",
+    "Check_out_successful": "Check-out successful.",
+    "No_active_check_in": "Check-in not found.",
+    "Already_checked_in": "You have already checked in."
   }
 }

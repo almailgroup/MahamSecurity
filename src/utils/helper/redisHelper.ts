@@ -9,16 +9,16 @@ export async function checkTokenInRedis(
   token: string,
   tokenKey: string
 ): Promise<boolean> {
-  const redisData = await redisClient.lrange(String(tokenKey), 0, -1);
-  const tokenExists = redisData.some((entry) => {
-    try {
+  try {
+    const redisData = await redisClient.lrange(String(tokenKey), 0, -1);
+    const tokenExists = redisData.some((entry) => {
       const parsed = JSON.parse(entry);
       return parsed.accessToken === token;
-    } catch {
-      return false;
-    }
-  });
-  return tokenExists;
+    });
+    return tokenExists;
+  } catch {
+    return false;
+  }
 }
 
 export default redisClient
