@@ -25,7 +25,6 @@ const checkIn = async (req: Request, res: Response) => {
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
-    console.log({ userId });
 
     // Check if guard has active scheduling
     const scheduling = await Scheduling.findOne({
