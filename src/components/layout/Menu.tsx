@@ -99,8 +99,8 @@ export function Menu({ isOpen }: MenuProps) {
 
   return (
     <ScrollArea className="[&>div>div[style]]:!block">
-      <nav className="mt-8 h-full w-full">
-        <ul className="flex flex-col min-h-[calc(100vh-48px-36px-16px-32px)] lg:min-h-[calc(100vh-32px-40px-36px)] items-start space-y-1 px-2">
+      <nav className="mt-5 pt-3 h-full w-full border-t border-primary">
+        <ul className="flex flex-col min-h-[calc(100vh-53px-36px-16px-32px)] lg:min-h-[calc(100vh-33px-40px-36px)] items-start space-y-1 px-2">
           {menuList.map(({ groupLabel, menus }, index) => (
             <li className={cn("w-full", groupLabel ? "pt-5" : "")} key={index}>
               {
@@ -134,7 +134,7 @@ export function Menu({ isOpen }: MenuProps) {
                           <TooltipTrigger asChild>
                             <Button
                               variant={active ? "white" : "ghost"}
-                              className={cn("w-full justify-start h-10 mb-1 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30", active ? "text-white" : "")}
+                              className={cn("w-full justify-start h-10 mb-1 text-white/80 hover:text-white hover:bg-primary/50", active ? "text-white bg-primary" : "")}
                               asChild
                             >
                               <Link href={`/${lng}/${href}`}>

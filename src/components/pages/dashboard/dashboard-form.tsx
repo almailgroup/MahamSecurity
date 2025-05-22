@@ -9,6 +9,7 @@ import { CircleDotDashed, Users, Package2, } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import moment from "moment"
+import PermissionDenied from "@/components/common/PermissionDenied";
 // import {
 //   dashboardCards,
 //   dashboardLeftGraph,
@@ -121,7 +122,8 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
 
   return (
     <ContentLayout title={t("general_module.dashboard")}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
+      {/* <PermissionDenied /> */}
+      {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6"> */}
         {/* <ProjectInfoCard
           className={"!border-s-primary"}
           countClassName={"text-primary"}
@@ -192,7 +194,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
           // text={"Total Revenue"}
           href={"finance/doctor/transaction-list"}
         /> */}
-      </div>
+      {/* </div> */}
       {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 2xl:gap-6 mb-6">
         <Barchart
           leftGraph={leftGraph}

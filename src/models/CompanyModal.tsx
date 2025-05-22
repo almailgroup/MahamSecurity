@@ -194,8 +194,8 @@ const CompanyModal: FC<CompanyModalProps> = ({
             className="!top-10"
             onClose={handleClose}
         >
-            <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
+            <DialogBackdrop className="fixed z-20 inset-0 bg-black/60 h-full w-full" />
+            <div className="fixed inset-0 z-30 w-screen overflow-y-auto">
                 {/* <div className="flex min-h-full items-center justify-center p-4"> */}
                 <div className="fixed inset-0 flex justify-center items-start mt-10">
 

@@ -8,7 +8,7 @@ import { Camera, Loader, Mail, User } from "lucide-react";
 import { Label } from "@/components/ui/label"
 import { DataResponse, getProfile, updateCredential, updateProfile } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { InputIcon } from "@/components/ui/input-icon";
 import PhoneInput from "@/components/ui/phone-input";
@@ -155,7 +155,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
 
     // Function for handle send OTP to Email
-   async function handleSendOtpToEmail() {
+    async function handleSendOtpToEmail() {
         setEmailChangeLoading(true);
         try {
             const { data, message }: DataResponse = await updateCredential({ type: 2 })
@@ -263,17 +263,17 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             <CardContent>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
+                        <div className="grid grid-cols-1 gap-4 mb-4 xl:mb-6">
                             <div className="flex items-center justify-center">
                                 <div className='w-32 h-32 mx-auto relative'>
-                                    <div className="w-full h-full rounded-full overflow-hidden">
+                                    <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
                                         {selectedImage ? (
                                             <Image
                                                 src={selectedImage} // Use the selected image
                                                 alt="Profile Picture"
                                                 width={240}
                                                 height={240}
-                                                className="w-full h-full object-cover object-center"
+                                                className="w-full h-full object-cover object-center border rounded-full"
                                             />
                                         ) : (
                                             <div
@@ -294,9 +294,9 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             <div>
                                                 <label
                                                     htmlFor="upload-file"
-                                                    className="absolute cursor-pointer bg-background -bottom-0 end-1.5 w-8 h-8 rounded-full border-border bg-cream flex items-center justify-center border"
+                                                    className="absolute cursor-pointer -bottom-0 end-1.5 w-8 h-8 rounded-full border-border bg-primary flex items-center justify-center border"
                                                 >
-                                                    <Camera className="text-color w-4" />
+                                                    <Camera className="text-white w-4" />
                                                 </label>
                                                 <input
                                                     className="hidden"
@@ -356,7 +356,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                                     {emailChangeLoading ? (
                                                         <Loader />
                                                     ) : (
-                                                       t("general_module.change")
+                                                        t("general_module.change")
                                                     )}
                                                 </Button>
                                             </div>
@@ -406,9 +406,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                         {(admin == 0 ||
                             (admin == 1 &&
                                 permissions.includes("admin_update_profile"))) && (
-                                <Button disabled={btnLoading} type="submit" className="w-full">
-                                    {btnLoading ? <Loader /> : t("auth.save")}
-                                </Button>
+                                <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                    <Button disabled={btnLoading} type="submit" className="min-w-28">
+                                        {btnLoading ? <Loader /> : t("auth.save")}
+                                    </Button>
+                                </CardFooter>
                             )}
                     </form>
                 </Form>

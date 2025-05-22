@@ -1,7 +1,7 @@
 "use client";
 import { changePassword } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { InputPassWord } from "@/components/ui/input-password";
 import { getChangePasswordSchema } from "@/validation/validations";
@@ -71,7 +71,7 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
             <CardContent>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
+                        <div className="grid grid-cols-1 gap-4 mb-4 xl:mb-6">
                             <FormField
                                 control={form.control}
                                 name="currentPassword"
@@ -125,10 +125,11 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
                                 )}
                             />
                         </div>
-
-                        <Button disabled={btnLoading} type="submit" className="w-full">
-                            {btnLoading ? <Loader /> : t("auth.save")}
-                        </Button>
+                        <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                            <Button disabled={btnLoading} type="submit" className="min-w-28">
+                                {btnLoading ? <Loader /> : t("auth.save")}
+                            </Button>
+                        </CardFooter>
                     </form>
                 </Form>
             </CardContent>

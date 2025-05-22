@@ -15,7 +15,7 @@ const SheetMenu = ({}: SheetMenuProps) => {
           <MenuIcon size={20} />
         </Button>
       </SheetTrigger>
-      <SheetContent className="sm:w-72 px-3 h-full flex flex-col bg-primary dark:bg-card" side="left">
+      <SheetContent className="sm:w-72 px-3 h-full flex flex-col bg-sidebar dark:bg-card text-white" side="left">
         <SheetHeader>
           <Button
             className="flex justify-center items-center pb-2 pt-1"
