@@ -259,7 +259,7 @@ const GuardTypeList = ({ }: Props) => {
     return (
         <>
             <DataTable
-                title={t("guard_type_module.guard_type_list")}
+                // title={t("guard_type_module.guard_type_list")}
                 columns={columns}
                 data={guardTypeData?.data || []}
                 searchKey="name, title"

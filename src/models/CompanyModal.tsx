@@ -24,7 +24,8 @@ import { useTranslation } from "@/i18n/client";
 import { companyValidationSchema } from "@/validation/validations";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { handleApiError } from "@/lib/validation";
+
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 
 interface CompanyModalProps {
@@ -45,6 +46,7 @@ const CompanyModal: FC<CompanyModalProps> = ({
     const router = useRouter();
     const { lng } = useParams();
     const { t } = useTranslation(lng, "validations");
+    const companySchema = companyValidationSchema(t);
 
 
     const packageQueryKey = useMemo(
@@ -85,23 +87,7 @@ const CompanyModal: FC<CompanyModalProps> = ({
             expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
         },
         validateOnBlur: false,
-        validate: (values) => {
-            try {
-                const isEdit = Boolean(values?.userId);
-                companyValidationSchema(t, isEdit).parse(values);
-                return {};
-            } catch (error: any) {
-                const formErrors: Record<string, string> = {};
-                if (error?.errors) {
-                    error.errors.forEach((err: any) => {
-                        if (err.path && err.path.length > 0) {
-                            formErrors[err.path[0]] = err.message;
-                        }
-                    });
-                }
-                return formErrors;
-            }
-        },
+        validate: createZodValidator(companySchema),
         onSubmit: async (values) => {
             const payload = {
                 ...values,

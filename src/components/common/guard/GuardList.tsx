@@ -271,7 +271,7 @@ const GuardList = () => {
     return (
         <>
             <DataTable
-                title={t("guard_module.guard_list")}
+                // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={guardData || []}
                 searchKey="name, email"
