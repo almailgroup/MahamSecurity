@@ -59,14 +59,12 @@ export const getEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
         const companyId = await getCompany(req);
 
-        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: companyId });
+        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: companyId }).select("-__v -isDeleted");
         if (!smtpSetting) {
             return throwError("emailSettings.SMTP_settings_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const {  isDeleted, __v, isActive, ...filteredSettings } = smtpSetting.toObject();
-
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_fetched", filteredSettings);
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_fetched", smtpSetting);
     } catch (error: any) {
         return prepareErrorResponse(
             req,
