@@ -247,7 +247,19 @@ export async function getCompany(params: any) {
     }
 }
 
-export async function addCompanyApi(payload: any) {
+
+export interface AddCompanyPayload {
+    userId?: string; // Optional, if it's an edit operation
+    name: string;
+    email: string;
+    password?: string;
+    mobile: string; // Should be string if input is from a text field
+    package: string;
+    packageId: string;
+    expiryDate: Date;
+}
+
+export async function addCompanyApi(payload: AddCompanyPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompany, payload);
         const responseDataObject: DataResponse = response.data
@@ -260,7 +272,17 @@ export async function addCompanyApi(payload: any) {
     }
 }
 
-export async function editCompanyApi(payload: any) {
+export interface editCompanyPayload {
+    userId?: string; // Optional, if it's an edit operation
+    name: string;
+    email: string;
+    mobile: string; // Should be string if input is from a text field
+    package: string;
+    packageId: string;
+    expiryDate: Date;
+}
+
+export async function editCompanyApi(payload: editCompanyPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editCompany, payload);
         const responseDataObject: DataResponse = response.data
@@ -273,11 +295,15 @@ export async function editCompanyApi(payload: any) {
     }
 }
 
-export async function deleteCompanyApi(userId: string) {
+export interface DeleteCompanyPayload {
+    userId: string;
+}
+
+export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
     try {
-        const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteCompany, {
-            params: { userId }
-        });
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteCompany}?userId=${payload.userId}`,
+            {}
+        );
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -288,21 +314,22 @@ export async function deleteCompanyApi(userId: string) {
     }
 }
 
-export async function updateCompanyStatusApi(userId: string, isActive: number) {
+interface UpdateCompanyStatusPayload {
+    userId: string;
+}
+
+export async function updateCompanyStatusApi(payload: UpdateCompanyStatusPayload) {
     try {
-        const response = await createAxiosPrivate().put(
-            ADMIN_API_URL.updateCompanyStatus,
-            {
-                userId,
-                isActive
-            }
+        const response = await createAxiosPrivate().patch(
+            `${ADMIN_API_URL.updateCompanyStatus}?userId=${payload.userId}`,
+            {} // empty body
         );
         return response.data;
     } catch (error: any) {
-        return {
+        return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2
-        };
+        }));
     }
 }
 
@@ -417,7 +444,11 @@ export async function getGuardTypeList(params: any) {
     }
 }
 
-export async function addGuardTypeApi(payload: any) {
+export interface AddGuardTypePayload {
+    title: string;
+}
+
+export async function addGuardTypeApi(payload: AddGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuardType, payload);
         const responseDataObject: DataResponse = response.data
@@ -430,7 +461,12 @@ export async function addGuardTypeApi(payload: any) {
     }
 }
 
-export async function editGuardTypeApi(payload: any) {
+export interface EditGuardTypePayload {
+    _id: string;
+    title: string;
+}
+
+export async function editGuardTypeApi(payload: EditGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuardType, payload);
         const responseDataObject: DataResponse = response.data
@@ -443,10 +479,15 @@ export async function editGuardTypeApi(payload: any) {
     }
 }
 
-export async function deleteGuardTypeApi(_id: string) {
+export interface DeleteGuardTypePayload {
+  _id: string;
+  title: string;
+}
+
+export async function deleteGuardTypeApi(payload: DeleteGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteGuardType, {
-            data: { _id } // ✅ This sends body with DELETE
+             data: { _id: payload._id } // This sends body with DELETE
         });
         const responseDataObject: DataResponse = response.data
         return responseDataObject
@@ -458,10 +499,16 @@ export async function deleteGuardTypeApi(_id: string) {
     }
 }
 
-export async function updateGuardTypeStatusApi(guardTypeId: string) {
+export interface UpdateGuardTypeStatusPayload {
+  _id: string;
+  title: string;
+  isActive: number;
+}
+
+export async function updateGuardTypeStatusApi(payload: UpdateGuardTypeStatusPayload) {
     try {
         const response = await createAxiosPrivate().patch(
-            `${ADMIN_API_URL.updateGuardTypeStatus}?guardTypeId=${guardTypeId}`
+            `${ADMIN_API_URL.updateGuardTypeStatus}?guardTypeId=${payload._id}`
         );
         const responseDataObject: DataResponse = response.data
         return responseDataObject
@@ -488,7 +535,38 @@ export async function getGuardList(params: any) {
     }
 }
 
-export async function addGuardApi(payload: any) {
+
+export interface AddGuardPayload {
+  name: string;
+  email: string;
+  mobile: string;
+  password: string;
+  gender: string;
+  dateOfBirth: string;
+  height: string;
+  weight: string;
+  language: string;
+  guard: string;
+  guardType: string;
+  joinDate: string;
+  street: string;
+  city: string;
+  state: string;
+  country: string;
+  zipcode: string;
+  address: string;
+  notes: string;
+  guardDocument: any[]; // you can replace `any` with a specific file/document type
+  location: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  countryId: string;
+  stateId: string;
+  cityId: string;
+}
+
+export async function addGuardApi(payload: AddGuardPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuard, payload);
         const responseDataObject: DataResponse = response.data
@@ -544,8 +622,8 @@ export async function updateGuardStatusApi(guardId: string) {
 }
 
 
-export async function getGuardByIdApi(guardId: string){
- try {
+export async function getGuardByIdApi(guardId: string) {
+    try {
         const response = await createAxiosPrivate().get(
             `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}`
         );

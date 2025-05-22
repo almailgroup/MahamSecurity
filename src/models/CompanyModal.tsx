@@ -47,12 +47,12 @@ const CompanyModal: FC<CompanyModalProps> = ({
     const { lng } = useParams();
     const { t } = useTranslation(lng, "validations");
     const companySchema = companyValidationSchema(t);
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0)
+    const [statusFilter, setStatusFilter] = useState<string>("all");
 
-
-    const packageQueryKey = useMemo(
-        () => ["packageList"],
-        []
-    );
 
     const formatDateForInput = (date: Date | null) => {
         if (!date) return "";
@@ -61,7 +61,7 @@ const CompanyModal: FC<CompanyModalProps> = ({
     const todayDate = new Date().toISOString().split("T")[0];
 
     const { data: packageData, isFetching: isLoading, refetch } = useQuery(
-        packageQueryKey,
+        useMemo(() => ["packageList", currentPage, limit, searchText], [currentPage, limit, searchText]),
         async () => {
             const res = await getPackageApi();
             return res.data.packages;
@@ -87,7 +87,8 @@ const CompanyModal: FC<CompanyModalProps> = ({
             expiryDate: editDeviceData?.expiryDate ? new Date(editDeviceData.expiryDate) : null,
         },
         validateOnBlur: false,
-        validate: createZodValidator(companySchema),
+        // validate: createZodValidator(companySchema),
+        validate: createZodValidator(companyValidationSchema(t, !!editDeviceData?._id)),
         onSubmit: async (values) => {
             const payload = {
                 ...values,

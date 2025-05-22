@@ -14,7 +14,7 @@ import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { ChevronRight, Loader, Mail, X } from "lucide-react";
 import { InputIcon } from "@/components/ui/input-icon";
-import { addGuardTypeApi, editGuardTypeApi } from "@/actions/authAction";
+import { addGuardTypeApi, AddGuardTypePayload, editGuardTypeApi, EditGuardTypePayload } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { t } from "i18next";
 import { useParams, useRouter } from "next/navigation";
@@ -48,7 +48,7 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            guardTypeId: editGuardTypeData?._id ?? "",
+            _id: editGuardTypeData?._id ?? "",
             title: editGuardTypeData?.title ?? "",
         },
         validateOnBlur: false,
@@ -66,7 +66,7 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
     });
 
     const { mutateAsync: addGuardTypeApiData } = useMutation(
-        async (data: any) => {
+        async (data: AddGuardTypePayload) => {
             return await addGuardTypeApi(data);
         },
         {
@@ -90,7 +90,7 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
     );
 
     const { mutateAsync: editGuardTypeApiData } = useMutation(
-        async (data: any) => {
+        async (data: EditGuardTypePayload) => {
             return await editGuardTypeApi(data);
         },
         {

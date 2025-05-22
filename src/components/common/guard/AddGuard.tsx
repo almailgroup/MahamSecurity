@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { t } from "i18next";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { countriesList, stateList, citiesList, addGuardApi, getGuardTypeList } from "@/actions/authAction";
+import { countriesList, stateList, citiesList, addGuardApi, getGuardTypeList, AddGuardPayload } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { useFieldArray, useForm } from "react-hook-form"
@@ -115,7 +115,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
 
-    const formik = useFormik({
+    const formik = useFormik<AddGuardPayload>({
         enableReinitialize: true,
 
         initialValues: {
@@ -164,7 +164,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         })
 
     const { mutateAsync: addGuard } = useMutation(
-        async (data: any) => {
+        async (data: AddGuardPayload) => {
             return await addGuardApi(data)
         },
         {

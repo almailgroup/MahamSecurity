@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import { getCompany, deleteCompanyApi, updateCompanyStatusApi } from "@/actions/authAction"
+import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -38,40 +38,38 @@ const CompanyList = () => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
 
     // Create query key for react-query
-    const queryKey = useMemo(
-        () => ["companyList", currentPage, limit, searchText, statusFilter],
-        [currentPage, limit, searchText, statusFilter]
-    )
-
-    // Fetch data using react-query
     const {
         data: companyData,
         isFetching,
         refetch,
     } = useQuery(
-        queryKey,
+        useMemo(
+            () => ["companyList", currentPage, limit, searchText, statusFilter],
+            [currentPage, limit, searchText, statusFilter]
+        ),
         async () => {
             let isActive;
             if (statusFilter === "active") isActive = 1;
             else if (statusFilter === "inactive") isActive = 2;
 
             const params: any = {
-            search: searchText,
-            page: currentPage,
-            limit: limit,
-            ...(isActive !== undefined && { isActive }),
-        };
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                ...(isActive !== undefined && { isActive }),
+            };
 
-        const response = await getCompany(params);
-        setTotal(response.meta.total);
-        return response.data;
+            const response = await getCompany(params);
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
-    )
+    );
+
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -115,10 +113,13 @@ const CompanyList = () => {
         setImagePreviewModal(false)
     }
 
-    const handleChangeStatus = async (data: any) => {
+    const handleChangeStatus = async (data: UpdateCompanyStatusPayload) => {
+
+        console.log("data data", data._id);
+
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"} ${data.name} ?`,
+            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"} ${data?.name} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -129,14 +130,14 @@ const CompanyList = () => {
         if (confirmed.isConfirmed) {
             try {
                 const newStatus = data.isActive === 1 ? 2 : 1;
-                await updateCompanyStatusApi(data._id, newStatus);
+                await updateCompanyStatusApi({ userId: data._id });
 
                 Swal.fire(
                     "Success",
-                    `${data.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
+                    `${data?.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
                     "success"
                 );
-                refetch()
+                refetch();
             } catch (error: any) {
                 Swal.fire("Error", error.message || "Failed to update status", "error");
             }
@@ -145,7 +146,7 @@ const CompanyList = () => {
 
 
     // Handle delete company
-    const handleDelete = async (data: Company) => {
+    const handleDelete = async (data: DeleteCompanyPayload) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Do you want to delete "${data.name}" company?`,
@@ -158,7 +159,7 @@ const CompanyList = () => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteCompanyApi(data._id)
+                    await deleteCompanyApi({ userId: data._id })
                     Swal.fire("Success", `${data.name} company deleted successfully`, "success")
                     return true
                 } catch (error: any) {
@@ -223,7 +224,7 @@ const CompanyList = () => {
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                            {data?.isActive == 1 ? "Active" : "Inactive"}
                         </Badge>
                     </button>
                 );
