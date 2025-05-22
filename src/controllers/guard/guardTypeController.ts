@@ -156,7 +156,7 @@ export const deleteGuardType = async (req: Request, res: Response) => {
         if (guardType.isDeleted === 1) {
             return throwError("guardType.GuardType_already_deleted", StatusCodes.BAD_REQUEST);
         }
-        const guardsUsingType = await Guard.findOne({company: companyId, guardType: _id });
+        const guardsUsingType = await Guard.findOne({guardType: _id});
         if (guardsUsingType) {
             return throwError(
                 "guardType.GuardType_in_use_by_guard",
