@@ -115,7 +115,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)
                 } else {
-                    toast.success("Site added successfully.")
+                    toast.success(data.message)
                     router.push(`list`)
                 }
                 setBtnLoading(false)
@@ -240,7 +240,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 {/* Name */}
                                 <div>
                                     <label htmlFor="name" className="block text-md font-medium mb-2">Site Name</label>
-                                    <Input id="name" type="text" placeholder="Enter site name" {...getFieldProps("name")} />
+                                    <InputIcon id="name" type="text" placeholder="Enter site name" {...getFieldProps("name")} />
                                     <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 

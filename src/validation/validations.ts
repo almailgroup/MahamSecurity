@@ -269,6 +269,47 @@ export const siteValidationSchema = (t: any) =>
       .nonempty({ message: t("site.city_required") }),
   });
 
+export const siteEditValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.name_required") })
+      .min(1, { message: t("site.name_required") })
+      .max(100, { message: t("site.name_max") }),
+
+    email: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.email_required") })
+      .email({ message: t("site.email_invalid") }),
+
+    mobile: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.mobile_required") })
+      .min(8, { message: t("site.mobile_min") })
+      .max(16, { message: t("site.mobile_max") }),
+
+    address: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.address_required") })
+      .min(5, { message: t("site.address_min") }),
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("site.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("site.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("site.city_required") }),
+  });
+
 export const changeEmailSettingValidationSchema = (t: any) => {
   return z.object({
     senderName: z
