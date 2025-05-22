@@ -74,14 +74,6 @@ export const getLeaveList = async (req: Request, res: Response) => {
 export const approveLeave = async (req: Request, res: Response) => {
     try {
         const { leaveId, approvedBy } = req.body;
-
-        if (!leaveId || !approvedBy) {
-            return res.status(400).json({
-                success: false,
-                message: "Leave ID and approver ID are required"
-            });
-        }
-
         const leave = await Leave.findOneAndUpdate(
             { _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 },
             {
@@ -93,25 +85,20 @@ export const approveLeave = async (req: Request, res: Response) => {
         );
 
         if (!leave) {
-            return res.status(404).json({
-                success: false,
-                message: "Leave request not found"
-            });
+            return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
+        if (leave.status === LeaveStatus.APPROVED) {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_already_approved");
+        }
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved", leave);
 
-        return res.status(200).json({
-            success: true,
-            message: "Leave request approved successfully",
-            data: leave
-        });
-
-    } catch (error) {
-        console.error("Approve leave error:", error);
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
-            error: error instanceof Error ? error.message : "Unknown error"
-        });
+    }  catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 };
 

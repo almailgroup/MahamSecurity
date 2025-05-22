@@ -312,7 +312,7 @@ export async function checkPackageLimits(
 // };
 
 
-export async function someCheckTitleExists(title: string): Promise<boolean> {
-  const existing = await GuardType.findOne({ title });
-  return !!existing; // true if exists, false otherwise
+export async function someCheckTitleExists(title: string, company: any): Promise<boolean> {
+  const existing = await GuardType.findOne({ title, company, isDeleted: 0 });
+  return !!existing;
 }
