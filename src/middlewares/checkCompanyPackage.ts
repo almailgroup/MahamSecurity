@@ -3,6 +3,7 @@ import { User } from "../models/userModel";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../utils/handler/errorHandler";
 import { UserType } from "../utils/enum";
+import redisClient from "../utils/helper/redisHelper";
 
 // Array of user types that need package check
 export const PACKAGE_CHECK_USER_TYPES = [
@@ -15,7 +16,7 @@ export const PACKAGE_CHECK_USER_TYPES = [
 ];
 
 // package check
-const validateCompanyPackage = async (user: any) => {
+const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   const companyId =
     user?.userType === UserType.COMPANY ? user._id : user?.companyId;
 
@@ -29,11 +30,11 @@ const validateCompanyPackage = async (user: any) => {
     isDeleted: 0,
   });
 
-  if (!company)
-    throw throwError("company.Company_not_found", StatusCodes.FORBIDDEN);
+  // if (!company)
+  //   throw throwError("company.Company_not_found", StatusCodes.UNAUTHORIZED);
 
-  if (!company.packageId)
-    throw throwError("package.Package_not_found", StatusCodes.FORBIDDEN);
+  // if (!company.packageId)
+  //   throw throwError("package.Package_not_found", StatusCodes.FORBIDDEN);
 
   const currentDate = new Date();
   if (company.expiryDate && currentDate > company.expiryDate) {
@@ -43,7 +44,8 @@ const validateCompanyPackage = async (user: any) => {
       ? "error.expiry_date_in_past"
       : "error.Contact_company_expire_package";
 
-    throw throwError(errorKey, StatusCodes.FORBIDDEN);
+    await redisClient.del(String(user._id));
+    throw throwError(errorKey, !auth ? StatusCodes.FORBIDDEN : StatusCodes.UNAUTHORIZED);
   }
 };
 
@@ -59,11 +61,11 @@ export const checkCompanyPackage = async (req: Request, userType: UserType) => {
 
   if (!user) throw throwError("user.User_not_found", StatusCodes.FORBIDDEN);
 
-  await validateCompanyPackage(user);
+  await validateCompanyPackage(user, true);
 };
 
 // Unauthenticated version
 export const checkCompanyPackageWithoutAuth = async (user: any) => {
   if (!PACKAGE_CHECK_USER_TYPES.includes(user.userType)) return;
-  await validateCompanyPackage(user);
+  await validateCompanyPackage(user, false);
 };

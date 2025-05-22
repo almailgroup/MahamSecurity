@@ -20,15 +20,18 @@ const guardTypeValidator = (req: Request) =>
       })
       .min(2, req.t("validation.title_min"))
       .max(50, req.t("validation.title_max"))
-      .superRefine(async (title, ctx:any) => {
-        const exists = await someCheckTitleExists(title);
+      .superRefine(async (title, ctx) => {
+        const companyId = await getCompanyId(req);
+        const exists = await someCheckTitleExists(title, companyId);
         if (exists) {
           ctx.addIssue({
+            code: z.ZodIssueCode.custom,
             message: req.t("validation.title_already_exists"),
           });
         }
       }),
-  });;
+  });
+
 
 
 const updateGuardTypeValidator = (req: Request) =>
@@ -48,7 +51,8 @@ const updateGuardTypeValidator = (req: Request) =>
       .min(2, req.t("validation.title_min"))
       .max(50, req.t("validation.title_max"))
       .superRefine(async (title, ctx:any) => {
-        const exists = await someCheckTitleExists(title);
+        const companyId = await getCompanyId(req);
+        const exists = await someCheckTitleExists(title, companyId);
         if (exists) {
           ctx.addIssue({
             message: req.t("validation.title_already_exists"),
