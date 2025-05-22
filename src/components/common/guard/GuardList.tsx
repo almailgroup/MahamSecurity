@@ -42,33 +42,31 @@ const GuardList = () => {
     const [editData, setEditData] = useState<Guard | null>(null);
 
     // Create query key for react-query
-    const queryKey = useMemo(
-        () => ["companyList", currentPage, limit, searchText],
-        [currentPage, limit, searchText]
-    )
-
-    // Fetch data using react-query
     const {
         data: guardData,
         isFetching,
         refetch,
     } = useQuery(
-        queryKey,
+        useMemo(
+            () => ["guardList", currentPage, limit, searchText],
+            [currentPage, limit, searchText]
+        ),
         async () => {
             const response = await getGuardList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
-            })
-            setTotal(response.meta.total)
-            return response.data
+            });
+            setTotal(response.meta.total);
+            return response.data;
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
-    )
+    );
+
 
     // Handle search input
     const handleSearch = (value: string) => {

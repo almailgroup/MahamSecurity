@@ -57,7 +57,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const searchParams = useSearchParams();
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
-    
+    const [isDataLoaded, setIsDataLoaded] = useState(false)
+
+
 
     type GuardDoc = {
         name: string;
@@ -114,14 +116,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
-    const getGuardDetailsQueryKey: [string] = useMemo(() => ["get-guard-details"], [])
-    const { data: siteData, isLoading: isGuardDetailLoading, } = useQuery(
-        getGuardDetailsQueryKey,
+    const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
+        useMemo(() => ["get-guard-details", currentPage, limit], [currentPage, limit]),
         async () => {
             const response = await getGuardByIdApi(guardId);
-
-            console.log("response123456", response);
-
             return response?.data
         },
         {
@@ -134,35 +132,35 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         enableReinitialize: true,
 
         initialValues: {
-            _id: siteData?._id ?? "",
-            name: siteData?.name ?? "",
-            email: siteData?.email ?? "",
-            mobile: siteData?.mobile ?? "",
+            _id: guardData?._id ?? "",
+            name: guardData?.name ?? "",
+            email: guardData?.email ?? "",
+            mobile: guardData?.mobile ?? "",
             password: "",
-            gender: siteData?.guard?.gender ?? "",
-            dateOfBirth: siteData?.guard?.dateOfBirth
-                ? siteData.guard.dateOfBirth.split("T")[0]
+            gender: guardData?.guard?.gender ?? "",
+            dateOfBirth: guardData?.guard?.dateOfBirth
+                ? guardData.guard.dateOfBirth.split("T")[0]
                 : "",
-            height: siteData?.guard?.height ?? "",
-            weight: siteData?.guard?.weight ?? "",
-            language: siteData?.guard?.language ?? "",
-            guard: siteData?.guard ?? "", // <-- might not be needed, check your use case
-            guardType: siteData?.guardType?._id ?? "",
-            joinDate: siteData?.guard?.joinDate
-                ? siteData.guard.joinDate.split("T")[0]
+            height: guardData?.guard?.height ?? "",
+            weight: guardData?.guard?.weight ?? "",
+            language: guardData?.guard?.language ?? "",
+            guard: guardData?.guard ?? "", // <-- might not be needed, check your use case
+            guardType: guardData?.guardType?._id ?? "",
+            joinDate: guardData?.guard?.joinDate
+                ? guardData.guard.joinDate.split("T")[0]
                 : "",
-            street: siteData?.address?.street ?? "",
-            city: siteData?.address?.city ?? "",
-            state: siteData?.address?.state ?? "",
-            country: siteData?.address?.country ?? "",
-            zipcode: siteData?.address?.zipCode ?? "",
-            address: siteData?.address?.fullAddress ?? "",
-            notes: siteData?.guard?.notes ?? "",
-            guardDocument: siteData?.guardDocuments ?? [],
-            location: siteData?.location ?? { type: "Point", coordinates: [0, 0] },
-            countryId: siteData?.countryId ?? "",
-            stateId: siteData?.stateId ?? "",
-            cityId: siteData?.cityId ?? "",
+            street: guardData?.address?.street ?? "",
+            city: guardData?.address?.city ?? "",
+            state: guardData?.address?.state ?? "",
+            country: guardData?.address?.country ?? "",
+            zipcode: guardData?.address?.zipCode ?? "",
+            address: guardData?.address?.fullAddress ?? "",
+            notes: guardData?.guard?.notes ?? "",
+            guardDocument: guardData?.guardDocuments ?? [],
+            location: guardData?.location ?? { type: "Point", coordinates: [0, 0] },
+            countryId: guardData?.countryId ?? "",
+            stateId: guardData?.stateId ?? "",
+            cityId: guardData?.cityId ?? "",
         },
 
 
@@ -171,7 +169,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         onSubmit: async (values) => {
             try {
                 console.log("values", values);
-
                 setBtnLoading(true);
                 const data = await editGuard(values); // assume this returns a response
             }
@@ -215,6 +212,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 keepPreviousData: true,
             }
         );
+useEffect(() => {
+  if (guardData) {
+    console.log("Initial guard type ID:", guardData?.guardType?._id);
+  }
+}, [guardData]);
+
+
 
     const handleClickLocationData = (data: any) => {
         if (data) {
@@ -470,39 +474,32 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
-                                <div>
-                                    <label htmlFor="package" className="block text-sm font-medium">
-                                        {t("guard_module.select_guard_type")}
-                                    </label>
-                                    <Select
-                                        value={values.guardType}
-                                        onValueChange={(value) => {
-                                            console.log({ value });
-                                            setFieldValue("guardType", value);
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted">
-                                            <SelectValue placeholder="Select Guard Type" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
-                                                {isGuardTypeLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                {guardTypeData?.data?.map((pkg: any) => (
-                                                    <SelectItem key={pkg._id} value={pkg._id}>
-                                                        {`${pkg.title}`}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                <Select
+                                    value={values.guardType}
+                                    onValueChange={(value) => {
+                                        setFieldValue("guardType", value);
+                                    }}
+                                >
+                                    <SelectTrigger className="input-class text-muted">
+                                        <SelectValue placeholder="Select Guard Type">
+                                            {
+                                                guardTypeData?.data?.find((g: any) => g._id === values.guardType)?.title
+                                            }
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+                                            {isGuardTypeLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                            {guardTypeData?.data?.map((pkg: any) => (
+                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                    {pkg.title}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
 
-                                    <ErrorMessage
-                                        name="guardType"
-                                        component="span"
-                                        className="text-red-600 text-sm"
-                                    />
-                                </div>
 
                                 <div>
                                     <InputIcon
@@ -529,10 +526,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
 
+                                {/* Location */}
                                 <div>
                                     <label className="block text-md font-medium mb-2">Location</label>
                                     <div className="relative">
-                                        <Input
+                                        <InputIcon
                                             id="address"
                                             type="text"
                                             placeholder="Enter Area and Number"
@@ -581,12 +579,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label className="block text-md font-medium mb-2">State</label>
                                     <Select
-                                        value={getFieldProps("stateId").value}
+                                        value={values.stateId || ""}
                                         onValueChange={(value) => {
                                             setFieldValue("stateId", value)
                                             setStateId(value)
                                             setFieldValue("cityId", "")
                                         }}
+                                    // disabled={!countryId || stateFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder="Select State" />
@@ -606,8 +605,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label className="block text-md font-medium mb-2">City</label>
                                     <Select
-                                        value={getFieldProps("cityId").value}
-                                        onValueChange={(value) => setFieldValue("cityId", value)}
+                                        value={values.cityId || ""}
+                                        onValueChange={(value) => {
+                                            setFieldValue("cityId", value)
+                                        }}
+                                    // disabled={!stateId || cityFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder="Select City" />

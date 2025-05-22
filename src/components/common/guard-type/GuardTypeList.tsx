@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi } from "@/actions/authAction";
+import { getGuardTypeList, deleteGuardTypeApi, updateGuardTypeStatusApi, UpdateGuardTypeStatusPayload, DeleteGuardTypePayload } from "@/actions/authAction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -63,36 +63,43 @@ const GuardTypeList = ({ }: Props) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
 
-    const queryKey = useMemo(
-        () => ["guardTypeList", debouncedSearchText, currentPage, limit, statusFilter],
-        [debouncedSearchText, currentPage, limit, statusFilter]
+
+    // 👇 Memoize the query key
+
+    const {
+        data: guardTypeData,
+        isFetching,
+        isLoading,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["guardTypeList", debouncedSearchText, currentPage, limit, statusFilter],
+            [debouncedSearchText, currentPage, limit, statusFilter]
+        ),
+        async () => {
+            let isActive;
+            if (statusFilter === "active") isActive = 1;
+            else if (statusFilter === "inactive") isActive = 2;
+
+            const params = {
+                search: debouncedSearchText,
+                page: currentPage,
+                limit,
+                ...(isActive !== undefined && { isActive }),
+            };
+
+            const response = await getGuardTypeList(params);
+            setTotal(response.meta.total); 
+            return response;      
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
     );
 
-    const { data: guardTypeData, isFetching, isLoading, refetch } = useQuery(
-    ["guardTypeList", debouncedSearchText, currentPage, limit, statusFilter],
-    () => {
-        let isActive;
-        if (statusFilter === "active") isActive = 1;
-        else if (statusFilter === "inactive") isActive = 2;
 
-        const params = {
-            search: debouncedSearchText,
-            page: currentPage,
-            limit: limit,
-            ...(isActive !== undefined && { isActive }),
-        };
-        return getGuardTypeList(params);
-    },
-    {
-        enabled: true,
-        refetchOnWindowFocus: false,
-        keepPreviousData: true,
-        onSuccess: (data) => {
-            setListData(data.data);
-            setTotal(data.meta.total);
-        },
-    }
-);
 
     const handleSearch = (value: string) => {
         setSearchText(value)
@@ -130,7 +137,7 @@ const GuardTypeList = ({ }: Props) => {
     };
 
 
-    const handleChangeStatus = async (data: any) => {
+    const handleChangeStatus = async (data: UpdateGuardTypeStatusPayload) => {
 
         console.log("data", data);
 
@@ -147,7 +154,8 @@ const GuardTypeList = ({ }: Props) => {
 
         if (confirmed.isConfirmed) {
             try {
-                await updateGuardTypeStatusApi(data._id);
+                await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
+
                 Swal.fire(
                     "Success",
                     `${data.title} ${data.isActive == 1 ? "inactive" : "active"
@@ -161,7 +169,7 @@ const GuardTypeList = ({ }: Props) => {
         }
     };
 
-    const handleDelete = async (data: any) => {
+    const handleDelete = async (data: DeleteGuardTypePayload) => {
         console.log("delete", data);
 
         const confirmed = await Swal.fire({
@@ -176,7 +184,7 @@ const GuardTypeList = ({ }: Props) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteGuardTypeApi(data._id);
+                    await deleteGuardTypeApi(data);
                     Swal.fire(
                         "Success",
                         `${data.title} Guard type deleted successfully`,
@@ -230,7 +238,7 @@ const GuardTypeList = ({ }: Props) => {
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
                                         <Edit size={20} />
                                     </Button>
                                 </TooltipTrigger>
@@ -241,7 +249,7 @@ const GuardTypeList = ({ }: Props) => {
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
                                         <Trash2 size={20} />
                                     </Button>
                                 </TooltipTrigger>
