@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -6,6 +8,14 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.reader(Charsets.UTF_8).use { reader ->
+        keystoreProperties.load(reader)
+    }
 }
 
 android {
@@ -34,11 +44,33 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        getByName("debug") {
+            keyAlias = keystoreProperties.getProperty("debug.keyAlias")
+            keyPassword = keystoreProperties.getProperty("debug.keyPassword")
+            storeFile = file(keystoreProperties.getProperty("debug.storeFile"))
+            storePassword = keystoreProperties.getProperty("debug.storePassword")
+        }
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("release.keyAlias")
+            keyPassword = keystoreProperties.getProperty("release.keyPassword")
+            storeFile = file(keystoreProperties.getProperty("release.storeFile"))
+            storePassword = keystoreProperties.getProperty("release.storePassword")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
+
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
