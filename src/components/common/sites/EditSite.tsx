@@ -9,7 +9,8 @@ import { ArrowLeft, Loader, LocateFixed, Mail } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { createZodValidator, handleApiError } from "@/lib/validation"
-import { editSite, getOneSite, citiesList, countriesList, stateList } from "@/actions/authAction"
+import { citiesList, countriesList, stateList } from "@/actions/authAction"
+import { editSite, getOneSite } from "@/actions/siteAction"
 import { InputIcon } from "@/components/ui/input-icon"
 import PhoneInput from "@/components/ui/phone-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -32,9 +33,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const schema = siteEditValidationSchema(t)
 
     // Get site details
-    const getSiteDetailsQueryKey = useMemo(() => ["get-site-details", siteId], [siteId])
     const { data: siteData, isFetching: siteFetching } = useQuery(
-        getSiteDetailsQueryKey,
+        useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
             const response = await getOneSite(siteId)
             return response?.data
@@ -47,9 +47,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // country list
-    const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
     const { data: countriesData, isFetching: countryFetching } = useQuery(
-        listCountriesQueryKey,
+        useMemo(() => ["list-countries"], []),
         async () => {
             const response = await countriesList({ params: { isAll: 1 } })
             return response?.data
@@ -61,9 +60,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // state list
-    const listStatesQueryKey: [string, any] = useMemo(() => ["list-states", countryId], [countryId])
     const { data: statesData, isFetching: stateFetching } = useQuery(
-        listStatesQueryKey,
+        useMemo(() => ["list-states", countryId], [countryId]),
         async () => {
             if (countryId) {
                 const response = await stateList(countryId)
@@ -77,9 +75,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // city list
-    const listCityQueryKey: [string, any] = useMemo(() => ["list-cities", stateId], [stateId])
     const { data: citiesData, isFetching: cityFetching } = useQuery(
-        listCityQueryKey,
+        useMemo(() => ["list-cities", stateId], [stateId]),
         async () => {
             if (stateId) {
                 const response = await citiesList(stateId)
@@ -114,36 +111,21 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         onSubmit: async (values) => {
             setBtnLoading(true)
             try {
-                // Prepare the data to submit - ensure all fields are strings or proper types
                 const dataToSubmit = {
+                    ...values,
                     siteId: siteId,
-                    name: String(values.name || ""),
-                    email: String(values.email || ""),
-                    mobile: String(values.mobile || ""),
-                    address: String(values.address || ""), 
-                    street: String(values.street || ""),
-                    city: String(values.city || ""),
-                    state: String(values.state || ""),
-                    country: String(values.country || ""),
-                    zipcode: String(values.zipcode || ""),
-                    coordinates: Array.isArray(values.coordinates) ? values.coordinates : [0, 0],
-                    countryId: String(values.countryId || ""),
-                    stateId: String(values.stateId || ""),
-                    cityId: String(values.cityId || "")
                 }
-                const result = await editSiteApi(dataToSubmit)
+                await editSiteApi(dataToSubmit)
                 setBtnLoading(false)
-                console.log("API result:", result) // Debug log
 
             } catch (error) {
-                console.error("Form submission error:", error)
                 setBtnLoading(false)
                 toast.error("Failed to update site. Please try again.")
             }
         },
     })
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
 
     // Edit Site mutation with improved error handling
     const { mutateAsync: editSiteApi } = useMutation(
@@ -338,11 +320,11 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                 <Loading />
             ) : (
                 <Card className="mb-6">
-                    <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                        <CardTitle>{t("site.edit_site")}</CardTitle>
+                    <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
+                        {/* <CardTitle>{t("site.edit_site")}</CardTitle> */}
                         <div className="flex justify-end items-center gap-2">
                             <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
-                                <ArrowLeft className="me-1" /> Back
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>
                     </CardHeader>
@@ -354,18 +336,18 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         {/* Name */}
                                         <div>
-                                            <label htmlFor="name" className="block text-md font-medium mb-2">Site Name</label>
-                                            <InputIcon id="name" type="text" placeholder="Enter site name" {...getFieldProps("name")} />
+                                            <label htmlFor="name" className="block text-md font-medium mb-2">{t("site.site_name")}</label>
+                                            <InputIcon id="name" type="text" placeholder={t("site.enter_site_name")} {...getFieldProps("name")} />
                                             <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
                                         {/* Email */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">Email Address</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.email")}</label>
                                             <InputIcon
                                                 type="email"
                                                 prefixIcon={<Mail className="text-primary" />}
-                                                placeholder="Enter Email Address"
+                                                placeholder={t("site.enter_email")}
                                                 {...getFieldProps("email")}
                                             />
                                             <ErrorMessage name="email" component="p" className="text-red-600 text-md mt-1" />
@@ -373,7 +355,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Mobile */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">Mobile</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.mobile")}</label>
                                             <PhoneInput
                                                 field={{
                                                     name: "mobile",
@@ -387,12 +369,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Location */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">Location</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.location")}</label>
                                             <div className="relative">
                                                 <InputIcon
                                                     id="address"
                                                     type="text"
-                                                    placeholder="Enter Area and Number"
+                                                    placeholder={t("site.enter_location")}
                                                     {...getFieldProps("address")}
                                                     disabled={locationFiledDisable}
                                                 />
@@ -408,7 +390,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Country */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">Country</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.country")}</label>
                                             <Select
                                                 value={values.countryId || ""}
                                                 onValueChange={(value) => {
@@ -421,7 +403,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 disabled={countryFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder="Select Country" />
+                                                    <SelectValue placeholder={t("site.select_country")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {countriesData?.map((country: any) => (
@@ -436,7 +418,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* State */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">State</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.state")}</label>
                                             <Select
                                                 value={values.stateId || ""}
                                                 onValueChange={(value) => {
@@ -447,7 +429,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             // disabled={!countryId || stateFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder="Select State" />
+                                                    <SelectValue placeholder={t("site.select_state")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {statesData?.map((state: any) => (
@@ -462,7 +444,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* City */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">City</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.city")}</label>
                                             <Select
                                                 value={values.cityId || ""}
                                                 onValueChange={(value) => {
@@ -471,7 +453,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             // disabled={!stateId || cityFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder="Select City" />
+                                                    <SelectValue placeholder={t("site.select_city")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {citiesData?.map((city: any) => (
@@ -488,7 +470,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                     {/* Submit Button */}
                                     <div className="border-t border-border pt-6">
                                         <Button type="submit" disabled={btnLoading} className="w-full h-10 text-sm">
-                                            {btnLoading ? <Loader /> : "Update"}
+                                            {btnLoading ? <Loader /> : t("site.update")}
                                         </Button>
                                     </div>
                                 </form>

@@ -1,16 +1,16 @@
 "use client";
+import { createEmailSettings, CreateEmailSettingsPayload, getEmailSettings } from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 import { changeEmailSettingValidationSchema } from "@/validation/validations";
+import { ErrorMessage, FormikProvider, useFormik } from "formik";
 import { Loader } from "lucide-react";
+import { useMemo } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
-import { createZodValidator, handleApiError } from "@/lib/validation";
-import { Input } from "@/components/ui/input";
-import { createEmailSettings, CreateEmailSettingsPayload, getEmailSettings } from "@/actions/profileAction";
-import { ErrorMessage, FormikProvider, useFormik } from "formik";
-import { useMemo } from "react";
-import Loading from "../loader";
+import Loading2 from "../loader2";
 
 const EmailSettings = ({ t }: { t: (key: string) => string }) => {
 
@@ -77,7 +77,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     return (
         <Card>
             {isFetching ?
-                <Loading />
+                <Loading2 />
                 :
                 <>
                     <CardHeader className="pb-0 xl:pb-0">
@@ -248,10 +248,11 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                 </div>
-
-                                <Button disabled={btnLoading} type="submit" className="w-full">
-                                    {btnLoading ? <Loader /> : t("auth.save")}
-                                </Button>
+                                <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                    <Button disabled={btnLoading} type="submit" className="min-w-28">
+                                        {btnLoading ? <Loader /> : t("auth.save")}
+                                    </Button>
+                                </CardFooter>
                             </form>
                         </FormikProvider>
                     </CardContent>
