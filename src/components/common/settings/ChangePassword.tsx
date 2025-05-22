@@ -12,127 +12,122 @@ import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { z } from "zod";
-import { handleApiError } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { FormikProvider, useFormik, ErrorMessage } from "formik";
 
 const ChangePassword = ({ t }: { t: (key: string) => string }) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const schema = getChangePasswordSchema(t);
 
-    const form = useForm<z.infer<typeof schema>>({
-        resolver: zodResolver(schema),
-        reValidateMode: "onChange",
-        mode: "onChange",
-        defaultValues: {
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
             currentPassword: "",
             newPassword: "",
             confirmPassword: "",
         },
+        validateOnBlur: false,
+        validate: createZodValidator(schema),
+        onSubmit: async (values) => {
+            console.log(values, "qasssssssssssss");
+            
+            setBtnLoading(true);
+            try {
+                await changePasswordApi(values);
+            } catch (error) {
+                setBtnLoading(false);
+            }
+        },
     });
 
-    const { mutateAsync: updateProfile } = useMutation(
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, resetForm, values } = formik;
+
+    const { mutateAsync: changePasswordApi } = useMutation(
         async (data: any) => {
             const response = await changePassword(data);
             return response;
         },
         {
-            onSuccess: (response) => {
-                const errorStatus = response?.status;
+            onSuccess: async (data: any) => {
+                console.log(data?.error, "asaaaa");
+                
+                const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(response?.error);
+                    handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success(response.message);
-                    form.reset();
+                    toast.success(data.message);
+                    resetForm();
                 }
                 setBtnLoading(false);
             },
             onError: (error: any) => {
                 setBtnLoading(false);
             },
-            onSettled: () => {
-                setBtnLoading(false);
-            },
         }
     );
-
-    async function onSubmit(values: z.infer<typeof schema>) {
-        try {
-            setBtnLoading(true); // Start the loader
-            await updateProfile(values);
-        } catch (error) {
-            console.error("API Error:", error);
-            setBtnLoading(false); // Stop the loader in case of error
-        }
-    }
 
     return (
         <Card>
             <CardHeader className="pb-0 xl:pb-0">
             </CardHeader>
             <CardContent>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="">
+                <FormikProvider value={formik}>
+                    <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
-                            <FormField
-                                control={form.control}
-                                name="currentPassword"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <InputPassWord
-                                                type="password"
-                                                labelText={t("general_module.old_password")}
-                                                placeholder={t("general_module.enter_old_password")}
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="newPassword"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <InputPassWord
-                                                type="password"
-                                                labelText={t("general_module.new_password")}
-                                                placeholder={t("general_module.enter_new_password")}
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="confirmPassword"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <InputPassWord
-                                                type="password"
-                                                groupClassName="md:col-span-2"
-                                                labelText={t("general_module.confirm_password")}
-                                                placeholder={t("general_module.enter_confirm_password")}
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            <div>
+                                <InputPassWord
+                                    type="password"
+                                    labelText={t("general_module.old_password")}
+                                    placeholder={t("general_module.enter_old_password")}
+                                    {...getFieldProps("currentPassword")}
+                                />
+                                <ErrorMessage
+                                    name="currentPassword"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                />
+                            </div>
+
+                            <div>
+                                <InputPassWord
+                                    type="password"
+                                    labelText={t("general_module.new_password")}
+                                    placeholder={t("general_module.enter_new_password")}
+                                    {...getFieldProps("newPassword")}
+                                />
+                                <ErrorMessage
+                                    name="newPassword"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                />
+                            </div>
+
+                            <div>
+                                <InputPassWord
+                                    type="password"
+                                    groupClassName="md:col-span-2"
+                                    labelText={t("general_module.confirm_password")}
+                                    placeholder={t("general_module.enter_confirm_password")}
+                                    {...getFieldProps("confirmPassword")}
+                                />
+                                <ErrorMessage
+                                    name="confirmPassword"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                />
+                            </div>
+
                         </div>
 
                         <Button disabled={btnLoading} type="submit" className="w-full">
                             {btnLoading ? <Loader /> : t("auth.save")}
                         </Button>
+
                     </form>
-                </Form>
+                </FormikProvider >
             </CardContent>
-        </Card>
+        </Card >
     );
 }
 
