@@ -85,7 +85,7 @@ const OtpVerify = () => {
         try {
             setFieldValue("otp", "");
             const response = await resendOtp({
-                preToken: token,
+                preToken: token ?? "",
                 type: values.type,
             });
 

@@ -9,7 +9,8 @@ import { ArrowLeft, Loader, LocateFixed, Mail } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { createZodValidator, handleApiError } from "@/lib/validation"
-import { editSite, getOneSite, citiesList, countriesList, stateList } from "@/actions/authAction"
+import { citiesList, countriesList, stateList } from "@/actions/authAction"
+import { editSite, getOneSite } from "@/actions/siteAction"
 import { InputIcon } from "@/components/ui/input-icon"
 import PhoneInput from "@/components/ui/phone-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -114,36 +115,21 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         onSubmit: async (values) => {
             setBtnLoading(true)
             try {
-                // Prepare the data to submit - ensure all fields are strings or proper types
                 const dataToSubmit = {
+                    ...values,
                     siteId: siteId,
-                    name: String(values.name || ""),
-                    email: String(values.email || ""),
-                    mobile: String(values.mobile || ""),
-                    address: String(values.address || ""), 
-                    street: String(values.street || ""),
-                    city: String(values.city || ""),
-                    state: String(values.state || ""),
-                    country: String(values.country || ""),
-                    zipcode: String(values.zipcode || ""),
-                    coordinates: Array.isArray(values.coordinates) ? values.coordinates : [0, 0],
-                    countryId: String(values.countryId || ""),
-                    stateId: String(values.stateId || ""),
-                    cityId: String(values.cityId || "")
                 }
-                const result = await editSiteApi(dataToSubmit)
+                await editSiteApi(dataToSubmit)
                 setBtnLoading(false)
-                console.log("API result:", result) // Debug log
 
             } catch (error) {
-                console.error("Form submission error:", error)
                 setBtnLoading(false)
                 toast.error("Failed to update site. Please try again.")
             }
         },
     })
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
 
     // Edit Site mutation with improved error handling
     const { mutateAsync: editSiteApi } = useMutation(

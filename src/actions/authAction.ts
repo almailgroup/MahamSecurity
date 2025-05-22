@@ -50,6 +50,7 @@ export async function logout() {
 interface ChangePasswordPayload {
     currentPassword: string,
     newPassword: string,
+    confirmPassword: string,
 }
 
 export async function changePassword(payload: ChangePasswordPayload) {
@@ -98,9 +99,12 @@ export async function getProfile() {
 }
 
 interface Google2faCheckLoginPayload {
-    email: string,
+    email?: string,
     otp: string,
+    mobile?: string,
+    type: number
 }
+
 
 export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
     try {
@@ -151,7 +155,12 @@ export async function google2faCheck(payload: google2faCheckPayload) {
     }
 }
 
-export async function forgotPassword(payload: any) {
+interface forgotPasswordPayload {
+    email?: string,
+    mobile?: string,
+}
+
+export async function forgotPassword(payload: forgotPasswordPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.forgotPassword, payload)
         const responseDataObject: DataResponse = response.data
@@ -165,7 +174,14 @@ export async function forgotPassword(payload: any) {
     }
 }
 
-export async function verifyOtp(payload: any) {
+interface verifyOtpPayload {
+    otp: string,
+    token: string,
+    verifyType: number
+    type: number
+}
+
+export async function verifyOtp(payload: verifyOtpPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.verifyOtp, payload)
         const responseDataObject: DataResponse = response.data
@@ -178,7 +194,14 @@ export async function verifyOtp(payload: any) {
     }
 }
 
-export async function resetPassword(payload: any) {
+interface resetPasswordPayload {
+    password: string,
+    confirmPassword: string,
+    token: string
+    type: number
+}
+
+export async function resetPassword(payload: resetPasswordPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.resetPassword, payload)
         const responseDataObject: DataResponse = response.data
@@ -192,7 +215,12 @@ export async function resetPassword(payload: any) {
     }
 }
 
-export async function resendOtp(payload: any) {
+interface resendOtpPayload {
+    preToken: string,
+    type: number,
+}
+
+export async function resendOtp(payload: resendOtpPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.resendOtp, payload)
         const responseDataObject: DataResponse = response.data
@@ -220,7 +248,14 @@ export const updateCredential = async ({ type }: { type: Number }) => {
     }
 }
 
-export async function changeCredential(payload: any) {
+interface changeCredentialPayload {
+    email?: string,
+    mobile?: string,
+    token: string,
+    type: number
+}
+
+export async function changeCredential(payload: changeCredentialPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.changeCredential, payload)
         const responseDataObject: DataResponse = response.data
@@ -307,7 +342,6 @@ export async function updateCompanyStatusApi(userId: string, isActive: number) {
 }
 
 
-
 //Packages
 export async function getPackageApi() {
     try {
@@ -321,87 +355,6 @@ export async function getPackageApi() {
         }));
     }
 }
-
-// Sites
-
-export async function sitesList(params: any) {
-    try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2
-        }));
-    }
-}
-
-export async function updateSiteStatus(id: any) {
-    try {
-        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateSiteStatus}?siteId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2
-        }));
-    }
-}
-
-export async function deleteSite(id: any) {
-    try {
-        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteSite}?siteId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2
-        }));
-    }
-}
-
-export async function addSite(payload: any) {
-    try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addSite, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2
-        }));
-    }
-}
-
-export async function editSite(payload: any) {
-    try {
-        const response = await createAxiosPrivate().put(ADMIN_API_URL.editSite, payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2
-        }));
-    }
-}
-
-export async function getOneSite(id: any) {
-    try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2
-        }));
-    }
-}
-
 
 // Guard Type
 export async function getGuardTypeList(params: any) {
@@ -544,8 +497,8 @@ export async function updateGuardStatusApi(guardId: string) {
 }
 
 
-export async function getGuardByIdApi(guardId: string){
- try {
+export async function getGuardByIdApi(guardId: string) {
+    try {
         const response = await createAxiosPrivate().get(
             `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}`
         );
