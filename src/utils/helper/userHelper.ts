@@ -117,6 +117,44 @@ export async function getCompanyId(req: Request) {
   return companyId;
 }
 
+export async function getCompanyIdFromUser(req: Request) {
+  const { _id: userId, userType } = req.user;
+
+  if (
+    userType === UserType.SUB_ADMIN
+  ) {
+    const user = await User.findById(userId);
+    if (!user || !user.companyId) {
+      throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+    return user.companyId;
+  }
+
+  return null; // Return null if not a SUB_ADMIN
+}
+
+export async function getCompany(req: Request) {
+  const { _id: companyId, userType } = req.user;
+
+  if (
+    userType === UserType.SUB_ADMIN
+  ) {
+    const companyIdFromUser = await getCompanyIdFromUser(req);
+    if (!companyIdFromUser) {
+      throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+    return companyIdFromUser;
+  }
+
+  // If the user is not a SUB_ADMIN, use the ID from req.user
+  if (!companyId) {
+    throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
+  }
+
+  return companyId;
+}
+
+
 export async function emailExistsForOtherUser(email?: string, userId?: string) {
   if (email) {
     const existingUser = await User.findOne({

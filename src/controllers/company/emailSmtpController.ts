@@ -3,9 +3,11 @@ import { EmailSmtpSetting } from "../../models/emailSmtpSettingModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { getCompany } from "../../utils/helper/userHelper";
 
 export const createEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
+        const companyId = await getCompany(req);
         const {
             senderName,
             senderEmail,
@@ -17,14 +19,13 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
             smtpPort
         } = req.body;
 
-        // Try to find existing settings
-        const existingSetting = await EmailSmtpSetting.findOne({ isDeleted: 0 });
+        const existingSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: companyId });
 
-        // Update if exists, otherwise create (upsert: true)
         await EmailSmtpSetting.findOneAndUpdate(
-            { isDeleted: 0 },
+            { isDeleted: 0, company: companyId },
             {
                 $set: {
+                    company: companyId,
                     senderName,
                     senderEmail,
                     smtpDriver,
@@ -56,23 +57,26 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
 
 export const getEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
+        const companyId = await getCompany(req);
 
-        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0 });
+        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: companyId });
         if (!smtpSetting) {
             return throwError("emailSettings.SMTP_settings_not_found", StatusCodes.NOT_FOUND);
         }
-        const { company, isDeleted, __v, createdAt, updatedAt, isActive, ...filteredSettings } = smtpSetting.toObject() as any;
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_fetched", filteredSettings);
+        const {  isDeleted, __v, isActive, ...filteredSettings } = smtpSetting.toObject();
+
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "emailSettings.SMTP_settings_fetched", filteredSettings);
     } catch (error: any) {
-        return await prepareErrorResponse(
+        return prepareErrorResponse(
             req,
             res,
             error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-}
+};
+
 
 
 export default {
