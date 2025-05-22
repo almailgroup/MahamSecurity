@@ -9,6 +9,10 @@ export interface attendanceModelDoc {
     ipAddress: string;
     deviceInfo: string;
     autoCheckedOut: boolean;
+    manualCheckIn: boolean;
+    manualCheckInBy: mongoose.ObjectId;
+    manualCheckOut: boolean;
+    manualCheckOutBy: mongoose.ObjectId;
     checkInLocation: {
         address: {
             fullAddress: string;
@@ -77,6 +81,24 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
         autoCheckedOut: {
             type: Boolean,
             default: false,
+        },
+        manualCheckIn: {
+            type: Boolean,
+            default: false,
+        },
+        manualCheckInBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        manualCheckOut: {
+            type: Boolean,
+            default: false,
+        },
+        manualCheckOutBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
         },
         checkInLocation: {
             address: {
