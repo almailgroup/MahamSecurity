@@ -219,11 +219,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <Card className="mb-6">
-            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t("site.add_site")}</CardTitle>
+            <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
+                {/* <CardTitle>{t("site.add_site")}</CardTitle> */}
                 <div className="flex justify-end items-center gap-2">
                     <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
-                        <ArrowLeft className="me-1" /> Back
+                        <ArrowLeft className="me-1" /> {t("general_module.back")}
                     </Button>
                 </div>
             </CardHeader>
@@ -235,18 +235,18 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-md font-medium mb-2">Site Name</label>
-                                    <InputIcon id="name" type="text" placeholder="Enter site name" {...getFieldProps("name")} />
+                                    <label htmlFor="name" className="block text-md font-medium mb-2">{t("site.site_name")}</label>
+                                    <InputIcon id="name" type="text" placeholder={t("site.enter_site_name")} {...getFieldProps("name")} />
                                     <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
                                 {/* Email */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Email Address</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.email")}</label>
                                     <InputIcon
                                         type="email"
                                         prefixIcon={<Mail className="text-primary" />}
-                                        placeholder="Enter Email Address"
+                                        placeholder={t("site.enter_email")}
                                         {...getFieldProps("email")}
                                     />
                                     <ErrorMessage name="email" component="p" className="text-red-600 text-md mt-1" />
@@ -254,7 +254,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Mobile */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Mobile</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.mobile")}</label>
                                     <PhoneInput
                                         field={{
                                             name: "mobile",
@@ -268,10 +268,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Password</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.password")}</label>
                                     <InputPassWord
                                         type="password"
-                                        placeholder="Enter password"
+                                        placeholder={t("site.enter_password")}
                                         {...getFieldProps("password")}
                                     />
                                     <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
@@ -279,12 +279,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Location */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Location</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.location")}</label>
                                     <div className="relative">
                                         <InputIcon
                                             id="address"
                                             type="text"
-                                            placeholder="Enter Area and Number"
+                                            placeholder={t("site.enter_location")}
                                             {...getFieldProps("address")}
                                             disabled={locationFiledDisable}
                                         />
@@ -300,7 +300,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Country */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Country</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.country")}</label>
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
@@ -312,7 +312,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder="Select Country" />
+                                            <SelectValue placeholder={t("site.select_country")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {countriesData?.map((country: any) => (
@@ -327,7 +327,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* State */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">State</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.state")}</label>
                                     <Select
                                         value={getFieldProps("stateId").value}
                                         onValueChange={(value) => {
@@ -337,7 +337,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder="Select State" />
+                                            <SelectValue placeholder={t("site.select_state")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {statesData?.map((state: any) => (
@@ -352,13 +352,13 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* City */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">City</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.city")}</label>
                                     <Select
                                         value={getFieldProps("cityId").value}
                                         onValueChange={(value) => setFieldValue("cityId", value)}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder="Select City" />
+                                            <SelectValue placeholder={t("site.select_city")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {citiesData?.map((city: any) => (
@@ -375,7 +375,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                             {/* Submit Button */}
                             <div className="border-t border-border pt-6">
                                 <Button type="submit" disabled={btnLoading} className="w-full h-10 text-sm">
-                                    {btnLoading ? <Loader /> : "Submit"}
+                                    {btnLoading ? <Loader /> : t("site.submit")}
                                 </Button>
                             </div>
                         </form>

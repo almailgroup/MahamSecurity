@@ -243,7 +243,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <DataTable
-                title={t("site.site_list")}
+                // title={t("site.site_list")}
                 columns={columns}
                 data={siteData || []}
                 searchKey="name, email, mobile"
