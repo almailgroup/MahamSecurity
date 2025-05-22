@@ -68,6 +68,7 @@ export const createAxiosPrivate = (): AxiosInstance => {
         const decryptedData = new Security().decrypt(response.data);
         response.data = decryptedData;
       }
+      const statusCode = response.status;
       return response;
     },
     async (error: AxiosError): Promise<never> => {
@@ -76,6 +77,9 @@ export const createAxiosPrivate = (): AxiosInstance => {
       };
       if (error.response) {
         const status = error.response.status;
+        if (status == 406) {
+          return Promise.reject(error);
+        }
         if (status === 401 && !prevRequest.retry) {
           const tokenData: any = await refreshSessionToken();
           if (tokenData?.accessToken) {

@@ -59,7 +59,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             smtpUsername: emailSettingData?.smtpUsername ?? "",
             smtpPassword: emailSettingData?.smtpPassword ?? "",
             smtpEncryption: emailSettingData?.smtpEncryption ?? "",
-            smtpPort: emailSettingData?.smtpPort ?? "",
+            smtpPort: String(emailSettingData?.smtpPort) ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
