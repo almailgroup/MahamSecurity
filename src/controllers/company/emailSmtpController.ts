@@ -3,11 +3,11 @@ import { EmailSmtpSetting } from "../../models/emailSmtpSettingModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
-import { getCompany } from "../../utils/helper/userHelper";
+import { getSuperAdminId } from "../../utils/helper/userHelper";
 
 export const createEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
-        const companyId = await getCompany(req);
+        const adminId = await getSuperAdminId(req);
         const {
             senderName,
             senderEmail,
@@ -19,13 +19,13 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
             smtpPort
         } = req.body;
 
-        const existingSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: companyId });
+        const existingSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: adminId });
 
         await EmailSmtpSetting.findOneAndUpdate(
-            { isDeleted: 0, company: companyId },
+            { isDeleted: 0, company: adminId },
             {
                 $set: {
-                    company: companyId,
+                    company: adminId,
                     senderName,
                     senderEmail,
                     smtpDriver,
@@ -57,9 +57,9 @@ export const createEmailSmtpSettings = async (req: Request, res: Response) => {
 
 export const getEmailSmtpSettings = async (req: Request, res: Response) => {
     try {
-        const companyId = await getCompany(req);
+        const adminId = await getSuperAdminId(req);
 
-        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: companyId }).select("-__v -isDeleted");
+        const smtpSetting = await EmailSmtpSetting.findOne({ isDeleted: 0, company: adminId }).select("-__v -isDeleted");
         if (!smtpSetting) {
             return throwError("emailSettings.SMTP_settings_not_found", StatusCodes.NOT_FOUND);
         }
