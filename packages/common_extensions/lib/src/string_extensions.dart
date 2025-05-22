@@ -103,6 +103,8 @@ extension StringExtensions on String {
       return date.toLocalString("dd MMM yyyy");
     }
   }
+
+  String toDefaultProfile() => (isNotEmpty) ? trim().split(' ').map((l) => l[0]).take(2).join().toUpperCase() : '';
 }
 
 extension NullableStringExtensions on String? {
