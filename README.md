@@ -56,6 +56,14 @@ GoRoute(path: 'support',builder: (context, state) {
 Use navigation like below example:    
 Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => User()), (route) => false);=> context.go('/user);
 Navigator.push(context,MaterialPageRoute(builder: (context) => User()),); => context.push('/user);
+
+
+Use nested route using current path:
+extension BuildContextExtension on BuildContext {
+  String get currentPath => GoRouter.of(this).routeInformationProvider.value.uri.path;
+}
+context.push('${context.currentPath}/profile')
+
 ```
 
 #### Import:
