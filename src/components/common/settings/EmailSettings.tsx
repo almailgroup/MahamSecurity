@@ -35,6 +35,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         },
         {
             onSuccess: (response) => {
+                console.log("HERERE");
                 const errorStatus = response?.status;
                 if (errorStatus == 2) {
                     handleApiError(response?.error, setFieldError);
@@ -43,6 +44,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                 }
             },
             onError: (error: any) => {
+                console.log(error);
             },
             onSettled: () => {
             },

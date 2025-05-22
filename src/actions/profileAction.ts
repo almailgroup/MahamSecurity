@@ -34,6 +34,7 @@ export async function getEmailSettings() {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
+        console.log("PROFILE AUCTION", error);
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2
