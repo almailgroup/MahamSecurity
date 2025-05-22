@@ -12,8 +12,8 @@ class VisitorEntryState extends Equatable with FormzMixin {
     this.lastName = const UserNameInput.pure(),
     this.mobile = const MobileInput.pure(),
     this.purpose = const ExtraInput.pure(),
-    this.vehicleType = '',
-    this.vehicleNumber = '',
+    this.vehicleType = const ExtraInput.pure(),
+    this.vehicleNumber = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
   });
 
@@ -21,23 +21,23 @@ class VisitorEntryState extends Equatable with FormzMixin {
   final UserNameInput lastName;
   final MobileInput mobile;
   final ExtraInput purpose;
-  final String vehicleType;
-  final String vehicleNumber;
+  final ExtraInput vehicleType;
+  final ExtraInput vehicleNumber;
   final ProgressStatus<VisitorData> status;
 
   @override
   List<Object?> get props => [firstName, lastName, mobile, purpose, vehicleType, vehicleNumber, status];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [firstName, lastName, mobile,  purpose];
+  List<FormzInput<Object, Object?>> get inputs => [firstName, lastName, mobile,  purpose,vehicleType, vehicleNumber,];
 
   VisitorEntryState copyWith({
     UserNameInput? firstName,
     UserNameInput? lastName,
     MobileInput? mobile,
     ExtraInput? purpose,
-    String? vehicleType,
-    String? vehicleNumber,
+    ExtraInput? vehicleType,
+    ExtraInput? vehicleNumber,
     ProgressStatus<VisitorData>? status,
   }) {
     return VisitorEntryState(

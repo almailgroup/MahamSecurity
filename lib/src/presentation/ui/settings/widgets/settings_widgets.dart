@@ -1,9 +1,8 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
-import 'package:security_saas/src/presentation/components/components.dart';
-
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
 SliverToBoxAdapter buildSectionWidget({
@@ -21,7 +20,7 @@ SliverToBoxAdapter buildSectionWidget({
         children: [
           Text(title, style: context.textTheme.titleSmall),
           const Gap(Spacing.small),
-          TransparentCard(
+          CommonCard(
             color: colorScheme.surfaceContainerHighest.applyOpacity(0.5),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -37,6 +36,6 @@ SliverToBoxAdapter buildSectionWidget({
 List<Widget> _withDividers(List<Widget> items) {
   return List.generate(
     items.length * 2 - 1,
-        (index) => index.isEven ? items[index ~/ 2] : const CommonDivider(paddingSize: Spacing.medium),
+    (index) => index.isEven ? items[index ~/ 2] : const CommonDivider(paddingSize: Spacing.medium),
   );
 }

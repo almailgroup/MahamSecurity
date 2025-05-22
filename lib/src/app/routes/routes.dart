@@ -1,10 +1,13 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
+
+extension BuildContextExtension on BuildContext {
+  String get currentPath => GoRouterState.of(this).uri.path;
+}
 
 class AppRoutes with ChangeNotifier {
   AppRoutes({required this.navigatorKey, bool userAuthorized = false})
@@ -36,16 +39,6 @@ class AppRoutes with ChangeNotifier {
 
   RouterConfig<Object> get routerConfig => _goRouter;
 
-  FutureOr<String?> _checkAuthRedirect(BuildContext context, GoRouterState state) {
-    if (_userAuthorized) return '/';
-    return null;
-  }
-
-  String? _checkUserAuthorized(BuildContext context, GoRouterState state) {
-    if (_userAuthorized) return null;
-    return '/auth';
-  }
-
   late final GoRouter _goRouter = GoRouter(
     navigatorKey: navigatorKey,
     debugLogDiagnostics: true,
@@ -53,6 +46,7 @@ class AppRoutes with ChangeNotifier {
     redirect: (context, state) {
       if (_hasForceUpdate) return '/force-update';
       if (_isUnderMaintenance) return '/maintenance';
+      // if (!_userAuthorized) return '/login';
       return null;
     },
     initialLocation: '/',
@@ -95,6 +89,9 @@ class AppRoutes with ChangeNotifier {
                         data: AuthNavigationDataModel(
                           emailMobileInput: data?.emailMobileInput ?? '',
                           resetByMobile: data?.resetByMobile ?? false,
+                          type: data?.type ?? 0,
+                          verifyType: data?.verifyType ?? 0,
+                          token: data?.token ?? '',
                         ),
                       );
                     },
@@ -102,7 +99,13 @@ class AppRoutes with ChangeNotifier {
                   GoRoute(
                     path: 'reset-password',
                     builder: (context, state) {
-                      return ResetPasswordScreen(token: state.uri.queryParameters['token'] ?? '');
+                      AuthNavigationDataModel? data;
+                      if (state.extra is AuthNavigationDataModel?) {
+                        data = state.extra as AuthNavigationDataModel?;
+                      }
+                      return ResetPasswordScreen(
+                        data: AuthNavigationDataModel(type: data?.type ?? 0, token: data?.token ?? ''),
+                      );
                     },
                   ),
                 ],
@@ -116,8 +119,19 @@ class AppRoutes with ChangeNotifier {
               ///sos-screen
               GoRoute(path: 'sos_screen', builder: (context, state) => const SosScreen()),
 
-              ///apply-leave
-              GoRoute(path: 'apply_leave', builder: (context, state) => const ApplyLeaveScreen()),
+              ///leave screen
+              GoRoute(
+                path: 'leave',
+                builder: (context, state) => const LeaveScreen(),
+                routes: [
+                  GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen()),
+                  GoRoute(
+                    path: 'leave-balance',
+                    builder: (context, state) => const LeaveBalanceScreen(),
+                    routes: [GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen())],
+                  ),
+                ],
+              ),
 
               ///visitor-logs
               GoRoute(
@@ -243,7 +257,15 @@ class AppRoutes with ChangeNotifier {
               GoRoute(
                 path: 'attendance-info',
                 builder: (context, state) => const AttendanceInfoView(),
-                routes: [GoRoute(path: 'attendance', builder: (context, state) => const AttendanceView())],
+                routes: [
+                  GoRoute(
+                    path: 'attendance',
+                    builder: (context, state) => const AttendanceView(),
+                    routes: [
+                      GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
+                    ],
+                  ),
+                ],
               ),
 
               ///language screen

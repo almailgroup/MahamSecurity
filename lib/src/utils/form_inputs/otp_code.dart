@@ -13,7 +13,7 @@ class OtpCodeInput extends FormzInput<String, OtpCodeInputError> {
   @override
   OtpCodeInputError? validator(String value) {
     if (value.isEmpty) return OtpCodeInputError.required;
-    if (value.length < 6) return OtpCodeInputError.invalidLength;
+    if (value.length < 4) return OtpCodeInputError.invalidLength;
     return null;
   }
 }

@@ -1,6 +1,7 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -18,7 +19,7 @@ Widget buildLanguageOption(
   return InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(Spacing.medium),
-    child: TransparentCard(
+    child: CommonCard(
       color: colorScheme.surfaceContainerHighest.applyOpacity(0.5),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

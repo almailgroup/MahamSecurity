@@ -15,7 +15,7 @@ class TransparentCard extends StatelessWidget {
 
   final Widget child;
   final Clip? clipBehavior;
-  final ShapeBorder? shape;
+  final BorderRadiusGeometry? shape;
   final Color? color;
   final Color? shadowColor;
   final EdgeInsetsGeometry? margin;
@@ -24,13 +24,13 @@ class TransparentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return Card(
-      elevation: elevation ?? 0,
-      shape: shape,
-      clipBehavior: clipBehavior,
-      color: color ?? colorScheme.inverseSurface.withValues(alpha: 0.075),
-      shadowColor: shadowColor,
+    return Container(
+      clipBehavior: clipBehavior ?? Clip.none,
       margin: margin,
+      decoration: BoxDecoration(
+        color: color ?? colorScheme.inverseSurface.withValues(alpha: 0.075),
+        borderRadius: shape ?? BorderRadius.zero,
+      ),
       child: child,
     );
   }

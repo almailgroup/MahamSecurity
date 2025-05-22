@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
-void sosDialog(BuildContext context) {
+void sosDialog(BuildContext context, VoidCallback onPressed) {
   showDialog<void>(
     context: context,
     builder: (context) {
@@ -24,10 +24,7 @@ void sosDialog(BuildContext context) {
             const Gap(Spacing.small),
             Flexible(
               child: ElevatedButton(
-                onPressed: () {
-                  context.pop();
-                  showSuccessMessage(context: context, content: 'SOS alert sent successfully.');
-                },
+                onPressed: onPressed,
                 style: ElevatedButtonPrimaryStyle(context, buttonColor: context.colorScheme.error),
                 child: const Text('Yes'),
               ),

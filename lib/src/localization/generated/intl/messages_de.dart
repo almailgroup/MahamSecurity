@@ -214,11 +214,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "otpVerificationScreenDescriptionEmail":
         MessageLookupByLibrary.simpleMessage(
-          "We’ve just sent you a 6 digit code to your email",
+          "We’ve just sent you a 4 digit code to your email",
         ),
     "otpVerificationScreenDescriptionMobile":
         MessageLookupByLibrary.simpleMessage(
-          "We’ve just sent you a 6 digit code to your mobile number",
+          "We’ve just sent you a 4 digit code to your mobile number",
         ),
     "otpVerificationScreenTitle": MessageLookupByLibrary.simpleMessage(
       "OTP Verification",
@@ -317,7 +317,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Zeitüberschreitung bei der Anfrage! Bitte versuchen Sie es erneut.",
     ),
     "title": MessageLookupByLibrary.simpleMessage("Title"),
-    "todayShift": MessageLookupByLibrary.simpleMessage("Today Shift"),
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
       "Today Total Shift:",
     ),

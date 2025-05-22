@@ -14,14 +14,26 @@ base class OtpVerificationCubit extends BaseCubit<OtpVerificationState> {
     required LoadingHandler loadingHandler,
     required this.verificationToken,
     required this.emailAddressORMobile,
+    required this.type,
+    required this.verifyType,
     required this.resetByMobile,
   }) : _authRepository = authRepository,
        _loadingHandler = loadingHandler,
-       super(OtpVerificationState(emailAddressORMobile: emailAddressORMobile, resetByMobile: resetByMobile)) {
+       super(
+         OtpVerificationState(
+           emailAddressORMobile: emailAddressORMobile,
+           resetByMobile: resetByMobile,
+           type: type,
+           verifyType: verifyType,
+           token: verificationToken,
+         ),
+       ) {
     _startTimer();
   }
 
   String verificationToken;
+  int type;
+  int verifyType;
   String emailAddressORMobile;
   bool resetByMobile;
   final AuthRepository _authRepository;
@@ -61,7 +73,24 @@ base class OtpVerificationCubit extends BaseCubit<OtpVerificationState> {
     if (state.isNotValid) return;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
-    Future<void>.delayed(const Duration(seconds: 2));
-    emit(state.copyWith(status: ProgressStatus.success(OtpVerificationStatusData.token('s'))));
+    try {
+      OtpVerificationStatusData? statusData;
+      final result = await processRequest(
+        () => _authRepository.verifyForgotPasswordOtp(
+          otpCode: state.otpCodeInput.value,
+          token: verificationToken,
+          verifyType: verifyType,
+          type: type,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) statusData = OtpVerificationStatusData.token(result, type, verifyType);
+      if (statusData != null) {
+        emit(state.copyWith(status: ProgressStatus.success(statusData)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
   }
 }

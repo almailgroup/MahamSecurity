@@ -9,12 +9,14 @@ enum OtpVerificationType { passwordReset, register }
 class OtpVerificationStatusData {
   final String? token;
   final UserData? userData;
+  final int type;
+  final int verifyType;
 
-  OtpVerificationStatusData({this.userData, this.token});
+  OtpVerificationStatusData({this.userData, this.token, required this.verifyType, required this.type});
 
-  OtpVerificationStatusData.userData(this.userData) : token = null;
+  OtpVerificationStatusData.userData(this.userData, this.type, this.verifyType) : token = null;
 
-  OtpVerificationStatusData.token(this.token) : userData = null;
+  OtpVerificationStatusData.token(this.token, this.type, this.verifyType) : userData = null;
 }
 
 class OtpVerificationState extends Equatable with FormzMixin {
@@ -24,6 +26,9 @@ class OtpVerificationState extends Equatable with FormzMixin {
     this.otpCodeInput = const OtpCodeInput.pure(),
     this.status = const ProgressStatus.initial(),
     this.remainingDuration = const Duration(seconds: 60),
+    required this.type,
+    required this.verifyType,
+    required this.token,
   });
 
   final String emailAddressORMobile;
@@ -31,9 +36,21 @@ class OtpVerificationState extends Equatable with FormzMixin {
   final OtpCodeInput otpCodeInput;
   final ProgressStatus<OtpVerificationStatusData> status;
   final Duration remainingDuration;
+  final int type;
+  final int verifyType;
+  final String token;
 
   @override
-  List<Object?> get props => [emailAddressORMobile,resetByMobile, otpCodeInput, status, remainingDuration];
+  List<Object?> get props => [
+    emailAddressORMobile,
+    resetByMobile,
+    otpCodeInput,
+    status,
+    remainingDuration,
+    type,
+    verifyType,
+    token,
+  ];
 
   @override
   List<FormzInput<Object, Object>> get inputs => [otpCodeInput];
@@ -44,6 +61,9 @@ class OtpVerificationState extends Equatable with FormzMixin {
     OtpCodeInput? otpCodeInput,
     ProgressStatus<OtpVerificationStatusData>? status,
     Duration? remainingDuration,
+    int? type,
+    int? verifyType,
+    String? token,
   }) {
     return OtpVerificationState(
       emailAddressORMobile: emailAddressORMobile ?? this.emailAddressORMobile,
@@ -51,6 +71,9 @@ class OtpVerificationState extends Equatable with FormzMixin {
       otpCodeInput: otpCodeInput ?? this.otpCodeInput,
       status: status ?? this.status,
       remainingDuration: remainingDuration ?? this.remainingDuration,
+      type: type ?? this.type,
+      verifyType: verifyType ?? this.verifyType,
+      token: token ?? this.token,
     );
   }
 }

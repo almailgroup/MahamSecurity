@@ -8,6 +8,8 @@ import 'package:retry/retry.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 
+import '../../utils/log.dart';
+
 final class AuthRepository extends BaseRepository {
   AuthRepository({
     required LocalStorageService localStorageService,
@@ -32,31 +34,31 @@ final class AuthRepository extends BaseRepository {
     return pushToken;
   }
 
-  Future<String> _getDeviceName() async {
+  Future<String> _getDeviceId() async {
     final deviceInfoPlugin = DeviceInfoPlugin();
     if (Platform.isAndroid) {
       final androidInfo = await deviceInfoPlugin.androidInfo;
-      return '${androidInfo.brand} ${androidInfo.model}';
+      return androidInfo.id;
     } else if (Platform.isIOS) {
       final iosInfo = await deviceInfoPlugin.iosInfo;
-      return iosInfo.modelName;
+      return iosInfo.identifierForVendor ?? iosInfo.modelName;
     } else {
       throw UnimplementedError('This method is not implemented for other platforms.');
     }
   }
 
   void _onUserAuthenticated(AuthSuccessResponse response) {
-    _localStorageService.sessionToken = response.sessionToken;
-    _localStorageService.userIdentifier = response.user.uid;
+    _localStorageService.sessionToken = response.accessToken;
+    _localStorageService.refreshSessionToken = response.refreshToken;
     _localStorageService.userData = response.user;
   }
 
-  Future<UserData> login({required String emailAddress, required String password}) async {
+  Future<UserData> login({required int type, required String emailAddress, required String password}) async {
     try {
-      final [pushToken, deviceName] = await Future.wait([_getFirebaseToken(), _getDeviceName()]);
+      final [pushToken, deviceId] = await Future.wait([_getFirebaseToken(), _getDeviceId()]);
 
       final responseData = await _apiClientService.userLogin(
-        LoginRequest(email: emailAddress, password: password, pushToken: pushToken, deviceName: deviceName),
+        LoginRequest(type: type, email: emailAddress, password: password, pushToken: pushToken, deviceId: deviceId),
       );
       _onUserAuthenticated(responseData);
       return responseData.user;
@@ -68,6 +70,58 @@ final class AuthRepository extends BaseRepository {
   Future<bool> userLogout() async {
     try {
       await _apiClientService.userLogout();
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<ForgotPasswordResponse> forgotPassword({String? emailAddress, String? mobile, required int type}) async {
+    Map<String, dynamic> data = {};
+
+    if (mobile != null) {
+      data['mobile'] = mobile;
+    }
+    if (emailAddress != null) {
+      data['email'] = emailAddress;
+    }
+    data['type'] = type;
+
+    try {
+      final responseData = await _apiClientService.forgotPassword(data);
+      return responseData;
+    } catch (error, stackTrace) {
+      Log.debug('error===>$error');
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<String> verifyForgotPasswordOtp({
+    required String otpCode,
+    required String token,
+    required int verifyType,
+    required int type,
+  }) async {
+    try {
+      final responseData = await _apiClientService.verifyForgotPasswordOtp(
+        VerifyOtpRequest(otp: otpCode, token: token, verifyType: verifyType, type: type),
+      );
+      return responseData.token;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> resetPassword({
+    required String password,
+    required String confirmPassword,
+    required String token,
+    required int type,
+  }) async {
+    try {
+      await _apiClientService.resetPassword(
+        ResetPasswordRequest(password: password, confirmPassword: confirmPassword, token: token, type: type),
+      );
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

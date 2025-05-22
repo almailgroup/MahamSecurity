@@ -9,8 +9,17 @@ class AuthNavigationDataModel extends Equatable {
   final bool? resetByMobile;
   final String? emailMobileInput;
   final bool? isFromEditProfile;
+  final int? type;
+  final int? verifyType;
 
-  const AuthNavigationDataModel({this.resetByMobile, this.emailMobileInput, this.token, this.isFromEditProfile});
+  const AuthNavigationDataModel({
+    this.resetByMobile,
+    this.emailMobileInput,
+    this.token,
+    this.isFromEditProfile,
+    this.verifyType,
+    this.type,
+  });
 
   factory AuthNavigationDataModel.fromJson(Map<String, dynamic> json) => _$AuthNavigationDataModelFromJson(json);
 

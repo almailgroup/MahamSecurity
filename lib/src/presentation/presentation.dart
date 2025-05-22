@@ -33,6 +33,7 @@ export 'ui/profile/options/visitor/visitor_list_view.dart';
 export 'ui/profile/profile_view.dart';
 export 'ui/settings/language/language_view.dart';
 export 'ui/settings/settings_view.dart';
+export 'ui/shifting/shifting_view.dart';
 export 'ui/sos/sos_screen.dart';
 export 'ui/splash/splash_screen.dart';
 export 'ui/tasks/tasks_view.dart';

@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 enum MainNavDestination {
   home('Home'),
   tasks('Tasks/Reports'),
+  shifting('Shifting'),
   notification('Notification'),
   setting('Setting');
 

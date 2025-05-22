@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/attendance_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -102,7 +103,7 @@ class _AttendanceViewState extends State<_AttendanceView> {
                         final attendanceModel = attendanceList[index];
                         if (index == 0) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.small),
+                            padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
                             color: colorScheme.onSecondaryContainer,
                             child: const Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -116,7 +117,7 @@ class _AttendanceViewState extends State<_AttendanceView> {
                           );
                         }
                         return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Spacing.small),
+                          padding: const EdgeInsets.only(left: Spacing.medium, right: Spacing.xSmall),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -124,7 +125,7 @@ class _AttendanceViewState extends State<_AttendanceView> {
                               Flexible(
                                 child: GestureDetector(
                                   onTap: () {
-                                    context.push('/home/profile/attendance/location-provider');
+                                    context.push('${context.currentPath}/location-provider');
                                   },
                                   child: SvgImageFromAsset(
                                     SvgIcons.icnLocation,
@@ -138,7 +139,9 @@ class _AttendanceViewState extends State<_AttendanceView> {
                                   onPressed: () {
                                     showTimeLogDialog(context, attendanceModel.dateTime);
                                   },
+
                                   icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+                                  visualDensity: VisualDensity.comfortable,
                                 ),
                               ),
                             ],

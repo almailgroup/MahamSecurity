@@ -7,6 +7,7 @@ import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/payroll/payroll_history/logic/payroll_history_bloc.dart';
@@ -66,10 +67,8 @@ class _PayrollHistoryView extends StatelessWidget {
                 _SliverPayrollHistoryList(
                   itemCount: list.length,
                   itemBuilder: (context, index) {
-                    return Card(
-                      elevation: 1,
+                    return CommonCard(
                       color: colorScheme.surfaceContainerHighest,
-                      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
                       child: ListTile(
                         leading: SvgImageFromAsset.square(
                           SvgIcons.icnBank,
@@ -131,8 +130,7 @@ class _PayrollHistoryItemShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const TransparentCard(
-      shape: RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
+    return const CommonCard(
       child: ListTile(
         contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal),
         title: TextShimmer(width: 120),

@@ -7,7 +7,6 @@ import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/language/logic/language_event.dart';
 import 'package:security_saas/src/presentation/ui/settings/language/widgets/language_widgets.dart';
-import 'package:security_saas/src/utils/log.dart';
 import '../../../logic/localization.dart';
 import 'logic/language_bloc.dart';
 

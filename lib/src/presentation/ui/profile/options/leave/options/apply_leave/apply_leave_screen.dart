@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -18,7 +19,7 @@ class ApplyLeaveScreen extends StatelessWidget {
 
   void _onStatusChanged(BuildContext context, LeaveState state) {
     if (state.status case ProgressStatusSuccess<VisitorData>()) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.localizations.visitorEntrySuccess)));
+      showSuccessMessage(context: context, content: context.localizations.visitorEntrySuccess);
       context.pop();
     }
   }
@@ -58,6 +59,7 @@ class _LeaveView extends StatelessWidget {
     }
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       bottomNavigationBar: BlocSelector<LeaveCubit, LeaveState, bool>(
         selector: (state) => state.isValid,
         builder: (context, isValid) {
@@ -71,22 +73,18 @@ class _LeaveView extends StatelessWidget {
         },
       ),
       appBar: CustomAppBar(title: localizations.applyLeave),
-      body: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            minimum: const EdgeInsets.all(Spacing.large),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: ConstrainedBox(constraints: LayoutConstraints.forms, child: const Form(child: LeaveForm())),
-                  ),
-                ],
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: PaddingValue.normal,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: ConstrainedBox(constraints: LayoutConstraints.forms, child: const Form(child: LeaveForm())),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

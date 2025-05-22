@@ -7,7 +7,6 @@ import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/tab_bar.dart';
 import 'package:security_saas/src/presentation/ui/tasks/logic/tasks_bloc.dart';
 import 'package:security_saas/src/presentation/ui/tasks/widgets/widgets.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'logic/tasks_event.dart';
 import 'logic/tasks_state.dart';
 
@@ -54,7 +53,6 @@ class _TasksViewState extends State<_TasksView> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this, initialIndex: context.read<TasksBloc>().state.tabIndex);
-    Log.debug('tabIndex====>${context.read<TasksBloc>().state.tabIndex}');
   }
 
   @override

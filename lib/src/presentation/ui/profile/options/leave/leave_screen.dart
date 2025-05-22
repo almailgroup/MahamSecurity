@@ -1,6 +1,7 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -30,12 +31,12 @@ class _LeaveScreenState extends State<LeaveScreen> {
                       splashColor: context.colorScheme.primary,
                       overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
                       borderRadius: ShapeBorderRadius.medium,
-                      onTap: () => context.push('/home/profile/leave/apply-leave'),
+                      onTap: () => context.push('${context.currentPath}/apply-leave'),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 150),
                         decoration: BoxDecoration(
-                          border: Border.all(color: context.colorScheme.primary), // Border color
-                          borderRadius: BorderRadius.circular(12), // Rounded corners
+                          border: Border.all(color: context.colorScheme.primary),
+                          borderRadius: ShapeBorderRadius.medium,
                         ),
                         padding: PaddingValue.small,
                         child: Padding(
@@ -60,7 +61,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
                       splashColor: context.colorScheme.primary,
                       overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
                       borderRadius: ShapeBorderRadius.medium,
-                      onTap: () => context.push('/home/profile/leave/leave-balance'),
+                      onTap: () => context.push('${context.currentPath}/leave-balance'),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 150),
                         decoration: BoxDecoration(

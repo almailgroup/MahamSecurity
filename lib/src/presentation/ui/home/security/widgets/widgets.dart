@@ -6,10 +6,9 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/permission_delegate.dart';
 
 import '../../../../../utils/log.dart';
 
@@ -213,4 +212,14 @@ Future<void> showCheckInDialog(BuildContext context, {required VoidCallback onTa
       );
     },
   );
+}
+
+Future<void> locationPermission(BuildContext context, VoidCallback onTap) async {
+  final permissionDelegate = LocationPermissionDelegate(context);
+  bool hasPermission = await permissionDelegate.hasPermission;
+  if (!hasPermission) {
+    permissionDelegate.showPermissionDeniedAlert();
+    return;
+  }
+  if (hasPermission) onTap.call();
 }

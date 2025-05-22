@@ -9,7 +9,10 @@ base class InstructionBloc extends BaseBloc<InstructionEvent, InstructionState> 
     on<SetInstructionList>(shiftList);
   }
 
-  void shiftList(SetInstructionList event, Emitter<InstructionState> emit) {
+  Future<void> shiftList(SetInstructionList event, Emitter<InstructionState> emit) async {
+    emit(state.copyWith(loading: true));
+    await Future<void>.delayed(const Duration(seconds: 2));
+
     final list = [
       InstructionModel(
         createdAt: DateTime.now(),
@@ -49,6 +52,6 @@ base class InstructionBloc extends BaseBloc<InstructionEvent, InstructionState> 
         isRead: false,
       ),
     ];
-    emit(state.copyWith(instructionList: list));
+    emit(state.copyWith(instructionList: list, loading: false));
   }
 }

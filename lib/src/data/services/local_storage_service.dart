@@ -13,14 +13,12 @@ class LocalStorageService {
     final showIntro = this.showIntro;
     final languageCode = this.languageCode;
     final notificationStatus = this.notificationStatus;
-    final preferredStreamQuality = this.preferredStreamQuality;
 
     await _preferences.clear();
 
     this.showIntro = showIntro;
     this.languageCode = languageCode;
     this.notificationStatus = notificationStatus;
-    this.preferredStreamQuality = preferredStreamQuality;
   }
 
   bool get showIntro => _preferences.getBool('show_intro') ?? true;
@@ -59,26 +57,6 @@ class LocalStorageService {
     _preferences.setBool('auto_unlock', value);
   }
 
-  String? get preferredStreamQuality => _preferences.getString('stream_quality');
-
-  set preferredStreamQuality(String? value) {
-    if (value == null) {
-      _preferences.remove('stream_quality');
-      return;
-    }
-    _preferences.setString('stream_quality', value);
-  }
-
-  String? get preferredDownloadQuality => _preferences.getString('download_quality');
-
-  set preferredDownloadQuality(String? value) {
-    if (value == null) {
-      _preferences.remove('download_quality');
-      return;
-    }
-    _preferences.setString('download_quality', value);
-  }
-
   String? get sessionToken => _preferences.getString('session_token');
 
   set sessionToken(String? value) {
@@ -89,14 +67,14 @@ class LocalStorageService {
     _preferences.setString('session_token', value);
   }
 
-  String? get userIdentifier => _preferences.getString('user_identifier');
+  String? get refreshSessionToken => _preferences.getString('refresh_session_token');
 
-  set userIdentifier(String? value) {
+  set refreshSessionToken(String? value) {
     if (value == null) {
-      _preferences.remove('user_identifier');
+      _preferences.remove('refresh_session_token');
       return;
     }
-    _preferences.setString('user_identifier', value);
+    _preferences.setString('refresh_session_token', value);
   }
 
   UserData? get userData {

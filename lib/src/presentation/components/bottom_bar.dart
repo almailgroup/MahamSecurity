@@ -2,7 +2,10 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
+import 'package:security_saas/src/utils/enum.dart';
+import '../logic/user_profile/user_profile_bloc.dart';
 import '../resources/resources.dart';
 import 'components.dart';
 
@@ -12,6 +15,8 @@ class AppBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mainCubit = context.read<MainNavigationBloc>();
+    UserData? userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+
     return Container(
       padding: EdgeInsets.only(bottom: context.bottomPadding),
       height: 70 + context.bottomPadding,
@@ -20,9 +25,11 @@ class AppBottomBar extends StatelessWidget {
         borderRadius: ShapeBorderRadius.medium,
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 50)],
       ),
-      child: BlocSelector<MainNavigationBloc, MainNavigationState, MainNavDestination>(
-        selector: (state) => state.destination,
-        builder: (context, destination) {
+      child: BlocSelector<MainNavigationBloc, MainNavigationState, ({MainNavDestination destination})>(
+        selector: (state) => (destination: state.destination),
+        builder: (context, state) {
+          UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -30,29 +37,40 @@ class AppBottomBar extends StatelessWidget {
                 icon: SvgIcons.icnHome,
                 selectIcon: SvgIcons.icnHomeFill,
                 mainDrawerOption: MainNavDestination.home,
-                currentDrawerOption: destination,
+                currentDrawerOption: state.destination,
                 onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
               ),
-              BottomBarMenuGroup(
-                icon: SvgIcons.icnTask,
-                selectIcon: SvgIcons.icnTaskFill,
-                mainDrawerOption: MainNavDestination.tasks,
-                currentDrawerOption: destination,
-                onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
-              ),
+              if (userType == UserType.guard) ...[
+                BottomBarMenuGroup(
+                  icon: SvgIcons.icnTask,
+                  selectIcon: SvgIcons.icnTaskFill,
+                  mainDrawerOption: MainNavDestination.tasks,
+                  currentDrawerOption: state.destination,
+                  onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+                ),
+              ],
+              if (userType == UserType.company) ...[
+                BottomBarMenuGroup(
+                  icon: SvgIcons.icnShifting,
+                  selectIcon: SvgIcons.icnShiftingFill,
+                  mainDrawerOption: MainNavDestination.shifting,
+                  currentDrawerOption: state.destination,
+                  onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+                ),
+              ],
               // const SizedBox.square(dimension: 70),
               BottomBarMenuGroup(
                 icon: SvgIcons.icnNotification,
                 selectIcon: SvgIcons.icnNotificationFill,
                 mainDrawerOption: MainNavDestination.notification,
-                currentDrawerOption: destination,
+                currentDrawerOption: state.destination,
                 onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
               ),
               BottomBarMenuGroup(
                 icon: SvgIcons.icnSetting,
                 selectIcon: SvgIcons.icnSettingFill,
                 mainDrawerOption: MainNavDestination.setting,
-                currentDrawerOption: destination,
+                currentDrawerOption: state.destination,
                 onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
               ),
             ],

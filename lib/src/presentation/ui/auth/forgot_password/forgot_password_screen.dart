@@ -2,12 +2,14 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/valdiators.dart';
+import 'package:security_saas/src/utils/validator.dart';
+import '../../../../data/data.dart';
 import 'logic/forgot_password_cubit.dart';
 import 'logic/forgot_password_state.dart';
 import 'widgets/forgot_password_form.dart';
@@ -16,10 +18,13 @@ class ForgotPasswordScreen extends StatelessWidget {
   const ForgotPasswordScreen({super.key});
 
   void _onStatusChanged(BuildContext context, ForgotPasswordState state) {
-    if (state.status case ProgressStatusSuccess<String>(result: String token)) {
+    if (state.status case ProgressStatusSuccess<ForgotPasswordResponse>(result: ForgotPasswordResponse response)) {
       context.push(
-        '/login/forgot-password/verify-otp',
+        '${context.currentPath}/verify-otp',
         extra: AuthNavigationDataModel(
+          type: response.type,
+          token: response.token,
+          verifyType: response.verifyType,
           resetByMobile: isOnlyDigit(state.emailMobileInput.value),
           emailMobileInput:
               isOnlyDigit(state.emailMobileInput.value)

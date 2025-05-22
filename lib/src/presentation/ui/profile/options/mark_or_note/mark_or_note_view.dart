@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -55,7 +57,7 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
             child: GestureDetector(
               onTap: () {
                 context.push(
-                  '/home/profile/mark-or-note/add-mark-or-note',
+                  '${context.currentPath}/add-mark-or-note',
                   extra: AddMarkOrNoteArgs(moduleType: NotesType.add.value),
                 );
               },
@@ -86,7 +88,7 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                               () {
                                 context.pop();
                                 context.push(
-                                '/home/profile/mark-or-note/add-mark-or-note',
+                                '${context.currentPath}/add-mark-or-note',
                                 extra: AddMarkOrNoteArgs(
                                   moduleType: NotesType.edit.value,
                                   title: 'Guards to Report',
@@ -124,13 +126,8 @@ class _MarkOrNoteShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: ShapeBorderRadius.medium,
-        color: colorScheme.surfaceContainerHighest.applyOpacity(0.7),
-        border: Border.all(color: colorScheme.outline.applyOpacity(0.1)),
-      ),
-      child: const Column(
+    return const CommonCard(
+      child: Column(
         children: [
           Padding(
             padding: EdgeInsetsDirectional.only(start: Spacing.medium, end: Spacing.medium, top: Spacing.medium),

@@ -48,6 +48,8 @@ abstract interface class SvgIcons {
   static const String icnDropDown = '${_path}icn_drop_down.svg';
   static const String icnBank = '${_path}icn_bank.svg';
   static const String icnInfo = '${_path}icn_info.svg';
+  static const String icnShifting = '${_path}icn_shifting.svg';
+  static const String icnShiftingFill = '${_path}icn_shifting_fill.svg';
 }
 
 abstract interface class AppImages {

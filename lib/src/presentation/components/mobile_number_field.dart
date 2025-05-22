@@ -12,7 +12,7 @@ import 'package:security_saas/src/presentation/components/color_safe_area.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/no_data_widget.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/utils/valdiators.dart';
+import 'package:security_saas/src/utils/validator.dart';
 
 
 class MobileNumberField extends StatefulWidget {

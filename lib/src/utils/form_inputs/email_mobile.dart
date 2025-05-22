@@ -1,7 +1,7 @@
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
-import 'package:security_saas/src/utils/valdiators.dart';
+import 'package:security_saas/src/utils/validator.dart';
 
 import '../../localization/generated/l10n.dart';
 import '../constants.dart';

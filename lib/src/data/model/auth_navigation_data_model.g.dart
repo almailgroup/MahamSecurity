@@ -13,6 +13,8 @@ AuthNavigationDataModel _$AuthNavigationDataModelFromJson(
   emailMobileInput: json['emailMobileInput'] as String?,
   token: json['token'] as String?,
   isFromEditProfile: json['isFromEditProfile'] as bool?,
+  verifyType: (json['verifyType'] as num?)?.toInt(),
+  type: (json['type'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$AuthNavigationDataModelToJson(
@@ -22,4 +24,6 @@ Map<String, dynamic> _$AuthNavigationDataModelToJson(
   'resetByMobile': instance.resetByMobile,
   'emailMobileInput': instance.emailMobileInput,
   'isFromEditProfile': instance.isFromEditProfile,
+  'type': instance.type,
+  'verifyType': instance.verifyType,
 };

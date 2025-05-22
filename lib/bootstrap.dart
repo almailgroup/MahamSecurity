@@ -84,12 +84,12 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
 
               BlocProvider(
                 create: (context) {
-                  return UserProfileBloc(userRepository: RepositoryProvider.of(context));
+                  return UserProfileBloc(userRepository: RepositoryProvider.of(context))..add(const GetCurrentUser());
                 },
               ),
               BlocProvider(
                 create: (context) {
-                  return MainNavigationBloc();
+                  return MainNavigationBloc(commonRepository: RepositoryProvider.of(context));
                 },
               ),
             ],

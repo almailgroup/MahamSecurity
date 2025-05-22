@@ -2,7 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_input_field.dart';
 import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
@@ -44,10 +44,6 @@ class _LoginFormState extends State<LoginForm> {
   Future<void> _onContinue() async {
     FocusScope.of(context).unfocus();
     await context.read<LoginCubit>().onContinue();
-    if (mounted) {
-      RepositoryProvider.of<CommonRepository>(context).authCompleted();
-      context.go('/home');
-    }
   }
 
   @override
@@ -108,7 +104,7 @@ class _LoginFormState extends State<LoginForm> {
                     alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
                       style: TextButton.styleFrom(padding: PaddingValue.small, visualDensity: VisualDensity.compact),
-                      onPressed: () => context.push('/login/forgot-password'),
+                      onPressed: () => context.push('${context.currentPath}/forgot-password'),
                       child: Text(
                         localizations.forgotPassword,
                         style: TextStyle(
@@ -129,6 +125,7 @@ class _LoginFormState extends State<LoginForm> {
               return ElevatedButton(
                 style: ElevatedButtonPrimaryStyle(context),
                 onPressed: !isValid ? null : _onContinue,
+
                 child: Text(localizations.continueButtonLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
               );
             },

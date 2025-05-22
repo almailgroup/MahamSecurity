@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart' hide Environment;
 import 'package:path_provider/path_provider.dart';
+import 'package:security_saas/firebase_options.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +52,8 @@ abstract class DataDependency {
         dioClient: refreshDioClient,
         encryptionKey: environment.apiEncryptionKey,
         decryptionKey: environment.apiDecryptionKey,
+        encryptionIvKey: environment.apiEncryptionIvKey,
+        decryptionIvKey: environment.apiDecryptionIvKey,
       ),
     ]);
 
@@ -59,7 +62,7 @@ abstract class DataDependency {
 
   @lazySingleton
   FirebaseService providesFirebaseService() {
-    return FirebaseService(/*options: DefaultFirebaseOptions.currentPlatform*/)..initialize();
+    return FirebaseService(options: DefaultFirebaseOptions.currentPlatform)..initialize();
   }
 
   @injectable

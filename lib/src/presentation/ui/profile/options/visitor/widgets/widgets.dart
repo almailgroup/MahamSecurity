@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gap/gap.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
 
 Widget iconTextRow({
   required IconData icon,
@@ -12,7 +14,7 @@ Widget iconTextRow({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16, color: color),
-        const SizedBox(width: 8),
+        const Gap(Spacing.small),
         Expanded(
           child: Text(
             text,

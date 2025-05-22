@@ -4,9 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -44,7 +46,7 @@ class _VisitorListView extends StatelessWidget {
         title: context.localizations.visitorScreenTitle,
         action: [
           IconButton(
-            onPressed: () => context.push('/home/profile/visitor-log/visitor-entry'),
+            onPressed: () => context.push('${context.currentPath}/visitor-entry'),
             icon: const Icon(Icons.add),
           ),
         ],
@@ -150,21 +152,19 @@ class _VisitorItemView extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: Card(
-          margin: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-          elevation: 3,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+          child: CommonCard(
+            padding: PaddingValue.medium,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Spacing.normal,
               children: [
                 CircleAvatar(
                   radius: 30,
                   backgroundColor: Colors.blueAccent,
                   child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
                 ),
-                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,16 +215,27 @@ class _VisitorItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const TransparentCard(
-          margin: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-          child: ListTile(
-            leading: IconShimmer(),
-            contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-            titleAlignment: ListTileTitleAlignment.titleHeight,
-            title: TextShimmer(),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [TextShimmer(width: 100), Gap(4), TextShimmer(width: 140), Gap(4), TextShimmer(width: 120)],
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: CommonCard(
+            child: ListTile(
+              leading: IconShimmer(),
+              titleAlignment: ListTileTitleAlignment.titleHeight,
+              title: TextShimmer(),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextShimmer(width: 100),
+                  Gap(4),
+                  TextShimmer(width: 140),
+                  Gap(4),
+                  TextShimmer(width: 120),
+                  Gap(4),
+                  TextShimmer(width: 120),
+                  Gap(4),
+                  TextShimmer(width: 120),
+                ],
+              ),
             ),
           ),
         ),

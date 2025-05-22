@@ -8,17 +8,11 @@ part of 'user.dart';
 
 UpdateProfileRequest _$UpdateProfileRequestFromJson(
   Map<String, dynamic> json,
-) => UpdateProfileRequest(
-  fullName: json['fullName'] as String,
-  dateOfBirth: json['dateOfBirth'] as String?,
-);
+) => UpdateProfileRequest(profileImage: json['profileImage'] as String?);
 
 Map<String, dynamic> _$UpdateProfileRequestToJson(
   UpdateProfileRequest instance,
-) => <String, dynamic>{
-  'fullName': instance.fullName,
-  'dateOfBirth': instance.dateOfBirth,
-};
+) => <String, dynamic>{'profileImage': instance.profileImage};
 
 ChangePasswordRequest _$ChangePasswordRequestFromJson(
   Map<String, dynamic> json,

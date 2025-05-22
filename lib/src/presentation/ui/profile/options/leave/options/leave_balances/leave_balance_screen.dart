@@ -5,9 +5,11 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/tab_bar.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -45,48 +47,43 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
 
   @override
   Widget build(BuildContext context) {
-    final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
 
     bool showPlaceholders = context.select<LeaveBalanceBloc, bool>(
       (value) => !value.state.loading && !value.state.hasData,
     );
 
-    if (showPlaceholders) {
-      return Scaffold(
-        appBar: const CustomAppBar(title: 'Leave Balance and History'),
-        body: EmptyStateView<LeaveBalanceBloc>(
-          onRetry: () => context.read<LeaveBalanceBloc>().add(const FetchLeaveBalance()),
-          placeholder: SafeArea(
-            minimum: const EdgeInsets.all(Spacing.xLarge),
-            child: EmptyDataView(
-              icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-              title: localizations.emptyNotificationsTitle,
-              description: localizations.emptyNotificationsDescription,
-            ),
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
       appBar: const CustomAppBar(title: 'Leave Balance and History'),
-      body: Column(
-        children: [
-          FillTabBar(
-            tabs: [Tab(text: localizations.leaveBalance), Tab(text: localizations.leaveHistory)],
-            controller: _tabController,
-            onTap: (index) => _tabController.animateTo(index),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              physics: const NeverScrollableScrollPhysics(),
-              children: const [_LeaveBalanceTabView(), _LeaveHistoryTabView()],
-            ),
-          ),
-        ],
-      ),
+      body:
+          showPlaceholders
+              ? EmptyStateView<LeaveBalanceBloc>(
+                onRetry: () => context.read<LeaveBalanceBloc>().add(const FetchLeaveBalance()),
+                placeholder: SafeArea(
+                  minimum: const EdgeInsets.all(Spacing.xLarge),
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
+                    title: localizations.emptyNotificationsTitle,
+                    description: localizations.emptyNotificationsDescription,
+                  ),
+                ),
+              )
+              : Column(
+                children: [
+                  FillTabBar(
+                    tabs: [Tab(text: localizations.leaveBalance), Tab(text: localizations.leaveHistory)],
+                    controller: _tabController,
+                    onTap: (index) => _tabController.animateTo(index),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: const [_LeaveBalanceTabView(), _LeaveHistoryTabView()],
+                    ),
+                  ),
+                ],
+              ),
     );
   }
 }
@@ -125,6 +122,7 @@ class _LeaveBalanceTabView extends StatelessWidget {
                     consumed: leave['consumed'].toString(),
                     accrued: '5',
                     annualQuota: '12',
+                    ctx: context,
                   ),
             );
           },
@@ -187,6 +185,7 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
   final String consumed;
   final String accrued;
   final String annualQuota;
+  final BuildContext ctx;
 
   const LeaveBalanceDetailBottomSheet({
     super.key,
@@ -195,6 +194,7 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
     required this.consumed,
     required this.accrued,
     required this.annualQuota,
+    required this.ctx,
   });
 
   @override
@@ -211,7 +211,7 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
         color: context.colorScheme.primary,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      padding: EdgeInsetsDirectional.only(
+      padding: const EdgeInsetsDirectional.only(
         start: Spacing.large,
         end: Spacing.large,
         bottom: Spacing.large,
@@ -254,7 +254,7 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
             onPressed: () {
               context.pop();
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                context.push('/home/profile/leave/leave-balance/apply-leave');
+                ctx.push('${ctx.currentPath}/apply-leave');
               });
             },
             child: Text(localizations.applyLeave, style: TextStyle(color: context.colorScheme.primary)),
@@ -395,7 +395,7 @@ class _LeaveBalanceItemView extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: TransparentCard(
+        child: CommonCard(
           child: ListTile(
             leading: CircleAvatar(
               radius: 24,
@@ -435,7 +435,7 @@ class _LeaveBalanceItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const TransparentCard(
+        child: const CommonCard(
           child: ListTile(
             contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
             titleAlignment: ListTileTitleAlignment.titleHeight,

@@ -1,19 +1,26 @@
 import 'package:country_picker/country_picker.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/form_inputs/email_mobile.dart';
+import 'package:security_saas/src/utils/validator.dart';
 
 import 'login_state.dart';
 
 base class LoginCubit extends BaseCubit<LoginState> {
-  LoginCubit({required AuthRepository authRepository, required LoadingHandler loadingHandler})
-    : _authRepository = authRepository,
-      _loadingHandler = loadingHandler,
-      super(const LoginState());
+  LoginCubit({
+    required AuthRepository authRepository,
+    required UserRepository userRepository,
+    required LoadingHandler loadingHandler,
+  }) : _authRepository = authRepository,
+       _userRepository = userRepository,
+       _loadingHandler = loadingHandler,
+       super(const LoginState());
 
   final AuthRepository _authRepository;
+  final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
 
   void onEmailAddressChanged(String value, PhoneDetail phoneDetail) {
@@ -26,5 +33,22 @@ base class LoginCubit extends BaseCubit<LoginState> {
 
   Future<void> onContinue() async {
     if (state.isNotValid) return;
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+    try {
+      final result = await processRequest(
+        () => _authRepository.login(
+          type: isOnlyDigit(state.emailMobileInput.value.trim()) ? 1 : 2,
+          emailAddress: state.emailMobileInput.value,
+          password: state.passwordInput.value,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(status: ProgressStatus.success(result)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
   }
 }

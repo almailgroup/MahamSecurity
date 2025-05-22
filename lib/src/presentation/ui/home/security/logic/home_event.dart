@@ -9,6 +9,12 @@ final class CheckInEvent extends HomeEvent {
 class TimerTicked extends HomeEvent {
   const TimerTicked();
 }
+
 class CurrentLocation extends HomeEvent {
   const CurrentLocation();
+}
+
+class LogsList extends HomeEvent {
+
+  const LogsList();
 }

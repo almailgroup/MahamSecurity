@@ -5,10 +5,14 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/presentation/components/common_alert_dialog.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
+import 'package:security_saas/src/presentation/components/common_drop_down.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/options/apply_leave/logic/apply_leave_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/options/apply_leave/logic/apply_leave_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/options/apply_leave/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'package:syncfusion_flutter_datepicker/datepicker.dart';
@@ -20,9 +24,10 @@ class LeaveForm extends StatefulWidget {
   State<LeaveForm> createState() => _LeaveFormState();
 }
 
-class _LeaveFormState extends State<LeaveForm> {
+class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   late final TextEditingController _leaveTypeController;
   late final TextEditingController _noteController;
+  final List<String> tabs = ['Full day', 'Custom'];
 
   late final FocusNode _leaveTypeFocusNode;
   late final FocusNode _noteFocusNode;
@@ -57,6 +62,7 @@ class _LeaveFormState extends State<LeaveForm> {
         children: [
           Column(
             spacing: Spacing.normal,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const DateRangeCard(),
               InputFieldDecoration(
@@ -72,12 +78,105 @@ class _LeaveFormState extends State<LeaveForm> {
                       readOnly: true,
                       onTap: _showLeaveTypeDialog,
                       onChanged: (value) => context.read<LeaveCubit>().onLeaveTypeChanged(value),
-                      onEditingComplete: () => _noteFocusNode.requestFocus(),
                       errorText: leaveInput.displayError?.getErrorMessage(context),
                       suffixIcon: SvgImageFromAsset(SvgIcons.arrowDown, color: context.colorScheme.onSurface),
                     );
                   },
                 ),
+              ),
+              BlocSelector<LeaveCubit, LeaveState, ({int selectedIndex, ExtraInput? startDate, ExtraInput? endDate})>(
+                selector:
+                    (state) => (selectedIndex: state.selectedIndex, startDate: state.startDate, endDate: state.endDate),
+                builder: (context, data) {
+                  final startDate = data.startDate?.value;
+                  final endDate = data.endDate?.value;
+                  final selectedIndex = data.selectedIndex;
+                  Log.debug('Start Date $startDate $endDate');
+
+                  if (startDate.isNullOrEmpty || endDate.isNullOrEmpty) return const SizedBox();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: List.generate(tabs.length, (index) {
+                                final isSelected = index == selectedIndex;
+                                return Expanded(
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      final cubit = context.read<LeaveCubit>();
+                                      cubit.onSelectedIndexChanged(index);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 12),
+                                      decoration: BoxDecoration(
+                                        color: isSelected ? Colors.white : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(8),
+                                        boxShadow:
+                                            isSelected
+                                                ? [
+                                                  BoxShadow(
+                                                    color: Colors.black.applyOpacity(0.05),
+                                                    offset: const Offset(0, 1),
+                                                    blurRadius: 4,
+                                                  ),
+                                                ]
+                                                : [],
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        tabs[index],
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w500,
+                                          color: isSelected ? Colors.black : Colors.grey.shade600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                          const Gap(Spacing.small),
+                          if (selectedIndex == 1) const _CustomView(),
+                        ],
+                      ),
+                      const Gap(Spacing.medium),
+                      BlocSelector<LeaveCubit, LeaveState, double>(
+                        selector: (state) => state.leaveDaysCount,
+                        builder: (context, leaveDaysCount) {
+                          return Row(
+                            children: [
+                              Icon(Icons.history, color: context.colorScheme.primary),
+                              const SizedBox(width: Spacing.xSmall),
+                              LinkText(
+                                spans: [
+                                  TextSpan(
+                                    text: 'You are requesting for ',
+                                    style: TextStyle(color: context.colorScheme.onSurface),
+                                  ),
+                                  TextSpan(
+                                    text: '$leaveDaysCount day${leaveDaysCount > 1 ? 's' : ''}',
+                                    style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.bold),
+                                  ),
+                                  TextSpan(text: ' leave', style: TextStyle(color: context.colorScheme.onSurface)),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  );
+                },
               ),
               InputFieldDecoration(
                 labelText: 'Note to approver',
@@ -133,13 +232,11 @@ class _LeaveFormState extends State<LeaveForm> {
                           FocusScope.of(context).requestFocus(_noteFocusNode); // move to next
                         }
                       },
-                      child: TransparentCard(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [Text(option), Text(trailingText)],
-                          ),
+                      child: CommonCard(
+                        padding: PaddingValue.small,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [Text(option), Text(trailingText)],
                         ),
                       ),
                     ),
@@ -148,6 +245,93 @@ class _LeaveFormState extends State<LeaveForm> {
               }),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+class _CustomView extends StatefulWidget {
+
+  const _CustomView();
+
+  @override
+  State<_CustomView> createState() => _CustomViewState();
+}
+
+class _CustomViewState extends State<_CustomView> {
+  final List<String> halfLeavesList = [HalfLeaveOption.firstHalf.title, HalfLeaveOption.secondHalf.title];
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocSelector<
+      LeaveCubit,
+      LeaveState,
+      ({ExtraInput? startDate, ExtraInput? endDate, String fromCustomHalfDay, String toCustomHalfDay})
+    >(
+      selector:
+          (state) => (
+            startDate: state.startDate,
+            endDate: state.endDate,
+            fromCustomHalfDay: state.fromCustomHalfDay,
+            toCustomHalfDay: state.toCustomHalfDay,
+          ),
+      builder: (context, data) {
+        final startDate = data.startDate?.value;
+        final endDate = data.endDate?.value;
+
+        if (startDate == null || endDate == null) {
+          return const SizedBox.shrink();
+        }
+
+        final difference = calculateDaysBetween(startDate, endDate);
+
+        if (difference == 1) {
+          return InputFieldDecoration(
+            labelText: 'On ${DateFormat('dd MMM, yyyy').format(DateTime.parse(startDate))}',
+            child: CustomDropDown(
+              items: halfLeavesList,
+              value: data.fromCustomHalfDay,
+              onChanged: (value) {
+                // handle single half-day selection
+                // context.read<LeaveCubit>().onFromHalfDayChanged(value ?? '');
+              },
+              hintText: HalfLeaveOption.firstHalf.title,
+            ),
+          );
+        }
+
+        return Row(
+          spacing: Spacing.small,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: InputFieldDecoration(
+                labelText: 'From ${DateFormat('dd MMM, yyyy').format(DateTime.parse(startDate))}',
+                child: CustomDropDown(
+                  items: halfLeavesList,
+                  value: data.fromCustomHalfDay,
+                  onChanged: (value) {
+                    context.read<LeaveCubit>().onFromHalfDayChanged(value ?? '');
+                  },
+                  hintText: HalfLeaveOption.firstHalf.title,
+                ),
+              ),
+            ),
+            Flexible(
+              child: InputFieldDecoration(
+                labelText: 'To ${DateFormat('dd MMM, yyyy').format(DateTime.parse(endDate))}',
+                child: CustomDropDown(
+                  items: halfLeavesList,
+                  value: data.toCustomHalfDay,
+                  onChanged: (value) {
+                    context.read<LeaveCubit>().onToHalfDayChanged(value ?? '');
+                  },
+                  hintText: HalfLeaveOption.secondHalf.title,
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -174,28 +358,43 @@ class _DateRangeCardState extends State<DateRangeCard> {
   }
 
   void _handleStartDateSubmit() {
+    final cubit = context.read<LeaveCubit>();
+    cubit.onSelectedIndexChanged(0);
     if (tempRange != null && tempRange!.startDate != null) {
-      final cubit = context.read<LeaveCubit>();
-      cubit.setStartDate(tempRange!.startDate!);
+      final startDate = tempRange!.startDate!;
+
+      final end = cubit.state.endDate.value;
+      if (!end.isNullOrEmpty) {
+        final endDate = DateTime.parse(end);
+
+        if (startDate.isAfter(endDate)) {
+          showErrorMessage(context: context, content: 'Start date cannot be after end date');
+          return context.pop();
+        }
+        final days = calculateDaysBetween(startDate.toString(), cubit.state.endDate.value);
+        cubit.setLeaveDaysCount(days.toDouble());
+      }
+
+      cubit.setStartDate(startDate);
       context.pop();
     }
   }
 
   void _handleEndDateSubmit() {
+    final cubit = context.read<LeaveCubit>();
+    cubit.onSelectedIndexChanged(0);
     if (tempRange != null) {
-      final cubit = context.read<LeaveCubit>();
       final start = cubit.state.startDate.value;
       final end = tempRange!.endDate ?? tempRange!.startDate;
 
       final startDate = DateTime.parse(start);
       if (end != null && end.isBefore(startDate)) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('End date cannot be earlier than Start date')));
+        showErrorMessage(context: context, content: 'End date cannot be earlier than Start date');
         return context.pop();
       }
 
-      cubit.setEndDate(end!);
+      final days = calculateDaysBetween(start, end.toString());
+      cubit.setEndDate(end!, days.toDouble());
       context.pop();
     }
   }
@@ -221,19 +420,6 @@ class _DateRangeCardState extends State<DateRangeCard> {
     }
 
     return DateFormat('dd MMM').format(parsedDate.toLocal());
-  }
-
-  int _calculateDaysBetween(String? start, String? end) {
-    if (start == null || end == null) return 0;
-
-    try {
-      final startDate = DateTime.parse(start);
-      final endDate = DateTime.parse(end);
-
-      return endDate.difference(startDate).inDays + 1;
-    } catch (e) {
-      return 0; // return 0 if parsing fails
-    }
   }
 
   @override
@@ -358,8 +544,9 @@ class _DateRangeCardState extends State<DateRangeCard> {
               ),
             ],
           ),
-          BlocSelector<LeaveCubit, LeaveState, ({ExtraInput? startDate, ExtraInput? endDate})>(
-            selector: (state) => (startDate: state.startDate, endDate: state.endDate),
+          BlocSelector<LeaveCubit, LeaveState, ({ExtraInput? startDate, ExtraInput? endDate, double? leaveDaysCount})>(
+            selector:
+                (state) => (startDate: state.startDate, endDate: state.endDate, leaveDaysCount: state.leaveDaysCount),
             builder: (context, state) {
               if (state.startDate != null && state.endDate != null) {
                 return Positioned(
@@ -370,7 +557,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '${_calculateDaysBetween(state.startDate!.value, state.endDate!.value)} day${_calculateDaysBetween(state.startDate!.value, state.endDate!.value) > 1 ? 's' : ''}',
+                      '${state.leaveDaysCount} day${(state.leaveDaysCount ?? 0) > 1 ? 's' : ''}',
                       style: TextStyle(color: dateColor, fontSize: 14),
                     ),
                   ),

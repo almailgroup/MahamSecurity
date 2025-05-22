@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -15,9 +16,9 @@ import 'logic/reset_password_state.dart';
 import 'widgets/reset_password_form.dart';
 
 class ResetPasswordScreen extends StatelessWidget {
-  const ResetPasswordScreen({super.key, required this.token});
+  const ResetPasswordScreen({super.key, this.data});
 
-  final String token;
+  final AuthNavigationDataModel? data;
 
   Future<void> _onStatusChanged(BuildContext context, ResetPasswordState state) async {
     if (state.status case ProgressStatusSuccess<bool>()) {
@@ -33,7 +34,8 @@ class ResetPasswordScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) {
         return ResetPasswordCubit(
-          verificationToken: token,
+          type: data?.type ?? 0,
+          verificationToken: data?.token ?? '',
           authRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
         );

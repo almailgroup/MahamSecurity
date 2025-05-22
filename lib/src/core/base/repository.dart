@@ -40,7 +40,7 @@ base class BaseRepository {
                   if (responseData is Map<String, dynamic>) {
                     return InvalidResponseException(
                       statusCode: statusCode,
-                      message: (responseData['message'] as Object?)?.also(
+                      message: (responseData['error'] as Object?)?.also(
                         (message) => message is String ? message : null,
                       ),
                       errors: (responseData['errors'] as Object?)?.also(

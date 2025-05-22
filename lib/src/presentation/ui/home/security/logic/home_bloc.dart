@@ -1,22 +1,21 @@
 import 'dart:async';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
-base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
+base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   HomeBloc() : super(const HomeState(destination: MainNavDestination.home)) {
+    hydrate();
     on<CheckInEvent>(_checkIn);
-    on<TimerTicked>(_onTimerTicked);
     on<CurrentLocation>(getLocation);
+    on<LogsList>(addLogEntry);
   }
-
-  Timer? _timer;
 
   Future<void> _checkIn(CheckInEvent event, Emitter<HomeState> emit) async {
     final isNowCheckedIn = !state.isCheckIn;
@@ -24,37 +23,10 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
     emit(state.copyWith(isCheckIn: isNowCheckedIn));
 
     if (isNowCheckedIn) {
-      startTimer();
+      emit(state.copyWith(checkInTime: DateTime.now()));
     } else {
-      stopTimer();
+      emit(state.checkOut());
     }
-  }
-
-  void startTimer() {
-    _timer?.cancel();
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (isClosed) {
-        _timer?.cancel();
-        return;
-      }
-      add(const TimerTicked()); // safely dispatch event
-    });
-  }
-
-  void stopTimer() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  void _onTimerTicked(TimerTicked event, Emitter<HomeState> emit) {
-    emit(state.copyWith(duration: state.duration + const Duration(seconds: 1)));
-  }
-
-  @override
-  Future<void> close() {
-    stopTimer();
-    return super.close();
   }
 
   Future<Position?> getCurrentLocation() {
@@ -133,6 +105,11 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
     }
   }
 
+  void addLogEntry(LogsList event, Emitter<HomeState> emit) {
+    final List<DateTime> updatedList = [...(state.logsList ?? []), DateTime.now()];
+    emit(state.copyWith(logsList: updatedList));
+  }
+
   Future<geocoding.Placemark?> getLocationToAddress({required double latitude, required double longitude}) async {
     Log.debug('Latitude: $latitude $longitude');
     try {
@@ -143,5 +120,24 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> {
       Log.debug('ERROR ::$e');
       return null;
     }
+  }
+
+  @override
+  HomeState? fromJson(Map<String, dynamic> json) {
+    return state.copyWith(
+      isCheckIn: json['isCheckIn'] as bool?,
+      checkInTime: json['checkInTime'] != null ? DateTime.fromMillisecondsSinceEpoch(json['checkInTime'] as int) : null,
+      logsList:
+          (json['logsList'] as List<dynamic>?)?.map((e) => DateTime.fromMillisecondsSinceEpoch(e as int)).toList(),
+    );
+  }
+
+  @override
+  Map<String, dynamic>? toJson(HomeState state) {
+    return {
+      'isCheckIn': state.isCheckIn,
+      'checkInTime': state.checkInTime?.millisecondsSinceEpoch,
+      'logsList': state.logsList?.map((e) => e.millisecondsSinceEpoch).toList(),
+    };
   }
 }

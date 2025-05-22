@@ -1,9 +1,9 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/common_drop_down.dart';
-import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -34,25 +34,24 @@ class _TaskReportsTabViewState extends State<TaskReportsTabView> {
       shrinkWrap: true,
       padding: PaddingValue.large,
       itemBuilder: (context, index) {
-        return Container(
+        return CommonCard(
           padding: PaddingValue.medium,
-          decoration: BoxDecoration(
-            borderRadius: ShapeBorderRadius.small,
+          borderRadius: ShapeBorderRadius.medium,
+          color:
+              TasksStatus.values
+                  .firstWhereOrNull((element) => element.value == widget.list[index].status)
+                  ?.color
+                  ?.applyOpacity(0.1) ??
+              colorScheme.surfaceContainerHighest.applyOpacity(0.7),
+          border: Border.all(
             color:
                 TasksStatus.values
                     .firstWhereOrNull((element) => element.value == widget.list[index].status)
                     ?.color
-                    ?.applyOpacity(0.1) ??
-                colorScheme.surfaceContainerHighest.applyOpacity(0.7),
-            border: Border.all(
-              color:
-                  TasksStatus.values
-                      .firstWhereOrNull((element) => element.value == widget.list[index].status)
-                      ?.color
-                      ?.applyOpacity(0.6) ??
-                  colorScheme.outline.applyOpacity(0.1),
-            ),
+                    ?.applyOpacity(0.6) ??
+                colorScheme.outline.applyOpacity(0.1),
           ),
+
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -61,8 +60,9 @@ class _TaskReportsTabViewState extends State<TaskReportsTabView> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Title : ', style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400)),
-                  Flexible(
+                  Expanded(child: Text('Title : ', style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400))),
+                  Expanded(
+                    flex: 3,
                     child: Text(
                       widget.list[index].title,
                       style: theme.labelLarge?.copyWith(
@@ -77,8 +77,9 @@ class _TaskReportsTabViewState extends State<TaskReportsTabView> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Subtitle : ', style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400)),
-                  Flexible(
+                  Expanded(child: Text('Subtitle : ', style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w400))),
+                  Expanded(
+                    flex: 3,
                     child: Text(
                       widget.list[index].subTitle,
                       style: theme.labelLarge?.copyWith(

@@ -32,9 +32,10 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
     final userProfileState = context.read<UserProfileBloc>().state;
     _appRouteGenerator = AppRoutes(navigatorKey: navigatorKey, userAuthorized: userProfileState.isUserAuthorized);
 
-    if(userProfileState.isUserAuthorized) {
+    if (userProfileState.isUserAuthorized) {
       context.read<UserProfileBloc>().add(const FetchUserProfile());
     }
+    context.read<NotificationBloc>().add(const NotificationInitialize());
   }
 
   void _onUserAuthorizedStatusChanged(BuildContext context, UserProfileState state) {

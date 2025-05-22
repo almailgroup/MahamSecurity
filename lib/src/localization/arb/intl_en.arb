@@ -142,7 +142,7 @@
   "checkout": "Check-out",
   "checkin": "Check-in",
   "applyLeave": "Apply Leave",
-  "todayShift": "Today Shift",
+  "todaySchedule": "Today's Schedule",
   "shift": "Shift",
   "todayTotalShift": "Today Total Shift:",
   "general": "General:",

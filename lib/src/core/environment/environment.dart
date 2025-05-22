@@ -6,6 +6,8 @@ class AppEnvironment {
     required this.apiEncryptionKey,
     required this.apiDecryptionKey,
     required this.googleServerClientId,
+    required this.apiEncryptionIvKey,
+    required this.apiDecryptionIvKey,
   });
 
   factory AppEnvironment.fromDartEnvironment() {
@@ -16,6 +18,8 @@ class AppEnvironment {
       apiEncryptionKey: String.fromEnvironment('env.apiEncryptionKey'),
       apiDecryptionKey: String.fromEnvironment('env.apiDecryptionKey'),
       googleServerClientId: String.fromEnvironment('env.googleServerClientId'),
+      apiEncryptionIvKey: String.fromEnvironment('env.apiEncryptionIvKey'),
+      apiDecryptionIvKey: String.fromEnvironment('env.apiDecryptionIvKey'),
     );
   }
 
@@ -24,6 +28,8 @@ class AppEnvironment {
   final String socketUrl;
   final String apiEncryptionKey;
   final String apiDecryptionKey;
+  final String apiEncryptionIvKey;
+  final String apiDecryptionIvKey;
   final String googleServerClientId;
 
   String get imageBaseUrl => '$apiBaseUrl/uploads/';

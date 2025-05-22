@@ -8,69 +8,152 @@ part 'user_model.g.dart';
 final class UserData extends BaseEntity {
   const UserData({
     required super.id,
-    this.uid = '',
-    this.fullName = '',
+    this.name = '',
     this.email = '',
+    this.mobile,
+    this.profileImage,
+    this.gender,
     this.dateOfBirth,
-    this.referralCode = '',
-    this.hasPassword = false,
-    this.isSubscriptions = false,
-    this.isEmailVerified = false,
-    this.isGenreAdded = false,
+    this.height,
+    this.weight,
+    this.language,
+    this.guardType,
+    this.joinDate,
+    this.isActive,
+    this.google2faStatus,
+    this.google2faSecret,
+    this.companyId,
+    this.packageId,
+    this.roleId,
+    this.userType,
+    this.lastLogin,
+    this.walletBalance,
+    this.address,
+    this.countryId,
+    this.stateId,
   });
 
-  factory UserData.fromJson(Map<String, dynamic> json) => _$UserDataFromJson(json);
-
-  final String uid;
-  final String fullName;
+  final String name;
   final String email;
-  final String? dateOfBirth;
-  @JsonKey(name: 'referalCode')
-  final String referralCode;
-  @JsonKey(name: 'hasPasssword')
-  final bool hasPassword;
-  final bool isSubscriptions;
-  final bool isEmailVerified;
-  final bool isGenreAdded;
+  final String? mobile;
+  final String? profileImage;
+  final String? gender;
+  final DateTime? dateOfBirth;
+  final String? height;
+  final String? weight;
+  final String? language;
+  final String? guardType;
+  final DateTime? joinDate;
+  final int? isActive;
+  final int? google2faStatus;
+  final dynamic google2faSecret;
+  final String? companyId;
+  final String? packageId;
+  final String? roleId;
+  final int? userType;
+  final DateTime? lastLogin;
+  final double? walletBalance;
+  final AddressModel? address;
+  final String? countryId;
+  final String? stateId;
 
   @override
   List<Object?> get props => [
     id,
-    uid,
-    fullName,
+    name,
     email,
+    mobile,
+    profileImage,
+    gender,
     dateOfBirth,
-    referralCode,
-    hasPassword,
-    isSubscriptions,
-    isEmailVerified,
-    isGenreAdded,
+    height,
+    weight,
+    language,
+    guardType,
+    joinDate,
+    isActive,
+    google2faStatus,
+    google2faSecret,
+    companyId,
+    packageId,
+    roleId,
+    userType,
+    lastLogin,
+    walletBalance,
+    address,
+    countryId,
+    stateId,
   ];
+
+  factory UserData.fromJson(Map<String, dynamic> json) => _$UserDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$UserDataToJson(this);
 
   UserData copyWith({
-    String? uid,
-    String? fullName,
+    String? name,
     String? email,
-    String? dateOfBirth,
-    String? referralCode,
-    bool? hasPassword,
-    bool? isSubscriptions,
-    bool? isEmailVerified,
-    bool? isGenreAdded,
+    String? mobile,
+    String? profileImage,
+    String? gender,
+    DateTime? dateOfBirth,
+    String? height,
+    String? weight,
+    String? language,
+    String? guardType,
+    DateTime? joinDate,
+    int? isActive,
+    int? google2faStatus,
+    dynamic google2faSecret,
+    String? companyId,
+    String? packageId,
+    String? roleId,
+    int? userType,
+    DateTime? lastLogin,
+    double? walletBalance,
+    AddressModel? address,
+    String? countryId,
+    String? stateId,
   }) {
     return UserData(
       id: id,
-      uid: uid ?? this.uid,
-      fullName: fullName ?? this.fullName,
+      name: name ?? this.name,
       email: email ?? this.email,
+      mobile: mobile ?? this.mobile,
+      profileImage: profileImage ?? this.profileImage,
+      gender: gender ?? this.gender,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
-      referralCode: referralCode ?? this.referralCode,
-      hasPassword: hasPassword ?? this.hasPassword,
-      isSubscriptions: isSubscriptions ?? this.isSubscriptions,
-      isEmailVerified: isEmailVerified ?? this.isEmailVerified,
-      isGenreAdded: isGenreAdded ?? this.isGenreAdded,
+      height: height ?? this.height,
+      weight: weight ?? this.weight,
+      language: language ?? this.language,
+      guardType: guardType ?? this.guardType,
+      joinDate: joinDate ?? this.joinDate,
+      isActive: isActive ?? this.isActive,
+      google2faStatus: google2faStatus ?? this.google2faStatus,
+      google2faSecret: google2faSecret ?? this.google2faSecret,
+      companyId: companyId ?? this.companyId,
+      packageId: packageId ?? this.packageId,
+      roleId: roleId ?? this.roleId,
+      userType: userType ?? this.userType,
+      lastLogin: lastLogin ?? this.lastLogin,
+      walletBalance: walletBalance ?? this.walletBalance,
+      address: address ?? this.address,
+      countryId: countryId ?? this.countryId,
+      stateId: stateId ?? this.stateId,
     );
   }
+}
+
+@JsonSerializable()
+final class AddressModel {
+  final String? fullAddress;
+  final String? country;
+  final String? state;
+  final String? street;
+  final String? zipCode;
+
+  AddressModel({this.fullAddress, this.country, this.state, this.street, this.zipCode});
+
+  factory AddressModel.fromJson(Map<String, dynamic> json) => _$AddressModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AddressModelToJson(this);
 }

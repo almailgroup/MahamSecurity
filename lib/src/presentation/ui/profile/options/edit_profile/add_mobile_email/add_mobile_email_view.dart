@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -13,7 +14,7 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/add_mobile_email/logic/add_mobile_email_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/add_mobile_email/logic/add_mobile_email_state.dart';
 import 'package:security_saas/src/utils/form_inputs/email_mobile.dart';
-import 'package:security_saas/src/utils/valdiators.dart';
+import 'package:security_saas/src/utils/validator.dart';
 
 import 'logic/add_mobile_email_event.dart';
 
@@ -66,7 +67,7 @@ class _AddMobileEmailViewState extends State<_AddMobileEmailView> {
                         ? null
                         : () {
                           context.push(
-                            '/home/profile/edit-profile/add-mobile-email/verify-otp',
+                            '${context.currentPath}/verify-otp',
                             extra: AuthNavigationDataModel(
                               resetByMobile: isOnlyDigit(state.emailMobileInput.value),
                               emailMobileInput:

@@ -41,7 +41,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
     _lastNameController = TextEditingController(text: state.lastName.value);
     _mobileNumberController = MobileNumberController(text: state.mobile.value);
     _purposeController = TextEditingController(text: state.purpose.value);
-    _vehicleNumberController = TextEditingController(text: state.vehicleNumber);
+    _vehicleNumberController = TextEditingController(text: state.vehicleNumber.value);
 
     _firstNameFocusNode = FocusNode();
     _lastNameFocusNode = FocusNode();
@@ -155,40 +155,35 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
-              BlocSelector<VisitorEntryCubit, VisitorEntryState, String>(
-                selector: (state) => state.vehicleType,
-                builder: (context, vehicleType) {
-                  if (vehicleList.contains(context.read<VisitorEntryCubit>().state.vehicleType) &&
-                      context.read<VisitorEntryCubit>().state.vehicleType != vehicleList.last) {
-                    return InputFieldDecoration(
-                      labelText: localizations.vehicleNumber,
-                      child: CommonTextField(
-                        controller: _vehicleNumberController,
-                        focusNode: _vehicleNumberFocusNode,
-                        hintText: localizations.egMh12ab1234,
-                        textInputAction: TextInputAction.done,
-                        onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
-                        onEditingComplete: () => _vehicleTypeFocusNode.requestFocus(),
-                      ),
-                    );
-                  } else {
-                    return Container(height: 0, width: 0);
-                  }
-                },
-              ),
               InputFieldDecoration(
                 labelText: localizations.vehicleType,
-                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, String>(
+                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
                   selector: (state) => state.vehicleType,
                   builder: (context, vehicleType) {
                     return CustomDropDown(
                       items: vehicleList,
                       focus: _vehicleTypeFocusNode,
-                      value: vehicleType,
+                      value: vehicleType.value,
                       onChanged: (value) {
                         context.read<VisitorEntryCubit>().onVehicleTypeChanged(value ?? '');
+                        _vehicleNumberFocusNode.requestFocus();
                       },
                       hintText: localizations.pleaseSelectVehicleType,
+                    );
+                  },
+                ),
+              ),
+              InputFieldDecoration(
+                labelText: localizations.vehicleNumber,
+                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
+                  selector: (state) => state.vehicleNumber,
+                  builder: (context, vehicleNumber) {
+                    return CommonTextField(
+                      controller: _vehicleNumberController,
+                      focusNode: _vehicleNumberFocusNode,
+                      hintText: localizations.egMh12ab1234,
+                      textInputAction: TextInputAction.done,
+                      onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
                     );
                   },
                 ),

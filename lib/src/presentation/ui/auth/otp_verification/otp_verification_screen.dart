@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -30,8 +31,11 @@ class OtpVerificationScreen extends StatelessWidget {
         onTap:
             () =>
                 (data?.isFromEditProfile ?? false)
-                    ? context.go('/home/profile/edit-profile')
-                    : context.go('/login/forgot-password/reset-password'),
+                    ? context.go('${context.currentPath}/edit-profile')
+                    : context.go(
+                      '/login/forgot-password/reset-password',
+                      extra: AuthNavigationDataModel(type: statusData.type, token: statusData.token),
+                    ),
       );
     }
   }
@@ -46,6 +50,8 @@ class OtpVerificationScreen extends StatelessWidget {
           emailAddressORMobile: data?.emailMobileInput ?? '',
           authRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
+          type: data?.type ?? 0,
+          verifyType: data?.verifyType ?? 0,
         );
       },
       child: BlocListener<OtpVerificationCubit, OtpVerificationState>(
@@ -174,7 +180,7 @@ class _OtpVerificationViewState extends State<_OtpVerificationView> {
                                 style: TextStyle(color: context.colorScheme.onSurface),
                               ),
                               if (remainingDuration > Duration.zero) ...[
-                              const TextSpan(text: ' '),
+                                const TextSpan(text: ' '),
                                 TextSpan(
                                   text: localizations.resendIn,
                                   style: TextStyle(color: context.colorScheme.onSurface),

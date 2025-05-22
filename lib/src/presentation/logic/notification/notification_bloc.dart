@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/presentation/logic/notification.dart';
@@ -27,10 +28,11 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
   }
 
   static const _categoryGeneralNotification = 'security-saas-notifications';
-  static const _androidNotificationIcon = '@drawable/ic_notifications';
+  static const _androidNotificationIcon = '@mipmap/ic_launcher';
 
   final CommonRepository _commonRepository;
   late final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
+  final AudioPlayer _sosPlayer = AudioPlayer();
 
   @override
   Future<void> close() {
@@ -74,6 +76,9 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
 
   void _onDidReceiveNotificationResponse(NotificationResponse event) {
     Log.debug('_onDidReceiveNotificationResponse -> $event -> ${event.payload}');
+    if (_sosPlayer.playing) {
+      _sosPlayer.stop();
+    }
     if (event.payload == null) return;
     final payloadData = jsonDecode(event.payload!);
 
@@ -89,6 +94,7 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
     required String title,
     String? body,
     Map<String, dynamic> payload = const {},
+    bool? isSos,
   }) async {
     final notificationType = payload['notificationType']?.toString();
     final notificationId = payload.hashCode;
@@ -101,8 +107,13 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
       'General Notifications',
       icon: _androidNotificationIcon,
       groupKey: notificationType,
+      playSound: !(isSos ?? false),
     );
-    const iosDetails = DarwinNotificationDetails(categoryIdentifier: _categoryGeneralNotification);
+    var iosDetails = DarwinNotificationDetails(
+      categoryIdentifier: _categoryGeneralNotification,
+      presentAlert: !(isSos ?? false),
+      presentSound: (isSos ?? false),
+    );
     final notificationDetails = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
     return _notificationsPlugin.show(notificationId, title, body, notificationDetails, payload: jsonEncode(payload));
@@ -138,12 +149,22 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
     });
   }
 
+  Future<void> playSosSoundLoop() async {
+    await _sosPlayer.setAsset('assets/audio/security_gaurd.mp3');
+    await _sosPlayer.setLoopMode(LoopMode.one);
+    _sosPlayer.play();
+  }
+
   void _onNotificationReceived(NotificationReceived event, Emitter<NotificationState> emit) {
     if (event.notificationData?.title != null) {
+      if (event.notificationData?.title == 'SOS') {
+        playSosSoundLoop();
+      }
       _showGeneralNotification(
         title: event.notificationData?.title ?? '-',
         body: event.notificationData?.body,
         payload: event.payloadData ?? {},
+        isSos: event.notificationData?.title == 'SOS',
       );
     }
 

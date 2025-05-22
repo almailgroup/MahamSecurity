@@ -5,15 +5,14 @@ part 'user.g.dart';
 
 @JsonSerializable()
 class UpdateProfileRequest extends Equatable {
-  const UpdateProfileRequest({required this.fullName, required this.dateOfBirth});
+  const UpdateProfileRequest({required this.profileImage});
 
   factory UpdateProfileRequest.fromJson(Map<String, dynamic> json) => _$UpdateProfileRequestFromJson(json);
 
-  final String fullName;
-  final String? dateOfBirth;
+  final String? profileImage;
 
   @override
-  List<Object?> get props => [fullName, dateOfBirth];
+  List<Object?> get props => [profileImage];
 
   Map<String, dynamic> toJson() => _$UpdateProfileRequestToJson(this);
 }
@@ -51,3 +50,4 @@ class SetPasswordRequest extends Equatable {
 
   Map<String, dynamic> toJson() => _$SetPasswordRequestToJson(this);
 }
+

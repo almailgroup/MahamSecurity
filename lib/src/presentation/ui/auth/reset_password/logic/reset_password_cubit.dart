@@ -13,11 +13,13 @@ base class ResetPasswordCubit extends BaseCubit<ResetPasswordState> {
     required AuthRepository authRepository,
     required LoadingHandler loadingHandler,
     required this.verificationToken,
+    required this.type,
   }) : _authRepository = authRepository,
        _loadingHandler = loadingHandler,
        super(const ResetPasswordState());
 
   final String verificationToken;
+  final int type;
   final AuthRepository _authRepository;
   final LoadingHandler _loadingHandler;
 
@@ -33,7 +35,22 @@ base class ResetPasswordCubit extends BaseCubit<ResetPasswordState> {
     if (state.isNotValid) return;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
-    Future<void>.delayed(const Duration(seconds: 2));
-    emit(state.copyWith(status: const ProgressStatus.success(true)));
+    try {
+      final result = await processRequest(
+        () => _authRepository.resetPassword(
+          token: verificationToken,
+          password: state.passwordInput.value,
+          confirmPassword: state.confirmPasswordInput.value,
+          type: type,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result ?? false) {
+        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
   }
 }

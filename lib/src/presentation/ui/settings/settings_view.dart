@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/custom_switch.dart';
 import 'package:security_saas/src/presentation/components/menu_list.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/widgets/settings_widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
+import '../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/settings_bloc.dart';
 import 'logic/settings_event.dart';
 import 'logic/settings_state.dart';
@@ -34,6 +38,8 @@ class _SettingsView extends StatelessWidget {
     final ThemeData(:colorScheme) = context.theme;
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     final appSettingsWidgets = <Widget>[
       MenuListWidget(icon: SvgIcons.shift, title: localizations.shiftDetails, onTap: () {}),
@@ -59,7 +65,7 @@ class _SettingsView extends StatelessWidget {
       MenuListWidget(
         icon: SvgIcons.language,
         title: localizations.language,
-        onTap: () => context.push('/home/language'),
+        onTap: () => context.push('${context.currentPath}/language'),
       ),
     ];
 
@@ -73,15 +79,13 @@ class _SettingsView extends StatelessWidget {
       body: Scrollbar(
         child: CustomScrollView(
           slivers: [
-            const SliverGap(Spacing.normal),
-
-            buildSectionWidget(context: context, title: localizations.appSettings, items: appSettingsWidgets),
-
-            const SliverGap(Spacing.large),
-
-            buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
-
-            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+            if (userType == UserType.guard) ...[
+              const SliverGap(Spacing.normal),
+              buildSectionWidget(context: context, title: localizations.appSettings, items: appSettingsWidgets),
+              const SliverGap(Spacing.large),
+              buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
+              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+            ],
           ],
         ),
       ),

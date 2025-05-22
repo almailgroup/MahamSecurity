@@ -3,25 +3,67 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/menu_list.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/logic/profile_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/logic/profile_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import 'logic/profile_event.dart';
+
+enum DrawerOptionEnum {
+  attendance('Attendance', SvgIcons.calendar),
+  leave('Leave', SvgIcons.leave),
+  visitor('Visitor Log', SvgIcons.visitor),
+  sos('SOS', SvgIcons.sos),
+  instruction('Instruction', SvgIcons.instruction),
+  payroll('Payroll', SvgIcons.payroll),
+  mark('Mark or Note', SvgIcons.mark),
+  // penalties('Penalties', SvgIcons.penalties),
+  shift('Shift', SvgIcons.shift),
+  logOut('Logout', SvgIcons.icnLogOut),
+  createSite('Create Site', SvgIcons.shift);
+
+  final String icon;
+  final String title;
+
+  const DrawerOptionEnum(this.title, this.icon);
+}
 
 class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
 
+  void _onLogoutStatusChanged(BuildContext context, ProfileState state) {
+    if (state.logoutStatus case ProgressStatusSuccess<bool>()) {
+      context.go('/login');
+      context.read<UserProfileBloc>().add(const UserLoggedOut());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (context) => ProfileBloc()..add(SetProfileList()), child: const _ProfileView());
+    return BlocProvider(
+      create:
+          (context) => ProfileBloc(
+            authRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+            userRepository: RepositoryProvider.of(context),
+          )..add(SetProfileList()),
+      child: BlocListener<ProfileBloc, ProfileState>(
+        listenWhen: (previous, current) => previous.logoutStatus != current.logoutStatus,
+        listener: _onLogoutStatusChanged,
+        child: const _ProfileView(),
+      ),
+    );
   }
 }
 
@@ -40,6 +82,9 @@ class _ProfileViewState extends State<_ProfileView> {
     final profilePosition = (statusBarHeight + appBarHeight) - Spacing.xxxLarge;
     final colorScheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       extendBody: true,
@@ -76,14 +121,14 @@ class _ProfileViewState extends State<_ProfileView> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
                             child: Text(
-                              'Devang Sabalpara',
+                              userData?.name ?? 'Dev patel',
                               textAlign: TextAlign.center,
                               style: textTheme.bodyLarge?.copyWith(fontSize: 18),
                             ),
                           ),
                           const Gap(Spacing.xSmall),
                           Text(
-                            'devang@gmail.com',
+                            userData?.email ?? 'dev@gmail.com',
                             textAlign: TextAlign.center,
                             style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),
@@ -91,10 +136,10 @@ class _ProfileViewState extends State<_ProfileView> {
                           IntrinsicWidth(
                             child: MaterialButton(
                               shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.all(Radius.circular(Spacing.normal)),
+                                borderRadius: ShapeBorderRadius.medium,
                               ),
                               color: colorScheme.primary,
-                              onPressed: () => context.push('/home/profile/edit-profile'),
+                              onPressed: () => context.push('${context.currentPath}/edit-profile'),
                               padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
                               child: Text(
                                 AppLocalizations.of(context).editProfile,
@@ -103,6 +148,7 @@ class _ProfileViewState extends State<_ProfileView> {
                             ),
                           ),
                           const Gap(Spacing.xxLarge),
+
                           Expanded(
                             child: ListView.separated(
                               padding: EdgeInsets.zero.copyWith(bottom: Spacing.medium),
@@ -116,42 +162,40 @@ class _ProfileViewState extends State<_ProfileView> {
                                     final option = state.drawerOptionsList[index];
                                     switch (option) {
                                       case DrawerOptionEnum.attendance:
-                                        context.push('/home/profile/attendance');
+                                        context.push('${context.currentPath}/attendance');
                                         break;
                                       case DrawerOptionEnum.leave:
-                                        context.push('/home/profile/leave');
+                                        context.push('${context.currentPath}/leave');
                                         break;
                                       case DrawerOptionEnum.visitor:
-                                        context.push('/home/profile/visitor-log');
+                                        context.push('${context.currentPath}/visitor-log');
                                         break;
                                       case DrawerOptionEnum.sos:
-                                        context.push('/home/profile/sos_screen');
+                                        context.push('${context.currentPath}/sos_screen');
                                         break;
                                       case DrawerOptionEnum.instruction:
-                                        context.push('/home/profile/instruction');
+                                        context.push('${context.currentPath}/instruction');
                                         break;
                                       case DrawerOptionEnum.payroll:
-                                        context.push('/home/profile/payroll');
+                                        context.push('${context.currentPath}/payroll');
                                         break;
                                       case DrawerOptionEnum.mark:
-                                        context.push('/home/profile/mark-or-note');
+                                        context.push('${context.currentPath}/mark-or-note');
                                         break;
                                       // case DrawerOptionEnum.penalties:
                                       //   break;
                                       case DrawerOptionEnum.shift:
-                                        context.push('/home/profile/shift');
+                                        context.push('${context.currentPath}/shift');
                                         break;
                                       case DrawerOptionEnum.logOut:
                                         logout(
                                           context,
-                                          onTap: () {
-                                            if (context.mounted) {
-                                              RepositoryProvider.of<CommonRepository>(context).logout();
-                                              context.go('/login');
-                                            }
-                                          },
+                                          onTap: () => context.read<ProfileBloc>().add(UserLogoutRequested()),
                                         );
                                         break;
+                                      case DrawerOptionEnum.createSite:
+                                        // TODO: Handle this case.
+                                        throw UnimplementedError();
                                     }
                                   },
                                 );
@@ -159,6 +203,7 @@ class _ProfileViewState extends State<_ProfileView> {
                               separatorBuilder: (context, index) => const CommonDivider(paddingSize: Spacing.medium),
                             ),
                           ),
+
                           Gap(context.bottomPadding),
                         ],
                       ),
@@ -174,55 +219,6 @@ class _ProfileViewState extends State<_ProfileView> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      // Container(
-                      //   decoration: BoxDecoration(
-                      //     shape: BoxShape.circle,
-                      //     color: colorScheme.surface,
-                      //     boxShadow: [
-                      //       BoxShadow(
-                      //         color: colorScheme.onSurface.applyOpacity(0.1),
-                      //         spreadRadius: 0.6,
-                      //         blurRadius: 10,
-                      //         offset: const Offset(0, 10),
-                      //       ),
-                      //     ],
-                      //   ),
-                      //   height: 104,
-                      //   width: 104,
-                      //   child: Transform.rotate(
-                      //     angle: 2.15,
-                      //     child: TweenAnimationBuilder<double>(
-                      //       duration: const Duration(milliseconds: 2500),
-                      //       curve: Curves.easeInOut,
-                      //       tween: Tween<double>(begin: 0, end: state.progressValue / 100),
-                      //       builder:
-                      //           (context, value, _) => CircularProgressIndicator(
-                      //             strokeCap: StrokeCap.round,
-                      //             value: value,
-                      //             color: colorScheme.primary,
-                      //           ),
-                      //     ),
-                      //   ),
-                      // ),
-                      // Padding(
-                      //   padding: PaddingValue.xMedium,
-                      //   child: ClipOval(
-                      //     child: Container(
-                      //       height: 90,
-                      //       width: 90,
-                      //       decoration: BoxDecoration(
-                      //         borderRadius: BorderRadius.circular(20),
-                      //         color: colorScheme.primary,
-                      //       ),
-                      //       child: Center(
-                      //         child: Text(
-                      //           'DS',
-                      //           style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
-                      //         ),
-                      //       ),
-                      //     ),
-                      //   ),
-                      // ),
                       Padding(
                         padding: PaddingValue.xMedium,
                         child: ClipPath(
@@ -236,7 +232,7 @@ class _ProfileViewState extends State<_ProfileView> {
                             ),
                             child: Center(
                               child: Text(
-                                'DS',
+                                (userData?.name ?? 'Dev patel').toDefaultProfile(),
                                 style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
                               ),
                             ),

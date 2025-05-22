@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
@@ -37,7 +38,7 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
         title: AppLocalizations.of(context).attendanceInfo,
         action: [
           IconButton(
-            onPressed: () => context.push('/home/profile/attendance'),
+            onPressed: () => context.push('${context.currentPath}/attendance'),
             icon: const SvgImageFromAsset(SvgIcons.icnInfo),
           ),
           const Gap(Spacing.small),

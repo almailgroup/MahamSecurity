@@ -43,14 +43,6 @@ final class CommonRepository extends BaseRepository {
     _localStorageService.showIntro = false;
   }
 
-  void authCompleted() {
-    _localStorageService.sessionToken = 'abc';
-  }
-
-  void logout() {
-    _localStorageService.sessionToken = null;
-  }
-
   String? getLanguageCode() {
     return _localStorageService.languageCode;
   }

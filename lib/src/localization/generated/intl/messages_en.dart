@@ -318,7 +318,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Request timeout! Please try again.",
     ),
     "title": MessageLookupByLibrary.simpleMessage("Title"),
-    "todayShift": MessageLookupByLibrary.simpleMessage("Today Shift"),
+    "todaySchedule": MessageLookupByLibrary.simpleMessage("Today\'s Schedule"),
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
       "Today Total Shift:",
     ),

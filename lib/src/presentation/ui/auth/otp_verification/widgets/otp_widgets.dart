@@ -46,7 +46,7 @@ class OtpInputField extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       textInputAction: inputAction,
-      length: 6,
+      length: 4,
       autofillHints: const {AutofillHints.oneTimeCode},
       separatorBuilder: (index) => const Gap(Spacing.normal),
       defaultPinTheme: decoration,

@@ -1310,9 +1310,14 @@ class AppLocalizations {
     return Intl.message('Apply Leave', name: 'applyLeave', desc: '', args: []);
   }
 
-  /// `Today Shift`
-  String get todayShift {
-    return Intl.message('Today Shift', name: 'todayShift', desc: '', args: []);
+  /// `Today's Schedule`
+  String get todaySchedule {
+    return Intl.message(
+      'Today\'s Schedule',
+      name: 'todaySchedule',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Shift`

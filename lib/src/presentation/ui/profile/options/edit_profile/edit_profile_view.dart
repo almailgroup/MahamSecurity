@@ -4,17 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
 import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
-import 'logic/edit_profile_event.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class EditProfileView extends StatelessWidget {
   const EditProfileView({super.key});
@@ -33,7 +34,12 @@ class EditProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => EditProfileBloc(const EditProfileState()),
+      create:
+          (context) => EditProfileCubit(
+            const EditProfileState(),
+            userRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
       child: const _EditProfileView(),
     );
   }
@@ -51,25 +57,69 @@ class _EditProfileViewState extends State<_EditProfileView> {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+
     return Scaffold(
-      bottomNavigationBar: BottomButtonView(
-        child: ElevatedButton(
-          onPressed: () => context.pop(),
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text(AppLocalizations.of(context).saveChanges),
-        ),
-      ),
       appBar: CustomAppBar(title: AppLocalizations.of(context).editProfile),
-      body: BlocBuilder<EditProfileBloc, EditProfileState>(
+      body: BlocBuilder<EditProfileCubit, EditProfileState>(
         builder: (context, state) {
+          Log.debug('userData===>${userData?.profileImage}');
           return SingleChildScrollView(
             child: Padding(
               padding: PaddingValue.large.copyWith(bottom: context.bottomPadding),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Center(
                     child: Stack(
                       children: [
+                        // ClipOval(
+                        //   child:
+                        //       (state.selectedImage is String)
+                        //           ? NetworkImageBuilder(
+                        //             imageUrl: state.selectedImage,
+                        //             height: 96,
+                        //             width: 96,
+                        //             fit: BoxFit.cover,
+                        //             placeholderBuilder: (context) => const SizedBox.shrink(),
+                        //           )
+                        //           : ((state.selectedImage).isNotEmpty)
+                        //           ? FutureBuilder<Uint8List>(
+                        //             future: File(state.selectedImage).readAsBytes(),
+                        //             builder: (context, snapshot) {
+                        //               if (snapshot.connectionState == ConnectionState.waiting) {
+                        //                 return const SizedBox(
+                        //                   height: 96,
+                        //                   width: 96,
+                        //                   child: Center(child: CircularProgressIndicator()),
+                        //                 );
+                        //               }
+                        //               if (snapshot.hasData && snapshot.data != null) {
+                        //                 return Image.memory(snapshot.data!, fit: BoxFit.cover, height: 96, width: 96);
+                        //               }
+                        //               return const SizedBox.shrink();
+                        //             },
+                        //           )
+                        //           : (userData?.profileImage?.isNotEmpty ?? false)
+                        //           ? NetworkImageBuilder(
+                        //             fit: BoxFit.cover,
+                        //             height: 96,
+                        //             width: 96,
+                        //             imageUrl: userData?.profileImage,
+                        //             placeholderBuilder: (context) => const SizedBox.shrink(),
+                        //           )
+                        //           : Container(
+                        //             height: 96,
+                        //             width: 96,
+                        //             color: colorScheme.primary,
+                        //             child: Center(
+                        //               child: Text(
+                        //                 (userData?.name ?? 'Dev patel').toDefaultProfile(),
+                        //                 style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
+                        //               ),
+                        //             ),
+                        //           ),
+                        // ),
                         ClipOval(
                           child:
                               state.selectedImage.isEmpty
@@ -79,7 +129,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                     color: colorScheme.primary,
                                     child: Center(
                                       child: Text(
-                                        'DS',
+                                        (userData?.name ?? 'Dev patel').toDefaultProfile(),
                                         style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
                                       ),
                                     ),
@@ -112,14 +162,22 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                   Navigator.of(context).pop();
                                   cameraPermission(
                                     context,
-                                    () => context.read<EditProfileBloc>().add(PickImageRequested(ImageSource.camera)),
+                                    () => context.read<EditProfileCubit>().onPickImageRequested(
+                                      ImageSource.camera,
+                                      // context,
+                                      userData?.profileImage ?? '',
+                                    ),
                                   );
                                 },
                                 onTapGallery: () {
                                   Navigator.of(context).pop();
                                   storagePermission(
                                     context,
-                                    () => context.read<EditProfileBloc>().add(PickImageRequested(ImageSource.gallery)),
+                                    () => context.read<EditProfileCubit>().onPickImageRequested(
+                                      ImageSource.gallery,
+                                      // context,
+                                      userData?.profileImage ?? '',
+                                    ),
                                   );
                                 },
                               );
@@ -142,14 +200,25 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ],
                     ),
                   ),
+                  const Gap(Spacing.medium),
+                  Text(userData?.name ?? '', style: context.textTheme.headlineMedium),
+                  Text(userData?.email ?? ''),
                   const Gap(Spacing.large),
-                  const EditProfileFrom(),
+                  const UserDetailsView(),
+                  // const EditProfileFrom(),
                 ],
               ),
             ),
           );
         },
       ),
+      // bottomNavigationBar: BottomButtonView(
+      //   child: ElevatedButton(
+      //     onPressed: () => context.pop(),
+      //     style: ElevatedButtonPrimaryStyle(context),
+      //     child: Text(AppLocalizations.of(context).saveChanges),
+      //   ),
+      // ),
     );
   }
 }

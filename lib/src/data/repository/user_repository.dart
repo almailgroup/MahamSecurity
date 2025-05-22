@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:common_extensions/common_extensions.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:dio/dio.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:mime/mime.dart' as mime;
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/utils/constants.dart';
-import 'package:security_saas/src/utils/helper_functions.dart';
 import 'package:security_saas/src/utils/log.dart';
+
 import '../services/network/request/user.dart';
 
 final class UserRepository extends BaseRepository {
@@ -35,6 +37,10 @@ final class UserRepository extends BaseRepository {
     _userStreamController.add(userData);
   }
 
+  void setUserData(UserData userData) {
+    _localStorageService.userData = userData;
+  }
+
   bool isUserAuthorized() {
     return _localStorageService.sessionToken != null;
   }
@@ -48,15 +54,6 @@ final class UserRepository extends BaseRepository {
     return null;
   }
 
-  String getUserIdentifier() {
-    String? userIdentifier = _localStorageService.userIdentifier;
-    if (userIdentifier == null) {
-      userIdentifier = generateUserIdentifier();
-      _localStorageService.userIdentifier = userIdentifier;
-    }
-    return userIdentifier;
-  }
-
   Future<UserData> getProfile() async {
     try {
       final responseData = await _apiClientService.getUserProfile();
@@ -67,19 +64,17 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<void> updateProfile({required String fullName, String? dateOfBirth}) async {
+  Future<void> updateProfile({/*String? fullName, String? dateOfBirth,*/ String? profileImage}) async {
     try {
-      final effectiveDateOfBirth = dateOfBirth
+      /* final effectiveDateOfBirth = dateOfBirth
           ?.parseLocalDateTime(AppConstants.localDateFormat)
-          .toLocalString(AppConstants.dateOfBirthFormat);
+          .toLocalString(AppConstants.dateOfBirthFormat);*/
 
-      await _apiClientService.updateUserProfile(
-        UpdateProfileRequest(fullName: fullName, dateOfBirth: effectiveDateOfBirth),
-      );
+      await _apiClientService.updateUserProfile(UpdateProfileRequest(profileImage: profileImage));
 
       UserData? userData = _localStorageService.userData;
       if (userData != null) {
-        _updateUserData(userData.copyWith(fullName: fullName, dateOfBirth: effectiveDateOfBirth));
+        // _updateUserData(userData.copyWith(fullName: fullName, dateOfBirth: effectiveDateOfBirth));
       }
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -89,5 +84,33 @@ final class UserRepository extends BaseRepository {
   Future<void> userUnauthorized() async {
     await Future.wait<void>([_firebaseService.deleteToken(), _localStorageService.clearData()]);
     _userStreamController.add(null);
+  }
+
+  Future<List<UploadFileResponse>> uploadProfilePicture({required XFile upload, required String type}) async {
+    try {
+      final bytes = await upload.readAsBytes();
+      final mimeType = mime.lookupMimeType(upload.name);
+
+      final multipartFile = MultipartFile.fromBytes(
+        bytes,
+        filename: upload.name,
+        contentType: mimeType == null ? null : MediaType.parse(mimeType),
+      );
+
+      final formData = FormData.fromMap({'upload': multipartFile, 'type': type});
+
+      final response = await _apiClientService.uploadProfilePicture(formData);
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<void> deletePreviousProfilePicture({required String filePath}) async {
+    try {
+      await _apiClientService.deletePreviousProfilePicture(RemoveProfilePictureRequest(filepath: filePath));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
   }
 }

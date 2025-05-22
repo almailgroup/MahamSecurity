@@ -38,10 +38,14 @@ class ApiClientService {
     return compute((message) => parser(message['data']), response.data);
   }
 
+  Future<void> deletePreviousProfilePicture(RemoveProfilePictureRequest request) async {
+    await _dioClient.delete<dynamic>('/remove-file', data: request.toJson());
+  }
+
   //region ---------------------------------------- Auth ----------------------------------------
 
   Future<AuthSuccessResponse> userLogin(LoginRequest request) async {
-    final response = await _dioClient.post<dynamic>('/user/auth/sign-in', data: request.toJson());
+    final response = await _dioClient.post<dynamic>('/user/auth/login', data: request.toJson());
     return _parseResponseData(
       response,
       (responseData) => AuthSuccessResponse.fromJson(responseData as Map<String, dynamic>),
@@ -49,7 +53,28 @@ class ApiClientService {
   }
 
   Future<void> userLogout() async {
-    await _dioClient.put<dynamic>('/user/auth/log-out');
+    await _dioClient.patch<dynamic>('/user/auth/log-out');
+  }
+
+  ///forgot-password
+  Future<ForgotPasswordResponse> forgotPassword(Map<String, dynamic> request) async {
+    final response = await _dioClient.post<dynamic>('/user/auth/forgot-password', data: request);
+    return _parseResponseData(response, (responseData) {
+      return ForgotPasswordResponse.fromJson(responseData as Map<String, dynamic>);
+    });
+  }
+
+  ///forgot-verify-otp
+  Future<ForgotPasswordVerifyResponse> verifyForgotPasswordOtp(VerifyOtpRequest request) async {
+    final response = await _dioClient.post<dynamic>('/user/auth/verify-otp', data: request.toJson());
+    return _parseResponseData(
+      response,
+      (responseData) => ForgotPasswordVerifyResponse.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<void> resetPassword(ResetPasswordRequest request) async {
+    await _dioClient.post<dynamic>('/user/auth/reset-password', data: request.toJson());
   }
 
   //endregion ---------------------------------------- Auth ----------------------------------------
@@ -57,20 +82,24 @@ class ApiClientService {
   //region ---------------------------------------- User ----------------------------------------
 
   Future<UserData> getUserProfile() async {
-    final response = await _dioClient.get<dynamic>('/user/auth/get-user-profile');
+    final response = await _dioClient.get<dynamic>('/user/get-profile');
     return _parseResponseData(response, (responseData) => UserData.fromJson(responseData as Map<String, dynamic>));
   }
 
   Future<void> updateUserProfile(UpdateProfileRequest request) async {
-    await _dioClient.put<dynamic>('/user/auth/edit-user-profile', data: request.toJson());
+    await _dioClient.put<dynamic>('/user/update-personal-profile', data: request.toJson());
   }
 
   Future<void> changeUserPassword(ChangePasswordRequest request) async {
     await _dioClient.post<dynamic>('/user/auth/change-password', data: request.toJson());
   }
 
-  //endregion ---------------------------------------- User ----------------------------------------
+  Future<List<UploadFileResponse>> uploadProfilePicture(FormData formData) async {
+    final response = await _dioClient.post<dynamic>('/upload-file', data: formData);
+    return _parseResponseData(response, (responseData) => _parseList(responseData, UploadFileResponse.fromJson));
+  }
 
+  //endregion ---------------------------------------- User ----------------------------------------
 
   // region ---------------------------------------- Common ----------------------------------------
 
@@ -78,10 +107,9 @@ class ApiClientService {
     final response = await _dioClient.get<dynamic>('/user/auth/get-version', queryParameters: {'platform': platform});
     return _parseResponseData(
       response,
-          (responseData) => AppVersionData.fromJson(responseData as Map<String, dynamic>),
+      (responseData) => AppVersionData.fromJson(responseData as Map<String, dynamic>),
     );
   }
 
-//endregion ---------------------------------------- Common ----------------------------------------
-
+  //endregion ---------------------------------------- Common ----------------------------------------
 }

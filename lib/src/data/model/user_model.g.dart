@@ -8,26 +8,83 @@ part of 'user_model.dart';
 
 UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
   id: json['_id'] as String,
-  uid: json['uid'] as String? ?? '',
-  fullName: json['fullName'] as String? ?? '',
+  name: json['name'] as String? ?? '',
   email: json['email'] as String? ?? '',
-  dateOfBirth: json['dateOfBirth'] as String?,
-  referralCode: json['referalCode'] as String? ?? '',
-  hasPassword: json['hasPasssword'] as bool? ?? false,
-  isSubscriptions: json['isSubscriptions'] as bool? ?? false,
-  isEmailVerified: json['isEmailVerified'] as bool? ?? false,
-  isGenreAdded: json['isGenreAdded'] as bool? ?? false,
+  mobile: json['mobile'] as String?,
+  profileImage: json['profileImage'] as String?,
+  gender: json['gender'] as String?,
+  dateOfBirth:
+      json['dateOfBirth'] == null
+          ? null
+          : DateTime.parse(json['dateOfBirth'] as String),
+  height: json['height'] as String?,
+  weight: json['weight'] as String?,
+  language: json['language'] as String?,
+  guardType: json['guardType'] as String?,
+  joinDate:
+      json['joinDate'] == null
+          ? null
+          : DateTime.parse(json['joinDate'] as String),
+  isActive: (json['isActive'] as num?)?.toInt(),
+  google2faStatus: (json['google2faStatus'] as num?)?.toInt(),
+  google2faSecret: json['google2faSecret'],
+  companyId: json['companyId'] as String?,
+  packageId: json['packageId'] as String?,
+  roleId: json['roleId'] as String?,
+  userType: (json['userType'] as num?)?.toInt(),
+  lastLogin:
+      json['lastLogin'] == null
+          ? null
+          : DateTime.parse(json['lastLogin'] as String),
+  walletBalance: (json['walletBalance'] as num?)?.toDouble(),
+  address:
+      json['address'] == null
+          ? null
+          : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+  countryId: json['countryId'] as String?,
+  stateId: json['stateId'] as String?,
 );
 
 Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
   '_id': instance.id,
-  'uid': instance.uid,
-  'fullName': instance.fullName,
+  'name': instance.name,
   'email': instance.email,
-  'dateOfBirth': instance.dateOfBirth,
-  'referalCode': instance.referralCode,
-  'hasPasssword': instance.hasPassword,
-  'isSubscriptions': instance.isSubscriptions,
-  'isEmailVerified': instance.isEmailVerified,
-  'isGenreAdded': instance.isGenreAdded,
+  'mobile': instance.mobile,
+  'profileImage': instance.profileImage,
+  'gender': instance.gender,
+  'dateOfBirth': instance.dateOfBirth?.toIso8601String(),
+  'height': instance.height,
+  'weight': instance.weight,
+  'language': instance.language,
+  'guardType': instance.guardType,
+  'joinDate': instance.joinDate?.toIso8601String(),
+  'isActive': instance.isActive,
+  'google2faStatus': instance.google2faStatus,
+  'google2faSecret': instance.google2faSecret,
+  'companyId': instance.companyId,
+  'packageId': instance.packageId,
+  'roleId': instance.roleId,
+  'userType': instance.userType,
+  'lastLogin': instance.lastLogin?.toIso8601String(),
+  'walletBalance': instance.walletBalance,
+  'address': instance.address,
+  'countryId': instance.countryId,
+  'stateId': instance.stateId,
 };
+
+AddressModel _$AddressModelFromJson(Map<String, dynamic> json) => AddressModel(
+  fullAddress: json['fullAddress'] as String?,
+  country: json['country'] as String?,
+  state: json['state'] as String?,
+  street: json['street'] as String?,
+  zipCode: json['zipCode'] as String?,
+);
+
+Map<String, dynamic> _$AddressModelToJson(AddressModel instance) =>
+    <String, dynamic>{
+      'fullAddress': instance.fullAddress,
+      'country': instance.country,
+      'state': instance.state,
+      'street': instance.street,
+      'zipCode': instance.zipCode,
+    };

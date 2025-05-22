@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -70,12 +71,7 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                     padding: PaddingValue.large,
                     shrinkWrap: true,
                     itemBuilder: (context, index) {
-                      return Container(
-                        decoration: BoxDecoration(
-                          borderRadius: ShapeBorderRadius.medium,
-                          color: colorScheme.surfaceContainerHighest.applyOpacity(0.7),
-                          border: Border.all(color: colorScheme.outline.applyOpacity(0.1)),
-                        ),
+                      return CommonCard(
                         padding: PaddingValue.medium,
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,

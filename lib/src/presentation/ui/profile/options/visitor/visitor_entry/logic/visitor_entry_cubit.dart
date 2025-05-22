@@ -35,16 +35,16 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onVehicleTypeChanged(String value) {
-    emit(state.copyWith(vehicleType: value));
+    emit(state.copyWith(vehicleType: ExtraInput.dirty(value)));
   }
 
   void onVehicleNumberChanged(String value) {
-    emit(state.copyWith(vehicleNumber: value));
+    emit(state.copyWith(vehicleNumber: ExtraInput.dirty(value)));
   }
 
   Future<void> submitEntry() async {
     if (state.isNotValid) return;
-    if (state.vehicleNumber.isEmpty) return;
+    if (state.vehicleNumber.value.isEmpty) return;
 
     /* await handleLoading(
       handler: _loadingHandler,

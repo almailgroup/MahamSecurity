@@ -4,6 +4,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/subscription_mixin.dart' show StreamSubscriptionMixin;
 
 import 'user_profile_event.dart';
@@ -14,18 +15,15 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
   UserProfileBloc({required UserRepository userRepository})
     : _userRepository = userRepository,
       super(
-        UserProfileState(
-          isUserAuthorized: userRepository.isUserAuthorized(),
-          userIdentifier: userRepository.getUserIdentifier(),
-          data: userRepository.getCurrentUser(),
-        ),
+        UserProfileState(isUserAuthorized: userRepository.isUserAuthorized(), data: userRepository.getCurrentUser()),
       ) {
     hydrate();
-
+    Log.debug('==============> ${userRepository.getCurrentUser()}');
     on<FetchUserProfile>(_onFetchUserProfile, transformer: droppable());
     on<UserProfileUpdated>(_onUserProfileUpdated, transformer: sequential());
     on<UserLoggedIn>(_onUserLoggedIn, transformer: droppable());
     on<UserLoggedOut>(_onUserLoggedOut, transformer: droppable());
+    on<GetCurrentUser>(_getCurrentUser, transformer: droppable());
 
     addSubscription(
       _userRepository.userStream.listen((event) {
@@ -40,6 +38,10 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
   Future<void> close() async {
     cancelAllSubscriptions();
     return super.close();
+  }
+
+  void _getCurrentUser(GetCurrentUser event, Emitter<UserProfileState> emit) {
+    emit(state.copyWith(data: _userRepository.getCurrentUser()));
   }
 
   FutureOr<void> _onFetchUserProfile(FetchUserProfile event, Emitter<UserProfileState> emit) async {
@@ -58,7 +60,7 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
   }
 
   FutureOr<void> _onUserLoggedIn(UserLoggedIn event, Emitter<UserProfileState> emit) async {
-    emit(state.copyWith(isUserAuthorized: true, userIdentifier: event.userData.uid, data: event.userData));
+    emit(state.copyWith(isUserAuthorized: true, data: event.userData));
 
     add(const FetchUserProfile());
   }
@@ -67,9 +69,7 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
     HydratedBloc.storage.clear();
     await processRequest<void>(_userRepository.userUnauthorized);
 
-    emit(UserProfileState(isUserAuthorized: false, userIdentifier: _userRepository.getUserIdentifier()));
-
-    add(const FetchUserProfile());
+    emit(const UserProfileState(isUserAuthorized: false));
   }
 
   @override
@@ -81,11 +81,7 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
           userData = UserData.fromJson(userJson);
         }
 
-        return UserProfileState(
-          isUserAuthorized: json['isUserAuthorized'] == true,
-          userIdentifier: json['userIdentifier'].toString(),
-          data: userData,
-        );
+        return UserProfileState(isUserAuthorized: json['isUserAuthorized'] == true, data: userData);
       }
       return null;
     } catch (_) {
@@ -95,10 +91,6 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
 
   @override
   Map<String, dynamic>? toJson(UserProfileState state) {
-    return {
-      'isUserAuthorized': state.isUserAuthorized,
-      'userIdentifier': state.userIdentifier,
-      'user': state.data?.toJson(),
-    };
+    return {'isUserAuthorized': state.isUserAuthorized, 'user': state.data?.toJson()};
   }
 }

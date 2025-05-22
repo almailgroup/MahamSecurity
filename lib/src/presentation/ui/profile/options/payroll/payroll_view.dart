@@ -4,8 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/payroll/logic/payroll_bloc.dart';
@@ -31,7 +33,7 @@ class _PayrollView extends StatelessWidget {
         title: localization.payroll,
         action: [
           IconButton(
-            onPressed: () => context.push('/home/profile/payroll/payroll-history'),
+            onPressed: () => context.push('${context.currentPath}/payroll-history'),
             icon: const SvgImageFromAsset(SvgIcons.icnInfo),
           ),
           const Gap(Spacing.small),
@@ -114,13 +116,11 @@ class _PayrollView extends StatelessWidget {
     final colorScheme = context.colorScheme;
 
     return SliverToBoxAdapter(
-      child: TransparentCard(
-        elevation: 1,
-        color: colorScheme.surfaceContainerHighest,
-        margin: const EdgeInsets.symmetric(horizontal: Spacing.large),
-        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
-        child: Padding(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
+        child: CommonCard(
           padding: PaddingValue.large,
+          color: colorScheme.surfaceContainerHighest,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -153,14 +153,11 @@ class _PayrollView extends StatelessWidget {
     final colorScheme = context.colorScheme;
 
     return SliverToBoxAdapter(
-      child: TransparentCard(
-        shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
-
-        elevation: 1,
-        color: colorScheme.surfaceContainerHighest,
-        margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
-        child: Padding(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
+        child: CommonCard(
           padding: PaddingValue.large,
+          color: colorScheme.surfaceContainerHighest,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -222,13 +219,11 @@ class _PayrollView extends StatelessWidget {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
 
-    return TransparentCard(
-      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
-      elevation: 1,
-      color: colorScheme.surfaceContainerHighest,
-      margin: const EdgeInsets.only(left: Spacing.large, right: Spacing.large),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
+      child: CommonCard(
         padding: PaddingValue.large,
+        color: colorScheme.surfaceContainerHighest,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

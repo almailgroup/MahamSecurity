@@ -13,3 +13,4 @@ class MainNavigationDestinationChanged extends MainNavigationEvent {
 class MainNavigationBackPressed extends MainNavigationEvent {
   const MainNavigationBackPressed();
 }
+
