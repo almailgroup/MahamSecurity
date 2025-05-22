@@ -1,47 +1,68 @@
 {
-    "auth": {
-        "email_or_mobile_required": "Email or mobile number is required",
-        "invalid_email_or_mobile": "Must be a valid email or 8-16 digit mobile number",
-        "password_required": "Password is required"
-    },
-    "change_password": {
-        "current_required": "Current password is required.",
-        "new_min": "Password must be at least 8 characters long.",
-        "new_format": "New password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters.",
-        "confirm_required": "Confirm password is required.",
-        "mismatch": "Passwords do not match.",
-        "same_as_old": "New password must be different from the current password.",
-        "new_password_required": "New password is required.",
-        "password_format": "Password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters."
-    },
-    "account": {
-        "name_required": "Name is required.",
-        "name_only_letters": "Name can only contain letters.",
-        "name_min": "Name must be at least 2 characters long.",
-        "name_max": "Name must be at most 50 characters long.",
-        "email_required": "Email is required.",
-        "email_invalid": "Email must be a valid email address.",
-        "mobile_required": "Mobile number is required.",
-        "mobile_min": "Mobile number must be at least 8 digits.",
-        "mobile_max": "Mobile number must be at most 16 digits.",
-        "otp_required": "OTP is required."
-    },
-    "site": {
-        "name_required": "Site name is required",
-        "name_min": "Site name must be at least 2 characters",
-        "name_max": "Site name must be at most 100 characters",
-        "email_required": "Email is required",
-        "email_invalid": "Enter a valid email address",
-        "mobile_required": "Mobile number is required",
-        "mobile_min": "Mobile number must be at least 8 digits",
-        "mobile_max": "Mobile number must be at most 16 digits",
-        "password_required": "Password is required",
-        "password_min": "Password must be at least 8 characters",
-        "password_format": "Password must contain uppercase, lowercase, and a number",
-        "address_required": "Address is required",
-        "address_min": "Address must be at least 5 characters",
-        "country_required": "Country selection is required",
-        "state_required": "State selection is required",
-        "city_required": "City selection is required"
-    }
+  "auth": {
+    "email_or_mobile_required": "Email or mobile number is required",
+    "invalid_email_or_mobile": "Must be a valid email or 8-16 digit mobile number",
+    "password_required": "Password is required"
+  },
+  "change_password": {
+    "current_required": "Current password is required.",
+    "new_min": "Password must be at least 8 characters long.",
+    "new_format": "New password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters.",
+    "confirm_required": "Confirm password is required.",
+    "mismatch": "Passwords do not match.",
+    "same_as_old": "New password must be different from the current password.",
+    "new_password_required": "New password is required.",
+    "password_format": "Password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters."
+  },
+  "account": {
+    "name_required": "Name is required.",
+    "name_only_letters": "Name can only contain letters.",
+    "name_min": "Name must be at least 2 characters long.",
+    "name_max": "Name must be at most 50 characters long.",
+    "email_required": "Email is required.",
+    "email_invalid": "Email must be a valid email address.",
+    "mobile_required": "Mobile number is required.",
+    "mobile_min": "Mobile number must be at least 8 digits.",
+    "mobile_max": "Mobile number must be at most 16 digits.",
+    "otp_required": "OTP is required."
+  },
+  "site": {
+    "name_required": "Site name is required",
+    "name_min": "Site name must be at least 2 characters",
+    "name_max": "Site name must be at most 100 characters",
+    "email_required": "Email is required",
+    "email_invalid": "Enter a valid email address",
+    "mobile_required": "Mobile number is required",
+    "mobile_min": "Mobile number must be at least 8 digits",
+    "mobile_max": "Mobile number must be at most 16 digits",
+    "password_required": "Password is required",
+    "password_min": "Password must be at least 8 characters",
+    "password_format": "Password must contain uppercase, lowercase, and a number",
+    "address_required": "Address is required",
+    "address_min": "Address must be at least 5 characters",
+    "country_required": "Country selection is required",
+    "state_required": "State selection is required",
+    "city_required": "City selection is required"
+  },
+  "email_setting": {
+    "senderName_required": "Sender name is required.",
+    "senderName_max_length": "Sender name cannot exceed 100 characters.",
+    "senderEmail_required": "Sender email is required.",
+    "senderEmail_invalid": "Sender email is invalid.",
+    "smtpDriver_required": "SMTP driver is required.",
+    "smtpDriver_max_length": "SMTP driver cannot exceed 20 characters.",
+    "smtpHost_required": "SMTP host is required.",
+    "smtpHost_max_length": "SMTP host cannot exceed 255 characters.",
+    "smtpHost_invalid": "Invalid SMTP host format. Ex..(smtp.gmail.com or mail.example.com)",
+    "smtpUsername_required": "SMTP username is required.",
+    "smtpUsername_max_length": "SMTP username cannot exceed 255 characters.",
+    "smtpPassword_required": "SMTP password is required.",
+    "smtpPassword_max_length": "SMTP password cannot exceed 128 characters.",
+    "smtpEncryption_required": "SMTP encryption is required.",
+    "smtpEncryption_invalid": "SMTP encryption invalid. Ex..(Use 'tls' for Gmail, 'ssl' for secure connections, or 'none' for unencrypted)",
+    "smtpPort_required": "SMTP port is required.",
+    "smtpPort_must_be_number": "SMTP port must be a number.",
+    "smtpPort_max_value": "SMTP port must be at most 65535.",
+    "smtpPort_common_ports": "Invalid port number. Ex..(Use 587 for TLS, 465 for SSL, 25 for standard SMTP, or 2525 for alternative)"
+  }
 }

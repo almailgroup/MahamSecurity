@@ -71,6 +71,10 @@ const ADMIN_API_URL = {
   stateList: path(BASE_URL, "/countries/list-states"),
   citiesList: path(BASE_URL, "/countries/list-cities"),
 
+  // company setting
+  emailSettings: path(BASE_URL, "/email-smtp/create-email-settings"),
+  getSettings: path(BASE_URL, "/email-smtp/get-email-settings"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

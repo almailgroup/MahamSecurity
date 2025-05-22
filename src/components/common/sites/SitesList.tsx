@@ -81,7 +81,6 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
 
     // Handle edit site
     const handleEditData = (data: any) => {
-        setEditData(data)
         router.push(`edit?id=${data?._id}`);
     }
 
