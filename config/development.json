@@ -1,8 +1,10 @@
 {
-  "env.baseUrl": "",
-  "env.apiBaseUrl": "",
+  "env.baseUrl": "https://security-saas.elaunchinfotech.in",
+  "env.apiBaseUrl": "https://security-saas.elaunchinfotech.in/api",
   "env.socketUrl": "",
-  "env.apiEncryptionKey": "",
-  "env.apiDecryptionKey": "",
+  "env.apiEncryptionKey": "35LQ9RLVA6S9DHJ9OSGIWCWKWSS2S4S5",
+  "env.apiDecryptionKey": "XG5F9B24A6S95F4D2F1G7BA9R6S2Z6F1",
+  "env.apiEncryptionIvKey": "7OZNE9SKXS6D3A25",
+  "env.apiDecryptionIvKey": "RWMV5ST7FA5S2A1S",
   "env.googleServerClientId": ""
 }
