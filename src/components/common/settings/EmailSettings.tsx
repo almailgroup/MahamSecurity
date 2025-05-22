@@ -35,6 +35,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         },
         {
             onSuccess: (response) => {
+                console.log("HERERE");
                 const errorStatus = response?.status;
                 if (errorStatus == 2) {
                     handleApiError(response?.error, setFieldError);
@@ -43,6 +44,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                 }
             },
             onError: (error: any) => {
+                console.log(error);
             },
             onSettled: () => {
             },
@@ -59,7 +61,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             smtpUsername: emailSettingData?.smtpUsername ?? "",
             smtpPassword: emailSettingData?.smtpPassword ?? "",
             smtpEncryption: emailSettingData?.smtpEncryption ?? "",
-            smtpPort: emailSettingData?.smtpPort ?? "",
+            smtpPort: String(emailSettingData?.smtpPort) ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
