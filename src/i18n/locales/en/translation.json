@@ -346,7 +346,28 @@
 
     "instructionId_required": "Instruction ID is required.",
     "instructionId_string": "Instruction ID must be a string.",
-    "instructionId_invalid": "Invalid Instruction ID."
+    "instructionId_invalid": "Invalid Instruction ID.",
+
+    "leaveType_invalid": "Leave type must be a valid number.",
+    "leaveType_positive": "Leave type must be greater than 0.",
+    "startDate_required": "Start date is required.",
+    "startDate_invalid": "Start date must be a valid date.",
+    "endDate_required": "End date is required.",
+    "endDate_invalid": "End date must be a valid date.",
+    "totalDays_required": "Total days are required.",
+    "totalDays_invalid": "Total days must be a number.",
+    "totalDays_positive": "Total days must be greater than 0.",
+    "durationType_required": "Duration type is required.",
+    "durationType_invalid": "Invalid duration type provided.",
+    "reason_required": "Reason is required.",
+    "reason_invalid": "Reason must be a string.",
+    "reason_too_short": "Reason must be at least 2 characters.",
+    "reason_too_long": "Reason must be less than 300 characters.",
+    "date_range_invalid": "End date must be equal to or after start date.",
+    "leaveId_required": "Leave ID is required.",
+    "leaveId_invalid": "Leave ID must be a valid string.",
+    "approvedBy_required": "Approver ID is required.",
+    "approvedBy_invalid": "Approver ID must be a valid string."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -536,5 +557,16 @@
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",
     "ToDate_must_be_future": "End date must be a future date."
+  },
+  "leave":{
+    "Leave_applied":"Leave applied successfully.",
+    "Leave_not_found":"Leave not found.",
+    "Leave_list":"Leave list.",
+    "Leave_approved":"Leave approved successfully.",
+    "Leave_rejected":"Leave rejected successfully.",
+    "Leave_updated":"Leave updated successfully.",
+    "Leave_already_approved":"Leave has already been approved.",
+    "Leave_already_rejected":"Leave has already been rejected.",
+    "Leave_already_updated":"Leave has already been updated."
   }
 }
