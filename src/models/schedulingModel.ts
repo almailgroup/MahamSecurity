@@ -16,7 +16,7 @@ interface schedulingModelDoc {
 
 const schedulingModelSchema = new Schema<schedulingModelDoc>(
   {
-companyId: {
+    companyId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.CompanyModel,
       required: true,
@@ -53,11 +53,13 @@ companyId: {
       default: 0,
       comment: "0 -> No | 1 -> Yes",
     },
-    instructions: [{
-      type: Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.InstructionModel,
-      default: []
-    }]
+    instructions: [
+      {
+        type: mongoose.Types.ObjectId,
+        ref: AppStatic.modelConstants.InstructionModel,
+        default: [],
+      },
+    ],
   },
   { timestamps: true }
 );

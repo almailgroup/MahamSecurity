@@ -11,6 +11,7 @@ import shiftingValidator from "./shifting/shiftingValidator";
 import schedulingValidator from "./scheduling/schedulingValidator";
 import leavePolicyValidator from "./leavePolicy/leavePolicyValidator";
 import leaveSettingValidator from "./leaveSetting/leaveSettingValidator";
+import attendanceValidator from "./attendance/attendanceValidator";
 
 export default {
   // User auth validator
@@ -67,5 +68,9 @@ export default {
   leavePolicyValidator: leavePolicyValidator.leavePolicyValidator,
 
   //leave setting validator
-  leaveSettingValidator: leaveSettingValidator.leaveSettingValidator
+  leaveSettingValidator: leaveSettingValidator.leaveSettingValidator,
+
+  //attendance validator
+  checkInValidator: attendanceValidator.checkInValidator,
+  checkOutValidator: attendanceValidator.checkOutValidator
 };

@@ -346,7 +346,11 @@
 
     "instructionId_required": "Instruction ID is required.",
     "instructionId_string": "Instruction ID must be a string.",
-    "instructionId_invalid": "Invalid Instruction ID."
+    "instructionId_invalid": "Invalid Instruction ID.",
+
+    "attendanceId_required": "Attendance ID is required.",
+    "attendanceId_string": "Attendance ID must be a string.",
+    "attendanceId_invalid": "Invalid Attendance ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -536,5 +540,12 @@
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",
     "ToDate_must_be_future": "End date must be a future date."
+  },
+  "attendance": {
+    "No_active_scheduling": "Scheduling not found.",
+    "Check_in_successful": "Check-in successful.",
+    "Check_out_successful": "Check-out successful.",
+    "No_active_check_in": "Check-in not found.",
+    "Already_checked_in": "You have already checked in."
   }
 }
