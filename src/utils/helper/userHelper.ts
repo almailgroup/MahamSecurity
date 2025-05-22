@@ -86,27 +86,26 @@ export async function findCompanyGuardById(
 }
 
 export async function getCompanyIdFromUserType(req: Request) {
-  const { _id: userId, userType } = req.user;
+  const { _id: userId } = req.user;
 
-  if (userType === UserType.SUPERVISOR) {
-    const supervisor = await User.findById(userId);
-    if (!supervisor || !supervisor.companyId) {
-      throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
-    }
-    return supervisor.companyId; // Return the companyId
+  const user = await User.findById(userId);
+  if (!user || !user.companyId) {
+    throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
   }
-  return null; // Return null if not a SUPERVISOR
+  return user.companyId || null;
 }
 
 export async function getCompanyId(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if (userType === UserType.SUPERVISOR) {
-    const companyIdFromSupervisor = await getCompanyIdFromUserType(req);
-    if (!companyIdFromSupervisor) {
+  if (
+    [UserType.SUPERVISOR, UserType.SITES, UserType.GUARD].includes(userType)
+  ) {
+    const companyIdFromUser = await getCompanyIdFromUserType(req);
+    if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
     }
-    return companyIdFromSupervisor;
+    return companyIdFromUser;
   }
 
   // If the user is not a SUPERVISOR, return the companyId from the req.user
@@ -120,9 +119,7 @@ export async function getCompanyId(req: Request) {
 export async function getCompanyIdFromUser(req: Request) {
   const { _id: userId, userType } = req.user;
 
-  if (
-    userType === UserType.SUB_ADMIN
-  ) {
+  if (userType === UserType.SUB_ADMIN) {
     const user = await User.findById(userId);
     if (!user || !user.companyId) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -136,9 +133,7 @@ export async function getCompanyIdFromUser(req: Request) {
 export async function getCompany(req: Request) {
   const { _id: companyId, userType } = req.user;
 
-  if (
-    userType === UserType.SUB_ADMIN
-  ) {
+  if (userType === UserType.SUB_ADMIN) {
     const companyIdFromUser = await getCompanyIdFromUser(req);
     if (!companyIdFromUser) {
       throwError("company.Company_not_found", StatusCodes.UNPROCESSABLE_ENTITY);
@@ -153,7 +148,6 @@ export async function getCompany(req: Request) {
 
   return companyId;
 }
-
 
 export async function emailExistsForOtherUser(email?: string, userId?: string) {
   if (email) {
@@ -338,7 +332,6 @@ export async function checkPackageLimits(
 //     }
 //   };
 // };
-
 
 export async function someCheckTitleExists(title: string): Promise<boolean> {
   const existing = await GuardType.findOne({ title });

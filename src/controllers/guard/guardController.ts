@@ -20,7 +20,7 @@ import path from "path";
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   try {
-    const companyIdFromUser: any = await getCompanyId(req);
+    const companyIdFromUser = await getCompanyId(req);
 
     const {
       name,
@@ -369,7 +369,7 @@ async function getGuardById(req: Request, res: Response) {
 // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
   try {
-    const companyIdFromUser: any = await getCompanyId(req);
+    const companyIdFromUser = await getCompanyId(req);
     const {
       guardId,
       name,
@@ -481,7 +481,7 @@ async function updateGuard(req: Request, res: Response) {
 async function deleteGuard(req: Request, res: Response) {
   try {
     const { guardId } = <deleteGuardPayload>req.query;
-    const companyIdFromUser: any = await getCompanyId(req);
+    const companyIdFromUser = await getCompanyId(req);
 
     // Validate ObjectId
     if (!mongoose.Types.ObjectId.isValid(guardId)) {
@@ -526,7 +526,7 @@ async function updateGaurdStatus(req: Request, res: Response) {
     if (!guardId || !Types.ObjectId.isValid(guardId)) {
       return throwError("guard.GuardId_invalid", StatusCodes.BAD_REQUEST);
     }
-    const companyIdFromUser: any = await getCompanyId(req);
+    const companyIdFromUser = await getCompanyId(req);
 
     const guard = await User.findOne({
       _id: guardId,

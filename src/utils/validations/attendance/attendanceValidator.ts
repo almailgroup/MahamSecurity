@@ -122,7 +122,77 @@ const checkOutValidator = (req: Request) =>
       .optional(),
   });
 
+// Manual attendance validator
+const manualAttendanceValidator = (req: Request) =>
+  z.object({
+    type: z
+      .number({ required_error: req.t("validation.type_required") })
+      .int()
+      .min(1)
+      .max(2),
+    guardId: objectIdValidator(req, "guardId"),
+    schedulingId: objectIdValidator(req, "schedulingId"),
+    attendanceId: objectIdValidator(req, "attendanceId"),
+    deviceInfo: z.string().optional(),
+    address: z
+      .string({
+        invalid_type_error: req.t("validation.address_string"),
+      })
+      .min(2, req.t("validation.address_min"))
+      .max(255, req.t("validation.address_max"))
+      .optional(),
+    city: z
+      .string({
+        invalid_type_error: req.t("validation.city_string"),
+      })
+      .min(2, req.t("validation.city_min"))
+      .max(50, req.t("validation.city_max"))
+      .optional(),
+    state: z
+      .string({
+        invalid_type_error: req.t("validation.state_string"),
+      })
+      .min(2, req.t("validation.state_min"))
+      .max(50, req.t("validation.state_max"))
+      .optional(),
+    country: z
+      .string({
+        invalid_type_error: req.t("validation.country_string"),
+      })
+      .min(2, req.t("validation.country_min"))
+      .max(50, req.t("validation.country_max"))
+      .optional(),
+    street: z
+      .string({
+        invalid_type_error: req.t("validation.street_string"),
+      })
+      .min(2, req.t("validation.street_min"))
+      .max(50, req.t("validation.street_max"))
+      .optional(),
+    zipcode: z
+      .string({
+        invalid_type_error: req.t("validation.zipcode_string"),
+      })
+      .min(4, { message: req.t("validation.zipcode_min") })
+      .max(10, { message: req.t("validation.zipcode_max") })
+      .regex(/^[0-9A-Za-z\s-]+$/, {
+        message: req.t("validation.zipcode_format"),
+      })
+      .optional(),
+    countryId: objectIdValidator(req, "countryId").optional(),
+    stateId: objectIdValidator(req, "stateId").optional(),
+    cityId: objectIdValidator(req, "cityId").optional(),
+    coordinates: z
+      .array(z.number(), {
+        invalid_type_error: req.t("validation.coordinates_array_invalid"),
+      })
+      .length(2, req.t("validation.coordinates_length"))
+      .optional(),
+    time: z.string().datetime().optional(),
+  })
+
 export default {
   checkInValidator,
   checkOutValidator,
+  manualAttendanceValidator,
 };

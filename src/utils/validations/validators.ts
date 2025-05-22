@@ -72,5 +72,6 @@ export default {
 
   //attendance validator
   checkInValidator: attendanceValidator.checkInValidator,
-  checkOutValidator: attendanceValidator.checkOutValidator
+  checkOutValidator: attendanceValidator.checkOutValidator,
+  manualAttendanceValidator: attendanceValidator.manualAttendanceValidator,
 };

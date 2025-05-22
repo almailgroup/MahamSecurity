@@ -545,7 +545,10 @@
     "No_active_scheduling": "Scheduling not found.",
     "Check_in_successful": "Check-in successful.",
     "Check_out_successful": "Check-out successful.",
-    "No_active_check_in": "Check-in not found.",
-    "Already_checked_in": "You have already checked in."
+    "No_active_check_in": "Your Check-in entry not found.",
+    "Already_checked_in": "You have already checked in.",
+    "Guard_already_checked_in": "Guard has already checked in.",
+    "Manual_check_in_successful": "Manual check-in successfully.",
+    "Manual_check_out_successful": "Manual check-out successfully."
   }
 }
