@@ -29,8 +29,6 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            console.log(values, "qasssssssssssss");
-            
             setBtnLoading(true);
             try {
                 await changePasswordApi(values);
@@ -49,8 +47,6 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
         },
         {
             onSuccess: async (data: any) => {
-                console.log(data?.error, "asaaaa");
-                
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);

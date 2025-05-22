@@ -33,9 +33,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const schema = siteEditValidationSchema(t)
 
     // Get site details
-    const getSiteDetailsQueryKey = useMemo(() => ["get-site-details", siteId], [siteId])
     const { data: siteData, isFetching: siteFetching } = useQuery(
-        getSiteDetailsQueryKey,
+        useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
             const response = await getOneSite(siteId)
             return response?.data
@@ -48,9 +47,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // country list
-    const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
     const { data: countriesData, isFetching: countryFetching } = useQuery(
-        listCountriesQueryKey,
+        useMemo(() => ["list-countries"], []),
         async () => {
             const response = await countriesList({ params: { isAll: 1 } })
             return response?.data
@@ -62,9 +60,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // state list
-    const listStatesQueryKey: [string, any] = useMemo(() => ["list-states", countryId], [countryId])
     const { data: statesData, isFetching: stateFetching } = useQuery(
-        listStatesQueryKey,
+        useMemo(() => ["list-states", countryId], [countryId]),
         async () => {
             if (countryId) {
                 const response = await stateList(countryId)
@@ -78,9 +75,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // city list
-    const listCityQueryKey: [string, any] = useMemo(() => ["list-cities", stateId], [stateId])
     const { data: citiesData, isFetching: cityFetching } = useQuery(
-        listCityQueryKey,
+        useMemo(() => ["list-cities", stateId], [stateId]),
         async () => {
             if (stateId) {
                 const response = await citiesList(stateId)

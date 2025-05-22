@@ -1,16 +1,13 @@
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera, Loader, Mail, User } from "lucide-react";
 import { Label } from "@/components/ui/label"
 import { DataResponse, getProfile, updateCredential, updateProfile } from "@/actions/authAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { InputIcon } from "@/components/ui/input-icon";
+import { Input } from "@/components/ui/input";
 import PhoneInput from "@/components/ui/phone-input";
 import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
@@ -20,12 +17,13 @@ import NewMobileModal from "@/modals/NewMobileModal";
 import VerifyOtpModal from "@/modals/VerifyOtpModal";
 import NewEmailModal from "@/modals/NewEmailModal";
 import Image from "next/image";
-import { handleApiError } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type AccountSettingProps = {
     t: (key: string) => string
 };
+
 const AccountSetting = ({ t }: AccountSettingProps) => {
     const { updateAdminData, userAuthData, updateUserAuthData } = authStore();
     const queryClient = useQueryClient();
@@ -44,7 +42,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const schema = getAccountSchema(t);
 
     const { data: profileData, isFetching: profileLoading } = useQuery(
-        ["adminProfile"],
+        useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
             updateAdminData(response?.data);
@@ -61,19 +59,43 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
         mobile: profileData?.mobile
     })
 
-    type FormValues = z.infer<typeof schema>;
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            name: profileData?.name || "",
+            email: profileData?.email || "",
+            mobile: profileData?.mobile || "",
+            profileImage: profileData?.profileImage || ""
+        },
+        validateOnBlur: false,
+        validate: createZodValidator(schema),
+        onSubmit: async (values) => {
+            setBtnLoading(true);
 
-    const form = useForm<FormValues>({
-        resolver: zodResolver(schema),
-        values: profileData || {
-            name: "",
-            email: "",
-            mobile: "",
-            profileImage: ""
+            const payload: Record<string, any> = {
+                name: values.name,
+                email: userAuthData?.email,
+                mobile: userAuthData?.mobile,
+                profileImage: uploadedImage !== "" ? undefined : adminData?.profileImage,
+            };
+
+            if (userAuthData?.emailToken) {
+                payload.emailToken = userAuthData.emailToken;
+            }
+
+            if (userAuthData?.mobileToken) {
+                payload.mobileToken = userAuthData.mobileToken;
+            }
+
+            if (uploadedImage !== "") {
+                await uploadProfile(uploadedImage);
+            } else {
+                await updateProfileApi(payload);
+            }
         },
     });
 
-    const { getValues } = form;
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
 
     const { mutateAsync: updateProfileApi } = useMutation(
         async (data: any) => {
@@ -84,9 +106,9 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
             onSuccess: (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
-                    handleApiError(data?.error);
+                    handleApiError(data?.error, setFieldError);
                 } else {
-                    toast.success("Profile updated successfully.");
+                    toast.success(data?.message);
                     queryClient.invalidateQueries(["adminProfile"]);
                     updateUserAuthData({});
                 }
@@ -106,10 +128,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
         },
         {
             onSuccess: async (res) => {
-                const currentValues = getValues();
-
                 const payload = {
-                    name: currentValues.name,
+                    name: values.name,
                     email: userAuthData?.email,
                     mobile: userAuthData?.mobile,
                     emailToken: userAuthData?.emailToken || undefined,
@@ -127,42 +147,15 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
         }
     );
 
-
-    async function onSubmit(values: Record<string, any>) {
-        setBtnLoading(true);
-
-        const payload: Record<string, any> = {
-            name: values.name,
-            email: userAuthData?.email,
-            mobile: userAuthData?.mobile,
-            profileImage: uploadedImage !== "" ? undefined : adminData?.profileImage,
-        };
-
-        if (userAuthData?.emailToken) {
-            payload.emailToken = userAuthData.emailToken;
-        }
-
-        if (userAuthData?.mobileToken) {
-            payload.mobileToken = userAuthData.mobileToken;
-        }
-
-        if (uploadedImage !== "") {
-            await uploadProfile(uploadedImage);
-        } else {
-            await updateProfileApi(payload);
-        }
-    }
-
-
     // Function for handle send OTP to Email
-   async function handleSendOtpToEmail() {
+    async function handleSendOtpToEmail() {
         setEmailChangeLoading(true);
         try {
             const { data, message }: DataResponse = await updateCredential({ type: 2 })
 
             const errorStatus = data?.status;
             if (errorStatus == 2) {
-                handleApiError(data?.error);
+                handleApiError(data?.error, setFieldError);
             }
 
             if (message) {
@@ -185,7 +178,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
             const errorStatus = data?.status;
             if (errorStatus == 2) {
-                handleApiError(data?.error);
+                handleApiError(data?.error, setFieldError);
             }
 
             if (message) {
@@ -202,36 +195,35 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
     useEffect(() => {
         if (profileData) {
-            // First set the doctorCredData from profileData
+            // First set the userCredData from profileData
             setUserCredData({
                 email: profileData?.email ?? '',
                 mobile: profileData?.mobile ?? ''
             });
 
-            // Then update form values if needed
-            if (profileData?.email && profileData.email !== form.getValues().email) {
-                form.setValue('email', profileData.email);
+            // Then update formik values if needed
+            if (profileData?.email && profileData.email !== values.email) {
+                setFieldValue('email', profileData.email);
             }
 
-            if (profileData?.mobile && profileData.mobile !== form.getValues().mobile) {
-                form.setValue('mobile', profileData.mobile);
+            if (profileData?.mobile && profileData.mobile !== values.mobile) {
+                setFieldValue('mobile', profileData.mobile);
             }
 
             setIsLoading(false);
         }
     }, [profileData]);
 
-    // Add another effect to handle when doctorCredData changes (e.g. after OTP verification)
+    // Add another effect to handle when userCredData changes (e.g. after OTP verification)
     useEffect(() => {
-        if (userCredData?.email && userCredData.email !== form.getValues().email) {
-            form.setValue('email', userCredData.email);
+        if (userCredData?.email && userCredData.email !== values.email) {
+            setFieldValue('email', userCredData.email);
         }
 
-        if (userCredData?.mobile && userCredData.mobile !== form.getValues().mobile) {
-            form.setValue('mobile', userCredData.mobile);
+        if (userCredData?.mobile && userCredData.mobile !== values.mobile) {
+            setFieldValue('mobile', userCredData.mobile);
         }
     }, [userCredData]);
-
 
     const handleImageChange = async (event: any) => {
         const file: any = event.target.files?.[0];
@@ -261,8 +253,8 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 {/* <H5>{t("general_module.account_setting")}</H5> */}
             </CardHeader>
             <CardContent>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="">
+                <FormikProvider value={formik}>
+                    <form onSubmit={handleSubmit}>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
                             <div className="flex items-center justify-center">
                                 <div className='w-32 h-32 mx-auto relative'>
@@ -309,99 +301,99 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         )}
                                 </div>
                             </div>
-                            <FormField
-                                control={form.control}
-                                name="name"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <InputIcon
-                                                type="text"
-                                                prefixIcon={<User className="text-primary" />}
-                                                labelText={t("general_module.name")}
-                                                placeholder={t("general_module.enter_name")}
-                                                {...field}
-                                                onChange={(e: any) => {
-                                                    let value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
-                                                    value = value.trimStart();
-                                                    field.onChange(value);
-                                                }}
+                            
+                            <div>
+                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                    {t("general_module.name")}
+                                </Label>
+                                <div className="relative">
+                                    <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                    <Input
+                                        type="text"
+                                        placeholder={t("general_module.enter_name")}
+                                        className="pl-10"
+                                        {...getFieldProps("name")}
+                                        onChange={(e: any) => {
+                                            let value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
+                                            value = value.trimStart();
+                                            setFieldValue("name", value);
+                                        }}
+                                    />
+                                </div>
+                                <ErrorMessage
+                                    name="name"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                />
+                            </div>
 
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            <div>
+                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                    {t("general_module.email_address")}
+                                </Label>
+                                <div className="relative">
+                                    <Mail className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                    <Input
+                                        type="email"
+                                        className="pl-10 pr-16"
+                                        {...getFieldProps("email")}
+                                        disabled={true}
+                                    />
+                                    <Button 
+                                        variant="default" 
+                                        className='absolute top-1/2 transform -translate-y-1/2 right-2 min-w-[70px] rounded-full text-xs h-7' 
+                                        type='button'
+                                        onClick={handleSendOtpToEmail}
+                                        disabled={emailChangeLoading}
+                                    >
+                                        {emailChangeLoading ? (
+                                            <Loader />
+                                        ) : (
+                                            t("general_module.change")
+                                        )}
+                                    </Button>
+                                </div>
+                                <ErrorMessage
+                                    name="email"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                />
+                            </div>
 
-                            <FormField
-                                control={form.control}
-                                name="email"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <div className="relative">
-                                                <InputIcon
-                                                    type="email"
-                                                    prefixIcon={<Mail className="text-primary" />}
-                                                    labelText={t("general_module.email_address")}
-                                                    className="pr-16"
-                                                    {...field}
-                                                    disabled={true}
-                                                />
-                                                <Button variant={true ? "default" : "outline"} className='absolute top-8 right-2 min-w-[70px] rounded-full text-xs h-7' type='button'
-                                                    onClick={handleSendOtpToEmail}
-                                                    disabled={emailChangeLoading}
-                                                >
-                                                    {emailChangeLoading ? (
-                                                        <Loader />
-                                                    ) : (
-                                                       t("general_module.change")
-                                                    )}
-                                                </Button>
-                                            </div>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-
-                            <FormField
-                                control={form.control}
-                                name="mobile"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <div className="relative">
-                                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                                    {t("general_module.contact_number")}
-                                                </Label>
-                                                <div className="relative">
-
-                                                    <PhoneInput
-                                                        field={{
-                                                            value: field.value,
-                                                            onChange: (value: string) => field.onChange(value)
-                                                        }}
-                                                        disabled={true}
-                                                    />
-                                                    <Button variant={true ? "default" : "outline"} className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7' type='button'
-                                                        onClick={handleSendOtpToMobile}
-                                                        disabled={mobileChangeLoading}
-                                                    >
-                                                        {mobileChangeLoading ? (
-                                                            <Loader />
-                                                        ) : (
-                                                            t("general_module.change")
-                                                        )}
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            <div>
+                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                    {t("general_module.contact_number")}
+                                </Label>
+                                <div className="relative">
+                                    <PhoneInput
+                                        field={{
+                                            name: "mobile",
+                                            value: values.mobile,
+                                            onChange: (value: string) => setFieldValue("mobile", value),
+                                            onBlur: () => setFieldTouched("mobile", true),
+                                        }}
+                                        disabled={true}
+                                    />
+                                    <Button 
+                                        variant="default" 
+                                        className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7' 
+                                        type='button'
+                                        onClick={handleSendOtpToMobile}
+                                        disabled={mobileChangeLoading}
+                                    >
+                                        {mobileChangeLoading ? (
+                                            <Loader />
+                                        ) : (
+                                            t("general_module.change")
+                                        )}
+                                    </Button>
+                                </div>
+                                <ErrorMessage
+                                    name="mobile"
+                                    component="span"
+                                    className="pt-1 text-red-600 text-sm"
+                                />
+                            </div>
                         </div>
                         {(admin == 0 ||
                             (admin == 1 &&
@@ -411,7 +403,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 </Button>
                             )}
                     </form>
-                </Form>
+                </FormikProvider>
 
                 <VerifyOtpModal
                     open={verifyOtpModalOpen}
@@ -436,7 +428,6 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                 />
             </CardContent>
         </Card>
-
     );
 }
 

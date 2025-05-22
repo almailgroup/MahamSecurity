@@ -19,10 +19,8 @@ import GoogleMapModal from "@/modals/GoogleMapModal"
 import { siteValidationSchema } from "@/validation/validations"
 
 const AddSite = ({ t }: { t: (key: string) => string }) => {
-    const queryClient = useQueryClient()
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
-    const [isLoading, setIsLoading] = useState(false)
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true)
     const [countryId, setCountryId] = useState<any>()
@@ -31,9 +29,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const schema = siteValidationSchema(t);
 
     // country list
-    const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
     const { data: countriesData, isFetching: countryFetching } = useQuery(
-        listCountriesQueryKey,
+        useMemo(() => ["list-countries"], []),
         async () => {
             const response = await countriesList({ params: { isAll: 1 } })
             return response?.data
@@ -45,9 +42,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // state list
-    const listStatesQueryKey: [string, any] = useMemo(() => ["list-states", countryId], [countryId])
     const { data: statesData, isFetching: stateFetching } = useQuery(
-        listStatesQueryKey,
+        useMemo(() => ["list-states", countryId], [countryId]),
         async () => {
             if (countryId) {
                 const response = await stateList(countryId)
@@ -61,9 +57,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     )
 
     // city list
-    const listCityQueryKey: [string, any] = useMemo(() => ["list-cities", stateId], [stateId])
     const { data: citiesData, isFetching: cityFetching } = useQuery(
-        listCityQueryKey,
+        useMemo(() => ["list-cities", stateId], [stateId]),
         async () => {
             if (stateId) {
                 const response = await citiesList(stateId)
@@ -220,7 +215,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         setIsModalOpen(true);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik
 
     return (
         <Card className="mb-6">
