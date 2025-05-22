@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import { sitesList, updateSiteStatus, deleteSite } from "@/actions/authAction"
+import { sitesList, updateSiteStatus, deleteSite } from "@/actions/siteAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -27,25 +27,12 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
-
-    const [editData, setEditData] = useState(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
 
-    // Create query key for react-query
-    const queryKey = useMemo(
-        () => ["SiteList", currentPage, limit, searchText],
-        [currentPage, limit, searchText]
-    )
-
-    // Fetch data using react-query
-    const {
-        data: siteData,
-        isFetching,
-        refetch,
-    } = useQuery(
-        queryKey,
+    const { data: siteData, isFetching, refetch } = useQuery(
+        useMemo(() => ["SiteList", currentPage, limit, searchText], [currentPage, limit, searchText]),
         async () => {
             const response = await sitesList({
                 search: searchText,
@@ -58,9 +45,9 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            keepPreviousData: true,
         }
-    )
+    );
+
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -256,7 +243,7 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <DataTable
-                title={t("site.site_list")}
+                // title={t("site.site_list")}
                 columns={columns}
                 data={siteData || []}
                 searchKey="name, email, mobile"
@@ -274,7 +261,6 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 loadingComponent={<Loading />}
                 headerActions={
                     <Button type="button" onClick={() => router.push("add")}>
-                        {/* onClick={() => setSiteModal(true)}> */}
                         <Plus className="mr-2 h-4 w-4" />
                         {t("site.add_site")}
                     </Button>

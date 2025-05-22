@@ -8,9 +8,9 @@ import { toast } from "react-toastify";
 import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
 // import { roleValidationSchema } from "@/validation/validations";
 import { useRouter } from "next/navigation";
+import { t } from "i18next";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { handleApiError } from "@/lib/validation";
 import { countriesList, stateList, citiesList, addGuardApi, getGuardTypeList } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -21,7 +21,8 @@ import GoogleMapModal from "@/modals/GoogleMapModal"
 import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
-
+import { addGuardValidationSchema } from "@/validation/validations";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 
 
@@ -53,6 +54,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [guardDocument, setGuardDocument] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
+    const addGuardSchema = addGuardValidationSchema(t);
+
 
     type GuardDoc = {
         name: string;
@@ -146,6 +149,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         },
 
         validateOnBlur: false,
+        validate: createZodValidator(addGuardSchema),
         onSubmit: async (values) => {
             try {
                 console.log("values", values);
@@ -323,7 +327,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     return (
         <Card className="mb-6">
             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t("guard_module.add_guard")}</CardTitle>
+                {/* <CardTitle>{t("guard_module.add_guard")}</CardTitle> */}
                 <div className="flex justify-end items-center gap-2">
                     <Button className={'ps-2'} size={'sm'} onClick={() => router.back()}><ArrowLeft className="me-1" /> Back</Button>
                 </div>
@@ -337,21 +341,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-sm font-bold">{t("guard_module.name")}</label>
+                                    <label htmlFor="name" className="block text-sm">{t("guard_module.name")}</label>
                                     <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
                                     <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* Email */}
                                 <div>
-                                    <label htmlFor="email" className="block text-sm font-bold">{t("guard_module.email")}</label>
+                                    <label htmlFor="email" className="block text-sm">{t("guard_module.email")}</label>
                                     <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
                                     <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* Mobile */}
                                 {/* <div>
-                                    <label htmlFor="mobile" className="block text-sm font-bold">{t("guard_module.mobile")}</label>
+                                    <label htmlFor="mobile" className="block text-sm">{t("guard_module.mobile")}</label>
                                     <Input id="mobile" type="text" placeholder={t("guard_module.enter_mobile")} {...getFieldProps("mobile")} />
                                     <ErrorMessage name="mobile" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
@@ -377,7 +381,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label htmlFor="password" className="block text-sm font-bold">{t("guard_module.password")}</label>
+                                    <label htmlFor="password" className="block text-sm">{t("guard_module.password")}</label>
                                     <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
@@ -441,21 +445,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Height */}
                                 <div>
-                                    <label htmlFor="height" className="block text-sm font-bold">{t("guard_module.height")}</label>
+                                    <label htmlFor="height" className="block text-sm">{t("guard_module.height")}</label>
                                     <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} />
                                     <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* Weight */}
                                 <div>
-                                    <label htmlFor="weight" className="block text-sm font-bold">{t("guard_module.weight")}</label>
+                                    <label htmlFor="weight" className="block text-sm">{t("guard_module.weight")}</label>
                                     <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
                                     <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* Language */}
                                 <div>
-                                    <label htmlFor="language" className="block text-sm font-bold">{t("guard_module.language")}</label>
+                                    <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
@@ -488,7 +492,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     </Select>
 
                                     <ErrorMessage
-                                        name="packageId"
+                                        name="guardType"
                                         component="span"
                                         className="text-red-600 text-sm"
                                     />
@@ -615,21 +619,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Zipcode */}
                                 <div>
-                                    <label htmlFor="zipcode" className="block text-sm font-bold">{t("guard_module.zipcode")}</label>
+                                    <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* Notes */}
                                 <div>
-                                    <label htmlFor="notes" className="block text-sm font-bold">{t("guard_module.notes")}</label>
+                                    <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
                                     <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
                                 {/* File Upload */}
                                 <div className="mt-4">
-                                    <label className="block text-sm font-bold">Upload Images</label>
+                                    <label className="block text-sm">Upload Images</label>
                                     <input type="file" accept="image/*" multiple onChange={handleFileChange} />
 
                                     <div className="flex flex-wrap mt-2 gap-2">

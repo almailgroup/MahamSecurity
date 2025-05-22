@@ -61,7 +61,7 @@ const CompanyList = () => {
             limit: limit,
             ...(isActive !== undefined && { isActive }),
         };
-        
+
         const response = await getCompany(params);
         setTotal(response.meta.total);
         return response.data;
@@ -267,7 +267,7 @@ const CompanyList = () => {
     return (
         <>
             <DataTable
-                title={t("company_module.company_list")}
+                // title={t("company_module.company_list")}
                 columns={columns}
                 data={companyData || []}
                 searchKey="name, email"

@@ -1,0 +1,133 @@
+"use server"
+
+import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { createAxiosPrivate } from "@/security/useAxios";
+import { string } from "zod";
+
+export interface DataResponse {
+    data?: any
+    meta?: any
+    error?: any
+    message?: string
+    status: 1
+}
+
+
+interface sitesListPayload {
+    page?: number;
+    limit?: number;
+    search?: string
+}
+
+export async function sitesList(params: sitesListPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function updateSiteStatus(id: string) {
+    try {
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateSiteStatus}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function deleteSite(id: string) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteSite}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+interface addSitePayload {
+    name: string;
+    email: string;
+    mobile: string;
+    password: string;
+    address: string;
+    street: string;
+    city: string;
+    state: string;
+    country: string;
+    zipcode: string;
+    countryId: string;
+    stateId: string;
+    cityId: string;
+    coordinates: [number, number];
+}
+
+export async function addSite(payload: addSitePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addSite, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+interface editSitePayload {
+    siteId: string;
+    name: string;
+    email: string;
+    mobile: string;
+    password: string;
+    address: string;
+    street: string;
+    city: string;
+    state: string;
+    country: string;
+    zipcode: string;
+    countryId: string;
+    stateId: string;
+    cityId: string;
+    coordinates: [number, number]; // Tuple representing [latitude, longitude]
+}
+
+export async function editSite(payload: editSitePayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editSite, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}
+
+export async function getOneSite(id: string) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2
+        }));
+    }
+}

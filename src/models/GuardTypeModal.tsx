@@ -21,7 +21,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 
 import { guardTypeValidationSchema } from "@/validation/validations";
-import { handleApiError } from "@/lib/validation";
+import { createZodValidator, handleApiError } from "@/lib/validation";
 
 
 interface GuardTypeModalProps {
@@ -42,6 +42,7 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
     const router = useRouter();
     const { lng } = useParams();
     const { t } = useTranslation(lng, "validations");
+    const guardTypeSchema = guardTypeValidationSchema(t);
 
 
     const formik = useFormik({
@@ -51,23 +52,7 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
             title: editGuardTypeData?.title ?? "",
         },
         validateOnBlur: false,
-        validate: (values) => {
-            try {
-                const isEdit = Boolean(values?.guardTypeId);
-                guardTypeValidationSchema(t, isEdit).parse(values);
-                return {};
-            } catch (error: any) {
-                const formErrors: Record<string, string> = {};
-                if (error?.errors) {
-                    error.errors.forEach((err: any) => {
-                        if (err.path && err.path.length > 0) {
-                            formErrors[err.path[0]] = err.message;
-                        }
-                    });
-                }
-                return formErrors;
-            }
-        },
+        validate: createZodValidator(guardTypeSchema),
         onSubmit: async (values) => {
             setBtnLoading(true);
 
@@ -163,8 +148,6 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
                                 as="h3"
                                 className="text-lg font-semibold leading-none tracking-tight"
                             > {editGuardTypeData ? t("guard_type_module.edit_guard_type") : t("guard_type_module.add_guard_type")}
-
-                                {/* {editResellerData ? EditReseller : AddReseller} */}
                             </DialogTitle>
                             <Description className="text-sm text-muted-foreground">
                                 {/* {editResellerData
@@ -187,13 +170,13 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
                                         htmlFor="title"
                                         className="block text-sm font-medium"
                                     >
-                                        {t("guard_type_module.guard_type_name")}
+                                        {t("guard_type_module.guard_type")}
                                     </label>
                                     <div>
                                         <Input
                                             id="title"
                                             type="text"
-                                            placeholder="Enter a Guard Type Name"
+                                            placeholder={t("guard_type_module.enter_guard_type")}
                                             {...getFieldProps("title")}
                                         />
                                         <ErrorMessage

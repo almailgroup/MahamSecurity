@@ -269,6 +269,420 @@ export const siteValidationSchema = (t: any) =>
       .nonempty({ message: t("site.city_required") }),
   });
 
+
+export const addGuardValidationSchema = (t: any) =>
+  z.object({
+
+    name: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.name_required"),
+      })
+        .min(2, { message: t("guard_module.name_min") })
+        .max(50, { message: t("guard_module.name_max") }),
+    ),
+
+    email: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.email_required"),
+      })
+        .trim()
+        .email({ message: t("guard_module.email_invalid") }),
+    ),
+
+    mobile: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.phone_required"),
+      })
+        .trim()
+        .min(5, { message: t("guard_module.phone_min") })
+        .max(20, { message: t("guard_module.phone_max") })
+    ),
+
+
+    password: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.password_required"),
+      })
+        .trim()
+        .min(8, { message: t("guard_module.password_min") })
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+          message: t("guard_module.password_format"),
+        })
+    ),
+
+
+    gender: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.enum(["male", "female", "other"], {
+        required_error: t("guard_module.gender_required"),
+        invalid_type_error: t("guard_module.gender_enum"),
+      })
+    ),
+
+
+    dateOfBirth: z.preprocess(
+      (val) => {
+        // If val is empty string, treat it as undefined
+        if (val === "") return undefined;
+
+        // If it's already a Date object, return it
+        if (val instanceof Date) return val;
+
+        // If it's a string, try to parse it
+        const parsed = Date.parse(val as string);
+        return isNaN(parsed) ? undefined : new Date(parsed);
+      },
+      z.date({
+        required_error: t("guard_module.dateOfBirth_required"),
+        invalid_type_error: t("guard_module.dateOfBirth_invalid"),
+      }).refine((val) => val < new Date(), {
+        message: t("guard_module.dateOfBirth_must_be_past"),
+      }).refine((val) => {
+        const now = new Date();
+        const age = now.getFullYear() - val.getFullYear();
+        return age >= 18;
+      }, {
+        message: t("guard_module.dateOfBirth_must_be_18"),
+      })
+    ),
+
+
+
+    address: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.address_required"),
+      })
+        .trim()
+        .min(2, { message: t("guard_module.address_min") })
+        .max(50, { message: t("guard_module.address_max") })
+    ),
+
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("guard_module.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("guard_module.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("guard_module.city_required") }),
+
+    street: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.street_required"),
+      })
+        .trim()
+        .min(2, { message: t("guard_module.street_min") })
+        .max(50, { message: t("guard_module.street_max") })
+    ),
+
+
+    zipcode: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.zipcode_required"),
+      })
+        .trim()
+        .min(4, { message: t("guard_module.zipcode_min") })
+        .max(10, { message: t("guard_module.zipcode_max") })
+        .regex(/^[0-9A-Za-z\s-]+$/, {
+          message: t("guard_module.zipcode_format"),
+        })
+    ),
+
+
+    language: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.language_required"),
+      })
+        .min(2, { message: t("guard_module.language_min") })
+        .max(50, { message: t("guard_module.language_max") })
+    ),
+
+
+    guardType: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.GuardType_not_found"),
+      })
+    ),
+
+    joinDate: z.preprocess(
+      (val) => {
+        if (val instanceof Date) return val.toISOString(); // Convert Date to string
+        if (typeof val === "string" && val.trim() === "") return undefined;
+        return val;
+      },
+      z.string({
+        required_error: t("guard_module.join_date_required"),
+      })
+        .refine((val) => !isNaN(Date.parse(val)), {
+          message: t("guard_module.join_date_invalid"),
+        })
+        .refine((val) => {
+          const joinDate = new Date(val);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          return joinDate >= today;
+        }, {
+          message: t("guard_module.join_date_must_be_future"),
+        })
+    ),
+
+    notes: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.notes_required"),
+      })
+        .min(2, { message: t("guard_module.notes_min") })
+        .max(255, { message: t("guard_module.notes_max") })
+    ),
+
+    coordinates: z
+      .array(z.number())
+      .length(2, { message: t("guard_module.coordinates_length") }),
+
+    height: z.string().optional(),
+    weight: z.string().optional(),
+    guardDocument: z.array(
+      z.object({
+        name: z.string(),
+        size: z.number(),
+        type: z.string(),
+        path: z.string(),
+        thumbnail: z.string().nullable(),
+      })
+    ).optional(),
+  });
+
+
+export const updateGuardValidationSchema = (t: any) =>
+  z.object({
+
+    name: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.name_required"),
+      })
+        .min(2, { message: t("guard_module.name_min") })
+        .max(50, { message: t("guard_module.name_max") }),
+    ),
+
+    email: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.email_required"),
+      })
+        .trim()
+        .email({ message: t("guard_module.email_invalid") }),
+    ),
+
+    mobile: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.phone_required"),
+      })
+        .trim()
+        .min(5, { message: t("guard_module.phone_min") })
+        .max(20, { message: t("guard_module.phone_max") })
+    ),
+
+    gender: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.enum(["male", "female", "other"], {
+        required_error: t("guard_module.gender_required"),
+        invalid_type_error: t("guard_module.gender_enum"),
+      })
+    ),
+
+    dateOfBirth: z.preprocess(
+      (val) => {
+        // If val is empty string, treat it as undefined
+        if (val === "") return undefined;
+
+        // If it's already a Date object, return it
+        if (val instanceof Date) return val;
+
+        // If it's a string, try to parse it
+        const parsed = Date.parse(val as string);
+        return isNaN(parsed) ? undefined : new Date(parsed);
+      },
+      z.date({
+        required_error: t("guard_module.dateOfBirth_required"),
+        invalid_type_error: t("guard_module.dateOfBirth_invalid"),
+      }).refine((val) => val < new Date(), {
+        message: t("guard_module.dateOfBirth_must_be_past"),
+      }).refine((val) => {
+        const now = new Date();
+        const age = now.getFullYear() - val.getFullYear();
+        return age >= 18;
+      }, {
+        message: t("guard_module.dateOfBirth_must_be_18"),
+      })
+    ),
+
+    address: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.address_required"),
+      })
+        .trim()
+        .min(2, { message: t("guard_module.address_min") })
+        .max(50, { message: t("guard_module.address_max") })
+    ),
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("guard_module.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("guard_module.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("guard_module.city_required") }),
+
+    street: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.street_required"),
+      })
+        .trim()
+        .min(2, { message: t("guard_module.street_min") })
+        .max(50, { message: t("guard_module.street_max") })
+    ),
+
+
+    zipcode: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.zipcode_required"),
+      })
+        .trim()
+        .min(4, { message: t("guard_module.zipcode_min") })
+        .max(10, { message: t("guard_module.zipcode_max") })
+        .regex(/^[0-9A-Za-z\s-]+$/, {
+          message: t("guard_module.zipcode_format"),
+        })
+    ),
+
+
+    language: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.language_required"),
+      })
+        .min(2, { message: t("guard_module.language_min") })
+        .max(50, { message: t("guard_module.language_max") })
+    ),
+
+    guardType: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.GuardType_not_found"),
+      })
+    ),
+
+    joinDate: z.preprocess(
+      (val) => {
+        if (val instanceof Date) return val.toISOString(); // Convert Date to string
+        if (typeof val === "string" && val.trim() === "") return undefined;
+        return val;
+      },
+      z.string({
+        required_error: t("guard_module.join_date_required"),
+      })
+        .refine((val) => !isNaN(Date.parse(val)), {
+          message: t("guard_module.join_date_invalid"),
+        })
+        .refine((val) => {
+          const joinDate = new Date(val);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          return joinDate >= today;
+        }, {
+          message: t("guard_module.join_date_must_be_future"),
+        })
+    ),
+
+    notes: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("guard_module.notes_required"),
+      })
+        .min(2, { message: t("guard_module.notes_min") })
+        .max(255, { message: t("guard_module.notes_max") })
+    ),
+
+    coordinates: z
+      .array(z.number())
+      .length(2, { message: t("guard_module.coordinates_length") }),
+
+    height: z.string().optional(),
+    weight: z.string().optional(),
+    guardDocument: z.array(
+      z.object({
+        name: z.string(),
+        size: z.number(),
+        type: z.string(),
+        path: z.string(),
+        thumbnail: z.string().nullable(),
+      })
+    ).optional(),
+  });
+  
+export const siteEditValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.name_required") })
+      .min(1, { message: t("site.name_required") })
+      .max(100, { message: t("site.name_max") }),
+
+    email: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.email_required") })
+      .email({ message: t("site.email_invalid") }),
+
+    mobile: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.mobile_required") })
+      .min(8, { message: t("site.mobile_min") })
+      .max(16, { message: t("site.mobile_max") }),
+
+    address: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.address_required") })
+      .min(5, { message: t("site.address_min") }),
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("site.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("site.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("site.city_required") }),
+  });
+
 export const changeEmailSettingValidationSchema = (t: any) => {
   return z.object({
     senderName: z
