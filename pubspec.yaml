@@ -55,6 +55,7 @@ dependencies:
   dotted_border: ^2.1.0
   syncfusion_flutter_datepicker: ^29.2.4
   google_maps_flutter: ^2.12.1
+  image_cropper: ^9.1.0
 
   cross_file: ^0.3.4+2
   permission_handler: ^12.0.0+1
@@ -90,6 +91,7 @@ dependencies:
   version: ^3.0.2
   path: ^1.9.0
   device_preview: ^1.2.0
+  just_audio: ^0.10.3
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -104,6 +106,7 @@ flutter:
     - assets/icons/
     - assets/images/
     - assets/lottie/
+    - assets/audio/
     - assets/icons/language/
 
   fonts:
