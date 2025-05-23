@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/security_attendance_view.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 
 extension BuildContextExtension on BuildContext {
   String get currentPath => GoRouterState.of(this).uri.path;
@@ -64,7 +66,7 @@ class AppRoutes with ChangeNotifier {
               if (showIntro) {
                 return null;
               } else if (showAuth) {
-                return '/login';
+                return '/home';
               } else {
                 return '/home';
               }
@@ -117,7 +119,7 @@ class AppRoutes with ChangeNotifier {
             builder: (context, state) => const MainView(),
             routes: [
               ///sos-screen
-              GoRoute(path: 'sos_screen', builder: (context, state) => const SosScreen()),
+              GoRoute(path: 'sos-screen', builder: (context, state) => const SosScreen()),
 
               ///leave screen
               GoRoute(
@@ -204,12 +206,11 @@ class AppRoutes with ChangeNotifier {
                   ),
 
                   ///sos screen
-                  GoRoute(path: 'sos_screen', builder: (context, state) => const SosScreen()),
+                  GoRoute(path: 'sos-screen', builder: (context, state) => const SosScreen()),
 
                   ///instruction screen
                   GoRoute(path: 'instruction', builder: (context, state) => const InstructionScreen()),
 
-                  ///
                   ///payroll screen
                   GoRoute(
                     path: 'payroll',
@@ -250,6 +251,54 @@ class AppRoutes with ChangeNotifier {
 
                   ///shift screen
                   GoRoute(path: 'shift', builder: (context, state) => const ShiftScreen()),
+
+                  ///Create Shifting
+                  GoRoute(path: 'create-shift', builder: (context, state) => const CreateShiftingScreen()),
+
+                  ///add guard screen
+                  GoRoute(
+                    path: 'guard-list',
+                    builder: (context, state) => const GuardListScreen(),
+                    routes: [GoRoute(path: 'guard-entry', builder: (context, state) => const GuardEntryScreen(),routes: [
+                      GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
+
+                    ]),],
+                  ),
+
+                  ///createSiteList screen
+                  GoRoute(
+                    path: 'create-site-list',
+                    builder: (context, state) => const CreateSiteListView(),
+                    routes: [
+                      GoRoute(
+                        path: 'add-site',
+                        builder: (context, state) {
+                          AddSiteArgs? data;
+                          if (state.extra is AddSiteArgs?) {
+                            data = state.extra as AddSiteArgs?;
+                          }
+                          return AddSiteView(
+                            args: AddSiteArgs(
+                              mobile: data?.mobile ?? '',
+                              moduleType: data?.moduleType,
+                              name: data?.name,
+                              country: data?.country,
+                              street: data?.street,
+                              address: data?.address,
+                              coordinates: data?.coordinates,
+                              state: data?.state,
+                              city: data?.city,
+                              countryId: data?.countryId,
+                              zipcode: data?.zipcode,
+                              email: data?.email,
+                              password: data?.password,
+                              siteId: data?.siteId,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ],
               ),
 
@@ -260,7 +309,7 @@ class AppRoutes with ChangeNotifier {
                 routes: [
                   GoRoute(
                     path: 'attendance',
-                    builder: (context, state) => const AttendanceView(),
+                    builder: (context, state) => const SecurityAttendanceView(),
                     routes: [
                       GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
                     ],

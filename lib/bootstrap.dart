@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 
 import 'src/core/core.dart';
@@ -52,6 +53,17 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
             RepositoryProvider(
               create: (context) {
                 return CommonRepository(
+                  localStorageService: dependencyHelper.get(),
+                  apiClientService: dependencyHelper.get(),
+                  firebaseService: dependencyHelper.get(),
+                  environment: dependencyHelper.get(),
+                );
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return CompanyRepository(
                   localStorageService: dependencyHelper.get(),
                   apiClientService: dependencyHelper.get(),
                   firebaseService: dependencyHelper.get(),

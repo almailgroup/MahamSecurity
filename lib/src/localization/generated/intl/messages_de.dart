@@ -47,6 +47,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "appSettings": MessageLookupByLibrary.simpleMessage("App Settings"),
     "applyLeave": MessageLookupByLibrary.simpleMessage("Apply Leave"),
     "attendance": MessageLookupByLibrary.simpleMessage("Attendance"),
+    "attendanceInfo": MessageLookupByLibrary.simpleMessage("Attendance Info"),
     "available": MessageLookupByLibrary.simpleMessage("available"),
     "camera": MessageLookupByLibrary.simpleMessage("Camera"),
     "cameraPermissionLabel": MessageLookupByLibrary.simpleMessage("Kamera"),
@@ -70,6 +71,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "copiedToClipboardHint": MessageLookupByLibrary.simpleMessage(
       "In Zwischenablage kopiert",
     ),
+    "createShifting": MessageLookupByLibrary.simpleMessage("Create Shifting"),
     "dataNotFound": MessageLookupByLibrary.simpleMessage("Data Not Found"),
     "date": MessageLookupByLibrary.simpleMessage("Date"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
@@ -83,6 +85,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "downloadPaySlip": MessageLookupByLibrary.simpleMessage(
       "Download Pay Slip",
     ),
+    "dutyType": MessageLookupByLibrary.simpleMessage("Duty Type"),
     "edit": MessageLookupByLibrary.simpleMessage("Edit"),
     "editMarkOrNote": MessageLookupByLibrary.simpleMessage("Edit Mark or Note"),
     "editProfile": MessageLookupByLibrary.simpleMessage("Edit Profile"),
@@ -293,6 +296,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "securingTheWorldDigitally": MessageLookupByLibrary.simpleMessage(
       "Securing the world, Digitally",
     ),
+    "selectDutyType": MessageLookupByLibrary.simpleMessage("Select Duty Type"),
     "serverErrorDescription": MessageLookupByLibrary.simpleMessage(
       "Wir haben derzeit Serverprobleme. Wir entschuldigen uns für die Unannehmlichkeiten. Bitte versuchen Sie es in ein paar Minuten erneut.",
     ),
@@ -317,6 +321,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Zeitüberschreitung bei der Anfrage! Bitte versuchen Sie es erneut.",
     ),
     "title": MessageLookupByLibrary.simpleMessage("Title"),
+    "toTime": MessageLookupByLibrary.simpleMessage("To Time"),
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
       "Today Total Shift:",
     ),
@@ -346,6 +351,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateNowButtonLabel": MessageLookupByLibrary.simpleMessage(
       "Jetzt aktualisieren",
     ),
+    "userProfile": MessageLookupByLibrary.simpleMessage("User Profile"),
     "vehicleNumber": MessageLookupByLibrary.simpleMessage("Vehicle Number"),
     "vehicleType": MessageLookupByLibrary.simpleMessage("Vehicle Type"),
     "verify": MessageLookupByLibrary.simpleMessage("Verify"),

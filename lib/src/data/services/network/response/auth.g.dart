@@ -87,3 +87,40 @@ UploadFileResponse _$UploadFileResponseFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$UploadFileResponseToJson(UploadFileResponse instance) =>
     <String, dynamic>{'path': instance.path, 'name': instance.name};
+
+AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
+    AddSiteRequest(
+      siteId: json['siteId'] as String?,
+      name: json['name'] as String,
+      email: json['email'] as String,
+      password: json['password'] as String,
+      mobile: json['mobile'] as String,
+      street: json['street'] as String,
+      city: json['city'] as String,
+      state: json['state'] as String,
+      country: json['country'] as String,
+      zipcode: json['zipcode'] as String,
+      countryId: json['countryId'] as String,
+      coordinates:
+          (json['coordinates'] as List<dynamic>)
+              .map((e) => (e as num).toDouble())
+              .toList(),
+      address: json['address'] as String,
+    );
+
+Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
+    <String, dynamic>{
+      'siteId': instance.siteId,
+      'name': instance.name,
+      'email': instance.email,
+      'password': instance.password,
+      'mobile': instance.mobile,
+      'street': instance.street,
+      'city': instance.city,
+      'state': instance.state,
+      'country': instance.country,
+      'zipcode': instance.zipcode,
+      'address': instance.address,
+      'countryId': instance.countryId,
+      'coordinates': instance.coordinates,
+    };

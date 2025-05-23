@@ -14,6 +14,7 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/logic/profile_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/logic/profile_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
@@ -31,6 +32,8 @@ enum DrawerOptionEnum {
   // penalties('Penalties', SvgIcons.penalties),
   shift('Shift', SvgIcons.shift),
   logOut('Logout', SvgIcons.icnLogOut),
+  addGuard('Add Guard',SvgIcons.visitor),
+  shifting('Shifting', SvgIcons.icnAddShifting),
   createSite('Create Site', SvgIcons.shift);
 
   final String icon;
@@ -132,17 +135,22 @@ class _ProfileViewState extends State<_ProfileView> {
                             textAlign: TextAlign.center,
                             style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),
+                          const Gap(Spacing.xSmall),
+                          Flexible(
+                            child: UserTypeButtonView(
+                              buttonColor: StatusColor.of(context).success,
+                              text: userType?.name ?? '',
+                            ),
+                          ),
                           const Gap(Spacing.normal),
                           IntrinsicWidth(
                             child: MaterialButton(
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: ShapeBorderRadius.medium,
-                              ),
+                              shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
                               color: colorScheme.primary,
                               onPressed: () => context.push('${context.currentPath}/edit-profile'),
                               padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
                               child: Text(
-                                AppLocalizations.of(context).editProfile,
+                                AppLocalizations.of(context).userProfile,
                                 style: textTheme.bodyMedium?.copyWith(fontSize: 14, color: colorScheme.onPrimary),
                               ),
                             ),
@@ -171,7 +179,7 @@ class _ProfileViewState extends State<_ProfileView> {
                                         context.push('${context.currentPath}/visitor-log');
                                         break;
                                       case DrawerOptionEnum.sos:
-                                        context.push('${context.currentPath}/sos_screen');
+                                        context.push('${context.currentPath}/sos-screen');
                                         break;
                                       case DrawerOptionEnum.instruction:
                                         context.push('${context.currentPath}/instruction');
@@ -187,6 +195,9 @@ class _ProfileViewState extends State<_ProfileView> {
                                       case DrawerOptionEnum.shift:
                                         context.push('${context.currentPath}/shift');
                                         break;
+                                      case DrawerOptionEnum.addGuard:
+                                        context.push('${context.currentPath}/guard-list');
+                                        break;
                                       case DrawerOptionEnum.logOut:
                                         logout(
                                           context,
@@ -194,8 +205,10 @@ class _ProfileViewState extends State<_ProfileView> {
                                         );
                                         break;
                                       case DrawerOptionEnum.createSite:
-                                        // TODO: Handle this case.
-                                        throw UnimplementedError();
+                                        context.push('${context.currentPath}/create-site-list');
+                                        break;
+                                      case DrawerOptionEnum.shifting:
+                                        context.push('${context.currentPath}/create-shift');
                                     }
                                   },
                                 );

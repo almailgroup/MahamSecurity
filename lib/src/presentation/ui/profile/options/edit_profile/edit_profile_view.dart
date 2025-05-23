@@ -60,7 +60,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
 
     return Scaffold(
-      appBar: CustomAppBar(title: AppLocalizations.of(context).editProfile),
+      appBar: CustomAppBar(title: AppLocalizations.of(context).userProfile),
       body: BlocBuilder<EditProfileCubit, EditProfileState>(
         builder: (context, state) {
           Log.debug('userData===>${userData?.profileImage}');

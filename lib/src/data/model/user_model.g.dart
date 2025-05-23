@@ -78,6 +78,7 @@ AddressModel _$AddressModelFromJson(Map<String, dynamic> json) => AddressModel(
   state: json['state'] as String?,
   street: json['street'] as String?,
   zipCode: json['zipCode'] as String?,
+  city: json['city'] as String?,
 );
 
 Map<String, dynamic> _$AddressModelToJson(AddressModel instance) =>
@@ -85,6 +86,7 @@ Map<String, dynamic> _$AddressModelToJson(AddressModel instance) =>
       'fullAddress': instance.fullAddress,
       'country': instance.country,
       'state': instance.state,
+      'city': instance.city,
       'street': instance.street,
       'zipCode': instance.zipCode,
     };

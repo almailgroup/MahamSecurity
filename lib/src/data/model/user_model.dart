@@ -148,10 +148,11 @@ final class AddressModel {
   final String? fullAddress;
   final String? country;
   final String? state;
+  final String? city;
   final String? street;
   final String? zipCode;
 
-  AddressModel({this.fullAddress, this.country, this.state, this.street, this.zipCode});
+  AddressModel({this.fullAddress, this.country, this.state, this.street, this.zipCode,this.city});
 
   factory AddressModel.fromJson(Map<String, dynamic> json) => _$AddressModelFromJson(json);
 

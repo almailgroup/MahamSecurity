@@ -15,6 +15,7 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_state.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
@@ -244,6 +245,7 @@ class UserDetailsView extends StatelessWidget {
       (element) => element.languageCode == userData?.language,
       orElse: () => Language.english,
     );
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
     return Column(
       children: [
         Container(
@@ -294,12 +296,9 @@ class UserDetailsView extends StatelessWidget {
                 child: Text('Account Details', style: context.textTheme.labelLarge),
               ),
               DetailsWidget(title: 'Display Name:', subTitle: userData?.name ?? '-'),
-              DetailsWidget(
-                title: 'Join Date:',
-                subTitle: userData?.joinDate?.toLocalString('MMMM dd, yyyy') ?? '-',
-              ),
+              DetailsWidget(title: 'Join Date:', subTitle: userData?.joinDate?.toLocalString('MMMM dd, yyyy') ?? '-'),
               DetailsWidget(title: 'Last Login:', subTitle: userData?.lastLogin?.toLocalString('MMMM dd, yyyy') ?? '-'),
-              DetailsWidget(title: 'Guard Role:', subTitle: userData?.roleId ?? '-'),
+              DetailsWidget(title: 'User Role:', subTitle: userType?.name ?? '-'),
               const DetailsWidget(title: 'Account Verification:', isVerified: true),
               DetailsWidget(title: 'Language Preference:', subTitle: preferenceLanguage.name),
             ],
@@ -339,20 +338,7 @@ class DetailsWidget extends StatelessWidget {
                 ),
               ),
               if (isVerified) ...[
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.xSmall),
-                    decoration: BoxDecoration(
-                      borderRadius: ShapeBorderRadius.xSmall,
-                      border: Border.all(color: StatusColor.of(context).success.applyOpacity(0.4)),
-                      color: StatusColor.of(context).success.applyOpacity(0.1),
-                    ),
-                    child: Text(
-                      'Verified',
-                      style: context.textTheme.bodySmall?.copyWith(color: StatusColor.of(context).success),
-                    ),
-                  ),
-                ),
+                Flexible(child: UserTypeButtonView(buttonColor: StatusColor.of(context).success, text: 'Verified')),
               ] else ...[
                 Expanded(child: Text(subTitle)),
               ],
@@ -360,6 +346,26 @@ class DetailsWidget extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class UserTypeButtonView extends StatelessWidget {
+  final Color buttonColor;
+  final String text;
+
+  const UserTypeButtonView({super.key, required this.buttonColor, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.xSmall),
+      decoration: BoxDecoration(
+        borderRadius: ShapeBorderRadius.xSmall,
+        border: Border.all(color: buttonColor.applyOpacity(0.4)),
+        color: buttonColor.applyOpacity(0.1),
+      ),
+      child: Text(text, style: context.textTheme.bodySmall?.copyWith(color: buttonColor)),
     );
   }
 }

@@ -71,8 +71,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "copiedToClipboardHint": MessageLookupByLibrary.simpleMessage(
       "Copied to Clipboard",
     ),
+    "createShifting": MessageLookupByLibrary.simpleMessage("Create Shifting"),
     "dataNotFound": MessageLookupByLibrary.simpleMessage("Data Not Found"),
     "date": MessageLookupByLibrary.simpleMessage("Date"),
+    "dateOfBirth": MessageLookupByLibrary.simpleMessage("Date of Birth"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
     "deleteMarkOrNote": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to delete?",
@@ -84,6 +86,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "downloadPaySlip": MessageLookupByLibrary.simpleMessage(
       "Download Pay Slip",
     ),
+    "dutyType": MessageLookupByLibrary.simpleMessage("Duty Type"),
     "edit": MessageLookupByLibrary.simpleMessage("Edit"),
     "editMarkOrNote": MessageLookupByLibrary.simpleMessage("Edit Mark or Note"),
     "editProfile": MessageLookupByLibrary.simpleMessage("Edit Profile"),
@@ -101,6 +104,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailPhoneNumberHint": MessageLookupByLibrary.simpleMessage(
       "Enter Email / Mobile Number",
     ),
+    "emptyGuardDescription": MessageLookupByLibrary.simpleMessage(
+      "Please add guards",
+    ),
+    "emptyGuardTitle": MessageLookupByLibrary.simpleMessage(
+      "No Guards added yet",
+    ),
     "emptyNotificationsDescription": MessageLookupByLibrary.simpleMessage(
       "You don’t have any notifications at the moment. Stay tuned for updates and important alerts.",
     ),
@@ -115,11 +124,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "enterFirstName": MessageLookupByLibrary.simpleMessage("Enter first name"),
     "enterFullName": MessageLookupByLibrary.simpleMessage("Enter full name"),
+    "enterHeight": MessageLookupByLibrary.simpleMessage("Enter Height"),
     "enterLastName": MessageLookupByLibrary.simpleMessage("Enter last name"),
     "enterMobileNumber": MessageLookupByLibrary.simpleMessage(
       "Enter mobile number",
     ),
+    "enterNotes": MessageLookupByLibrary.simpleMessage("Enter Notes"),
     "enterPurpose": MessageLookupByLibrary.simpleMessage("Enter purpose"),
+    "enterWeight": MessageLookupByLibrary.simpleMessage("Enter Weight"),
     "enterYourEmailAddress": MessageLookupByLibrary.simpleMessage(
       "Enter your email address...",
     ),
@@ -176,11 +188,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "forgotPasswordScreenTitle": MessageLookupByLibrary.simpleMessage(
       "Forgot Password",
     ),
+    "fromTime": MessageLookupByLibrary.simpleMessage("From Time"),
     "fullName": MessageLookupByLibrary.simpleMessage("Full Name"),
     "gallery": MessageLookupByLibrary.simpleMessage("Gallery"),
+    "gender": MessageLookupByLibrary.simpleMessage("Gender"),
     "general": MessageLookupByLibrary.simpleMessage("General:"),
     "getStarted": MessageLookupByLibrary.simpleMessage("Get Started"),
+    "guardEntryTitle": MessageLookupByLibrary.simpleMessage("Guard Entry"),
+    "height": MessageLookupByLibrary.simpleMessage("Height"),
     "helpLegal": MessageLookupByLibrary.simpleMessage("Help & Legal"),
+    "hintJoinDate": MessageLookupByLibrary.simpleMessage("Enter Join Date"),
     "instruction": MessageLookupByLibrary.simpleMessage("Instruction"),
     "internetErrorDescription": MessageLookupByLibrary.simpleMessage(
       "Looks like you are not connected to internet right now. Please check your internet connection and try again.",
@@ -188,6 +205,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "internetErrorTitle": MessageLookupByLibrary.simpleMessage(
       "No Internet Connection!",
     ),
+    "joinDate": MessageLookupByLibrary.simpleMessage("Join Date"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "languageScreenTitle": MessageLookupByLibrary.simpleMessage("Language"),
     "lastName": MessageLookupByLibrary.simpleMessage("Last Name"),
@@ -196,6 +214,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "leaveHistory": MessageLookupByLibrary.simpleMessage("Leave History"),
     "leaveTypeBalance": m1,
     "legal": MessageLookupByLibrary.simpleMessage("Legal"),
+    "location": MessageLookupByLibrary.simpleMessage("Location"),
     "login": MessageLookupByLibrary.simpleMessage("Login"),
     "logout": MessageLookupByLibrary.simpleMessage("Logout"),
     "logoutDesc": MessageLookupByLibrary.simpleMessage(
@@ -204,6 +223,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "markOrNote": MessageLookupByLibrary.simpleMessage("Mark or Note"),
     "mobileNumber": MessageLookupByLibrary.simpleMessage("Mobile Number"),
     "noDataFound": MessageLookupByLibrary.simpleMessage("No Data Found"),
+    "notes": MessageLookupByLibrary.simpleMessage("Notes"),
     "notificationPermissionLabel": MessageLookupByLibrary.simpleMessage(
       "Notification",
     ),
@@ -265,6 +285,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pleaseSelectDate": MessageLookupByLibrary.simpleMessage(
       "Please select date",
     ),
+    "pleaseSelectLocation": MessageLookupByLibrary.simpleMessage(
+      "Please select location",
+    ),
     "pleaseSelectVehicleType": MessageLookupByLibrary.simpleMessage(
       "Please select vehicle type",
     ),
@@ -294,6 +317,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "securingTheWorldDigitally": MessageLookupByLibrary.simpleMessage(
       "Securing the world, Digitally",
     ),
+    "selectDutyType": MessageLookupByLibrary.simpleMessage("Select Duty Type"),
     "serverErrorDescription": MessageLookupByLibrary.simpleMessage(
       "We are experiencing some server issues, we apologises for inconvenience. Please try again after few minutes.",
     ),
@@ -318,6 +342,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Request timeout! Please try again.",
     ),
     "title": MessageLookupByLibrary.simpleMessage("Title"),
+    "toTime": MessageLookupByLibrary.simpleMessage("To Time"),
     "todaySchedule": MessageLookupByLibrary.simpleMessage("Today\'s Schedule"),
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
       "Today Total Shift:",
@@ -344,6 +369,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Update later",
     ),
     "updateNowButtonLabel": MessageLookupByLibrary.simpleMessage("Update Now"),
+    "userProfile": MessageLookupByLibrary.simpleMessage("User Profile"),
     "vehicleNumber": MessageLookupByLibrary.simpleMessage("Vehicle Number"),
     "vehicleType": MessageLookupByLibrary.simpleMessage("Vehicle Type"),
     "verify": MessageLookupByLibrary.simpleMessage("Verify"),
@@ -355,6 +381,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "visitorEntryTitle": MessageLookupByLibrary.simpleMessage("Visitor Entry"),
     "visitorScreenTitle": MessageLookupByLibrary.simpleMessage("Visitor List"),
+    "weight": MessageLookupByLibrary.simpleMessage("Weight"),
     "welcome": MessageLookupByLibrary.simpleMessage("Welcome,"),
     "whoopsThisInformationIsNotAvailableForAMoment":
         MessageLookupByLibrary.simpleMessage(

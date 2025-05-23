@@ -33,6 +33,6 @@ abstract interface class AppConstants {
       kIsWeb
           ? 'AIzaSyCI0iYOMznlX8p5ZMvSk9spIpN4jBmv1JM'
           : Platform.isAndroid
-          ? 'AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo'
+          ? 'AIzaSyDfRdEKlka5wSKutPrE4G3QiHQ0fFuRFvY'
           : 'AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY';
 }

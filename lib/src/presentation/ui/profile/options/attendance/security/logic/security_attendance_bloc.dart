@@ -3,21 +3,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/data/model/attendance_model.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/logic/attendance_event.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/logic/attendance_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_event.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_state.dart';
 
-base class AttendanceBloc extends BaseBloc<AttendanceEvent, AttendanceState> {
-  AttendanceBloc() : super(const AttendanceState()) {
+base class SecurityAttendanceBloc extends BaseBloc<SecurityAttendanceEvent, SecurityAttendanceState> {
+  SecurityAttendanceBloc() : super(const SecurityAttendanceState()) {
     on<MonthsList>(_monthsList, transformer: droppable());
     on<ChangeMonthTab>(_changeMonthTab);
-    on<AttendanceList>(_attendanceList);
+    on<SecurityAttendanceList>(_attendanceList);
   }
 
-  void _changeMonthTab(ChangeMonthTab event, Emitter<AttendanceState> emit) {
+  void _changeMonthTab(ChangeMonthTab event, Emitter<SecurityAttendanceState> emit) {
     emit(state.copyWith(selectMonthTab: event.tabIndex));
   }
 
-  void _attendanceList(AttendanceList event, Emitter<AttendanceState> emit) {
+  void _attendanceList(SecurityAttendanceList event, Emitter<SecurityAttendanceState> emit) {
     List<DateTime> getDays = getLast30Days(dateTime: DateTime.now());
 
     List<AttendanceModel> attendanceList =
@@ -43,7 +43,7 @@ base class AttendanceBloc extends BaseBloc<AttendanceEvent, AttendanceState> {
     });
   }
 
-  void _monthsList(AttendanceEvent event, Emitter<AttendanceState> emit) {
+  void _monthsList(SecurityAttendanceEvent event, Emitter<SecurityAttendanceState> emit) {
     final monthList = ['30 DAYS'];
     DateTime now = DateTime.now();
     for (int i = 1; i < 7; i++) {

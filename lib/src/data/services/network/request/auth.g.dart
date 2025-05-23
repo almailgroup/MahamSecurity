@@ -46,3 +46,9 @@ RemoveProfilePictureRequest _$RemoveProfilePictureRequestFromJson(
 Map<String, dynamic> _$RemoveProfilePictureRequestToJson(
   RemoveProfilePictureRequest instance,
 ) => <String, dynamic>{'filepath': instance.filepath};
+
+DeleteSite _$DeleteSiteFromJson(Map<String, dynamic> json) =>
+    DeleteSite(siteId: json['siteId'] as String);
+
+Map<String, dynamic> _$DeleteSiteToJson(DeleteSite instance) =>
+    <String, dynamic>{'siteId': instance.siteId};

@@ -167,5 +167,11 @@
   "attendance": "Attendance",
   "instruction": "Instruction",
   "readMore": "read more",
-  "readLess": "read less"
+  "readLess": "read less",
+  "attendanceInfo": "Attendance Info",
+  "userProfile": "User Profile",
+  "createShifting": "Create Shifting",
+  "dutyType": "Duty Type",
+  "selectDutyType": "Select Duty Type",
+  "toTime": "To Time"
 }

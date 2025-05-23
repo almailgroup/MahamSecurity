@@ -1,9 +1,16 @@
 import 'dart:async';
 
 import 'package:cross_file/cross_file.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http_parser/http_parser.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:injectable/injectable.dart';
 import 'package:mime/mime.dart' as mime;
+import 'package:mime/mime.dart' as mime;
+import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/log.dart';
@@ -86,7 +93,7 @@ final class UserRepository extends BaseRepository {
     _userStreamController.add(null);
   }
 
-  Future<List<UploadFileResponse>> uploadProfilePicture({required XFile upload, required String type}) async {
+  Future<List<UploadFileResponse>> uploadFiles({required XFile upload, required String type,}) async {
     try {
       final bytes = await upload.readAsBytes();
       final mimeType = mime.lookupMimeType(upload.name);
@@ -105,6 +112,49 @@ final class UserRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
+  Future<List<UploadFileResponse>> uploadMultipleFiles({required List<dynamic> files, required String type,}) async {
+    try {
+      List<MultipartFile> multipartFiles = [];
+      await Future.forEach(files, (file) async {
+        multipartFiles.add(await getMultipartFile(file));
+      });
+      Map<String, dynamic> data = {
+        'files': multipartFiles,
+      };
+
+      final formData = FormData.fromMap({'upload': data, 'type': type});
+
+      final response = await _apiClientService.uploadProfilePicture(formData);
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<MultipartFile> getMultipartFile(dynamic file) async {
+    if (file is Uint8List) {
+      final bytes = <int>[];
+      for (final uInt8 in file) {
+        bytes.add(uInt8);
+      }
+      return MultipartFile.fromBytes(bytes, filename: path.basename(DateTime.now().millisecondsSinceEpoch.toString()));
+    } else if (file is XFile) {
+      final uInt8List = await file.readAsBytes();
+      final bytes = <int>[];
+      for (final uInt8 in uInt8List) {
+        bytes.add(uInt8);
+      }
+      return MultipartFile.fromBytes(bytes, filename: path.basename(file.name));
+    } else {
+      final filePath = file.path;
+      final String? mimeType = mime.lookupMimeType(filePath.toString());
+      final mediaType = mimeType == null ? null : MediaType.parse(mimeType);
+      return MultipartFile.fromFile(filePath.toString(), filename: path.basename(filePath.toString()), contentType: mediaType);
+    }
+  }
+
+
 
   Future<void> deletePreviousProfilePicture({required String filePath}) async {
     try {

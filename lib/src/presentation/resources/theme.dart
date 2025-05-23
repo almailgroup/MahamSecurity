@@ -66,6 +66,7 @@ class SecuritySaasAppTheme {
       listTileTheme: _listTileThemeData(colorScheme),
       expansionTileTheme: _expansionTileThemeData(colorScheme),
       datePickerTheme: _datePickerThemeData(colorScheme),
+      timePickerTheme: _timePickerThemeData(colorScheme),
       bottomSheetTheme: _bottomSheetThemeData(colorScheme),
       tooltipTheme: _tooltipTheme(colorScheme),
     );
@@ -188,6 +189,13 @@ class SecuritySaasAppTheme {
       shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
       headerBackgroundColor: colorScheme.primary,
       headerForegroundColor: colorScheme.onPrimary,
+      backgroundColor: colorScheme.onPrimary,
+    );
+  }
+
+  TimePickerThemeData _timePickerThemeData(ColorScheme colorScheme) {
+    return TimePickerThemeData(
+      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
       backgroundColor: colorScheme.onPrimary,
     );
   }

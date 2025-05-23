@@ -17,16 +17,28 @@ enum LeaveType {
 }
 
 enum UserType {
-  admin(1),
-  subAdmin(2),
-  company(3),
-  supervisor(4),
-  guard(5),
-  patrolling(6),
-  maintenance(7),
-  sites(8);
+  admin(1, 'Admin'),
+  subAdmin(2, 'Sub Admin'),
+  company(3, 'Company Management'),
+  supervisor(4, 'SuperVisor'),
+  guard(5, 'Security Guard'),
+  patrolling(6, 'Patrolling'),
+  maintenance(7, 'Cleaning & Maintenance'),
+  sites(8, 'Sites Management');
 
   final int value;
+  final String name;
 
-  const UserType(this.value);
+  const UserType(this.value, this.name);
+}
+
+enum ShiftingTypeEnum {
+  morning('Morning'),
+  afternoon('Afternoon'),
+  evening('Evening'),
+  night('Night');
+
+  final String title;
+
+  const ShiftingTypeEnum(this.title);
 }

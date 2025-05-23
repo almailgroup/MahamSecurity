@@ -4,7 +4,13 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/city_list_model.dart';
+import 'package:security_saas/src/data/model/country_list_model.dart';
+import 'package:security_saas/src/data/model/guard_model.dart';
+import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/utils/log.dart';
+import '../model/site_list_model.dart';
 import 'network/request/user.dart';
 
 List<T> _parseList<T>(dynamic value, T Function(Map<String, dynamic> json) parser) {
@@ -52,6 +58,10 @@ class ApiClientService {
     );
   }
 
+  Future<void> addGuard(GuardData request) async {
+    await _dioClient.post<dynamic>('/user/auth/login', data: request.toJson());
+  }
+
   Future<void> userLogout() async {
     await _dioClient.patch<dynamic>('/user/auth/log-out');
   }
@@ -77,6 +87,27 @@ class ApiClientService {
     await _dioClient.post<dynamic>('/user/auth/reset-password', data: request.toJson());
   }
 
+  Future<void> createSite(AddSiteRequest request) async {
+    await _dioClient.post<dynamic>('/site/add-site', data: request.toJson());
+  }
+
+  Future<void> updateSite(AddSiteRequest request) async {
+    await _dioClient.put<dynamic>('/site/update-site', data: request.toJson());
+  }
+
+  Future<List<SiteData>> getSitesList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/site/site-list', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, SiteData.fromJson));
+  }
+
+  Future<void> deleteSite(DeleteSite request) async {
+    await _dioClient.delete<dynamic>('/site/delete-site', queryParameters: request.toJson());
+  }
+
+  Future<void> activeInactiveSite(DeleteSite request) async {
+    await _dioClient.patch<dynamic>('/site/site-status', queryParameters: request.toJson());
+  }
+
   //endregion ---------------------------------------- Auth ----------------------------------------
 
   //region ---------------------------------------- User ----------------------------------------
@@ -84,6 +115,27 @@ class ApiClientService {
   Future<UserData> getUserProfile() async {
     final response = await _dioClient.get<dynamic>('/user/get-profile');
     return _parseResponseData(response, (responseData) => UserData.fromJson(responseData as Map<String, dynamic>));
+  }
+
+  Future<List<CountryModel>> getCountryList() async {
+    final response = await _dioClient.get<dynamic>('/user/get-countries');
+    return _parseResponseData(response, (data) {
+      return (data as List).map((item) => CountryModel.fromJson(item as Map<String, dynamic>)).toList();
+    });
+  }
+
+  Future<List<StateModel>> getStateList() async {
+    final response = await _dioClient.get<dynamic>('/user/get-states');
+    return _parseResponseData(response, (data) {
+      return (data as List).map((item) => StateModel.fromJson(item as Map<String, dynamic>)).toList();
+    });
+  }
+
+  Future<List<CityModel>> getCityList() async {
+    final response = await _dioClient.get<dynamic>('/user/get-cities');
+    return _parseResponseData(response, (data) {
+      return (data as List).map((item) => CityModel.fromJson(item as Map<String, dynamic>)).toList();
+    });
   }
 
   Future<void> updateUserProfile(UpdateProfileRequest request) async {

@@ -11,7 +11,7 @@ Widget iconTextRow({
   return Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Icon(icon, size: 16, color: color),
         const Gap(Spacing.small),

@@ -93,7 +93,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
       final result = await processRequest(
-        () => _userRepository.uploadProfilePicture(type: 'profile', upload: XFile(path)),
+        () => _userRepository.uploadFiles(type: 'profile', upload: XFile(path)),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {

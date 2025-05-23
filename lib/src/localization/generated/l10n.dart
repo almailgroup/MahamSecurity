@@ -1519,6 +1519,166 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `User Profile`
+  String get userProfile {
+    return Intl.message(
+      'User Profile',
+      name: 'userProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Guards added yet`
+  String get emptyGuardTitle {
+    return Intl.message(
+      'No Guards added yet',
+      name: 'emptyGuardTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please add guards`
+  String get emptyGuardDescription {
+    return Intl.message(
+      'Please add guards',
+      name: 'emptyGuardDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Gender`
+  String get gender {
+    return Intl.message('Gender', name: 'gender', desc: '', args: []);
+  }
+
+  /// `Date of Birth`
+  String get dateOfBirth {
+    return Intl.message(
+      'Date of Birth',
+      name: 'dateOfBirth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Height`
+  String get height {
+    return Intl.message('Height', name: 'height', desc: '', args: []);
+  }
+
+  /// `Weight`
+  String get weight {
+    return Intl.message('Weight', name: 'weight', desc: '', args: []);
+  }
+
+  /// `Enter Height`
+  String get enterHeight {
+    return Intl.message(
+      'Enter Height',
+      name: 'enterHeight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter Weight`
+  String get enterWeight {
+    return Intl.message(
+      'Enter Weight',
+      name: 'enterWeight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Join Date`
+  String get joinDate {
+    return Intl.message('Join Date', name: 'joinDate', desc: '', args: []);
+  }
+
+  /// `Enter Join Date`
+  String get hintJoinDate {
+    return Intl.message(
+      'Enter Join Date',
+      name: 'hintJoinDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notes`
+  String get notes {
+    return Intl.message('Notes', name: 'notes', desc: '', args: []);
+  }
+
+  /// `Enter Notes`
+  String get enterNotes {
+    return Intl.message('Enter Notes', name: 'enterNotes', desc: '', args: []);
+  }
+
+  /// `Location`
+  String get location {
+    return Intl.message('Location', name: 'location', desc: '', args: []);
+  }
+
+  /// `Please select location`
+  String get pleaseSelectLocation {
+    return Intl.message(
+      'Please select location',
+      name: 'pleaseSelectLocation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Entry`
+  String get guardEntryTitle {
+    return Intl.message(
+      'Guard Entry',
+      name: 'guardEntryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create Shifting`
+  String get createShifting {
+    return Intl.message(
+      'Create Shifting',
+      name: 'createShifting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duty Type`
+  String get dutyType {
+    return Intl.message('Duty Type', name: 'dutyType', desc: '', args: []);
+  }
+
+  /// `Select Duty Type`
+  String get selectDutyType {
+    return Intl.message(
+      'Select Duty Type',
+      name: 'selectDutyType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From Time`
+  String get fromTime {
+    return Intl.message('From Time', name: 'fromTime', desc: '', args: []);
+  }
+
+  /// `To Time`
+  String get toTime {
+    return Intl.message('To Time', name: 'toTime', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
