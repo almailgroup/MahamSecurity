@@ -744,19 +744,20 @@ export const siteValidationSchema = (t: any) =>
       .string()
       .trim()
       .nonempty({ message: t("site.address_required") })
-      .min(5, { message: t("site.address_min") }),
+      .min(1, { message: t("site.address_required") }),
+      // .min(5, { message: t("site.address_min") }),
 
     countryId: z
       .string()
       .nonempty({ message: t("site.country_required") }),
 
-    stateId: z
-      .string()
-      .nonempty({ message: t("site.state_required") }),
+    // stateId: z
+    //   .string()
+    //   .nonempty({ message: t("site.state_required") }),
 
-    cityId: z
-      .string()
-      .nonempty({ message: t("site.city_required") }),
+    // cityId: z
+    //   .string()
+    //   .nonempty({ message: t("site.city_required") }),
   });
 
 export const siteEditValidationSchema = (t: any) =>
@@ -791,13 +792,13 @@ export const siteEditValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("site.country_required") }),
 
-    stateId: z
-      .string()
-      .nonempty({ message: t("site.state_required") }),
+    // stateId: z
+    //   .string()
+    //   .nonempty({ message: t("site.state_required") }),
 
-    cityId: z
-      .string()
-      .nonempty({ message: t("site.city_required") }),
+    // cityId: z
+    //   .string()
+    //   .nonempty({ message: t("site.city_required") }),
   });
 
 export const shiftingAddValidationSchema = (t: any) =>

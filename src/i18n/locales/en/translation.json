@@ -275,6 +275,7 @@
     "enter_password": "Enter password",
     "location": "Location",
     "enter_location": "Enter area and number",
+    "enter_address": "Enter address",
     "country": "Country",
     "select_country": "Select Country",
     "state": "State",
@@ -282,7 +283,8 @@
     "city": "City",
     "select_city": "Select City",
     "submit": "Submit",
-    "update": "Update"
+    "update": "Update", 
+    "address": "Address"
   },
   "shifting": {
     "shift_list": "Shifting List",
