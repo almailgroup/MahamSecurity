@@ -15,7 +15,7 @@
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo" />
+            android:value="AIzaSyDfRdEKlka5wSKutPrE4G3QiHQ0fFuRFvY" />
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"
