@@ -87,35 +87,35 @@ const siteValidator = (req: Request) =>
       .min(2, req.t("validation.country_min"))
       .max(50, req.t("validation.country_max")),
 
-    street: z
-      .string({
-        required_error: req.t("validation.street_required"),
-        invalid_type_error: req.t("validation.street_string"),
-      })
-      .min(2, req.t("validation.street_min"))
-      .max(50, req.t("validation.street_max")),
+    // street: z
+    //   .string({
+    //     required_error: req.t("validation.street_required"),
+    //     invalid_type_error: req.t("validation.street_string"),
+    //   })
+    //   .min(2, req.t("validation.street_min"))
+    //   .max(50, req.t("validation.street_max")),
 
-    zipcode: z
-      .string({
-        required_error: req.t("validation.zipcode_required"),
-        invalid_type_error: req.t("validation.zipcode_string"),
-      })
-      .min(4, { message: req.t("validation.zipcode_min") })
-      .max(10, { message: req.t("validation.zipcode_max") })
-      .regex(/^[0-9A-Za-z\s-]+$/, {
-        message: req.t("validation.zipcode_format"),
-      }),
+    // zipcode: z
+    //   .string({
+    //     required_error: req.t("validation.zipcode_required"),
+    //     invalid_type_error: req.t("validation.zipcode_string"),
+    //   })
+    //   .min(4, { message: req.t("validation.zipcode_min") })
+    //   .max(10, { message: req.t("validation.zipcode_max") })
+    //   .regex(/^[0-9A-Za-z\s-]+$/, {
+    //     message: req.t("validation.zipcode_format"),
+    //   }),
 
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId").optional(),
     cityId: objectIdValidator(req, "cityId").optional(),
 
-    coordinates: z
-      .array(z.number(), {
-        required_error: req.t("validation.coordinates_required"),
-        invalid_type_error: req.t("validation.coordinates_array_invalid"),
-      })
-      .length(2, req.t("validation.coordinates_length")),
+    // coordinates: z
+    //   .array(z.number(), {
+    //     required_error: req.t("validation.coordinates_required"),
+    //     invalid_type_error: req.t("validation.coordinates_array_invalid"),
+    //   })
+    //   .length(2, req.t("validation.coordinates_length")),
   });
 
 const siteUpdateValidator = (req: Request) =>
@@ -172,35 +172,35 @@ const siteUpdateValidator = (req: Request) =>
         .max(50, req.t("validation.country_max"))
         .optional(),
 
-      street: z
-        .string({
-          invalid_type_error: req.t("validation.street_string"),
-        })
-        .min(2, req.t("validation.street_min"))
-        .max(50, req.t("validation.street_max"))
-        .optional(),
+      // street: z
+      //   .string({
+      //     invalid_type_error: req.t("validation.street_string"),
+      //   })
+      //   .min(2, req.t("validation.street_min"))
+      //   .max(50, req.t("validation.street_max"))
+      //   .optional(),
 
-      zipcode: z
-        .string({
-          invalid_type_error: req.t("validation.zipcode_string"),
-        })
-        .min(4, { message: req.t("validation.zipcode_min") })
-        .max(10, { message: req.t("validation.zipcode_max") })
-        .regex(/^[0-9A-Za-z\s-]+$/, {
-          message: req.t("validation.zipcode_format"),
-        })
-        .optional(),
+      // zipcode: z
+      //   .string({
+      //     invalid_type_error: req.t("validation.zipcode_string"),
+      //   })
+      //   .min(4, { message: req.t("validation.zipcode_min") })
+      //   .max(10, { message: req.t("validation.zipcode_max") })
+      //   .regex(/^[0-9A-Za-z\s-]+$/, {
+      //     message: req.t("validation.zipcode_format"),
+      //   })
+      //   .optional(),
 
       countryId: objectIdValidator(req, "countryId").optional(),
       stateId: objectIdValidator(req, "stateId").optional(),
       cityId: objectIdValidator(req, "cityId").optional(),
 
-      coordinates: z
-        .array(z.number(), {
-          invalid_type_error: req.t("validation.coordinates_array_invalid"),
-        })
-        .length(2, req.t("validation.coordinates_length"))
-        .optional(),
+      // coordinates: z
+      //   .array(z.number(), {
+      //     invalid_type_error: req.t("validation.coordinates_array_invalid"),
+      //   })
+      //   .length(2, req.t("validation.coordinates_length"))
+      //   .optional(),
     })
     .superRefine(async (data, ctx: any) => {
       // Check email exist
