@@ -53,4 +53,4 @@ const instructionRoutesArray: RouteProps[] = [
 
 
 const router = Router();
-export default apiRouteHandler(instructionRoutesArray, router, true);
+export default apiRouteHandler(instructionRoutesArray, router, false);

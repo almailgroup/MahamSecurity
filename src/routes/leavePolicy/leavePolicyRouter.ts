@@ -25,4 +25,4 @@ const leavePolicyRoutesArray: RouteProps[] = [
 
 
 const router = Router();
-export default apiRouteHandler(leavePolicyRoutesArray, router, true);
+export default apiRouteHandler(leavePolicyRoutesArray, router, false);

@@ -37,4 +37,4 @@ const packageRoutesArray: RouteProps[] = [
 
 
 const router = Router();
-export default apiRouteHandler(packageRoutesArray, router, true);
+export default apiRouteHandler(packageRoutesArray, router, false);

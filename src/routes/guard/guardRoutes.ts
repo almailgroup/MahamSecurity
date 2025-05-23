@@ -85,4 +85,4 @@ const guardRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(guardRoutesArray, router, true);
+export default apiRouteHandler(guardRoutesArray, router, false);

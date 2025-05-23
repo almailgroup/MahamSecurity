@@ -43,4 +43,4 @@ const attendanceRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(attendanceRoutesArray, router, true);
+export default apiRouteHandler(attendanceRoutesArray, router, false);

@@ -26,4 +26,4 @@ const leaveSettingRoutesArray: RouteProps[] = [
 
 
 const router = Router();
-export default apiRouteHandler(leaveSettingRoutesArray, router, true);
+export default apiRouteHandler(leaveSettingRoutesArray, router, false);

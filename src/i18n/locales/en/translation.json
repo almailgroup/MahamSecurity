@@ -562,7 +562,8 @@
     "Leave_setting_retrieved": "Leave setting fetched successfully.",
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",
-    "ToDate_must_be_future": "End date must be a future date."
+    "ToDate_must_be_future": "End date must be a future date.",
+    "Not_found":"Leave settings not found."
   },
   "leave":{
     "Leave_applied":"Leave applied successfully.",
@@ -575,7 +576,8 @@
     "Leave_already_rejected":"Leave has already been rejected.",
     "Leave_already_updated":"Leave has already been updated.",
     "Leave_details":"Leave details.",
-    "Leave_already_applied_for_date_range":"Leave has already been applied for this date range."
+    "Leave_already_applied_for_date_range":"Leave has already been applied for this date range.",
+    "Approving_user_not_found":"Approving user not found."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

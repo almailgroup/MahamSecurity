@@ -28,4 +28,4 @@ const countryRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(countryRoutesArray, router, true);
+export default apiRouteHandler(countryRoutesArray, router, false);

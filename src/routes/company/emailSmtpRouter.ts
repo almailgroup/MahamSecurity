@@ -28,4 +28,4 @@ const emailSmtpRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(emailSmtpRoutesArray, router, true);
+export default apiRouteHandler(emailSmtpRoutesArray, router, false);

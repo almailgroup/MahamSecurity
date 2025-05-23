@@ -110,4 +110,4 @@ const companyRoutesArray: RouteProps[] = [
 
 // Apply routes using custom route handler
 const router = Router();
-export default apiRouteHandler(companyRoutesArray, router, true);
+export default apiRouteHandler(companyRoutesArray, router, false);

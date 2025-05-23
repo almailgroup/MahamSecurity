@@ -48,4 +48,4 @@ const schedulingRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(schedulingRoutesArray, router, true);
+export default apiRouteHandler(schedulingRoutesArray, router, false);

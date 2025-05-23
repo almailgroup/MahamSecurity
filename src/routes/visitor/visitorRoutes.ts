@@ -38,4 +38,4 @@ const visitorRoutesArray: RouteProps[] = [
 
 
 const router = Router();
-export default apiRouteHandler(visitorRoutesArray, router, true);
+export default apiRouteHandler(visitorRoutesArray, router,false);

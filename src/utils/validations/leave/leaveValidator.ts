@@ -33,14 +33,6 @@ export const leaveValidator = (req: Request) =>
       })
     ),
 
-    totalDays: z.preprocess(
-      val => val === "" ? undefined : Number(val),
-      z.number({
-        required_error: req.t("validation.totalDays_required"),
-        invalid_type_error: req.t("validation.totalDays_invalid")
-      }).positive(req.t("validation.totalDays_positive"))
-    ),
-
     durationType: z.preprocess(
       val => val === "" ? undefined : Number(val),
       z.number({

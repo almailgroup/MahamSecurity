@@ -52,4 +52,4 @@ const siteRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(siteRoutesArray, router, true);
+export default apiRouteHandler(siteRoutesArray, router, false);

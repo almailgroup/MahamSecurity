@@ -42,4 +42,4 @@ const shiftingRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(shiftingRoutesArray, router, true);
+export default apiRouteHandler(shiftingRoutesArray, router, false);

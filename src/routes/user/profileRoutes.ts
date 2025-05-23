@@ -36,4 +36,4 @@ const profileRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(profileRoutesArray, router, true);
+export default apiRouteHandler(profileRoutesArray, router, false);

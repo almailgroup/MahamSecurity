@@ -44,4 +44,4 @@ const leaveRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(leaveRoutesArray, router, true); 
+export default apiRouteHandler(leaveRoutesArray, router, false); 
