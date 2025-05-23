@@ -51,6 +51,14 @@ extension BuildContextExtensions on BuildContext {
     return MediaQuery.sizeOf(this).width;
   }
 
+  void hideKeyboard() {
+    final FocusScopeNode focusScope = FocusScope.of(this);
+    FocusScope.of(this).requestFocus(FocusNode());
+    if (focusScope.hasFocus) {
+      focusScope.unfocus();
+    }
+  }
+
   TextDirection get textDirection {
     debugCheckHasDirectionality(this);
     return Directionality.of(this);
@@ -67,12 +75,5 @@ extension BuildContextExtensions on BuildContext {
   T getArguments<T extends Object?>() {
     assert(args is T);
     return args as T;
-  }
-  void hideKeyboard() {
-    final FocusScopeNode focusScope = FocusScope.of(this);
-    FocusScope.of(this).requestFocus(FocusNode());
-    if (focusScope.hasFocus) {
-      focusScope.unfocus();
-    }
   }
 }

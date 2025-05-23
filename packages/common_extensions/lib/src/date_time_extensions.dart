@@ -20,6 +20,11 @@ extension DateTimeExtensions on DateTime {
     return day == dateTime.day && month == dateTime.month && year == dateTime.year;
   }
 
+  String dateFormat([String format = "dd/MM/yyyy"]) {
+    var strDate = DateFormat(format).format(this);
+    return strDate;
+  }
+
   DateTime toDate() {
     return DateTime(year, month, day);
   }
