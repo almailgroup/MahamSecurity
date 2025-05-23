@@ -282,5 +282,22 @@
     "select_city": "Stadt auswählen",
     "submit": "Absenden",
     "update": "Aktualisieren"
+  },
+  "shifting": {
+    "shift_list": "Schichtliste",
+    "shifting": "Schicht",
+    "add_shift": "Schicht hinzufügen",
+    "edit_shift": "Schicht bearbeiten",
+    "site": "Standort",
+    "select_site": "Standort auswählen",
+    "search_site": "Standort suchen",
+    "shift_name": "Schichtname",
+    "enter_shift_name": "Schichtname eingeben",
+    "start_time": "Startzeit",
+    "select_start_time": "Startzeit auswählen",
+    "end_time": "Endzeit",
+    "select_end_time": "Endzeit auswählen",
+    "description": "Beschreibung",
+    "enter_description": "Beschreibung eingeben"
   }
 }

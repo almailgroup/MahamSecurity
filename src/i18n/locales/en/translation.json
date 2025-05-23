@@ -86,7 +86,8 @@
     "enter_smtp_encryption": "Enter smtp encryption",
     "smtp_port": "SMTP Port",
     "enter_smtp_port": "Enter smtp port",
-    "back": "Back"
+    "back": "Back",
+    "search": "Search"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -282,5 +283,25 @@
     "select_city": "Select City",
     "submit": "Submit",
     "update": "Update"
+  },
+  "shifting": {
+    "shift_list": "Shifting List",
+    "shifting": "Shifting",
+    "add_shift": "Add Shift",
+    "edit_shift": "Edit Shift",
+    "site": "Site",
+     "select_site": "Select Site",
+    "search_site": "Search Site",
+    "shift_name": "Shift Name",
+    "enter_shift_name": "Enter shift name",
+    "start_time": "Start Time",
+    "select_start_time": "Select start time",
+    "end_time": "End Time",
+    "select_end_time": "Select end time",
+    "description": "Description",
+    "enter_description": "Enter description"
+
+
+
   }
 }

@@ -75,6 +75,12 @@ const ADMIN_API_URL = {
   emailSettings: path(BASE_URL, "/email-smtp/create-email-settings"),
   getSettings: path(BASE_URL, "/email-smtp/get-email-settings"),
 
+  // Sites Module
+  shiftingList: path(BASE_URL, "/shifting/shift-list"),
+  addShifting: path(BASE_URL, "/shifting/add-shifting"),
+  editShifting: path(BASE_URL, "/shifting/update-shifting"),
+  updateShiftingStatus: path(BASE_URL, "/shifting/shifting-status"),
+  deleteShifting: path(BASE_URL, "/shifting/delete-shifting"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

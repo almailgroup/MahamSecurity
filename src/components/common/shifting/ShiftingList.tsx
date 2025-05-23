@@ -1,0 +1,329 @@
+"use client"
+import { Button } from "@/components/ui/button"
+import { Edit, Plus, Trash2 } from "lucide-react"
+import { useMemo, useState } from "react"
+import { useMutation, useQuery } from "react-query"
+import Loading from "../loader"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import Swal from "sweetalert2"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge"
+import { useRouter } from "next/navigation"
+import { handleApiError } from "@/lib/validation"
+import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction"
+import ShiftingModal from "@/modals/ShiftingModal"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface Shift {
+    _id: string;
+    site?: {
+        name: string;
+    };
+    shiftName: string;
+    startTime: string;
+    endTime: string;
+    isActive: number;
+}
+interface Site {
+    _id: string;
+    name: string;
+}
+interface ShiftingData {
+    _id: string;
+    site?: Site;
+    siteId?: string;
+    shiftName: string;
+    startTime: string;
+    endTime: string;
+    description?: string;
+}
+
+const ShiftList = ({ t }: { t: (key: string) => string }) => {
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0)
+    const [openModal, setOpenModal] = useState(false)
+    const [editData, setEditData] = useState<ShiftingData | null>(null);
+    const [filterOption, setFilterOption] = useState("");
+    const router = useRouter();
+
+    const { data: listData, isFetching, refetch } = useQuery(
+        useMemo(() => ["shift-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+        async () => {
+            const response = await shiftingList({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                isActive: filterOption,
+            })
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    // Handle search input
+    const handleSearch = (value: string) => {
+        setSearchText(value)
+        setCurrentPage(1) // Reset to first page when searching
+    }
+
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page)
+    }
+
+    // Handle rows per page change
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit)
+        setCurrentPage(1) // Reset to first page when changing limit
+    }
+
+    const handleEditData = (data: any) => {
+        setEditData(data)
+        setOpenModal(true)
+    }
+
+    // Handle modal close
+    const handleModalClose = () => {
+        setOpenModal(false)
+        setEditData(null)
+    }
+
+    // update status
+    const { mutateAsync: updateStatusApi } = useMutation(
+        async (data: Shift) => {
+            return await updateShiftingStatus(data?._id);
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error('Delete role error:', error);
+            }
+        }
+    );
+
+    const handleChangeStatus = async (data: Shift) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isActive === 1 ? "inactive" : "active"} this shift?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await updateStatusApi(data);
+                    Swal.fire(
+                        "Success",
+                        `This shift has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
+                        "success"
+                    );
+                    return true;
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
+    // Handle delete 
+    const { mutateAsync: deleteShiftApi } = useMutation(
+        async (data: Shift) => {
+            return await deleteShifting(data?._id);
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error('Delete role error:', error);
+            }
+        }
+    );
+
+    const handleDelete = async (data: Shift) => {
+        await Swal.fire({
+            title: "Are you sure?",
+            text: `You want to delete this shift?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await deleteShiftApi(data);
+                    Swal.fire("Success", `This shift has been deleted successfully`, "success")
+                    return true
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete shift", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        })
+    }
+
+    // Define table columns
+    const columns: ColumnDef<Shift>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "site.name",
+            header: t("site.site_name"),
+        },
+        {
+            accessorKey: "shiftName",
+            header: t("shifting.shift_name"),
+        },
+        {
+            accessorKey: "startTime",
+            header: t("shifting.start_time"),
+        },
+        {
+            accessorKey: "endTime",
+            header: t("shifting.end_time"),
+        },
+        {
+            accessorKey: "isActive",
+            header: t("general_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    </button>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                        <Trash2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
+    ]
+
+    return (
+        <>
+            <DataTable
+                columns={columns}
+                data={listData || []}
+                searchKey="shiftName"
+                searchPlaceholder={t("general_module.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerActions={
+                    <div className="flex gap-4 items-center">
+                        {/* Status Filter Dropdown */}
+                        <Select
+                            value={filterOption}
+                            onValueChange={(value) => {
+                                setFilterOption(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[150px]">
+                                <SelectValue placeholder="Select Status" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    {/* <SelectLabel>Status</SelectLabel> */}
+                                    <SelectItem value=" ">All</SelectItem>
+                                    <SelectItem value="1">Active</SelectItem>
+                                    <SelectItem value="2">Inactive</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("shifting.add_shift")}
+                        </Button>
+                    </div>
+                }
+            />
+
+            {openModal && (
+                <ShiftingModal
+                    open={openModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    t={t}
+                />
+            )}
+        </>
+    )
+}
+
+export default ShiftList

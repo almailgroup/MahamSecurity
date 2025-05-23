@@ -25,5 +25,53 @@
         "mobile_min": "Die Handynummer muss mindestens 8 Ziffern enthalten.",
         "mobile_max": "Die Handynummer darf höchstens 16 Ziffern enthalten.",
         "otp_required": "OTP ist erforderlich."
+    },
+    "site": {
+        "name_required": "Standortname ist erforderlich",
+        "name_min": "Der Standortname muss mindestens 2 Zeichen lang sein",
+        "name_max": "Der Standortname darf höchstens 100 Zeichen lang sein",
+        "email_required": "E-Mail ist erforderlich",
+        "email_invalid": "Bitte eine gültige E-Mail-Adresse eingeben",
+        "mobile_required": "Mobilnummer ist erforderlich",
+        "mobile_min": "Die Mobilnummer muss mindestens 8 Ziffern lang sein",
+        "mobile_max": "Die Mobilnummer darf höchstens 16 Ziffern lang sein",
+        "password_required": "Passwort ist erforderlich",
+        "password_min": "Das Passwort muss mindestens 8 Zeichen lang sein",
+        "password_format": "Das Passwort muss Großbuchstaben, Kleinbuchstaben und eine Zahl enthalten",
+        "address_required": "Adresse ist erforderlich",
+        "address_min": "Die Adresse muss mindestens 5 Zeichen lang sein",
+        "country_required": "Länderauswahl ist erforderlich",
+        "state_required": "Bundeslandauswahl ist erforderlich",
+        "city_required": "Stadtauswahl ist erforderlich"
+    },
+    "email_setting": {
+        "senderName_required": "Absendername ist erforderlich.",
+        "senderName_max_length": "Der Absendername darf 100 Zeichen nicht überschreiten.",
+        "senderEmail_required": "Absender-E-Mail ist erforderlich.",
+        "senderEmail_invalid": "Absender-E-Mail ist ungültig.",
+        "smtpDriver_required": "SMTP-Treiber ist erforderlich.",
+        "smtpDriver_max_length": "SMTP-Treiber darf 20 Zeichen nicht überschreiten.",
+        "smtpHost_required": "SMTP-Host ist erforderlich.",
+        "smtpHost_max_length": "SMTP-Host darf 255 Zeichen nicht überschreiten.",
+        "smtpHost_invalid": "Ungültiges SMTP-Host-Format. Z. B. smtp.gmail.com oder mail.example.com",
+        "smtpUsername_required": "SMTP-Benutzername ist erforderlich.",
+        "smtpUsername_max_length": "SMTP-Benutzername darf 255 Zeichen nicht überschreiten.",
+        "smtpPassword_required": "SMTP-Passwort ist erforderlich.",
+        "smtpPassword_max_length": "SMTP-Passwort darf 128 Zeichen nicht überschreiten.",
+        "smtpEncryption_required": "SMTP-Verschlüsselung ist erforderlich.",
+        "smtpEncryption_invalid": "Ungültige SMTP-Verschlüsselung. Z. B. 'tls' für Gmail, 'ssl' für sichere Verbindungen oder 'none' für unverschlüsselt",
+        "smtpPort_required": "SMTP-Port ist erforderlich.",
+        "smtpPort_must_be_number": "SMTP-Port muss eine Zahl sein.",
+        "smtpPort_max_value": "SMTP-Port darf höchstens 65535 sein.",
+        "smtpPort_common_ports": "Ungültige Portnummer. Z. B. 587 für TLS, 465 für SSL, 25 für Standard-SMTP oder 2525 als Alternative"
+    },
+    "shifting": {
+        "site_required": "Standort ist erforderlich",
+        "shift_name_required": "Schichtname ist erforderlich",
+        "shift_name_min": "Schichtname muss mindestens 2 Zeichen lang sein",
+        "shift_name_max": "Schichtname darf 100 Zeichen nicht überschreiten",
+        "start_time_required": "Startzeit ist erforderlich",
+        "end_time_required": "Endzeit ist erforderlich",
+        "description_max": "Beschreibung darf 500 Zeichen nicht überschreiten"
     }
 }

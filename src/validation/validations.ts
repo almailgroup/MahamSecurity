@@ -218,58 +218,6 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
     ),
   });
 
-
-export const siteValidationSchema = (t: any) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.name_required") })
-      .min(1, { message: t("site.name_required") })
-      .max(100, { message: t("site.name_max") }),
-
-    email: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.email_required") })
-      .email({ message: t("site.email_invalid") }),
-
-    mobile: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.mobile_required") })
-      .min(8, { message: t("site.mobile_min") })
-      .max(16, { message: t("site.mobile_max") }),
-
-    password: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.password_required") })
-      .min(8, { message: t("site.password_min") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("site.password_format"),
-      }),
-
-    address: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.address_required") })
-      .min(5, { message: t("site.address_min") }),
-
-    countryId: z
-      .string()
-      .nonempty({ message: t("site.country_required") }),
-
-    stateId: z
-      .string()
-      .nonempty({ message: t("site.state_required") }),
-
-    cityId: z
-      .string()
-      .nonempty({ message: t("site.city_required") }),
-  });
-
-
 export const addGuardValidationSchema = (t: any) =>
   z.object({
 
@@ -359,7 +307,7 @@ export const addGuardValidationSchema = (t: any) =>
       })
         .trim()
         .min(2, { message: t("guard_module.address_min") })
-        .max(50, { message: t("guard_module.address_max") })
+        .max(200, { message: t("guard_module.address_max") })
     ),
 
 
@@ -641,47 +589,7 @@ export const updateGuardValidationSchema = (t: any) =>
       })
     ).optional(),
   });
-  
-export const siteEditValidationSchema = (t: any) =>
-  z.object({
-    name: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.name_required") })
-      .min(1, { message: t("site.name_required") })
-      .max(100, { message: t("site.name_max") }),
 
-    email: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.email_required") })
-      .email({ message: t("site.email_invalid") }),
-
-    mobile: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.mobile_required") })
-      .min(8, { message: t("site.mobile_min") })
-      .max(16, { message: t("site.mobile_max") }),
-
-    address: z
-      .string()
-      .trim()
-      .nonempty({ message: t("site.address_required") })
-      .min(5, { message: t("site.address_min") }),
-
-    countryId: z
-      .string()
-      .nonempty({ message: t("site.country_required") }),
-
-    stateId: z
-      .string()
-      .nonempty({ message: t("site.state_required") }),
-
-    cityId: z
-      .string()
-      .nonempty({ message: t("site.city_required") }),
-  });
 
 export const changeEmailSettingValidationSchema = (t: any) => {
   return z.object({
@@ -799,3 +707,138 @@ export const changeEmailSettingValidationSchema = (t: any) => {
       }),
   });
 };
+
+
+export const siteValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.name_required") })
+      .min(1, { message: t("site.name_required") })
+      .max(100, { message: t("site.name_max") }),
+
+    email: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.email_required") })
+      .email({ message: t("site.email_invalid") }),
+
+    mobile: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.mobile_required") })
+      .min(8, { message: t("site.mobile_min") })
+      .max(16, { message: t("site.mobile_max") }),
+
+    password: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.password_required") })
+      .min(8, { message: t("site.password_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("site.password_format"),
+      }),
+
+    address: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.address_required") })
+      .min(5, { message: t("site.address_min") }),
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("site.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("site.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("site.city_required") }),
+  });
+
+export const siteEditValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.name_required") })
+      .min(1, { message: t("site.name_required") })
+      .max(100, { message: t("site.name_max") }),
+
+    email: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.email_required") })
+      .email({ message: t("site.email_invalid") }),
+
+    mobile: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.mobile_required") })
+      .min(8, { message: t("site.mobile_min") })
+      .max(16, { message: t("site.mobile_max") }),
+
+    address: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.address_required") })
+      .min(5, { message: t("site.address_min") }),
+
+    countryId: z
+      .string()
+      .nonempty({ message: t("site.country_required") }),
+
+    stateId: z
+      .string()
+      .nonempty({ message: t("site.state_required") }),
+
+    cityId: z
+      .string()
+      .nonempty({ message: t("site.city_required") }),
+  });
+
+export const shiftingAddValidationSchema = (t: any) =>
+  z.object({
+    siteId: z
+      .string()
+      .nonempty({ message: t("shifting.site_required") }),
+    shiftName: z
+      .string()
+      .trim()
+      .nonempty({ message: t("shifting.shift_name_required") })
+      .min(2, { message: t("shifting.shift_name_min") })
+      .max(100, { message: t("shifting.shift_name_max") }),
+    startTime: z
+      .string()
+      .nonempty({ message: t("shifting.start_time_required") }),
+    endTime: z
+      .string()
+      .nonempty({ message: t("shifting.end_time_required") }),
+    description: z
+      .string()
+      .max(500, { message: t("shifting.description_max") })
+      .optional()
+  });
+
+export const shiftingEditValidationSchema = (t: any) =>
+  z.object({
+    shiftName: z
+      .string()
+      .trim()
+      .nonempty({ message: t("shifting.shift_name_required") })
+      .min(2, { message: t("shifting.shift_name_min") })
+      .max(100, { message: t("shifting.shift_name_max") }),
+    startTime: z
+      .string()
+      .nonempty({ message: t("shifting.start_time_required") }),
+    endTime: z
+      .string()
+      .nonempty({ message: t("shifting.end_time_required") }),
+    description: z
+      .string()
+      .max(500, { message: t("shifting.description_max") })
+      .optional()
+  });
