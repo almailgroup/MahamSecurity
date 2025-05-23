@@ -186,7 +186,7 @@ const CompanyModal: FC<CompanyModalProps> = ({
                 {/* <div className="flex min-h-full items-center justify-center p-4"> */}
                 <div className="fixed inset-0 flex justify-center items-start mt-10">
 
-                    <DialogPanel className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                    <DialogPanel className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-card backdrop-blur-2xl">
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                             <DialogTitle
                                 as="h3"

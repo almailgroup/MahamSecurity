@@ -103,7 +103,7 @@ const UserMenu = ({ }: userMenuProps) => {
                   variant="lightSecondary"
                   className="relative h-8 w-8 rounded-full"
                 >
-                  <Avatar className="h-8 w-8 w-8 rounded-full overflow-hidden">
+                  <Avatar className="h-8 w-8 rounded-full overflow-hidden">
                     {adminData?.profileImage ? (
                       <Image
                         src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${adminData.profileImage}`}
@@ -135,7 +135,7 @@ const UserMenu = ({ }: userMenuProps) => {
 
 
       <DropdownMenuContent
-        className="w-56 border-0 shadow-100 bg-card"
+        className="w-56 border-0 dark:border dark:border-primary/20 shadow-md bg-card dark:bg-sidebar"
         align="end"
         forceMount
       >
