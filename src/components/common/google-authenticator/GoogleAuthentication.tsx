@@ -95,7 +95,7 @@ const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
                         <Switch id="airplane-mode" checked={get2faGoogleStatus === 1 ? true : false} disabled={get2faGoogleStatus === 1 ? false : true} onClick={handleChangeGoogleAuth} />
                     </div>
                 </CardHeader>
-                {profileData?.google2faStatus == 0 ? (<div className="">
+                {profileData?.google2faStatus == 2 ? (<div className="">
                     <div className="py-2 xl:py-4">
                         <ul className="flex items-start max-w-[90%] mx-auto w-full">
                             <li className={`flex flex-col items-center w-1/4 flex-grow md:gap-2 gap-1`} >
