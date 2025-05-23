@@ -5,11 +5,12 @@ import AccountSetting from "./AccountSetting"
 import ChangePassword from "./ChangePassword"
 import permissionProvider from "@/context/PermissionProvider"
 import EmailSettings from "./EmailSettings"
-import { authStore } from "@/context/AuthProvider"
+import { authStore, AuthStoreProps } from "@/context/AuthProvider"
+import { UserType } from "@/actions/clientCommon"
 
 const Setting = ({ t }: { t: (key: string) => string }) => {
     const { admin, permissions } = permissionProvider();
-    const { adminData } = authStore();
+    const { adminData }: AuthStoreProps = authStore();
     console.log(adminData);
 
     return (
@@ -24,9 +25,11 @@ const Setting = ({ t }: { t: (key: string) => string }) => {
                             <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="password">
                                 <span className="me-2">{t("general_module.change_password")}</span>
                             </TabsTrigger>
-                            <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="emailSetting">
-                                <span className="me-2">{t("general_module.email_setting")}</span>
-                            </TabsTrigger>
+                            {[UserType.ADMIN, UserType.SUB_ADMIN].includes(Number(adminData?.userType)) &&
+                                <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="emailSetting">
+                                    <span className="me-2">{t("general_module.email_setting")}</span>
+                                </TabsTrigger>
+                            }
                         </TabsList>
                     </CardContent>
                 </Card>
