@@ -12,7 +12,9 @@ import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 async function createSite(req: Request, res: Response) {
     try {
         const companyIdFromUser: any = await getCompanyId(req);
-        const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
+        // const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
+        const { name, email, mobile, password, address, city, state, country, countryId, stateId, cityId } = req.body;
+
         const hashedPassword = bcryptPassword(password);
         // User creation payload
         const userPayload = {
@@ -22,8 +24,10 @@ async function createSite(req: Request, res: Response) {
             companyId: companyIdFromUser,
             countryId, stateId, cityId,
             // coordinates,
-            location: { type: "Point", coordinates },
-            address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
+            // location: { type: "Point", coordinates },
+            // address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
+            address: { fullAddress: address, city, state, country },
+
         };
 
         await User.create(userPayload);
@@ -160,7 +164,8 @@ async function getSiteById(req: Request, res: Response) {
 async function updateSite(req: Request, res: Response) {
     try {
         const companyIdFromUser: any = await getCompanyId(req);
-        const { siteId, name, email, mobile, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
+        // const { siteId, name, email, mobile, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
+        const { siteId, name, email, mobile, address, city, state, country, countryId, stateId, cityId } = req.body;
 
         // find site
         const site = await findUserByCompany(siteId, companyIdFromUser, UserType.SITES)
@@ -172,8 +177,8 @@ async function updateSite(req: Request, res: Response) {
         if (city !== undefined) addressFields.city = city;
         if (state !== undefined) addressFields.state = state;
         if (country !== undefined) addressFields.country = country;
-        if (street !== undefined) addressFields.street = street;
-        if (zipcode !== undefined) addressFields.zipCode = zipcode;
+        // if (street !== undefined) addressFields.street = street;
+        // if (zipcode !== undefined) addressFields.zipCode = zipcode;
 
         // Merge with existing address
         const mergedAddress = Object.keys(addressFields).length
@@ -183,7 +188,9 @@ async function updateSite(req: Request, res: Response) {
         // Construct update object
         const updateData = Object.fromEntries(
             Object.entries({
-                name, email, mobile, ...mergedAddress, countryId, stateId, cityId, location: { type: "Point", coordinates },
+                // name, email, mobile, ...mergedAddress, countryId, stateId, cityId, location: { type: "Point", coordinates },
+                name, email, mobile, ...mergedAddress, countryId, stateId, cityId,
+
             }).filter(([_, v]) => v !== undefined && v !== null && v !== "")
         );
 
