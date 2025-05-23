@@ -18,6 +18,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["getEmailSettingData"], []),
         async () => {
             const response = await getEmailSettings();
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             return response?.data;
         },
         {
