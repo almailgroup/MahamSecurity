@@ -337,3 +337,12 @@ export async function someCheckTitleExists(title: string, company: any): Promise
   const existing = await GuardType.findOne({ title, company, isDeleted: 0 });
   return !!existing;
 }
+
+export async function getSuperAdminId(req: Request) {
+  const { _id, userType } = req.user;
+  if (userType === UserType.SUB_ADMIN) {
+    const findAdmin = await User.findOne({ userType: UserType.ADMIN, isDeleted: 0 });
+    return findAdmin?._id;
+  }
+  return _id;
+}
