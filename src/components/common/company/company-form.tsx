@@ -16,6 +16,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { handleApiError } from "@/lib/validation"
 
 
 type Company = {
@@ -60,6 +61,9 @@ const CompanyList = () => {
             };
 
             const response = await getCompany(params);
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             setTotal(response.meta.total);
             return response.data;
         },

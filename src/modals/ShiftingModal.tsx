@@ -63,6 +63,9 @@ const ShiftingModal: FC<Props> = ({
                 page: currentPage,
                 limit: limit,
             })
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             return response.data
         },
         {
@@ -168,7 +171,7 @@ const ShiftingModal: FC<Props> = ({
             description: editData?.description ?? "",
         },
         validateOnBlur: false,
-           validate: createZodValidator(schema),
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             if (editData) {

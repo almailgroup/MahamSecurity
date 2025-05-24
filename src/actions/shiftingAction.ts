@@ -27,7 +27,8 @@ export async function shiftingList(params: shiftListPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -40,7 +41,8 @@ export async function updateShiftingStatus(id: string) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -53,7 +55,8 @@ export async function deleteShifting(id: string) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -74,7 +77,8 @@ export async function addShifting(payload: addShiftPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -96,7 +100,8 @@ export async function editShifting(payload: editShiftPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }

@@ -59,6 +59,9 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                 limit: limit,
                 isActive: filterOption,
             })
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             setTotal(response.meta.total)
             return response.data
         },

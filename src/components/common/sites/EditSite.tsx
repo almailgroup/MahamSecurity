@@ -37,6 +37,9 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
             const response = await getOneSite(siteId)
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             return response?.data
         },
         {

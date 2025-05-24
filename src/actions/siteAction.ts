@@ -27,7 +27,8 @@ export async function sitesList(params: sitesListPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -40,7 +41,8 @@ export async function updateSiteStatus(id: string) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -53,7 +55,8 @@ export async function deleteSite(id: string) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -83,7 +86,8 @@ export async function addSite(payload: addSitePayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -114,7 +118,8 @@ export async function editSite(payload: editSitePayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -127,7 +132,8 @@ export async function getOneSite(id: string) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }

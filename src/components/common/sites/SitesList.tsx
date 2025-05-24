@@ -14,6 +14,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
+import { handleApiError } from "@/lib/validation"
 
 type Sites = {
     _id: string
@@ -39,6 +40,9 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 page: currentPage,
                 limit: limit,
             })
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             setTotal(response.meta.total)
             return response.data
         },

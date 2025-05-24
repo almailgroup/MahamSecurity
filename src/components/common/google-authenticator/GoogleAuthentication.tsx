@@ -46,6 +46,9 @@ const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
+             if (response?.status == 2) {
+                handleApiError(response)
+            }
             return response?.data;
         },
         {

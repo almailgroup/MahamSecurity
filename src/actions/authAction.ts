@@ -26,9 +26,10 @@ export async function login(payload: LoginPayload) {
         cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-        return JSON.parse(JSON.stringify({
+         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -42,7 +43,8 @@ export async function logout() {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -61,7 +63,8 @@ export async function changePassword(payload: ChangePasswordPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -80,7 +83,8 @@ export async function updateProfile(payload: UpdateProfilePayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -93,7 +97,8 @@ export async function getProfile() {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -115,7 +120,8 @@ export async function google2faCheckLogin(payload: Google2faCheckLoginPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -132,7 +138,8 @@ export async function generateGoogle2faLogin(payload: generateGoogle2faLoginPayl
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -150,7 +157,8 @@ export async function google2faCheck(payload: google2faCheckPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -169,7 +177,8 @@ export async function forgotPassword(payload: forgotPasswordPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -189,7 +198,8 @@ export async function verifyOtp(payload: verifyOtpPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -210,7 +220,8 @@ export async function resetPassword(payload: resetPasswordPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -228,7 +239,8 @@ export async function resendOtp(payload: resendOtpPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -243,7 +255,8 @@ export const updateCredential = async ({ type }: { type: Number }) => {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -263,7 +276,8 @@ export async function changeCredential(payload: changeCredentialPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -277,7 +291,8 @@ export async function getCompany(params: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -302,7 +317,8 @@ export async function addCompanyApi(payload: AddCompanyPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -325,7 +341,8 @@ export async function editCompanyApi(payload: editCompanyPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -344,7 +361,8 @@ export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -363,7 +381,8 @@ export async function updateCompanyStatusApi(payload: UpdateCompanyStatusPayload
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -378,7 +397,8 @@ export async function getPackageApi() {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -392,7 +412,8 @@ export async function getGuardTypeList(params: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -409,7 +430,8 @@ export async function addGuardTypeApi(payload: AddGuardTypePayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -427,7 +449,8 @@ export async function editGuardTypeApi(payload: EditGuardTypePayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -447,7 +470,8 @@ export async function deleteGuardTypeApi(payload: DeleteGuardTypePayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -468,7 +492,8 @@ export async function updateGuardTypeStatusApi(payload: UpdateGuardTypeStatusPay
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -483,7 +508,8 @@ export async function getGuardList(params: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -527,7 +553,8 @@ export async function addGuardApi(payload: AddGuardPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -540,7 +567,8 @@ export async function editGuardApi(payload: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -555,7 +583,8 @@ export async function deleteGuardApi(_id: string) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -569,7 +598,8 @@ export async function updateGuardStatusApi(guardId: string) {
     } catch (error: any) {
         return {
             error: error.response?.data || "Unknown error",
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         };
     }
 }
@@ -584,7 +614,8 @@ export async function getGuardByIdApi(guardId: string) {
     } catch (error: any) {
         return {
             error: error.response?.data || "Unknown error",
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         };
     }
 }
@@ -598,7 +629,8 @@ export async function countriesList(params: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -612,7 +644,8 @@ export async function stateList(id: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -626,7 +659,8 @@ export async function citiesList(id: any) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
