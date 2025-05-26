@@ -54,6 +54,7 @@ const updateGuardTypeValidator = (req: Request) =>
     const exists = await someCheckTitleExists(data.title, companyId, data._id);
     if (exists) {
       ctx.addIssue({
+        path: ["title"],
         message: req.t("validation.title_already_exists"),
       });
     }
