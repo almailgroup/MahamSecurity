@@ -239,7 +239,7 @@
     "dateOfBirth_must_be_18": "Date of Birth must be at least 18 years old",
     "address_required": "Address is required",
     "address_min": "Address must be at least 2 characters long",
-    "address_max": "Address must be at most 50 characters long",
+    "address_max": "Address must be at most 255 characters long",
     "city_required": "City is required",
     "state_required": "State is required",
     "country_required": "Country is required",

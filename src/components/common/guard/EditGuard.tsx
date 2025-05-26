@@ -23,8 +23,9 @@ import { InputIcon } from "@/components/ui/input-icon";
 import { useParams } from "next/navigation"
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-
-
+import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+import React, { useRef } from 'react';
 
 
 
@@ -50,7 +51,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
     const [allLocationData, setAllLocationData] = useState<any>();
-    const [selectedImages, setSelectedImages] = useState<File[]>([]);
     const [guardDocument, setGuardDocument] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -58,6 +58,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false)
+    const [selectedImage, setSelectedImage] = useState<string | null>();
+    const [uploadedImage, setUploadedImage] = useState("");
+
 
 
 
@@ -116,8 +119,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
+
     const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
-        useMemo(() => ["get-guard-details", currentPage, limit], [currentPage, limit]),
+        useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
             const response = await getGuardByIdApi(guardId);
             return response?.data
@@ -128,11 +132,31 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
+    useEffect(() => {
+        if (guardData) {
+
+            // Set dropdown IDs
+            if (guardData.countryId) {
+                setFieldValue("countryId", guardData.countryId)
+                setCountryId(guardData.countryId)
+            }
+
+            // Enable location field if address exists
+            if (guardData.fullAddress) {
+                setLocationFiledDisable(false)
+            }
+
+            setIsDataLoaded(true)
+        }
+    }, [guardData])
+
+    // Separate effect for setting state when statesData loads
+
     const formik = useFormik({
         enableReinitialize: true,
 
         initialValues: {
-            _id: guardData?._id ?? "",
+            guardId: guardData?._id ?? "",
             name: guardData?.name ?? "",
             email: guardData?.email ?? "",
             mobile: guardData?.mobile ?? "",
@@ -157,29 +181,111 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             address: guardData?.address?.fullAddress ?? "",
             notes: guardData?.guard?.notes ?? "",
             guardDocument: guardData?.guardDocuments ?? [],
+            removeDocument: guardData?.removeDocument || [],
             location: guardData?.location ?? { type: "Point", coordinates: [0, 0] },
             countryId: guardData?.countryId ?? "",
             stateId: guardData?.stateId ?? "",
             cityId: guardData?.cityId ?? "",
         },
-
-
         validateOnBlur: false,
         validate: createZodValidator(updateGuardSchema),
         onSubmit: async (values) => {
             try {
                 console.log("values", values);
                 setBtnLoading(true);
-                const data = await editGuard(values); // assume this returns a response
-            }
-            catch {
+
+                let uploadedFileObjects: any = [];
+
+                // Filter new files - strictly ensure file is a File instance
+                const newFiles = values.guardDocument.filter(
+                    (item: any) => item.file && item.file instanceof File
+                );
+
+                const filesToUpload = newFiles.map((item: any) => item.file);
+                console.log("filesToUpload", filesToUpload);
+
+                if (filesToUpload.length > 0) {
+                    try {
+                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'AddGuard');
+
+                        const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
+                            name: filesToUpload[index].name,
+                            size: filesToUpload[index].size,
+                            type: filesToUpload[index].type,
+                            path: uploaded.path,
+                            thumbnail: null
+                        }));
+
+                        uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
+                    } catch (uploadError: any) {
+                        toast.error(uploadError.message || 'Failed to upload files.');
+                        setBtnLoading(false);
+                        return;
+                    }
+                }
+
+                // Keep the already uploaded files, only include valid ones with a path
+                // const existingFiles = values.guardDocument
+                //     .filter((item: any) => !item.file && item.path && typeof item.path === 'string')
+                //     .map((file: any) => ({
+                //         name: file.name,
+                //         size: 0,  // or actual size if stored
+                //         type: '',  // or actual type if stored
+                //         path: file.path,
+                //         thumbnail: null
+                //     }));
+
+                // const payload = {
+                //     ...values,
+                //     guardDocument: [...uploadedFileObjects]
+                // };
+
+                // console.log('Final payload:', payload);
+
+                const { guard, ...restValues } = values;
+
+                const payload = {
+                    ...restValues,
+                    guardDocument: [...uploadedFileObjects],
+                };
+
+                console.log("Final payload:", payload);
+
+                await editGuard(payload);
+            } catch (error) {
                 setBtnLoading(false);
             }
         }
+
+
     })
+    console.log(guardData, "guardData");
+
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
+
+    useEffect(() => {
+        if (guardData && statesData && guardData.stateId && !values.stateId) {
+            setFieldValue("stateId", guardData.stateId)
+            setStateId(guardData.stateId)
+        }
+
+    }, [statesData, guardData, values.stateId])
+
+    // Separate effect for setting city when citiesData loads
+    useEffect(() => {
+        if (guardData && citiesData && guardData.cityId && !values.cityId) {
+            setFieldValue("cityId", guardData.cityId)
+        }
+    }, [citiesData, guardData, values.cityId])
+
+
+
 
     const { mutateAsync: editGuard } = useMutation(
         async (data: any) => {
+
+            console.log("datadatadatadatadata", data);
+
             return await editGuardApi(data)
         },
         {
@@ -190,7 +296,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)
                 } else {
-                    toast.success("Guard added successfully.")
+                    toast.success("Guard updated successfully.")
                     router.push(`list`)
                     queryClient.invalidateQueries(["GuardList"])
                 }
@@ -205,19 +311,64 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const {
         data: guardTypeData, isFetching, isLoading: isGuardTypeLoading, refetch, } = useQuery(
             ["guardTypeList", currentPage, limit],
-            () => getGuardTypeList({ page: currentPage, limit }),
+            async () => {
+                const response = await getGuardTypeList({ page: currentPage, limit });
+                if (response?.status == 2) {
+                    handleApiError(response)
+                }
+                console.log(response)
+                return response.data;
+            },
             {
                 enabled: true,
                 refetchOnWindowFocus: false,
                 keepPreviousData: true,
             }
         );
-useEffect(() => {
-  if (guardData) {
-    console.log("Initial guard type ID:", guardData?.guardType?._id);
-  }
-}, [guardData]);
 
+    useEffect(() => {
+        if (guardTypeData?.length > 0 && !values.guardType) {
+            setFieldValue("guardType", guardTypeData[0]._id);
+        }
+    }, [guardTypeData, values.guardType, setFieldValue]);
+
+
+    // const handleImageChange = (event: any) => {
+    //     const files = Array.from(event.target.files || []);
+    //     const allowedExtensions = /\.(jpeg|jpg|webp|png)$/i;
+
+    //     const newFiles = files.map((file: any) => {
+    //         if (!allowedExtensions.exec(file.name)) {
+    //             toast.error(`Invalid file type: ${file.name}`);
+    //             return null;
+    //         }
+    //         return {
+    //             path: URL.createObjectURL(file),
+    //             name: file.name,
+    //             file,
+    //         };
+    //     }).filter(Boolean);
+
+    //     formik.setFieldValue("guardDocument", [
+    //         ...formik.values.guardDocument,
+    //         ...newFiles,
+    //     ]);
+    // };
+
+    useEffect(() => {
+        if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
+            const formattedImages = guardData.guardDocuments.map((doc: any) => {
+                const imagePath = `${BASE_URL}/${doc.fileUrl}`;
+                return {
+                    path: imagePath,
+                    name: doc.name,
+                    _id: doc._id,
+                };
+            });
+
+            formik.setFieldValue("guardDocument", formattedImages);
+        }
+    }, [guardData]);
 
 
     const handleClickLocationData = (data: any) => {
@@ -314,31 +465,72 @@ useEffect(() => {
     };
 
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
 
         const uploadedDocs = files.map((file: File) => ({
+            file, // the actual File object for upload
             name: file.name,
             size: file.size,
             type: file.type,
-            path: URL.createObjectURL(file), // Replace with real upload path in production
+            path: URL.createObjectURL(file), // preview only
             thumbnail: null,
         }));
 
-        // Set to Formik's guardDocument
-        formik.setFieldValue("guardDocument", [
+        formik.setFieldValue('guardDocument', [
             ...(formik.values.guardDocument || []),
             ...uploadedDocs,
         ]);
+
+        // Clear the input value so removed files don't remain
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
     };
 
-    const handleRemoveImage = (index: number) => {
-        const updatedImages = [...formik.values.guardDocument];
-        updatedImages.splice(index, 1);
-        formik.setFieldValue("guardDocument", updatedImages);
+
+    // const handleRemoveImage = (index: number) => {
+    //     const updatedImages = [...formik.values.guardDocument];
+    //     updatedImages.splice(index, 1);
+    //     formik.setFieldValue("guardDocument", updatedImages);
+    // };
+
+    // const handleRemoveImage = (removeIndex: number) => {
+    //     console.log("removeIndex>>>",removeIndex);
+
+    //     const updatedDocs = formik.values.guardDocument.filter(
+    //         (_: any, i: number) => i !== removeIndex
+    //     );
+    //     console.log("updatedDocs----",updatedDocs);
+
+    //     formik.setFieldValue("guardDocument", updatedDocs);
+    //     };
+
+
+    const handleRemoveImage = (removeIndex: number) => {
+        const removedItem = formik.values.guardDocument[removeIndex];
+
+        if (removedItem && removedItem._id) {
+            // Append the _id of removed image to removeDocument array
+            const updatedRemoveDocs = [...(formik.values.removeDocument || []), removedItem._id];
+            formik.setFieldValue("removeDocument", updatedRemoveDocs);
+        }
+
+        // Remove from guardDocument array
+        const updatedDocs = formik.values.guardDocument.filter(
+            (_: any, i: number) => i !== removeIndex
+        );
+
+        formik.setFieldValue("guardDocument", updatedDocs);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
+
+
+
+
+
 
     return (
         <Card className="mb-6">
@@ -474,32 +666,41 @@ useEffect(() => {
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
                                 </div>
 
-                                <Select
-                                    value={values.guardType}
-                                    onValueChange={(value) => {
-                                        setFieldValue("guardType", value);
-                                    }}
-                                >
-                                    <SelectTrigger className="input-class text-muted">
-                                        <SelectValue placeholder="Select Guard Type">
-                                            {
-                                                guardTypeData?.data?.find((g: any) => g._id === values.guardType)?.title
-                                            }
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
-                                            {isGuardTypeLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                            {guardTypeData?.data?.map((pkg: any) => (
-                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                    {pkg.title}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                <div>
+                                    <label htmlFor="guardType" className="block text-sm font-medium">
+                                        {t("guard_module.select_guard_type")}
+                                    </label>
+                                    <Select
+                                        value={values.guardType}
+                                        onValueChange={(value) => {
+                                            setFieldValue("guardType", value);
+                                        }}
+                                    >
 
+                                        <SelectTrigger className="input-class text-muted">
+                                            <SelectValue placeholder="Select Guard Type">
+                                                {Array.isArray(guardTypeData)
+                                                    ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
+                                                    : "Select Guard Type"}
+                                            </SelectValue>
+
+
+                                        </SelectTrigger>
+
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+
+                                                {isGuardTypeLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                {guardTypeData?.map((pkg: any) => (
+                                                    <SelectItem key={pkg._id} value={pkg._id}>
+                                                        {pkg.title}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
 
                                 <div>
                                     <InputIcon
@@ -645,7 +846,7 @@ useEffect(() => {
                                     <input type="file" accept="image/*" multiple onChange={handleFileChange} />
 
                                     <div className="flex flex-wrap mt-2 gap-2">
-                                        {formik.values.guardDocument.map((file, idx) => (
+                                        {formik.values.guardDocument.map((file: any, idx: any) => (
                                             <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
                                                 <Image
                                                     src={file.path}
@@ -662,10 +863,11 @@ useEffect(() => {
                                                 </button>
                                             </div>
                                         ))}
-
-
                                     </div>
+
+
                                 </div>
+
                             </div>
 
                             {/* Submit Button */}

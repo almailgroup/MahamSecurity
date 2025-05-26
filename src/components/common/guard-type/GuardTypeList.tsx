@@ -89,8 +89,8 @@ const GuardTypeList = ({ }: Props) => {
             };
 
             const response = await getGuardTypeList(params);
-            setTotal(response.meta.total); 
-            return response;      
+            setTotal(response.meta.total);
+            return response;
         },
         {
             enabled: true,
@@ -184,15 +184,23 @@ const GuardTypeList = ({ }: Props) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteGuardTypeApi(data);
-                    Swal.fire(
-                        "Success",
-                        `${data.title} Guard type deleted successfully`,
-                        "success"
-                    );
-                    // refetch(); // Make sure `refetch` is in scope
+                    const response = await deleteGuardTypeApi(data);
+                    console.log("response", response.error);
+
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `${data.title} Guard type deleted successfully`,
+                            "success"
+                        );
+                        return true
+                    }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard type", "error");
+                    console.log("111111111111111111111111111111111", error);
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    return false
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),

@@ -37,24 +37,70 @@ interface UploadResponse {
         fileDetails: FileDetail[];
     };
 }
-export const uploadMultipleFiles = async (files: File[], type: string): Promise<string[]> => {
-    try {
-        let formData = new FormData()
-        files?.forEach((file: File) => {
-            formData.append('files', file)
-        })
 
-        const url = `${NEXT_UPLOAD_API_BASE_URL}/upload-multi-file${type ? `?type=${type}` : ''}`;
-        const res = await axios.post<UploadResponse>(url, formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data',
-                'env': 'test'
-            }
-        })
+// Expected return type
+export const uploadMultipleFiles = async (
+  files: File[],
+  type: string
+): Promise<FileDetail[]> => {
+  const formData = new FormData();
+
+  // Match curl: field name is `upload` (not `files`)
+  files.forEach((file: File) => {
+    console.log("file>>>>>",file);
+    
+    formData.append("upload", file);
+  });
+
+  // Match curl: 'type' is sent as plain string
+  formData.append("type", type);
+
+  const url = `http://localhost:1111/upload-file`; // or use NEXT_UPLOAD_API_BASE_URL
+
+  const res = await axios.post(url, formData, {
+    headers: {
+      "env": "test", // matches --header 'env: test'
+      // 'Content-Type' should NOT be set manually — let Axios handle it with FormData
+    },
+    withCredentials: true // only if your API requires cookies
+  });
+console.log("res>>>>",res);
+
+  const fileDetails = res?.data?.data;
+console.log("fileDetailsfileDetails",fileDetails);
+
+  if (!Array.isArray(fileDetails)) {
+    throw new Error("Upload response format invalid — expected array of fileDetails");
+  }
+
+  return fileDetails as FileDetail[];
+};
+
+
+
+
+
+
+
+
+// export const uploadMultipleFiles = async (files: File[], type: string): Promise<string[]> => {
+//     try {
+//         let formData = new FormData()
+//         files?.forEach((file: File) => {
+//             formData.append('files', file)
+//         })
+
+//         const url = `${NEXT_UPLOAD_API_BASE_URL}/upload-multi-file${type ? `?type=${type}` : ''}`;
+//         const res = await axios.post<UploadResponse>(url, formData, {
+//             headers: {
+//                 'Content-Type': 'multipart/form-data',
+//                 'env': 'test'
+//             }
+//         })
         
-        return res.data.data.fileDetails.map(file => file.path);
-    } catch (error: any) {
-        let message = error.response?.data?.message ?? error.message
-        throw new Error(message)
-    }
-}
+//         return res.data.data.fileDetails.map(file => file.path);
+//     } catch (error: any) {
+//         let message = error.response?.data?.message ?? error.message
+//         throw new Error(message)
+//     }
+// }
