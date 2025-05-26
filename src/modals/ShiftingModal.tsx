@@ -54,65 +54,80 @@ const ShiftingModal: FC<Props> = ({
     const schemaEdit = shiftingEditValidationSchema(t);
     const schema = editData ? schemaEdit : schemaAdd;
 
-    const { refetch: listPatientIsFetching, isFetching } = useQuery(
-        useMemo(() => ["siteList", currentPage, limit], [currentPage, limit]),
+    const { data: siteData, refetch: listSiteIsFetching, isFetching } = useQuery(
+        useMemo(() => ["siteList"], []),
         async () => {
-            setIsLoadingMore(currentPage > 1);
-            const response = await sitesList({
-                search: searchText,
-                page: currentPage,
-                limit: limit,
-            })
+            const response = await sitesList({})
             if (response?.status == 2) {
                 handleApiError(response)
             }
-            return response.data
+            return response?.data
         },
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            onSuccess: (data) => {
-                setListSiteData((prevData: any) => {
-                    if (currentPage === 1) {
-                        return data;
-                    } else {
-                        return [...prevData, ...data];
-                    }
-                });
-                setHasMoreData(data?.length >= limit);
-                setIsLoadingMore(false);
-            },
-            onError: (error) => {
-                setIsLoadingMore(false);
-            },
-        }
-    );
+        },
+    )
 
-    const handleSearch = () => {
-        setCurrentPage(1);
-        setListSiteData([]);
-        setHasMoreData(true);
-        listPatientIsFetching();
-    };
+    // const { refetch: listSiteIsFetching, isFetching } = useQuery(
+    //     useMemo(() => ["siteList", currentPage, limit], [currentPage, limit]),
+    //     async () => {
+    //         setIsLoadingMore(currentPage > 1);
+    //         const response = await sitesList({
+    //             search: searchText,
+    //             page: currentPage,
+    //             limit: limit,
+    //         })
+    //         if (response?.status == 2) {
+    //             handleApiError(response)
+    //         }
+    //         return response.data
+    //     },
+    //     {
+    //         enabled: true,
+    //         refetchOnWindowFocus: false,
+    //         onSuccess: (data) => {
+    //             setListSiteData((prevData: any) => {
+    //                 if (currentPage === 1) {
+    //                     return data;
+    //                 } else {
+    //                     return [...prevData, ...data];
+    //                 }
+    //             });
+    //             setHasMoreData(data?.length >= limit);
+    //             setIsLoadingMore(false);
+    //         },
+    //         onError: (error) => {
+    //             setIsLoadingMore(false);
+    //         },
+    //     }
+    // );
 
-    const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
-        const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-        const isAtBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 5;
+    // const handleSearch = () => {
+    //     setCurrentPage(1);
+    //     setListSiteData([]);
+    //     setHasMoreData(true);
+    //     listSiteIsFetching();
+    // };
 
-        if (isAtBottom && hasMoreData && !isFetching && !isLoadingMore && listSiteData.length > 0) {
-            setCurrentPage(prevPage => prevPage + 1);
-        }
-    };
+    // const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    //     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+    //     const isAtBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 5;
+
+    //     if (isAtBottom && hasMoreData && !isFetching && !isLoadingMore && listSiteData.length > 0) {
+    //         setCurrentPage(prevPage => prevPage + 1);
+    //     }
+    // };
 
     // Reset data when modal opens
-    useEffect(() => {
-        if (open && !editData) {
-            setCurrentPage(1);
-            setListSiteData([]);
-            setSearchText("");
-            setHasMoreData(true);
-        }
-    }, [open, editData]);
+    // useEffect(() => {
+    //     if (open && !editData) {
+    //         setCurrentPage(1);
+    //         setListSiteData([]);
+    //         setSearchText("");
+    //         setHasMoreData(true);
+    //     }
+    // }, [open, editData]);
 
     const { mutateAsync: addShiftingApi } = useMutation(
         async (data: any) => {
@@ -227,49 +242,64 @@ const ShiftingModal: FC<Props> = ({
                                                 <Select
                                                     value={getFieldProps("siteId").value}
                                                     onValueChange={(value) => setFieldValue("siteId", value)}
-                                                    onOpenChange={(open) => {
-                                                        if (open) {
-                                                            setSearchText(""); // Clear the search text when dropdown opens
-                                                        }
-                                                    }}
                                                 >
-                                                    <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectTrigger className="input-class h-10 text-md">
                                                         <SelectValue placeholder={t("shifting.select_site")} />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        <div
-                                                            ref={listInnerRef}
-                                                            onScroll={onScroll}
-                                                            className="relative max-h-60 overflow-y-auto pt-10"
-                                                        >
-                                                            <SelectGroup>
-                                                                <SelectLabel>{t("shifting.select_site")}</SelectLabel>
-                                                                <div className='flex absolute top-0 w-full'>
-                                                                    <Input
-                                                                        placeholder={t("shifting.search_site")}
-                                                                        value={searchText}
-                                                                        onKeyDown={(ev: any) => {
-                                                                            if (ev.keyCode == 13) {
-                                                                                handleSearch()
-                                                                            }
-                                                                            ev.stopPropagation()
-                                                                        }}
-                                                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
-                                                                        className='w-[calc(100%-40px)] rounded-e-none'
-                                                                    />
-                                                                    <div className="search flex justify-center items-center bg-primary/10 z-10 w-10 h-full border border-[#F1F2FB] rounded-e-md absolute right-0">
-                                                                        <Search className='size-4 cursor-pointer' onClick={() => handleSearch()} />
-                                                                    </div>
-                                                                </div>
-                                                                {listSiteData?.map((country: any) => (
-                                                                    <SelectItem key={country._id} value={country._id} className="text-sm">
-                                                                        {country.name}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectGroup>
-                                                        </div>
+                                                        {siteData?.map((site: any) => (
+                                                            <SelectItem key={site._id} value={site._id} className="text-md">
+                                                                {site.name}
+                                                            </SelectItem>
+                                                        ))}
                                                     </SelectContent>
                                                 </Select>
+                                                // <Select
+                                                //     value={getFieldProps("siteId").value}
+                                                //     onValueChange={(value) => setFieldValue("siteId", value)}
+                                                //     onOpenChange={(open) => {
+                                                //         if (open) {
+                                                //             setSearchText(""); // Clear the search text when dropdown opens
+                                                //         }
+                                                //     }}
+                                                // >
+                                                //     <SelectTrigger className="input-class h-10 text-sm">
+                                                //         <SelectValue placeholder={t("shifting.select_site")} />
+                                                //     </SelectTrigger>
+                                                //     <SelectContent>
+                                                //         <div
+                                                //             ref={listInnerRef}
+                                                //             onScroll={onScroll}
+                                                //             className="relative max-h-60 overflow-y-auto pt-10"
+                                                //         >
+                                                //             <SelectGroup>
+                                                //                 <SelectLabel>{t("shifting.select_site")}</SelectLabel>
+                                                //                 <div className='flex absolute top-0 w-full'>
+                                                //                     <Input
+                                                //                         placeholder={t("shifting.search_site")}
+                                                //                         value={searchText}
+                                                //                         onKeyDown={(ev: any) => {
+                                                //                             if (ev.keyCode == 13) {
+                                                //                                 handleSearch()
+                                                //                             }
+                                                //                             ev.stopPropagation()
+                                                //                         }}
+                                                //                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
+                                                //                         className='w-[calc(100%-40px)] rounded-e-none'
+                                                //                     />
+                                                //                     <div className="search flex justify-center items-center bg-primary/10 z-10 w-10 h-full border border-[#F1F2FB] rounded-e-md absolute right-0">
+                                                //                         <Search className='size-4 cursor-pointer' onClick={() => handleSearch()} />
+                                                //                     </div>
+                                                //                 </div>
+                                                //                 {listSiteData?.map((country: any) => (
+                                                //                     <SelectItem key={country._id} value={country._id} className="text-sm">
+                                                //                         {country.name}
+                                                //                     </SelectItem>
+                                                //                 ))}
+                                                //             </SelectGroup>
+                                                //         </div>
+                                                //     </SelectContent>
+                                                // </Select>
                                             ) : (
                                                 <Input
                                                     value={editData.site?.name}
