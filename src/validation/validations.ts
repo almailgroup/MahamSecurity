@@ -315,13 +315,13 @@ export const addGuardValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("guard_module.country_required") }),
 
-    stateId: z
-      .string()
-      .nonempty({ message: t("guard_module.state_required") }),
+    // stateId: z
+    //   .string()
+    //   .nonempty({ message: t("guard_module.state_required") }),
 
-    cityId: z
-      .string()
-      .nonempty({ message: t("guard_module.city_required") }),
+    // cityId: z
+    //   .string()
+    //   .nonempty({ message: t("guard_module.city_required") }),
 
     // street: z.preprocess(
     //   (val) => val === "" ? undefined : val,
@@ -366,10 +366,16 @@ export const addGuardValidationSchema = (t: any) =>
     ),
 
     joinDate: z.preprocess(
-      (val) => {
-        if (val instanceof Date) return val.toISOString(); // Convert Date to string
-        if (typeof val === "string" && val.trim() === "") return undefined;
-        return val;
+       (val) => {
+        // If val is empty string, treat it as undefined
+        if (val === "") return undefined;
+
+        // If it's already a Date object, return it
+        if (val instanceof Date) return val;
+
+        // If it's a string, try to parse it
+        const parsed = Date.parse(val as string);
+        return isNaN(parsed) ? undefined : new Date(parsed);
       },
       z.string({
         required_error: t("guard_module.join_date_required"),
@@ -493,13 +499,13 @@ export const updateGuardValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("guard_module.country_required") }),
 
-    stateId: z
-      .string()
-      .nonempty({ message: t("guard_module.state_required") }),
+    // stateId: z
+    //   .string()
+    //   .nonempty({ message: t("guard_module.state_required") }),
 
-    cityId: z
-      .string()
-      .nonempty({ message: t("guard_module.city_required") }),
+    // cityId: z
+    //   .string()
+    //   .nonempty({ message: t("guard_module.city_required") }),
 
     // street: z.preprocess(
     //   (val) => val === "" ? undefined : val,
@@ -573,21 +579,21 @@ export const updateGuardValidationSchema = (t: any) =>
         .max(255, { message: t("guard_module.notes_max") })
     ),
 
-    coordinates: z
-      .array(z.number())
-      .length(2, { message: t("guard_module.coordinates_length") }),
+    // coordinates: z
+    //   .array(z.number())
+    //   .length(2, { message: t("guard_module.coordinates_length") }),
 
     height: z.string().optional(),
     weight: z.string().optional(),
-    guardDocument: z.array(
-      z.object({
-        name: z.string(),
-        size: z.number(),
-        type: z.string(),
-        path: z.string(),
-        thumbnail: z.string().nullable(),
-      })
-    ).optional(),
+    // guardDocument: z.array(
+    //   z.object({
+    //     name: z.string(),
+    //     size: z.number(),
+    //     type: z.string(),
+    //     path: z.string(),
+    //     thumbnail: z.string().nullable(),
+    //   })
+    // ).optional(),
   });
 
 

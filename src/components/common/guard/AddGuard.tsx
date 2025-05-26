@@ -163,7 +163,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         },
 
         validateOnBlur: false,
-        // validate: createZodValidator(addGuardSchema),
+        validate: createZodValidator(addGuardSchema),
         onSubmit: async (values) => {
             try {
                 console.log("values>>>>>>>>>>", values);
@@ -288,7 +288,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         return city?.name || ""
     }
 
-    
+
 
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
@@ -411,10 +411,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <Card className="mb-6">
-            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+            <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                 {/* <CardTitle>{t("guard_module.add_guard")}</CardTitle> */}
                 <div className="flex justify-end items-center gap-2">
-                    <Button className={'ps-2'} size={'sm'} onClick={() => router.back()}><ArrowLeft className="me-1" /> Back</Button>
+                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                        <ArrowLeft className="me-1" /> {t("general_module.back")}
+                    </Button>
                 </div>
             </CardHeader>
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
