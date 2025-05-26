@@ -162,14 +162,41 @@ export const companySettingsValidator = (req: Request) =>
         .min(2, req.t("validation.companyName_min_length")) // assume 2 is your intended min
         .max(100, req.t("validation.companyName_max_length"))
     ),
-    address: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
+    address: z
+      .string({
         required_error: req.t("validation.address_required"),
+        invalid_type_error: req.t("validation.address_string"),
       })
-        .min(2, req.t("validation.address_min"))
-        .max(255, req.t("validation.address_max"))
-    ),
+      .min(2, req.t("validation.address_min"))
+      .max(255, req.t("validation.address_max")),
+
+    city: z
+      .string({
+        invalid_type_error: req.t("validation.city_string"),
+      })
+      .min(2, req.t("validation.city_min"))
+      .max(50, req.t("validation.city_max"))
+      .optional(),
+
+    state: z
+      .string({
+        invalid_type_error: req.t("validation.state_string"),
+      })
+      .min(2, req.t("validation.state_min"))
+      .max(50, req.t("validation.state_max"))
+      .optional(),
+
+    country: z
+      .string({
+        required_error: req.t("validation.country_required"),
+        invalid_type_error: req.t("validation.country_string"),
+      })
+      .min(2, req.t("validation.country_min"))
+      .max(50, req.t("validation.country_max")),
+    
+    countryId: objectIdValidator(req, "countryId"),
+    stateId: objectIdValidator(req, "stateId").optional(),
+    cityId: objectIdValidator(req, "cityId").optional(),
   });
 export default {
   companyValidator,

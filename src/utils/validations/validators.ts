@@ -13,6 +13,7 @@ import leavePolicyValidator from "./leavePolicy/leavePolicyValidator";
 import leaveSettingValidator from "./leaveSetting/leaveSettingValidator";
 import leaveValidator from "./leave/leaveValidator";
 import attendanceValidator from "./attendance/attendanceValidator";
+import holidaySettingValidator from "./holiday/holidaySettingValidator";
 
 export default {
   // User auth validator
@@ -79,4 +80,7 @@ export default {
   checkInValidator: attendanceValidator.checkInValidator,
   checkOutValidator: attendanceValidator.checkOutValidator,
   manualAttendanceValidator: attendanceValidator.manualAttendanceValidator,
+
+  //holiday validator
+  holidaySettingValidator: holidaySettingValidator.holidaySettingValidator,
 };

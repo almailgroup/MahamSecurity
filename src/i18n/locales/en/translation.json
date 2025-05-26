@@ -373,7 +373,10 @@
     "attendanceId_invalid": "Invalid Attendance ID.",
     "rejectionReason_required": "Rejection reason is required.",
     "rejectionReason_invalid":"Rejection reason must be a string.",
-    "rejectionReason_too_short":"Rejection reason must be at least 2 characters."
+    "rejectionReason_too_short":"Rejection reason must be at least 2 characters.",
+
+    "date_required": "Date is required.",
+    "date_invalid": "Date must be a valid date."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -588,5 +591,9 @@
     "Guard_already_checked_in": "Guard has already checked in.",
     "Manual_check_in_successful": "Manual check-in successfully.",
     "Manual_check_out_successful": "Manual check-out successfully."
+  },
+  "holidaySetting":{
+    "Holiday_setting_created":"Holiday setting created successfully.",
+    "Holiday_setting_updated":"Holiday setting updated successfully."
   }
 }

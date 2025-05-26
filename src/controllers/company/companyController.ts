@@ -102,7 +102,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
             ];
         }
         if (isActive === "1" || isActive === "2") {
-            baseFilter.isActive = Number(isActive); 
+            baseFilter.isActive = Number(isActive);
         }
 
         const totalCompanies = await User.countDocuments(baseFilter);
@@ -256,12 +256,23 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
 export const createCompanySettigs = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
-        const { companyName, address, clientNumberPrefix } = req.body;
+        const { companyName, address, city, state, country, street, zipcode, countryId, stateId, cityId, clientNumberPrefix } = req.body;
         const findData = await Company.findOne({ company: userId });
 
         const update = await Company.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
-            { $set: { companyName, address, clientNumberPrefix } }, { new: true, upsert: true, runValidators: true });
+            {
+                $set: {
+                    companyName, address: {
+                        fullAddress: address,
+                        city,
+                        state,
+                        country,
+                        street,
+                        zipCode: zipcode,
+                    }, countryId, stateId, cityId, clientNumberPrefix
+                }
+            }, { new: true, upsert: true, runValidators: true });
 
         if (isEmpty(findData?.companyName)) {
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_add_settings_updated");
