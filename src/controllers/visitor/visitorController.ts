@@ -81,9 +81,10 @@ export const getVisitor = async (req: Request, res: Response) => {
     try {
         const user = req.user as UserPayload;
 
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-        const skip = (page - 1) * limit;
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+
 
         const search = (req.query.search as string)?.trim();
 
@@ -149,9 +150,9 @@ export const getVisitor = async (req: Request, res: Response) => {
 
 
         return await preparePaginationResponse(StatusCodes.OK, req, res, visitors, {
-            page,
-            limit,
-            total
+            total,
+            page: page || 1,
+            limit: limit || total,
         });
 
     } catch (error: any) {

@@ -342,7 +342,7 @@
     "annualFloaterLeave_min": "Annual Floater Leave must be at least 0.",
     "annualFloaterLeave_max": "Annual Floater Leave cannot exceed 365.",
 
-    "title_already_exists": "Title already exists.",
+    "title_already_exists": "Type already exists.",
 
     "instructionId_required": "Instruction ID is required.",
     "instructionId_string": "Instruction ID must be a string.",
@@ -375,8 +375,11 @@
     "rejectionReason_invalid":"Rejection reason must be a string.",
     "rejectionReason_too_short":"Rejection reason must be at least 2 characters.",
 
+    "title_invalid": "Title must be a string.",
     "date_required": "Date is required.",
-    "date_invalid": "Date must be a valid date."
+    "date_invalid": "Date must be a valid date.",
+    "date_past_not_allowed": "Past dates are not allowed.",
+    "date_invalid_format": "Invalid date format."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -595,7 +598,8 @@
   "holidaySetting":{
     "Holiday_setting_created":"Holiday setting created successfully.",
     "Holiday_setting_updated":"Holiday setting updated successfully.",
-    "Holiday_setting_title_and_date_exist":"Holiday setting title and date already exist.",
+    "Holiday_setting_title_exist":"Holiday setting title already exist.",
+    "Holiday_setting_date_exist":"Holiday setting date already exist.",
     "Holiday_setting_fetched":"Holiday setting fetched successfully.",
     "Holiday_setting_not_found":"Holiday setting not found.",
     "Holiday_setting_already_updated":"Holiday setting has already been updated once and cannot be changed again."
