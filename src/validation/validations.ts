@@ -828,9 +828,11 @@ export const shiftingAddValidationSchema = (t: any) =>
     shiftName: z
       .string()
       .trim()
-      .nonempty({ message: t("shifting.shift_name_required") })
       .min(2, { message: t("shifting.shift_name_min") })
-      .max(100, { message: t("shifting.shift_name_max") }),
+      .max(100, { message: t("shifting.shift_name_max") })
+      .refine((val) => val !== "", {
+        message: t("shifting.shift_name_required"),
+      }),
     startTime: z
       .string()
       .nonempty({ message: t("shifting.start_time_required") }),
@@ -839,6 +841,7 @@ export const shiftingAddValidationSchema = (t: any) =>
       .nonempty({ message: t("shifting.end_time_required") }),
     description: z
       .string()
+      .trim()
       .max(500, { message: t("shifting.description_max") })
       .optional()
   });
@@ -848,9 +851,11 @@ export const shiftingEditValidationSchema = (t: any) =>
     shiftName: z
       .string()
       .trim()
-      .nonempty({ message: t("shifting.shift_name_required") })
       .min(2, { message: t("shifting.shift_name_min") })
-      .max(100, { message: t("shifting.shift_name_max") }),
+      .max(100, { message: t("shifting.shift_name_max") })
+      .refine((val) => val !== "", {
+        message: t("shifting.shift_name_required"),
+      }),
     startTime: z
       .string()
       .nonempty({ message: t("shifting.start_time_required") }),
@@ -859,6 +864,7 @@ export const shiftingEditValidationSchema = (t: any) =>
       .nonempty({ message: t("shifting.end_time_required") }),
     description: z
       .string()
+      .trim()
       .max(500, { message: t("shifting.description_max") })
       .optional()
   });

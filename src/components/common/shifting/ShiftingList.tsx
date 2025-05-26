@@ -285,35 +285,31 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={filterOption}
+                        onValueChange={(value) => {
+                            setFilterOption(value.trim());
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectValue placeholder="Select Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value=" ">All</SelectItem>
+                                <SelectItem value="1">Active</SelectItem>
+                                <SelectItem value="2">Inactive</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
                 headerActions={
-                    <div className="flex gap-4 items-center">
-                        {/* Status Filter Dropdown */}
-                        <Select
-                            value={filterOption}
-                            onValueChange={(value) => {
-                                setFilterOption(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[150px]">
-                                <SelectValue placeholder="Select Status" />
-                            </SelectTrigger>
-
-                            <SelectContent>
-                                <SelectGroup>
-                                    {/* <SelectLabel>Status</SelectLabel> */}
-                                    <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="1">Active</SelectItem>
-                                    <SelectItem value="2">Inactive</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("shifting.add_shift")}
-                        </Button>
-                    </div>
+                    <Button type="button" onClick={() => setOpenModal(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        {t("shifting.add_shift")}
+                    </Button>
                 }
             />
 

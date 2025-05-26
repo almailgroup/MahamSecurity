@@ -39,6 +39,7 @@ interface DataTableProps<TData, TValue> {
     showCheckbox?: boolean
     showPagination?: boolean
     headerActions?: React.ReactNode
+    headerFilters?: React.ReactNode // New prop for filters
     isLoading?: boolean
     loadingComponent?: React.ReactNode
     emptyState?: React.ReactNode
@@ -61,6 +62,7 @@ export function DataTable<TData, TValue>({
     showCheckbox = false,
     showPagination = true,
     headerActions,
+    headerFilters, // New prop
     isLoading = false,
     loadingComponent,
     emptyState,
@@ -157,31 +159,64 @@ export function DataTable<TData, TValue>({
 
     return (
         <Card className={`mb-6 ${className}`}>
-            {(title || searchKey || headerActions) && (
-                <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div className="flex flex-col gap-5">
-                        {title && <CardTitle>{title}</CardTitle>}
-                        {searchKey && (
+            {(title || searchKey || headerActions || headerFilters) && (
+                <CardHeader className="flex flex-col gap-4">
+                    {/* First Row: Title */}
+                    {title && (
+                        <div className="flex items-center">
+                            <CardTitle>{title}</CardTitle>
+                        </div>
+                    )}
+                    
+                    {/* Second Row: Search + Filters on left, Actions on right */}
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        {/* Left side: Search + Filters */}
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-wrap">
+                            {searchKey && (
+                                <div className="relative flex items-center gap-2 max-w-xs">
+                                    <div className="relative flex-1">
+                                        <Input
+                                            placeholder={searchPlaceholder}
+                                            onKeyDown={(ev) => {
+                                                if (ev.key === "Enter") handleSearch();
+                                            }}
+                                            onChange={(e) => setSearchValue(e.target.value)}
+                                            type="search"
+                                            value={searchValue}
+                                            className="pr-7"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                                            onClick={handleSearch}
+                                        >
+                                            <Search className="h-4 w-4 text-muted-foreground" />
+                                            <span className="sr-only">Search</span>
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* Filters */}
+                            {headerFilters && (
+                                <div className="flex items-center gap-2">
+                                    {headerFilters}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Right side: Action buttons */}
+                        {headerActions && (
                             <div className="flex items-center gap-2">
-                                <Input
-                                    placeholder={searchPlaceholder}
-                                    onKeyDown={(ev) => {
-                                        if (ev.key === "Enter") handleSearch()
-                                    }}
-                                    onChange={(e) => setSearchValue(e.target.value)}
-                                    type="search"
-                                    value={searchValue}
-                                    className="max-w-xs"
-                                />
+                                {headerActions}
                             </div>
                         )}
                     </div>
-                    <div className="flex items-center gap-2">
-                        {headerActions}
-                    </div>
                 </CardHeader>
-
             )}
+
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="w-full">
                     <div className="mb-4">
@@ -245,7 +280,6 @@ export function DataTable<TData, TValue>({
                                 </Select>
                             </div>
                             <PaginationCard
-
                                 totalCount={displayTotalCount}
                                 currentPage={displayPage}
                                 totalPages={displayTotalPages}

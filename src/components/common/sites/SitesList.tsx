@@ -15,6 +15,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Sites = {
     _id: string
@@ -30,15 +31,17 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
     const [total, setTotal] = useState(0)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
 
     const { data: siteData, isFetching, refetch } = useQuery(
-        useMemo(() => ["SiteList", currentPage, limit, searchText], [currentPage, limit, searchText]),
+        useMemo(() => ["SiteList", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
         async () => {
             const response = await sitesList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
+                isActive: filterOption,
             })
             if (response?.status == 2) {
                 handleApiError(response)
@@ -263,6 +266,26 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={filterOption}
+                        onValueChange={(value) => {
+                            setFilterOption(value.trim());
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectValue placeholder="Select Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value=" ">All</SelectItem>
+                                <SelectItem value="1">Active</SelectItem>
+                                <SelectItem value="2">Inactive</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
                 headerActions={
                     <Button type="button" onClick={() => router.push("add")}>
                         <Plus className="mr-2 h-4 w-4" />

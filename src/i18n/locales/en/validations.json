@@ -73,6 +73,7 @@
     "shift_name_max": "Shift name cannot exceed 100 characters",
     "start_time_required": "Start time is required",
     "end_time_required": "End time is required",
+    "description_min": "Description must be at least 5 characters",
     "description_max": "Description cannot exceed 500 characters"
   },
   "company_setting": {

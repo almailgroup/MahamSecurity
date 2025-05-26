@@ -17,6 +17,7 @@ interface sitesListPayload {
     page?: number;
     limit?: number;
     search?: string
+    isActive?: string;
 }
 
 export async function sitesList(params: sitesListPayload) {

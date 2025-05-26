@@ -167,7 +167,7 @@ const TimeInput: FC<{
                     >
                         {/* Header */}
                         <div className="px-4 py-3 border-b border-gray-700">
-                            <h3 className="text-sm font-medium text-gray-300">Basic time picker</h3>
+                            {/* <h3 className="text-sm font-medium text-gray-300">Basic time picker</h3> */}
                             <div className="text-lg font-mono mt-1">
                                 {selectedHour.toString().padStart(2, '0')}:{selectedMinute.toString().padStart(2, '0')} {selectedPeriod}
                             </div>
