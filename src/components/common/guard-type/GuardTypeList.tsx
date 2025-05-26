@@ -99,6 +99,9 @@ const GuardTypeList = ({ }: Props) => {
         }
     );
 
+    console.log(guardTypeData, "guardTypeData");
+    
+
 
 
     const handleSearch = (value: string) => {

@@ -443,6 +443,8 @@ export interface EditGuardTypePayload {
 
 export async function editGuardTypeApi(payload: EditGuardTypePayload) {
     try {
+        console.log("payload",payload);
+        
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuardType, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject

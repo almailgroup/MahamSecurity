@@ -44,11 +44,14 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
     const { t } = useTranslation(lng, "validations");
     const guardTypeSchema = guardTypeValidationSchema(t);
 
+    console.log(editGuardTypeData, "11111111111111111111");
+    
+
 
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            _id: editGuardTypeData?._id ?? "",
+            _id: editGuardTypeData?.guardTypeId ?? "",
             title: editGuardTypeData?.title ?? "",
         },
         validateOnBlur: false,
@@ -57,6 +60,8 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
             setBtnLoading(true);
 
             if (editGuardTypeData) {
+                console.log("values",values);
+                
                 await editGuardTypeApiData(values);
             } else {
                 await addGuardTypeApiData(values);
@@ -126,8 +131,12 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
         setFieldError,
         setFieldValue,
         values,
+        errors,
         setFieldTouched
     } = formik;
+
+    console.log("error",errors);
+    
 
     return (
         <Dialog
@@ -165,6 +174,13 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                    {editGuardTypeData && (
+                                        <input
+                                            type="hidden"
+
+                                            {...getFieldProps("_id")}
+                                        />
+                                    )}
                                     <label
                                         htmlFor="title"
                                         className="block text-sm font-medium"

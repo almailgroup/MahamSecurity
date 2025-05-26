@@ -253,8 +253,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 await editGuard(payload);
             } catch (error) {
-                console.log("error",error);
-                
+                console.log("error", error);
+
                 setBtnLoading(false);
             }
         }
@@ -263,7 +263,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     })
     console.log(guardData, "guardData");
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
+
+    console.log("error", errors);
 
     useEffect(() => {
         if (guardData && statesData && guardData.stateId && !values.stateId) {
@@ -352,7 +354,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardData]);
 
-    // Helper function to find country name by ID
     const getCountryName = (countryId: string) => {
         const country = countriesData?.find((c: any) => c._id === countryId)
         return country?.name || ""
@@ -369,6 +370,42 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         const city = citiesData?.find((c: any) => c._id === cityId)
         return city?.name || ""
     }
+
+    useEffect(() => {
+        if (guardData) {
+            const site = guardData
+
+            // Handle address data structure
+            const address = site.address || {}
+            setFieldValue("address", address.fullAddress || "")
+            // setFieldValue("street", address.street || "")
+            setFieldValue("city", address.city || "")
+            setFieldValue("state", address.state || "")
+            setFieldValue("country", address.country || "")
+
+            // }
+
+            // Set dropdown IDs
+            if (site.countryId) {
+                setFieldValue("countryId", site.countryId)
+                setCountryId(site.countryId)
+            }
+            if (guardData.stateId) {
+                setFieldValue("stateId", guardData.stateId)
+                setStateId(guardData.stateId)
+            }
+            if (guardData.cityId) {
+                setFieldValue("cityId", guardData.cityId)
+            }
+
+            // Enable location field if address exists
+            if (address.fullAddress) {
+                setLocationFiledDisable(false)
+            }
+
+            setIsDataLoaded(true)
+        }
+    }, [guardData])
 
 
     // const handleClickLocationData = (data: any) => {
@@ -511,10 +548,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <Card className="mb-6">
-            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+            <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                 {/* <CardTitle>{t("guard_module.edit_guard")}</CardTitle> */}
                 <div className="flex justify-end items-center gap-2">
-                    <Button className={'ps-2'} size={'sm'} onClick={() => router.back()}><ArrowLeft className="me-1" /> Back</Button>
+                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                        <ArrowLeft className="me-1" /> {t("general_module.back")}
+                    </Button>
                 </div>
             </CardHeader>
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
