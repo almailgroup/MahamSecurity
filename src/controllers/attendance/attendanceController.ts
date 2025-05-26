@@ -517,37 +517,62 @@ const getAttendanceList = async (req: Request, res: Response) => {
             },
           ]
         : []),
-
-      // Pagination and count
+      // Group by date and user
+      {
+        $group: {
+          _id: {
+            date: { $dateToString: { format: "%Y-%m-%d", date: "$checkIn" } },
+            userId: "$userId",
+            schedulingId: "$schedulingId"
+          },
+          attendances: { 
+            $push: {
+              _id: "$_id",
+              checkIn: "$checkIn",
+              checkOut: "$checkOut",
+              ipAddress: "$ipAddress",
+              deviceInfo: "$deviceInfo",
+              autoCheckedOut: "$autoCheckedOut",
+              manualCheckIn: "$manualCheckIn",
+              manualCheckInBy: "$manualCheckInBy",
+              manualCheckOut: "$manualCheckOut",
+              manualCheckOutBy: "$manualCheckOutBy",
+              checkInLocation: "$checkInLocation",
+              checkOutLocation: "$checkOutLocation",
+              createdAt: "$createdAt",
+              updatedAt: "$updatedAt"
+            }
+          },
+          guard: { $first: "$guard" },
+          scheduling: { $first: "$scheduling" }
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: "$_id.date",
+          userId: "$_id.userId",
+          schedulingId: "$_id.schedulingId",
+          attendances: 1,
+          guard: {
+            _id: "$guard._id",
+            name: "$guard.name",
+            email: "$guard.email",
+            mobile: "$guard.mobile",
+            profileImage: "$guard.profileImage",
+          },
+          scheduling: {
+            _id: "$scheduling._id",
+            fromDate: "$scheduling.fromDate",
+            toDate: "$scheduling.toDate",
+          }
+        },
+      },
+      { $sort: { date: -1 } },
       {
         $facet: {
           data: [
-            { $sort: { checkIn: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                autoCheckedOut: 1,
-                ipAddress: 1,
-                deviceInfo: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                guard: {
-                  _id: "$guard._id",
-                  name: "$guard.name",
-                  email: "$guard.email",
-                  mobile: "$guard.mobile",
-                  profileImage: "$guard.profileImage",
-                },
-                scheduling: {
-                  _id: "$scheduling._id",
-                  fromDate: "$scheduling.fromDate",
-                  toDate: "$scheduling.toDate",
-                },
-              },
-            },
           ],
           total: [{ $count: "count" }],
         },
@@ -555,14 +580,14 @@ const getAttendanceList = async (req: Request, res: Response) => {
     ];
 
     const result = await Attendance.aggregate(pipeline);
-    const attendances = result[0]?.data || [];
+    const groupedAttendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
-    return await preparePaginationResponse(
+    return preparePaginationResponse(
       StatusCodes.OK,
       req,
       res,
-      attendances,
+      groupedAttendances,
       {
         total,
         page: page || 1,
@@ -571,7 +596,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
     );
   } catch (error: any) {
     console.error("Get attendance list error:", error);
-    return await prepareErrorResponse(
+    return prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",
@@ -681,37 +706,62 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
             },
           ]
         : []),
-
-      // Pagination and count
+      // Group by date and user
+      {
+        $group: {
+          _id: {
+            date: { $dateToString: { format: "%Y-%m-%d", date: "$checkIn" } },
+            userId: "$userId",
+            schedulingId: "$schedulingId"
+          },
+          attendances: { 
+            $push: {
+              _id: "$_id",
+              checkIn: "$checkIn",
+              checkOut: "$checkOut",
+              ipAddress: "$ipAddress",
+              deviceInfo: "$deviceInfo",
+              autoCheckedOut: "$autoCheckedOut",
+              manualCheckIn: "$manualCheckIn",
+              manualCheckInBy: "$manualCheckInBy",
+              manualCheckOut: "$manualCheckOut",
+              manualCheckOutBy: "$manualCheckOutBy",
+              checkInLocation: "$checkInLocation",
+              checkOutLocation: "$checkOutLocation",
+              createdAt: "$createdAt",
+              updatedAt: "$updatedAt"
+            }
+          },
+          guard: { $first: "$guard" },
+          scheduling: { $first: "$scheduling" }
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: "$_id.date",
+          userId: "$_id.userId",
+          schedulingId: "$_id.schedulingId",
+          attendances: 1,
+          guard: {
+            _id: "$guard._id",
+            name: "$guard.name",
+            email: "$guard.email",
+            mobile: "$guard.mobile",
+            profileImage: "$guard.profileImage",
+          },
+          scheduling: {
+            _id: "$scheduling._id",
+            fromDate: "$scheduling.fromDate",
+            toDate: "$scheduling.toDate",
+          }
+        },
+      },
+      { $sort: { date: -1 } },
       {
         $facet: {
           data: [
-            { $sort: { checkIn: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                autoCheckedOut: 1,
-                ipAddress: 1,
-                deviceInfo: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                guard: {
-                  _id: "$guard._id",
-                  name: "$guard.name",
-                  email: "$guard.email",
-                  mobile: "$guard.mobile",
-                  profileImage: "$guard.profileImage",
-                },
-                scheduling: {
-                  _id: "$scheduling._id",
-                  fromDate: "$scheduling.fromDate",
-                  toDate: "$scheduling.toDate",
-                },
-              },
-            },
           ],
           total: [{ $count: "count" }],
         },
@@ -719,14 +769,14 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
     ];
 
     const result = await Attendance.aggregate(pipeline);
-    const attendances = result[0]?.data || [];
+    const groupedAttendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
-    return await preparePaginationResponse(
+    return preparePaginationResponse(
       StatusCodes.OK,
       req,
       res,
-      attendances,
+      groupedAttendances,
       {
         total,
         page: page || 1,
@@ -735,7 +785,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
     );
   } catch (error: any) {
     console.error("Get my attendance list error:", error);
-    return await prepareErrorResponse(
+    return prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",
