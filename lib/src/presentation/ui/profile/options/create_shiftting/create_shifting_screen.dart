@@ -1,12 +1,9 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/common_drop_down.dart';
-import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -16,15 +13,36 @@ import 'logic/create_shifting_state.dart';
 
 enum TimeType { from, to }
 
+enum CreateShiftingType { create, edit }
+
+enum ShiftingDropdownType { duty, site }
+
+enum ShiftingTypeEnum {
+  morning('Morning'),
+  afternoon('Afternoon'),
+  evening('Evening'),
+  night('Night');
+
+  final String title;
+
+  const ShiftingTypeEnum(this.title);
+}
+
 class CreateShiftingArgs {
   final String? selectShiftingType;
   final String? fromTime;
   final String? toTime;
+  final String? createShiftingType;
 
-  const CreateShiftingArgs({this.selectShiftingType, this.fromTime, this.toTime});
+  const CreateShiftingArgs({this.selectShiftingType, this.fromTime, this.toTime, this.createShiftingType});
 
   Map<String, dynamic> toMap() {
-    return {'selectShiftingType': selectShiftingType, 'fromTime': fromTime, 'toTime': toTime};
+    return {
+      'selectShiftingType': selectShiftingType,
+      'fromTime': fromTime,
+      'toTime': toTime,
+      'createShiftingType': createShiftingType,
+    };
   }
 
   factory CreateShiftingArgs.fromMap(Map<String, dynamic> map) {
@@ -32,6 +50,7 @@ class CreateShiftingArgs {
       selectShiftingType: map['selectShiftingType'] as String?,
       fromTime: map['fromTime'] as String?,
       toTime: map['toTime'] as String?,
+      createShiftingType: map['createShiftingType'] as String?,
     );
   }
 }
@@ -44,133 +63,54 @@ class CreateShiftingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => CreateShiftingBloc(args: args)..add(SetCreateShiftingList()),
+      create:
+          (context) =>
+              CreateShiftingBloc(args: args, companyRepository: RepositoryProvider.of(context))
+                ..add(GetSitesList())
+                ..add(SetCreateShiftingList()),
       child: const _CreateShiftingScreen(),
     );
   }
 }
 
-class _CreateShiftingScreen extends StatefulWidget {
+class _CreateShiftingScreen extends StatelessWidget {
   const _CreateShiftingScreen();
 
   @override
-  State<_CreateShiftingScreen> createState() => _CreateShiftingScreenState();
-}
-
-class _CreateShiftingScreenState extends State<_CreateShiftingScreen> {
-  late TextEditingController _fromTimeController;
-  late TextEditingController _toTimeController;
-
-  @override
-  void dispose() {
-    _fromTimeController.dispose();
-    _toTimeController.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    final state = context.read<CreateShiftingBloc>().state;
-    _fromTimeController = TextEditingController(text: state.fromTime);
-    _toTimeController = TextEditingController(text: state.toTime);
-    super.initState();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final theme = context.textTheme;
     final l10n = context.localizations;
     return Scaffold(
       appBar: CustomAppBar(title: l10n.createShifting),
-      body: SafeArea(
-        child: ListView(
-          padding: PaddingValue.large,
-          children: [
-            InputFieldDecoration(
-              labelText: l10n.dutyType,
-              child: BlocSelector<
-                CreateShiftingBloc,
-                CreateShiftingState,
-                ({String? selectShiftingType, List<String> shiftingTypeList})
-              >(
-                selector:
-                    (state) => (selectShiftingType: state.selectShiftingType, shiftingTypeList: state.shiftingTypeList),
-                builder: (context, state) {
-                  return CustomDropDown(
-                    items: state.shiftingTypeList,
-                    value: state.selectShiftingType,
-                    onChanged: (value) => context.read<CreateShiftingBloc>().add(ChangeShiftingType(type: value)),
-                    hintText: l10n.selectDutyType,
-                  );
-                },
-              ),
+      bottomNavigationBar: BlocBuilder<CreateShiftingBloc, CreateShiftingState>(
+        builder: (context, state) {
+          bool isValid =
+              state.selectShiftingType != null &&
+              state.selectSite != null &&
+              !state.fromTime.isNullOrEmpty &&
+              !state.toTime.isNullOrEmpty;
+          return BottomButtonView(
+            child: ElevatedButton(
+              style: ElevatedButtonPrimaryStyle(context),
+              onPressed:
+                  !isValid
+                      ? null
+                      : () {
+                        if (state.createShiftingType == CreateShiftingType.create) {
+                          // context.read<AddSiteCubit>().onCreateSite();
+                        } else {
+                          // context.read<AddSiteCubit>().onUpdateSite();
+                        }
+                      },
+              child: Text(state.createShiftingType == CreateShiftingType.create ? 'Create Shifting' : 'Edit Shifting'),
             ),
-            IntrinsicHeight(
-              child: BlocSelector<CreateShiftingBloc, CreateShiftingState, ({String? fromTime, String? toTime})>(
-                selector: (state) => (fromTime: state.fromTime, toTime: state.toTime),
-                builder: (context, state) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: InputFieldDecoration(
-                          labelText: l10n.fromTime,
-                          child: CommonTextField(
-                            controller: _fromTimeController,
-                            readOnly: true,
-                            onTap:
-                                () => _onPickTime(
-                                  context: context,
-                                  timeController: _fromTimeController,
-                                  type: TimeType.from,
-                                ),
-                          ),
-                        ),
-                      ),
-                      const Gap(Spacing.small),
-                      Expanded(
-                        child: IgnorePointer(
-                          ignoring: state.fromTime.isNullOrEmpty,
-                          child: InputFieldDecoration(
-                            labelText: l10n.toTime,
-                            child: CommonTextField(
-                              controller: _toTimeController,
-                              readOnly: true,
-                              onTap:
-                                  () => _onPickTime(
-                                    context: context,
-                                    timeController: _toTimeController,
-                                    type: TimeType.to,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
+          );
+        },
+      ),
+      body: BlocBuilder<CreateShiftingBloc, CreateShiftingState>(
+        builder: (context, state) {
+          return CreateShiftingForm(toTime: state.toTime, fromTime: state.fromTime);
+        },
       ),
     );
   }
-}
-
-Future<void> _onPickTime({
-  required BuildContext context,
-  required TextEditingController timeController,
-  required TimeType type,
-}) async {
-  await onTimePickerOpen(context).then((value) {
-    if (value == null) return;
-    DateTime now = DateTime.now();
-    DateTime timePickedDateTime = DateTime(now.year, now.month, now.day, value.hour, value.minute);
-    timeController.text = DateFormat('h:mm a').format(timePickedDateTime);
-    if (context.mounted) {
-      context.read<CreateShiftingBloc>().add(ChangeTime(value: timeController.text, type: type));
-    }
-  });
 }

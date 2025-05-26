@@ -11,8 +11,8 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 
-import 'logic/security_attendance_event.dart';
 import 'logic/security_attendance_bloc.dart';
+import 'logic/security_attendance_event.dart';
 
 class SecurityAttendanceView extends StatelessWidget {
   const SecurityAttendanceView({super.key});

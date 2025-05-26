@@ -3,37 +3,33 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/data/model/guard_model.dart';
+import 'package:security_saas/src/data/model/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_drop_down.dart';
-import 'package:security_saas/src/presentation/components/common_input_field.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
 
-import '../../../../../home/security/widgets/widgets.dart';
-
 class GuardEntryForm extends StatefulWidget {
-  const GuardEntryForm({super.key});
+  final GuardResponseData args;
+
+  const GuardEntryForm({super.key, required this.args});
 
   @override
   State<GuardEntryForm> createState() => _GuardEntryFormState();
 }
 
 class _GuardEntryFormState extends State<GuardEntryForm> {
-  late final TextEditingController _firstNameController;
-  late final TextEditingController _lastNameController;
+  late final TextEditingController _fullNameController;
   late final TextEditingController _emailController;
   late final MobileNumberController _mobileNumberController;
   late final TextEditingController _passwordController;
@@ -42,11 +38,11 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   late final TextEditingController _weightController;
   late final TextEditingController _joinDateController;
   late final TextEditingController _notesController;
-  late final TextEditingController _locationController;
+
+  // late final TextEditingController _locationController;
   late final TextEditingController _guardDocumentsController;
 
-  late final FocusNode _firstNameFocusNode;
-  late final FocusNode _lastNameFocusNode;
+  late final FocusNode _fullNameFocusNode;
   late final FocusNode _emailFocusNode;
   late final FocusNode _mobileFocusNode;
   late final FocusNode _passwordFocusNode;
@@ -56,15 +52,18 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   late final FocusNode _weightFocusNode;
   late final FocusNode _joinDateFocusNode;
   late final FocusNode _notesFocusNode;
-  late final FocusNode _locationFocusNode;
+
+  // late final FocusNode _locationFocusNode;
   late final FocusNode _guardDocumentsFocusNode;
+  late final FocusNode _guardTypeFocusNode;
 
   @override
   void initState() {
     super.initState();
     final state = context.read<GuardEntryCubit>().state;
-    _firstNameController = TextEditingController(text: state.firstName.value);
-    _lastNameController = TextEditingController(text: state.lastName.value);
+    /* _fullNameController = TextEditingController(
+      text: widget.args.id.isNullOrEmpty ? state.fullName.value : widget.args.name,
+    );
     _emailController = TextEditingController(text: state.emailAddress.value);
     _passwordController = TextEditingController(text: state.password.value);
     _dateOfBirthController = TextEditingController(text: state.dateOfBirth.value);
@@ -73,11 +72,29 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _weightController = TextEditingController(text: state.weight.value);
     _joinDateController = TextEditingController(text: state.joinDate.value);
     _notesController = TextEditingController(text: state.notes.value);
-    _locationController = TextEditingController(text: state.notes.value);
+    // _locationController = TextEditingController(text: state.notes.value);*/
     _guardDocumentsController = TextEditingController(text: state.notes.value);
+    final isEdit = !widget.args.id.isNullOrEmpty;
+    Log.debug('is Edit hehe $isEdit ${widget.args.id} ${widget.args.name}');
 
-    _firstNameFocusNode = FocusNode();
-    _lastNameFocusNode = FocusNode();
+    // Initialize controllers with edit data or fallback to state
+    _fullNameController = TextEditingController(text: isEdit ? widget.args.name : state.fullName.value);
+    _emailController = TextEditingController(text: isEdit ? widget.args.email : state.emailAddress.value);
+    _passwordController = TextEditingController(
+      text: isEdit ? '' : state.password.value, // Usually password isn't pre-filled in edit
+    );
+    _mobileNumberController = MobileNumberController(text: isEdit ? widget.args.mobile : state.mobile.value);
+    _dateOfBirthController = TextEditingController(
+      text: isEdit ? (widget.args.guard?.dateOfBirth?.toLocalString('yyyy-MM-dd')) : state.dateOfBirth.value,
+    );
+    _heightController = TextEditingController(text: isEdit ? widget.args.guard?.height : state.height.value);
+    _weightController = TextEditingController(text: isEdit ? widget.args.guard?.weight : state.weight.value);
+    _joinDateController = TextEditingController(
+      text: isEdit ? widget.args.guard?.joinDate?.toLocalString('yyyy-MM-dd') : state.joinDate.value,
+    );
+    _notesController = TextEditingController(text: isEdit ? widget.args.guard?.notes : state.notes.value);
+
+    _fullNameFocusNode = FocusNode();
     _emailFocusNode = FocusNode();
     _mobileFocusNode = FocusNode();
     _passwordFocusNode = FocusNode();
@@ -87,14 +104,14 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _weightFocusNode = FocusNode();
     _joinDateFocusNode = FocusNode();
     _notesFocusNode = FocusNode();
-    _locationFocusNode = FocusNode();
+    // _locationFocusNode = FocusNode();
     _guardDocumentsFocusNode = FocusNode();
+    _guardTypeFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _fullNameController.dispose();
     _mobileNumberController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -102,11 +119,10 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _weightController.dispose();
     _joinDateController.dispose();
     _notesController.dispose();
-    _locationController.dispose();
+    // _locationController.dispose();
     _guardDocumentsController.dispose();
 
-    _firstNameFocusNode.dispose();
-    _lastNameFocusNode.dispose();
+    _fullNameFocusNode.dispose();
     _mobileFocusNode.dispose();
     _passwordFocusNode.dispose();
     _dateOfBirthFocusNode.dispose();
@@ -115,8 +131,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _weightFocusNode.dispose();
     _joinDateFocusNode.dispose();
     _notesFocusNode.dispose();
-    _locationFocusNode.dispose();
+    // _locationFocusNode.dispose();
     _guardDocumentsFocusNode.dispose();
+    _guardTypeFocusNode.dispose();
     super.dispose();
   }
 
@@ -124,6 +141,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   Widget build(BuildContext context) {
     final localizations = context.localizations;
     List<String> genderList = ['Male', 'Female', 'Other'];
+    /*final cubit = context.read<GuardEntryCubit>();
+    final state = context.read<GuardEntryCubit>().state;*/
     return AutofillGroup(
       child: Column(
         spacing: Spacing.xLarge,
@@ -134,35 +153,16 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
             children: [
               ///first name
               InputFieldDecoration(
-                labelText: localizations.firstName,
+                labelText: localizations.fullName,
                 child: BlocSelector<GuardEntryCubit, GuardEntryState, UserNameInput>(
-                  selector: (state) => state.firstName,
+                  selector: (state) => state.fullName,
                   builder: (context, userName) {
                     return CommonTextField(
-                      controller: _firstNameController,
-                      focusNode: _firstNameFocusNode,
+                      controller: _fullNameController,
+                      focusNode: _fullNameFocusNode,
                       hintText: localizations.enterFirstName,
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<GuardEntryCubit>().onFirstNameChanged(value),
-                      onEditingComplete: () => _lastNameFocusNode.requestFocus(),
-                      errorText: userName.displayError?.getErrorMessage(context),
-                    );
-                  },
-                ),
-              ),
-
-              ///last name
-              InputFieldDecoration(
-                labelText: localizations.lastName,
-                child: BlocSelector<GuardEntryCubit, GuardEntryState, UserNameInput>(
-                  selector: (state) => state.lastName,
-                  builder: (context, userName) {
-                    return CommonTextField(
-                      controller: _lastNameController,
-                      focusNode: _lastNameFocusNode,
-                      hintText: localizations.enterLastName,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onLastNameChanged(value),
                       onEditingComplete: () => _emailFocusNode.requestFocus(),
                       errorText: userName.displayError?.getErrorMessage(context),
                     );
@@ -202,7 +202,6 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       keyboardType: TextInputType.number,
                       hintText: localizations.enterMobileNumber,
                       onEditingComplete: () => _passwordFocusNode.requestFocus(),
-                      onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
                       onChanged:
                           (value) => context.read<GuardEntryCubit>().onMobileChanged(
                             value,
@@ -214,21 +213,53 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                   },
                 ),
               ),
+              if (widget.args.id.isNullOrEmpty) ...[
+                ///password
+                InputFieldDecoration(
+                  labelText: localizations.password,
+                  child: BlocSelector<GuardEntryCubit, GuardEntryState, PasswordInput>(
+                    selector: (state) => state.password,
+                    builder: (context, password) {
+                      return CommonTextField(
+                        controller: _passwordController,
+                        focusNode: _passwordFocusNode,
+                        hintText: localizations.enterYourPassword,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (value) => context.read<GuardEntryCubit>().onPasswordChanged(value),
+                        onEditingComplete: () => _guardTypeFocusNode.requestFocus(),
+                        errorText: password.displayError?.getErrorMessage(context),
+                      );
+                    },
+                  ),
+                ),
+              ],
 
-              ///password
+              ///gender
               InputFieldDecoration(
-                labelText: localizations.password,
-                child: BlocSelector<GuardEntryCubit, GuardEntryState, PasswordInput>(
-                  selector: (state) => state.password,
-                  builder: (context, password) {
-                    return CommonTextField(
-                      controller: _passwordController,
-                      focusNode: _passwordFocusNode,
-                      hintText: localizations.enterYourPassword,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onPasswordChanged(value),
-                      onEditingComplete: () => _genderFocusNode.requestFocus(),
-                      errorText: password.displayError?.getErrorMessage(context),
+                labelText: 'Guard Type',
+                child: BlocSelector<
+                  GuardEntryCubit,
+                  GuardEntryState,
+                  ({ExtraInput guardType, List<dynamic> guardTypeList})
+                >(
+                  selector: (state) => (guardType: state.guardType, guardTypeList: state.guardTypeList),
+
+                  builder: (context, value) {
+                    final guardType = value.guardType;
+                    final guardTypeList = value.guardTypeList;
+                    final items =
+                        guardTypeList.map((e) => e.title?.toString() ?? '').where((title) => title.isNotEmpty).toList();
+                    Log.debug('guardType ${guardTypeList.length}');
+                    return CustomDropDown(
+                      key: ValueKey(items.length),
+                      items: items,
+                      focus: _guardTypeFocusNode,
+                      value: guardType.value,
+                      onChanged: (value) {
+                        context.read<GuardEntryCubit>().onGuardTypeChanged(value ?? '');
+                        _genderFocusNode.requestFocus();
+                      },
+                      hintText: 'Select Guard Type',
                     );
                   },
                 ),
@@ -245,9 +276,10 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       focus: _genderFocusNode,
                       value: gender.value,
                       onChanged: (value) {
+                        _dateOfBirthFocusNode.requestFocus();
                         context.read<GuardEntryCubit>().onGenderChanged(value ?? '');
                       },
-                      hintText: localizations.pleaseSelectVehicleType,
+                      hintText: 'Select Gender',
                     );
                   },
                 ),
@@ -261,6 +293,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                   builder: (context, dateOfBirth) {
                     return CommonTextField(
                       controller: _dateOfBirthController,
+                      focusNode: _dateOfBirthFocusNode,
                       hintText: localizations.dateOfBirth,
                       readOnly: true,
                       suffixIcon: const Icon(Icons.calendar_month),
@@ -271,6 +304,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                           isDob: true,
                           onChanged: (date) {
                             context.read<GuardEntryCubit>().onDateOfBirthChanged(date);
+                            _heightFocusNode.requestFocus();
                           },
                         );
                       },
@@ -296,7 +330,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                             controller: _heightController,
                             focusNode: _heightFocusNode,
                             hintText: localizations.enterHeight,
+                            keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.next,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                             onChanged: (value) => context.read<GuardEntryCubit>().onHeightChanged(value),
                             onEditingComplete: () => _weightFocusNode.requestFocus(),
                             errorText: height.displayError?.getErrorMessage(context),
@@ -317,9 +353,11 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                             controller: _weightController,
                             focusNode: _weightFocusNode,
                             hintText: localizations.enterWeight,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                             textInputAction: TextInputAction.next,
+                            keyboardType: TextInputType.number,
                             onChanged: (value) => context.read<GuardEntryCubit>().onWeightChanged(value),
-                            onEditingComplete: () => _genderFocusNode.requestFocus(),
+                            onEditingComplete: () => _joinDateFocusNode.requestFocus(),
                             errorText: password.displayError?.getErrorMessage(context),
                           );
                         },
@@ -339,6 +377,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       controller: _joinDateController,
                       hintText: localizations.hintJoinDate,
                       readOnly: true,
+                      focusNode: _joinDateFocusNode,
                       suffixIcon: const Icon(Icons.calendar_month),
                       onTap: () async {
                         await pickDate(
@@ -347,6 +386,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                           isDob: false,
                           onChanged: (date) {
                             context.read<GuardEntryCubit>().onJoinDateChanged(date);
+                            _notesFocusNode.requestFocus();
                           },
                         );
                       },
@@ -355,26 +395,10 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                   },
                 ),
               ),
-              InputFieldDecoration(
-                labelText: localizations.gender,
-                child: BlocSelector<GuardEntryCubit, GuardEntryState, ExtraInput>(
-                  selector: (state) => state.gender,
-                  builder: (context, gender) {
-                    return CustomDropDown(
-                      items: genderList,
-                      focus: _genderFocusNode,
-                      value: gender.value,
-                      onChanged: (value) {
-                        context.read<GuardEntryCubit>().onGenderChanged(value ?? '');
-                      },
-                      hintText: localizations.pleaseSelectVehicleType,
-                    );
-                  },
-                ),
-              ),
 
               ///location
-              InputFieldDecoration(
+              ///do not remove this comment, can be used in future
+              /*InputFieldDecoration(
                 labelText: localizations.location,
                 child: CommonTextField(
                   onTap: () {
@@ -382,12 +406,16 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       context.push('${context.currentPath}/location-view').then((value) {
                         if (value != null && value is Map<String, dynamic>) {
                           final data = value;
-
-                          _locationController.text = data['fullAddress'].toString() ?? '';
+                          Log.debug('Datra at location ${data['fullAddress'].toString()}');
+                          if (context.mounted) {
+                            context.read<GuardEntryCubit>().onLocationChanged(data['fullAddress'].toString());
+                          }
                           final double lat = (data['latitude'] as num).toDouble();
                           final double lng = (data['longitude'] as num).toDouble();
-
-                          context.read<GuardEntryCubit>().setLatLong(LatLng(lat, lng));
+                          if (context.mounted) {
+                            context.read<GuardEntryCubit>().setLatLong(LatLng(lat, lng));
+                          }
+                          _notesFocusNode.requestFocus();
                         }
                       });
                     });
@@ -405,20 +433,25 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                         context.push('${context.currentPath}/location-view').then((value) {
                           if (value != null && value is Map<String, dynamic>) {
                             final data = value;
+                            Log.debug('Datra at location ${data['fullAddress'].toString()}');
 
-                            _locationController.text = data['fullAddress'].toString() ?? '';
+                            if (context.mounted) {
+                              context.read<GuardEntryCubit>().onLocationChanged(data['fullAddress'].toString());
+                            }
                             final double lat = (data['latitude'] as num).toDouble();
                             final double lng = (data['longitude'] as num).toDouble();
-
-                            context.read<GuardEntryCubit>().setLatLong(LatLng(lat, lng));
+                            if (context.mounted) {
+                              context.read<GuardEntryCubit>().setLatLong(LatLng(lat, lng));
+                            }
                           }
                         });
                       });
+                      _notesFocusNode.requestFocus();
                     },
                     icon: SvgImageFromAsset(SvgIcons.location, color: context.colorScheme.onSurfaceVariant),
                   ),
                 ),
-              ),
+              ),*/
               InputFieldDecoration(
                 labelText: localizations.notes,
                 child: BlocSelector<GuardEntryCubit, GuardEntryState, ExtraInput>(
@@ -436,36 +469,59 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                   },
                 ),
               ),
-
-              ///documents
-              InputFieldDecoration(
-                labelText: 'Guard Documents',
-                child: BlocSelector<GuardEntryCubit, GuardEntryState, List<GuardDocument>>(
-                  selector: (state) => state.guardDocuments,
-                  builder: (context, guardDocuments) {
-                    return CommonTextField(
-                      controller: _guardDocumentsController,
-                      focusNode: _guardDocumentsFocusNode,
-                      readOnly: true,
-                      hintText: 'Please select documents',
-                      onTap: () async {
-                        storagePermission(context, () async {
-                          List<PlatformFile>? files = await pickFiles(
-                            allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
-                            allowMultiple: true,
-                            maxFilesCount: 10,
-                            maxFileSizeMb: 30,
-                          );
-                          // _guardDocumentsController.text=(files![0].path ?? '').toString();
-                          Log.debug('Files after picking $files');
-                        });
-                      },
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
-                      onEditingComplete: () => _lastNameFocusNode.requestFocus(),
-                    );
-                  },
-                ),
+              BlocSelector<GuardEntryCubit, GuardEntryState, List<dynamic>>(
+                selector: (state) => state.filePathList,
+                builder: (context, filePathList) {
+                  return InputFieldDecoration(
+                    labelText: 'Guard Documents',
+                    child:
+                        filePathList.isNotEmpty
+                            ? BuildFileGrid(
+                              onAddMoreDocuments: () {
+                                storagePermission(context, () async {
+                                  List<dynamic>? files = await pickFiles(
+                                    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
+                                    allowMultiple: true,
+                                    maxFilesCount: 10,
+                                    maxFileSizeMb: 30,
+                                  );
+                                  if (context.mounted) {
+                                    context.read<GuardEntryCubit>().addToFiles(files!);
+                                  }
+                                  Log.debug('Files after picking $files');
+                                });
+                              },
+                            )
+                            : CommonTextField(
+                              controller: _guardDocumentsController,
+                              focusNode: _guardDocumentsFocusNode,
+                              readOnly: true,
+                              hintText: 'Upload documents',
+                              suffixIcon: SvgImageFromAsset(
+                                SvgIcons.imageUpload,
+                                color: context.colorScheme.onSurfaceVariant,
+                                height: 20,
+                                width: 20,
+                              ),
+                              onTap: () async {
+                                storagePermission(context, () async {
+                                  List<dynamic>? files = await pickFiles(
+                                    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                    allowMultiple: true,
+                                    maxFilesCount: 10,
+                                    maxFileSizeMb: 30,
+                                  );
+                                  if (context.mounted && (files ?? []).isNotEmpty) {
+                                    context.read<GuardEntryCubit>().addToFiles(files!);
+                                  }
+                                  Log.debug('Files after picking $files');
+                                });
+                              },
+                              textInputAction: TextInputAction.done,
+                              onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
+                            ),
+                  );
+                },
               ),
             ],
           ),
@@ -482,20 +538,22 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
   }) async {
     final today = DateTime.now();
 
-    // Set max date: if DOB, user must be 18+, else allow today
-    final maxDate = isDob ? DateTime(today.year - 18, today.month, today.day) : today;
+    final firstDate = isDob ? DateTime(1950) : DateTime.now();
 
-    final firstDate = DateTime(1950);
+    final maxDate =
+        isDob
+            ? DateTime(today.year - 18, today.month, today.day) // 18+ for DOB
+            : DateTime(2100, 1, 1); // Future allowed for join date
 
     DateTime initialDate;
     if (controller.text.isNotEmpty) {
       try {
-        initialDate = DateFormat('dd/MM/yyyy').parse(controller.text);
+        initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
       } catch (_) {
-        initialDate = maxDate;
+        initialDate = isDob ? maxDate : today;
       }
     } else {
-      initialDate = maxDate;
+      initialDate = isDob ? maxDate : today;
     }
 
     // Clamp to valid range
@@ -514,7 +572,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     );
 
     if (dateTime != null) {
-      final formattedDate = dateTime.dateFormat();
+      final formattedDate = dateTime.dateFormat('yyyy-MM-dd');
       controller.text = formattedDate;
 
       if (context.mounted) {
@@ -539,7 +597,6 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
       allowMultiple: true,
       allowedExtensions: defaultAllowedFileExtensions,
       withData: true,
-      allowCompression: true,
     );
 
     if (result == null) return null;
@@ -558,9 +615,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
         validFiles.add(file);
       }
     }
-
     // Manual Validation for Unsupported type
-    if (unsupportedFiles.isNotEmpty && context.mounted) {
+    if (unsupportedFiles.isNotEmpty && mounted) {
       showErrorMessage(
         context: context,
         content: 'context.localizations.someFilesWereNotAddedBecauseTheyAreOfUnsupported',
@@ -568,7 +624,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     }
 
     // Validation for max file size
-    if (overSizedFiles.isNotEmpty && context.mounted) {
+    if (overSizedFiles.isNotEmpty && mounted) {
       showErrorMessage(
         context: context,
         content: 'context.localizations.someFilesWereNotAddedBecauseTheyExceededTheSize(defaultMaxFileSizeMb)',
@@ -576,7 +632,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     }
 
     // Validation for max file count
-    if (validFiles.length > defaultMaxFilesCount && context.mounted) {
+    if (validFiles.length > defaultMaxFilesCount && mounted) {
       validFiles = validFiles.take(defaultMaxFilesCount).toList();
       showErrorMessage(
         context: context,

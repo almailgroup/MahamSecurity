@@ -297,6 +297,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Securing the world, Digitally",
     ),
     "selectDutyType": MessageLookupByLibrary.simpleMessage("Select Duty Type"),
+    "selectSite": MessageLookupByLibrary.simpleMessage("Select Site"),
     "serverErrorDescription": MessageLookupByLibrary.simpleMessage(
       "Wir haben derzeit Serverprobleme. Wir entschuldigen uns für die Unannehmlichkeiten. Bitte versuchen Sie es in ein paar Minuten erneut.",
     ),
@@ -309,6 +310,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "signInDesc": MessageLookupByLibrary.simpleMessage(
       "Sign in to access your account",
     ),
+    "site": MessageLookupByLibrary.simpleMessage("Site"),
     "skip": MessageLookupByLibrary.simpleMessage("Skip"),
     "storagePermissionLabel": MessageLookupByLibrary.simpleMessage("Speicher"),
     "success": MessageLookupByLibrary.simpleMessage("Success"),

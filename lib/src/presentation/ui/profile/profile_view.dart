@@ -32,8 +32,9 @@ enum DrawerOptionEnum {
   // penalties('Penalties', SvgIcons.penalties),
   shift('Shift', SvgIcons.shift),
   logOut('Logout', SvgIcons.icnLogOut),
-  addGuard('Add Guard',SvgIcons.visitor),
+  addGuard('Add Guard', SvgIcons.visitor),
   shifting('Shifting', SvgIcons.icnAddShifting),
+  assignGuard('Assign Guard', SvgIcons.visitor),
   createSite('Create Site', SvgIcons.shift);
 
   final String icon;
@@ -94,6 +95,7 @@ class _ProfileViewState extends State<_ProfileView> {
       body: BlocBuilder<ProfileBloc, ProfileState>(
         builder: (context, state) {
           return Stack(
+            fit: StackFit.expand,
             children: [
               Column(
                 children: [
@@ -116,110 +118,105 @@ class _ProfileViewState extends State<_ProfileView> {
                     ),
                   ),
                   Expanded(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        children: [
-                          const Gap(Spacing.xxxLarge + Spacing.xxxLarge + Spacing.small),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                            child: Text(
-                              userData?.name ?? 'Dev patel',
-                              textAlign: TextAlign.center,
-                              style: textTheme.bodyLarge?.copyWith(fontSize: 18),
-                            ),
-                          ),
-                          const Gap(Spacing.xSmall),
-                          Text(
-                            userData?.email ?? 'dev@gmail.com',
+                    child: Column(
+                      children: [
+                        const Gap(Spacing.xxxLarge + Spacing.xxxLarge + Spacing.small),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+                          child: Text(
+                            userData?.name ?? 'Dev patel',
                             textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                            style: textTheme.bodyLarge?.copyWith(fontSize: 18),
                           ),
-                          const Gap(Spacing.xSmall),
-                          Flexible(
-                            child: UserTypeButtonView(
-                              buttonColor: StatusColor.of(context).success,
-                              text: userType?.name ?? '',
+                        ),
+                        const Gap(Spacing.xSmall),
+                        Text(
+                          userData?.email ?? 'dev@gmail.com',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                        const Gap(Spacing.xSmall),
+                        UserTypeButtonView(buttonColor: StatusColor.of(context).success, text: userType?.name ?? ''),
+                        const Gap(Spacing.normal),
+                        IntrinsicWidth(
+                          child: MaterialButton(
+                            shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
+                            color: colorScheme.primary,
+                            onPressed: () => context.push('${context.currentPath}/edit-profile'),
+                            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
+                            child: Text(
+                              AppLocalizations.of(context).userProfile,
+                              style: textTheme.bodyMedium?.copyWith(fontSize: 14, color: colorScheme.onPrimary),
                             ),
                           ),
-                          const Gap(Spacing.normal),
-                          IntrinsicWidth(
-                            child: MaterialButton(
-                              shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.medium),
-                              color: colorScheme.primary,
-                              onPressed: () => context.push('${context.currentPath}/edit-profile'),
-                              padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.small),
-                              child: Text(
-                                AppLocalizations.of(context).userProfile,
-                                style: textTheme.bodyMedium?.copyWith(fontSize: 14, color: colorScheme.onPrimary),
-                              ),
-                            ),
-                          ),
-                          const Gap(Spacing.xxLarge),
+                        ),
+                        const Gap(Spacing.xSmall),
+                        Expanded(
+                          child: ListView.separated(
+                            padding: EdgeInsets.zero.copyWith(top: Spacing.xxLarge, bottom: Spacing.medium),
+                            itemCount: state.drawerOptionsList.length,
+                            itemBuilder: (context, index) {
+                              return MenuListWidget(
+                                icon: state.drawerOptionsList[index].icon,
+                                title: state.drawerOptionsList[index].title,
+                                onTap: () {
+                                  final option = state.drawerOptionsList[index];
+                                  switch (option) {
+                                    case DrawerOptionEnum.attendance:
+                                      context.push('${context.currentPath}/attendance');
+                                      break;
+                                    case DrawerOptionEnum.leave:
+                                      context.push('${context.currentPath}/leave');
+                                      break;
+                                    case DrawerOptionEnum.visitor:
+                                      context.push('${context.currentPath}/visitor-log');
+                                      break;
+                                    case DrawerOptionEnum.sos:
+                                      context.push('${context.currentPath}/sos-screen');
+                                      break;
+                                    case DrawerOptionEnum.instruction:
+                                      context.push('${context.currentPath}/instruction');
+                                      break;
+                                    case DrawerOptionEnum.payroll:
+                                      context.push('${context.currentPath}/payroll');
+                                      break;
+                                    case DrawerOptionEnum.mark:
+                                      context.push('${context.currentPath}/mark-or-note');
+                                      break;
+                                    // case DrawerOptionEnum.penalties:
+                                    //   break;
+                                    case DrawerOptionEnum.shift:
+                                      context.push('${context.currentPath}/shift');
+                                      break;
+                                    case DrawerOptionEnum.addGuard:
+                                      context.push('${context.currentPath}/guard-list');
+                                      break;
+                                    case DrawerOptionEnum.logOut:
+                                      logout(
+                                        context,
+                                        onTap: () => context.read<ProfileBloc>().add(UserLogoutRequested()),
+                                      );
+                                      break;
+                                    case DrawerOptionEnum.createSite:
+                                      context.push('${context.currentPath}/create-site-list');
+                                      break;
+                                    case DrawerOptionEnum.shifting:
+                                      context.push('${context.currentPath}/create-shift');
+                                      break;
 
-                          Expanded(
-                            child: ListView.separated(
-                              padding: EdgeInsets.zero.copyWith(bottom: Spacing.medium),
-                              shrinkWrap: true,
-                              itemCount: state.drawerOptionsList.length,
-                              itemBuilder: (context, index) {
-                                return MenuListWidget(
-                                  icon: state.drawerOptionsList[index].icon,
-                                  title: state.drawerOptionsList[index].title,
-                                  onTap: () {
-                                    final option = state.drawerOptionsList[index];
-                                    switch (option) {
-                                      case DrawerOptionEnum.attendance:
-                                        context.push('${context.currentPath}/attendance');
-                                        break;
-                                      case DrawerOptionEnum.leave:
-                                        context.push('${context.currentPath}/leave');
-                                        break;
-                                      case DrawerOptionEnum.visitor:
-                                        context.push('${context.currentPath}/visitor-log');
-                                        break;
-                                      case DrawerOptionEnum.sos:
-                                        context.push('${context.currentPath}/sos-screen');
-                                        break;
-                                      case DrawerOptionEnum.instruction:
-                                        context.push('${context.currentPath}/instruction');
-                                        break;
-                                      case DrawerOptionEnum.payroll:
-                                        context.push('${context.currentPath}/payroll');
-                                        break;
-                                      case DrawerOptionEnum.mark:
-                                        context.push('${context.currentPath}/mark-or-note');
-                                        break;
-                                      // case DrawerOptionEnum.penalties:
-                                      //   break;
-                                      case DrawerOptionEnum.shift:
-                                        context.push('${context.currentPath}/shift');
-                                        break;
-                                      case DrawerOptionEnum.addGuard:
-                                        context.push('${context.currentPath}/guard-list');
-                                        break;
-                                      case DrawerOptionEnum.logOut:
-                                        logout(
-                                          context,
-                                          onTap: () => context.read<ProfileBloc>().add(UserLogoutRequested()),
-                                        );
-                                        break;
-                                      case DrawerOptionEnum.createSite:
-                                        context.push('${context.currentPath}/create-site-list');
-                                        break;
-                                      case DrawerOptionEnum.shifting:
-                                        context.push('${context.currentPath}/create-shift');
-                                    }
-                                  },
-                                );
-                              },
-                              separatorBuilder: (context, index) => const CommonDivider(paddingSize: Spacing.medium),
-                            ),
+                                    case DrawerOptionEnum.assignGuard:
+                                      context.push('${context.currentPath}/assign-guard');
+                                      break;
+                                  }
+                                },
+                              );
+                            },
+                            separatorBuilder: (context, index) => const CommonDivider(paddingSize: Spacing.medium),
                           ),
+                        ),
 
-                          Gap(context.bottomPadding),
-                        ],
-                      ),
+                        Gap(context.bottomPadding),
+                      ],
                     ),
                   ),
                 ],

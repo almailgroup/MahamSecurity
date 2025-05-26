@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/guard_model.dart';
+import 'package:security_saas/src/data/model/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
@@ -12,9 +13,12 @@ import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guar
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/widgets/guard_entry_form.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class GuardEntryScreen extends StatelessWidget {
-  const GuardEntryScreen({super.key});
+  final GuardResponseData? args;
+
+  const GuardEntryScreen({super.key, this.args});
 
   void _onStatusChanged(BuildContext context, GuardEntryState state) {
     if (state.status case ProgressStatusSuccess<GuardData>()) {
@@ -25,11 +29,14 @@ class GuardEntryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Log.debug('Arguments ${args?.name}');
+
     return BlocProvider(
       create:
           (context) => GuardEntryCubit(
-            authRepository: RepositoryProvider.of(context),
+            args: args,
             userRepository: RepositoryProvider.of(context),
+            guardRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
       child: BlocListener<GuardEntryCubit, GuardEntryState>(
@@ -41,8 +48,23 @@ class GuardEntryScreen extends StatelessWidget {
   }
 }
 
-class _GuardEntryView extends StatelessWidget {
+class _GuardEntryView extends StatefulWidget {
   const _GuardEntryView();
+
+  @override
+  State<_GuardEntryView> createState() => _GuardEntryViewState();
+}
+
+class _GuardEntryViewState extends State<_GuardEntryView> {
+  @override
+  void initState() {
+    // TODO: implement initState
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<GuardEntryCubit>().getGuardTypeData();
+    });
+
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,9 +74,9 @@ class _GuardEntryView extends StatelessWidget {
       // await context.read<GuardEntryCubit>().submitEntry(DateTime.now());
       ///pass date time when submitting with API
       await context.read<GuardEntryCubit>().submitEntry();
-      if (context.mounted) {
-        Navigator.of(context).pop(); // or show success message
-      }
+      // if (context.mounted) {
+      //   Navigator.of(context).pop(); // or show success message
+      // }
     }
 
     return Scaffold(
@@ -82,7 +104,11 @@ class _GuardEntryView extends StatelessWidget {
                   Center(
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
-                      child: const Form(child: GuardEntryForm()),
+                      child: BlocBuilder<GuardEntryCubit, GuardEntryState>(
+                        builder: (context, state) {
+                          return Form(child: GuardEntryForm(args: state.args ?? GuardResponseData()));
+                        },
+                      ),
                     ),
                   ),
                 ],

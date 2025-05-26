@@ -51,3 +51,31 @@ class SetPasswordRequest extends Equatable {
   Map<String, dynamic> toJson() => _$SetPasswordRequestToJson(this);
 }
 
+@JsonSerializable()
+class CityListRequest extends Equatable {
+  const CityListRequest({required this.stateId});
+
+  factory CityListRequest.fromJson(Map<String, dynamic> json) => _$CityListRequestFromJson(json);
+  @JsonKey(name: 'state_id')
+  final String? stateId;
+
+  @override
+  List<Object?> get props => [stateId];
+
+  Map<String, dynamic> toJson() => _$CityListRequestToJson(this);
+}
+
+@JsonSerializable()
+class StateListRequest extends Equatable {
+  const StateListRequest({required this.countryId});
+
+  factory StateListRequest.fromJson(Map<String, dynamic> json) => _$StateListRequestFromJson(json);
+
+  @JsonKey(name: 'country_id')
+  final String? countryId;
+
+  @override
+  List<Object?> get props => [countryId];
+
+  Map<String, dynamic> toJson() => _$StateListRequestToJson(this);
+}

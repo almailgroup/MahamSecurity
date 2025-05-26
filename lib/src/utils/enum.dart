@@ -32,13 +32,3 @@ enum UserType {
   const UserType(this.value, this.name);
 }
 
-enum ShiftingTypeEnum {
-  morning('Morning'),
-  afternoon('Afternoon'),
-  evening('Evening'),
-  night('Night');
-
-  final String title;
-
-  const ShiftingTypeEnum(this.title);
-}

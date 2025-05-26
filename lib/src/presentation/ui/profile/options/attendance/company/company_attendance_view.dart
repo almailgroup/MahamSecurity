@@ -1,4 +1,3 @@
-import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -28,8 +27,6 @@ class _CompanyAttendanceView extends StatefulWidget {
 class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textTheme = context.textTheme;
     final l10n = context.localizations;
 
     return Scaffold(appBar: CustomAppBar(title: l10n.attendance), body: const SafeArea(child: SizedBox()));

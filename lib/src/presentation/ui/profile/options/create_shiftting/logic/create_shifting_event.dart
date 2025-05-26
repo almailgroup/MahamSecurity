@@ -6,10 +6,15 @@ final class SetCreateShiftingList extends CreateShiftingEvent {
   SetCreateShiftingList();
 }
 
-final class ChangeShiftingType extends CreateShiftingEvent {
-  final String? type;
+final class GetSitesList extends CreateShiftingEvent {
+  GetSitesList();
+}
 
-  ChangeShiftingType({required this.type});
+final class ChangeDropdownValue extends CreateShiftingEvent {
+  final String? type;
+  final ShiftingDropdownType shiftingDropdownType;
+
+  ChangeDropdownValue({required this.type, required this.shiftingDropdownType});
 }
 
 final class ChangeTime extends CreateShiftingEvent {

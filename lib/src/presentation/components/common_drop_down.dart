@@ -68,6 +68,7 @@ class _CustomDropDownState extends State<CustomDropDown> {
       _updateSelectedItem(widget.items.firstWhereOrNull((element) => element == widget.value));
     }
     _itemList.value = widget.items;
+
     super.initState();
   }
 

@@ -102,7 +102,7 @@ class _HomeViewState extends State<_HomeView> {
         action: [
           const Gap(Spacing.small),
           GestureDetector(
-            onTap: () => context.push('${context.currentPath}/sos_screen'),
+            onTap: () => context.push('${context.currentPath}/sos-screen'),
             child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 32),
           ),
           const Gap(Spacing.large),

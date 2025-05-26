@@ -93,8 +93,6 @@ class _LeaveBalanceTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = context.localizations;
-
     final leaves = [
       {'title': 'Comp Offs', 'consumed': 0, 'available': 0},
       {'title': 'Floater Leave', 'consumed': 0, 'available': 0},

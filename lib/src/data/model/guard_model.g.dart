@@ -7,77 +7,63 @@ part of 'guard_model.dart';
 // **************************************************************************
 
 GuardData _$GuardDataFromJson(Map<String, dynamic> json) => GuardData(
-  name: json['name'] as String,
-  email: json['email'] as String,
-  mobile: json['mobile'] as String,
-  password: json['password'] as String,
-  gender: json['gender'] as String,
-  dateOfBirth: json['dateOfBirth'] as String,
-  height: json['height'] as String,
-  weight: json['weight'] as String,
-  language: json['language'] as String,
-  guardType: json['guardType'] as String,
-  joinDate: json['joinDate'] as String,
-  street: json['street'] as String,
-  city: json['city'] as String,
-  state: json['state'] as String,
-  country: json['country'] as String,
-  zipcode: json['zipcode'] as String,
-  address: json['address'] as String,
-  countryId: json['countryId'] as String,
-  stateId: json['stateId'] as String,
-  cityId: json['cityId'] as String,
+  name: json['name'] as String?,
+  email: json['email'] as String?,
+  mobile: json['mobile'] as String?,
+  password: json['password'] as String?,
+  gender: json['gender'] as String?,
+  dateOfBirth: json['dateOfBirth'] as String?,
+  height: json['height'] as String?,
+  weight: json['weight'] as String?,
+  language: json['language'] as String?,
+  guardType: json['guardType'] as String?,
+  joinDate: json['joinDate'] as String?,
+  street: json['street'] as String?,
+  city: json['city'] as String?,
+  state: json['state'] as String?,
+  country: json['country'] as String?,
+  zipcode: json['zipcode'] as String?,
+  address: json['address'] as String?,
+  countryId: json['countryId'] as String?,
+  stateId: json['stateId'] as String?,
+  cityId: json['cityId'] as String?,
   coordinates:
-      (json['coordinates'] as List<dynamic>)
-          .map((e) => (e as num).toDouble())
+      (json['coordinates'] as List<dynamic>?)
+          ?.map((e) => (e as num).toDouble())
           .toList(),
-  notes: json['notes'] as String,
+  notes: json['notes'] as String?,
   guardDocument:
-      (json['guardDocument'] as List<dynamic>)
-          .map((e) => GuardDocument.fromJson(e as Map<String, dynamic>))
+      (json['guardDocument'] as List<dynamic>?)
+          ?.map((e) => GuardDocument.fromJson(e as Map<String, dynamic>))
           .toList(),
+  guardId: json['guardId'] as String?,
+  id: json['_id'] as String?,
 );
 
 Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
-  'name': instance.name,
-  'email': instance.email,
-  'mobile': instance.mobile,
-  'password': instance.password,
-  'gender': instance.gender,
-  'dateOfBirth': instance.dateOfBirth,
-  'height': instance.height,
-  'weight': instance.weight,
-  'language': instance.language,
-  'guardType': instance.guardType,
-  'joinDate': instance.joinDate,
-  'street': instance.street,
-  'city': instance.city,
-  'state': instance.state,
-  'country': instance.country,
-  'zipcode': instance.zipcode,
-  'address': instance.address,
-  'countryId': instance.countryId,
-  'stateId': instance.stateId,
-  'cityId': instance.cityId,
-  'coordinates': instance.coordinates,
-  'notes': instance.notes,
-  'guardDocument': instance.guardDocument.map((e) => e.toJson()).toList(),
+  if (instance.id case final value?) '_id': value,
+  if (instance.name case final value?) 'name': value,
+  if (instance.email case final value?) 'email': value,
+  if (instance.mobile case final value?) 'mobile': value,
+  if (instance.password case final value?) 'password': value,
+  if (instance.gender case final value?) 'gender': value,
+  if (instance.dateOfBirth case final value?) 'dateOfBirth': value,
+  if (instance.height case final value?) 'height': value,
+  if (instance.weight case final value?) 'weight': value,
+  if (instance.language case final value?) 'language': value,
+  if (instance.guardType case final value?) 'guardType': value,
+  if (instance.joinDate case final value?) 'joinDate': value,
+  if (instance.street case final value?) 'street': value,
+  if (instance.city case final value?) 'city': value,
+  if (instance.state case final value?) 'state': value,
+  if (instance.country case final value?) 'country': value,
+  if (instance.zipcode case final value?) 'zipcode': value,
+  if (instance.address case final value?) 'address': value,
+  if (instance.countryId case final value?) 'countryId': value,
+  if (instance.stateId case final value?) 'stateId': value,
+  if (instance.cityId case final value?) 'cityId': value,
+  if (instance.guardId case final value?) 'guardId': value,
+  if (instance.coordinates case final value?) 'coordinates': value,
+  if (instance.notes case final value?) 'notes': value,
+  if (instance.guardDocument case final value?) 'guardDocument': value,
 };
-
-GuardDocument _$GuardDocumentFromJson(Map<String, dynamic> json) =>
-    GuardDocument(
-      name: json['name'] as String,
-      size: (json['size'] as num).toInt(),
-      type: json['type'] as String,
-      path: json['path'] as String,
-      thumbnail: json['thumbnail'] as String?,
-    );
-
-Map<String, dynamic> _$GuardDocumentToJson(GuardDocument instance) =>
-    <String, dynamic>{
-      'name': instance.name,
-      'size': instance.size,
-      'type': instance.type,
-      'path': instance.path,
-      'thumbnail': instance.thumbnail,
-    };

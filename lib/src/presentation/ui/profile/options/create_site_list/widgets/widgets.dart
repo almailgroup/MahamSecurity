@@ -4,7 +4,6 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
@@ -12,15 +11,15 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 
-class VisitorItemShimmer extends StatelessWidget {
-  const VisitorItemShimmer({super.key});
+class SiteItemShimmer extends StatelessWidget {
+  const SiteItemShimmer({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const TransparentCard(
+        child: const TransparentCard(shape: BorderRadius.all(RadiusValues.medium),
           margin: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
           child: ListTile(
             leading: IconShimmer(),
@@ -64,11 +63,37 @@ class SliverSiteList extends StatelessWidget {
   }
 }
 
-class VisitorItemView extends StatelessWidget {
-  const VisitorItemView({super.key, required this.data, required this.onTapEdit, required this.onTapDelete});
+class SiteList extends StatelessWidget {
+  const SiteList({super.key, required this.itemCount, required this.itemBuilder});
+
+  final int itemCount;
+  final NullableIndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView.separated(padding: const EdgeInsetsDirectional.only(top: Spacing.large),
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+        separatorBuilder: (context, index) => const Gap(Spacing.large),
+      ),
+    );
+  }
+}
+class SiteItemView extends StatelessWidget {
+  const SiteItemView({
+    super.key,
+    required this.data,
+    required this.onTapEdit,
+    required this.onTapDelete,
+    required this.onTapActiveInactive,
+  });
 
   final SiteData data;
   final VoidCallback onTapEdit;
+  final VoidCallback onTapActiveInactive;
   final VoidCallback onTapDelete;
 
   @override
@@ -103,7 +128,38 @@ class VisitorItemView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(data.name ?? '', style: context.textTheme.titleMedium),
+                            Row(
+                              children: [
+                                Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
+                                const Gap(Spacing.xSmall),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      height: 8,
+                                      width: 8,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color:
+                                            data.isActive == 1
+                                                ? StatusColor.of(context).success
+                                                : context.colorScheme.error,
+                                      ),
+                                    ),
+                                    const Gap(Spacing.xSmall),
+                                    Text(
+                                      data.isActive == 1 ? 'Active' : 'Inactive',
+                                      style: context.textTheme.bodyMedium?.copyWith(
+                                        color:
+                                            data.isActive == 1
+                                                ? StatusColor.of(context).success.applyOpacity(0.6)
+                                                : context.colorScheme.error.applyOpacity(0.6),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             iconTextRow(
                               icon: Icons.phone,
@@ -136,6 +192,17 @@ class VisitorItemView extends StatelessWidget {
                   ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
+                TextButton(
+                  style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                  onPressed: onTapActiveInactive,
+                  child: Text(
+                    data.isActive == 1 ? 'InActive' : 'Active',
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
+                    ),
+                  ),
+                ),
+                const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
                     Expanded(
@@ -152,7 +219,13 @@ class VisitorItemView extends StatelessWidget {
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapDelete,
+                        onPressed:
+                            /*data.isActive == 1
+                                ?*/
+                            onTapDelete,
+                        /*: () {
+                                  showErrorMessage(context: context, content: 'Please active site to delete.');
+                                }*/
                         child: Text(
                           AppLocalizations.of(context).delete,
                           style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),

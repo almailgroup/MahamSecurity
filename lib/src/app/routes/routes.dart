@@ -3,8 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
+import 'package:security_saas/src/data/model/guard_response_data.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/security_attendance_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 
 extension BuildContextExtension on BuildContext {
@@ -66,7 +66,7 @@ class AppRoutes with ChangeNotifier {
               if (showIntro) {
                 return null;
               } else if (showAuth) {
-                return '/home';
+                return '/login';
               } else {
                 return '/home';
               }
@@ -141,6 +141,8 @@ class AppRoutes with ChangeNotifier {
                 builder: (context, state) => const VisitorListScreen(),
                 routes: [GoRoute(path: 'visitor-entry', builder: (context, state) => const VisitorEntryScreen())],
               ),
+
+              /// profile
               GoRoute(
                 path: 'profile',
                 builder: (context, state) => const ProfileView(),
@@ -255,14 +257,26 @@ class AppRoutes with ChangeNotifier {
                   ///Create Shifting
                   GoRoute(path: 'create-shift', builder: (context, state) => const CreateShiftingScreen()),
 
+                  ///Assign Guard
+                  GoRoute(path: 'assign-guard', builder: (context, state) => const AssignGuardView()),
+
                   ///add guard screen
                   GoRoute(
                     path: 'guard-list',
                     builder: (context, state) => const GuardListScreen(),
-                    routes: [GoRoute(path: 'guard-entry', builder: (context, state) => const GuardEntryScreen(),routes: [
-                      GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
-
-                    ]),],
+                    routes: [
+                      GoRoute(
+                        path: 'guard-entry',
+                        builder: (context, state) {
+                          GuardResponseData? data;
+                          if (state.extra is GuardResponseData?) {
+                            data = state.extra as GuardResponseData?;
+                          }
+                          return GuardEntryScreen(args: data);
+                        },
+                        routes: [GoRoute(path: 'location-view', builder: (context, state) => const LocationView())],
+                      ),
+                    ],
                   ),
 
                   ///createSiteList screen
@@ -293,6 +307,9 @@ class AppRoutes with ChangeNotifier {
                               email: data?.email,
                               password: data?.password,
                               siteId: data?.siteId,
+                              mobileCode: data?.mobileCode,
+                              stateId: data?.stateId,
+                              cityId: data?.cityId,
                             ),
                           );
                         },
@@ -309,7 +326,7 @@ class AppRoutes with ChangeNotifier {
                 routes: [
                   GoRoute(
                     path: 'attendance',
-                    builder: (context, state) => const SecurityAttendanceView(),
+                    builder: (context, state) => const AttendanceView(),
                     routes: [
                       GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
                     ],

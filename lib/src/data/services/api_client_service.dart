@@ -7,6 +7,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/guard_model.dart';
+import 'package:security_saas/src/data/model/guard_response_data.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/utils/log.dart';
@@ -58,10 +59,6 @@ class ApiClientService {
     );
   }
 
-  Future<void> addGuard(GuardData request) async {
-    await _dioClient.post<dynamic>('/user/auth/login', data: request.toJson());
-  }
-
   Future<void> userLogout() async {
     await _dioClient.patch<dynamic>('/user/auth/log-out');
   }
@@ -69,6 +66,13 @@ class ApiClientService {
   ///forgot-password
   Future<ForgotPasswordResponse> forgotPassword(Map<String, dynamic> request) async {
     final response = await _dioClient.post<dynamic>('/user/auth/forgot-password', data: request);
+    return _parseResponseData(response, (responseData) {
+      return ForgotPasswordResponse.fromJson(responseData as Map<String, dynamic>);
+    });
+  }
+
+  Future<ForgotPasswordResponse> listCountry(Map<String, dynamic> request) async {
+    final response = await _dioClient.post<dynamic>('/countries/list-countries', data: request);
     return _parseResponseData(response, (responseData) {
       return ForgotPasswordResponse.fromJson(responseData as Map<String, dynamic>);
     });
@@ -88,11 +92,19 @@ class ApiClientService {
   }
 
   Future<void> createSite(AddSiteRequest request) async {
-    await _dioClient.post<dynamic>('/site/add-site', data: request.toJson());
+    await _dioClient.post<dynamic>(
+      '/site/add-site',
+      data: request.toJson(),
+      options: Options(headers: {'env': 'test'}),
+    );
   }
 
   Future<void> updateSite(AddSiteRequest request) async {
-    await _dioClient.put<dynamic>('/site/update-site', data: request.toJson());
+    await _dioClient.put<dynamic>(
+      '/site/update-site',
+      data: request.toJson(),
+      options: Options(headers: {'env': 'test'}),
+    );
   }
 
   Future<List<SiteData>> getSitesList(PaginationRequest paginationRequest) async {
@@ -117,27 +129,6 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => UserData.fromJson(responseData as Map<String, dynamic>));
   }
 
-  Future<List<CountryModel>> getCountryList() async {
-    final response = await _dioClient.get<dynamic>('/user/get-countries');
-    return _parseResponseData(response, (data) {
-      return (data as List).map((item) => CountryModel.fromJson(item as Map<String, dynamic>)).toList();
-    });
-  }
-
-  Future<List<StateModel>> getStateList() async {
-    final response = await _dioClient.get<dynamic>('/user/get-states');
-    return _parseResponseData(response, (data) {
-      return (data as List).map((item) => StateModel.fromJson(item as Map<String, dynamic>)).toList();
-    });
-  }
-
-  Future<List<CityModel>> getCityList() async {
-    final response = await _dioClient.get<dynamic>('/user/get-cities');
-    return _parseResponseData(response, (data) {
-      return (data as List).map((item) => CityModel.fromJson(item as Map<String, dynamic>)).toList();
-    });
-  }
-
   Future<void> updateUserProfile(UpdateProfileRequest request) async {
     await _dioClient.put<dynamic>('/user/update-personal-profile', data: request.toJson());
   }
@@ -153,6 +144,40 @@ class ApiClientService {
 
   //endregion ---------------------------------------- User ----------------------------------------
 
+  // region ---------------------------------------- Guard ----------------------------------------
+
+  Future<void> addGuard(GuardData request) async {
+    Log.debug('client service logs ${request.toJson().remove('_id')}');
+    await _dioClient.post<dynamic>('/gaurd/add-guard', data: request.toJson());
+  }
+
+  Future<List<GuardResponseData>> getGuardsList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/gaurd/guard-list', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, GuardResponseData.fromJson));
+  }
+
+  Future<List<GuardType>> getGuardType(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/gaurd/get-guard-types',
+      queryParameters: paginationRequest.toJson(),
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, GuardType.fromJson));
+  }
+
+  Future<void> updateGuard(GuardData request) async {
+    await _dioClient.put<dynamic>('/gaurd/update-guard', data: request.toJson());
+  }
+
+  Future<void> deleteGuard(DeleteGuard request) async {
+    await _dioClient.delete<dynamic>('/gaurd/delete-guard', queryParameters: request.toJson());
+  }
+
+  Future<void> activeInactiveGuard(DeleteGuard request) async {
+    await _dioClient.patch<dynamic>('/site/site-status', queryParameters: request.toJson());
+  }
+
+  //endregion ---------------------------------------- Guard ----------------------------------------
+
   // region ---------------------------------------- Common ----------------------------------------
 
   Future<AppVersionData> getVersionData(String platform) async {
@@ -161,6 +186,21 @@ class ApiClientService {
       response,
       (responseData) => AppVersionData.fromJson(responseData as Map<String, dynamic>),
     );
+  }
+
+  Future<List<CountryModel>> getCountryList() async {
+    final response = await _dioClient.get<dynamic>('/countries/list-countries');
+    return _parseResponseData(response, (responseData) => _parseList(responseData, CountryModel.fromJson));
+  }
+
+  Future<List<StateModel>> getStateList(StateListRequest request) async {
+    final response = await _dioClient.get<dynamic>('/countries/list-states', queryParameters: request.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, StateModel.fromJson));
+  }
+
+  Future<List<CityModel>> getCityList(CityListRequest request) async {
+    final response = await _dioClient.get<dynamic>('/countries/list-cities', queryParameters: request.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, CityModel.fromJson));
   }
 
   //endregion ---------------------------------------- Common ----------------------------------------

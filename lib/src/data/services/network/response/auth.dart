@@ -105,7 +105,7 @@ class UploadFileResponse extends Equatable {
   Map<String, dynamic> toJson() => _$UploadFileResponseToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(includeIfNull: false)
 class AddSiteRequest extends Equatable {
   const AddSiteRequest({
     this.siteId,
@@ -113,13 +113,12 @@ class AddSiteRequest extends Equatable {
     required this.email,
     required this.password,
     required this.mobile,
-    required this.street,
     required this.city,
     required this.state,
     required this.country,
-    required this.zipcode,
     required this.countryId,
-    required this.coordinates,
+    required this.stateId,
+    required this.cityId,
     required this.address,
   });
 
@@ -130,14 +129,13 @@ class AddSiteRequest extends Equatable {
   final String email;
   final String password;
   final String mobile;
-  final String street;
   final String city;
   final String state;
   final String country;
-  final String zipcode;
   final String address;
   final String countryId;
-  final List<double> coordinates;
+  final String stateId;
+  final String cityId;
 
   @override
   List<Object?> get props => [
@@ -146,14 +144,13 @@ class AddSiteRequest extends Equatable {
     email,
     password,
     mobile,
-    street,
+    cityId,
     city,
     state,
     country,
-    zipcode,
-    address,
+    stateId,
     countryId,
-    coordinates,
+    cityId,
   ];
 
   Map<String, dynamic> toJson() => _$AddSiteRequestToJson(this);

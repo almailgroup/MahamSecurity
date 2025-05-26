@@ -1,4 +1,3 @@
-import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -84,19 +83,18 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                       onTapEdit: () {
                         onEditMarkOrNote(
                           context,
-                          onTap:
-                              () {
-                                context.pop();
-                                context.push(
-                                '${context.currentPath}/add-mark-or-note',
-                                extra: AddMarkOrNoteArgs(
-                                  moduleType: NotesType.edit.value,
-                                  title: 'Guards to Report',
-                                  description: "It's a key tool for guards to report unusual events, routine checks.",
-                                  date: '15-11-2025',
-                                ),
-                              );
-                              },
+                          onTap: () {
+                            context.pop();
+                            context.push(
+                              '${context.currentPath}/add-mark-or-note',
+                              extra: AddMarkOrNoteArgs(
+                                moduleType: NotesType.edit.value,
+                                title: 'Guards to Report',
+                                description: "It's a key tool for guards to report unusual events, routine checks.",
+                                date: '15-11-2025',
+                              ),
+                            );
+                          },
                         );
                       },
                       onTapDelete: () {
@@ -124,8 +122,6 @@ class _MarkOrNoteShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-
     return const CommonCard(
       child: Column(
         children: [

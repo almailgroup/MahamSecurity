@@ -1,14 +1,9 @@
 import 'dart:async';
 
 import 'package:cross_file/cross_file.dart';
-import 'package:cross_file/cross_file.dart';
-import 'package:dio/dio.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http_parser/http_parser.dart';
-import 'package:http_parser/http_parser.dart';
-import 'package:injectable/injectable.dart';
-import 'package:mime/mime.dart' as mime;
 import 'package:mime/mime.dart' as mime;
 import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
@@ -122,7 +117,7 @@ final class UserRepository extends BaseRepository {
       Map<String, dynamic> data = {
         'files': multipartFiles,
       };
-
+      Log.debug('Multipart Files ${multipartFiles.length}');
       final formData = FormData.fromMap({'upload': data, 'type': type});
 
       final response = await _apiClientService.uploadProfilePicture(formData);

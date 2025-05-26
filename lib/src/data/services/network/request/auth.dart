@@ -79,3 +79,17 @@ class DeleteSite extends Equatable {
 
   Map<String, dynamic> toJson() => _$DeleteSiteToJson(this);
 }
+
+@JsonSerializable()
+class DeleteGuard extends Equatable {
+  const DeleteGuard({required this.guardId});
+
+  factory DeleteGuard.fromJson(Map<String, dynamic> json) => _$DeleteGuardFromJson(json);
+
+  final String guardId;
+
+  @override
+  List<Object?> get props => [guardId];
+
+  Map<String, dynamic> toJson() => _$DeleteGuardToJson(this);
+}

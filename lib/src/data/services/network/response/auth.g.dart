@@ -95,32 +95,27 @@ AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
       email: json['email'] as String,
       password: json['password'] as String,
       mobile: json['mobile'] as String,
-      street: json['street'] as String,
       city: json['city'] as String,
       state: json['state'] as String,
       country: json['country'] as String,
-      zipcode: json['zipcode'] as String,
       countryId: json['countryId'] as String,
-      coordinates:
-          (json['coordinates'] as List<dynamic>)
-              .map((e) => (e as num).toDouble())
-              .toList(),
+      stateId: json['stateId'] as String,
+      cityId: json['cityId'] as String,
       address: json['address'] as String,
     );
 
 Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
     <String, dynamic>{
-      'siteId': instance.siteId,
+      if (instance.siteId case final value?) 'siteId': value,
       'name': instance.name,
       'email': instance.email,
       'password': instance.password,
       'mobile': instance.mobile,
-      'street': instance.street,
       'city': instance.city,
       'state': instance.state,
       'country': instance.country,
-      'zipcode': instance.zipcode,
       'address': instance.address,
       'countryId': instance.countryId,
-      'coordinates': instance.coordinates,
+      'stateId': instance.stateId,
+      'cityId': instance.cityId,
     };

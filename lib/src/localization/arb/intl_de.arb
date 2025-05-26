@@ -173,5 +173,7 @@
   "createShifting": "Create Shifting",
   "dutyType": "Duty Type",
   "selectDutyType": "Select Duty Type",
-  "toTime": "To Time"
+  "toTime": "To Time",
+  "site": "Site",
+  "selectSite": "Select Site"
 }

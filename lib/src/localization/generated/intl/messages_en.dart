@@ -76,6 +76,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "date": MessageLookupByLibrary.simpleMessage("Date"),
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("Date of Birth"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
+    "deleteGuardDesc": MessageLookupByLibrary.simpleMessage(
+      "Are you sure you want to delete this guard?",
+    ),
     "deleteMarkOrNote": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to delete?",
     ),
@@ -122,7 +125,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyVisitorTitle": MessageLookupByLibrary.simpleMessage(
       "No visitors yet",
     ),
-    "enterFirstName": MessageLookupByLibrary.simpleMessage("Enter first name"),
+    "enterFirstName": MessageLookupByLibrary.simpleMessage("Enter full name"),
     "enterFullName": MessageLookupByLibrary.simpleMessage("Enter full name"),
     "enterHeight": MessageLookupByLibrary.simpleMessage("Enter Height"),
     "enterLastName": MessageLookupByLibrary.simpleMessage("Enter last name"),
@@ -133,7 +136,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "enterPurpose": MessageLookupByLibrary.simpleMessage("Enter purpose"),
     "enterWeight": MessageLookupByLibrary.simpleMessage("Enter Weight"),
     "enterYourEmailAddress": MessageLookupByLibrary.simpleMessage(
-      "Enter your email address...",
+      "Enter your email address",
     ),
     "enterYourPassword": MessageLookupByLibrary.simpleMessage(
       "Enter Your Password",
@@ -195,7 +198,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "general": MessageLookupByLibrary.simpleMessage("General:"),
     "getStarted": MessageLookupByLibrary.simpleMessage("Get Started"),
     "guardEntryTitle": MessageLookupByLibrary.simpleMessage("Guard Entry"),
-    "height": MessageLookupByLibrary.simpleMessage("Height"),
+    "height": MessageLookupByLibrary.simpleMessage("Height (in cm)"),
     "helpLegal": MessageLookupByLibrary.simpleMessage("Help & Legal"),
     "hintJoinDate": MessageLookupByLibrary.simpleMessage("Enter Join Date"),
     "instruction": MessageLookupByLibrary.simpleMessage("Instruction"),
@@ -318,6 +321,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Securing the world, Digitally",
     ),
     "selectDutyType": MessageLookupByLibrary.simpleMessage("Select Duty Type"),
+    "selectSite": MessageLookupByLibrary.simpleMessage("Select Site"),
     "serverErrorDescription": MessageLookupByLibrary.simpleMessage(
       "We are experiencing some server issues, we apologises for inconvenience. Please try again after few minutes.",
     ),
@@ -330,6 +334,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "signInDesc": MessageLookupByLibrary.simpleMessage(
       "Sign in to access your account",
     ),
+    "site": MessageLookupByLibrary.simpleMessage("Site"),
     "skip": MessageLookupByLibrary.simpleMessage("Skip"),
     "storagePermissionLabel": MessageLookupByLibrary.simpleMessage("Storage"),
     "success": MessageLookupByLibrary.simpleMessage("Success"),
@@ -381,7 +386,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "visitorEntryTitle": MessageLookupByLibrary.simpleMessage("Visitor Entry"),
     "visitorScreenTitle": MessageLookupByLibrary.simpleMessage("Visitor List"),
-    "weight": MessageLookupByLibrary.simpleMessage("Weight"),
+    "weight": MessageLookupByLibrary.simpleMessage("Weight (in kg)"),
     "welcome": MessageLookupByLibrary.simpleMessage("Welcome,"),
     "whoopsThisInformationIsNotAvailableForAMoment":
         MessageLookupByLibrary.simpleMessage(

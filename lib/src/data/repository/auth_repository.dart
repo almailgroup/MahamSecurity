@@ -1,17 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:retry/retry.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/city_list_model.dart';
-import 'package:security_saas/src/data/model/country_list_model.dart';
-import 'package:security_saas/src/data/model/state_list_model.dart';
-
-import '../../utils/log.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 final class AuthRepository extends BaseRepository {
   AuthRepository({
@@ -130,29 +125,4 @@ final class AuthRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
-
-  Future<List<CountryModel>> getCountryList() async {
-    try {
-      return  await _apiClientService.getCountryList();
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
-  Future<List<StateModel>> getStateList() async {
-    try {
-      return  await _apiClientService.getStateList();
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
-  Future<List<CityModel>> getCityList() async {
-    try {
-      return  await _apiClientService.getCityList();
-    } catch (error, stackTrace) {
-      throw transformError(error, stackTrace);
-    }
-  }
-
 }

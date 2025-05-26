@@ -52,6 +52,7 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
             DrawerOptionEnum.addGuard,
             DrawerOptionEnum.attendance,
             DrawerOptionEnum.shifting,
+            DrawerOptionEnum.assignGuard,
             DrawerOptionEnum.logOut,
           ];
         default:

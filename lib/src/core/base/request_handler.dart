@@ -29,6 +29,7 @@ abstract mixin class RequestHandler {
         retryIf: (exception) => exception is SessionExpiredException || exception is NetworkConnectionException,
         maxDelay: Durations.medium2,
       );
+      loadingHandler?.call(false);
     } catch (error, stackTrace) {
       if (throwOnError) {
         if (error is InvalidSessionException) handleError(error, null);

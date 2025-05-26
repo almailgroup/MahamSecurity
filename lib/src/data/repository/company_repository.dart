@@ -6,47 +6,37 @@ import 'package:security_saas/src/utils/constants.dart';
 import '../model/site_list_model.dart';
 
 final class CompanyRepository extends BaseRepository {
-  CompanyRepository({
-    required LocalStorageService localStorageService,
-    required ApiClientService apiClientService,
-    required FirebaseService firebaseService,
-    required AppEnvironment environment,
-  }) : _localStorageService = localStorageService,
-       _apiClientService = apiClientService,
-       _firebaseService = firebaseService;
+  CompanyRepository({required ApiClientService apiClientService, required AppEnvironment environment})
+    : _apiClientService = apiClientService;
 
-  final LocalStorageService _localStorageService;
   final ApiClientService _apiClientService;
-  final FirebaseService _firebaseService;
 
   Future<bool> createSite({
     required String name,
     required String email,
     required String password,
     required String mobile,
-    required String street,
+    required String cityId,
     required String city,
     required String state,
     required String country,
-    required String zipcode,
+    required String stateId,
     required String countryId,
-    required List<double> coordinates,
     required String address,
   }) async {
     try {
       await _apiClientService.createSite(
         AddSiteRequest(
+          cityId: cityId,
+          stateId: stateId,
           name: name,
           email: email,
           password: password,
           mobile: mobile,
-          street: street,
           city: city,
           state: state,
           country: country,
-          zipcode: zipcode,
           countryId: countryId,
-          coordinates: coordinates,
           address: address,
         ),
       );
@@ -62,13 +52,12 @@ final class CompanyRepository extends BaseRepository {
     required String email,
     required String password,
     required String mobile,
-    required String street,
+    required String cityId,
     required String city,
     required String state,
     required String country,
-    required String zipcode,
+    required String stateId,
     required String countryId,
-    required List<double> coordinates,
     required String address,
   }) async {
     try {
@@ -79,13 +68,12 @@ final class CompanyRepository extends BaseRepository {
           email: email,
           password: password,
           mobile: mobile,
-          street: street,
+          cityId: cityId,
           city: city,
           state: state,
           country: country,
-          zipcode: zipcode,
+          stateId: stateId,
           countryId: countryId,
-          coordinates: coordinates,
           address: address,
         ),
       );

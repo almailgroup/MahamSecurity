@@ -430,10 +430,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Enter first name`
+  /// `Enter full name`
   String get enterFirstName {
     return Intl.message(
-      'Enter first name',
+      'Enter full name',
       name: 'enterFirstName',
       desc: '',
       args: [],
@@ -450,10 +450,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Enter your email address...`
+  /// `Enter your email address`
   String get enterYourEmailAddress {
     return Intl.message(
-      'Enter your email address...',
+      'Enter your email address',
       name: 'enterYourEmailAddress',
       desc: '',
       args: [],
@@ -1565,14 +1565,14 @@ class AppLocalizations {
     );
   }
 
-  /// `Height`
+  /// `Height (in cm)`
   String get height {
-    return Intl.message('Height', name: 'height', desc: '', args: []);
+    return Intl.message('Height (in cm)', name: 'height', desc: '', args: []);
   }
 
-  /// `Weight`
+  /// `Weight (in kg)`
   String get weight {
-    return Intl.message('Weight', name: 'weight', desc: '', args: []);
+    return Intl.message('Weight (in kg)', name: 'weight', desc: '', args: []);
   }
 
   /// `Enter Height`
@@ -1678,6 +1678,26 @@ class AppLocalizations {
   /// `To Time`
   String get toTime {
     return Intl.message('To Time', name: 'toTime', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to delete this guard?`
+  String get deleteGuardDesc {
+    return Intl.message(
+      'Are you sure you want to delete this guard?',
+      name: 'deleteGuardDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site`
+  String get site {
+    return Intl.message('Site', name: 'site', desc: '', args: []);
+  }
+
+  /// `Select Site`
+  String get selectSite {
+    return Intl.message('Select Site', name: 'selectSite', desc: '', args: []);
   }
 }
 

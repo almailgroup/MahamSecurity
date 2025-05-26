@@ -41,3 +41,15 @@ Map<String, dynamic> _$SetPasswordRequestToJson(SetPasswordRequest instance) =>
       'newPassword': instance.newPassword,
       'confirmPassword': instance.confirmPassword,
     };
+
+CityListRequest _$CityListRequestFromJson(Map<String, dynamic> json) =>
+    CityListRequest(stateId: json['state_id'] as String?);
+
+Map<String, dynamic> _$CityListRequestToJson(CityListRequest instance) =>
+    <String, dynamic>{'state_id': instance.stateId};
+
+StateListRequest _$StateListRequestFromJson(Map<String, dynamic> json) =>
+    StateListRequest(countryId: json['country_id'] as String?);
+
+Map<String, dynamic> _$StateListRequestToJson(StateListRequest instance) =>
+    <String, dynamic>{'country_id': instance.countryId};

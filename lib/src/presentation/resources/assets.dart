@@ -35,6 +35,8 @@ abstract interface class SvgIcons {
   static const String icnClock = '${_path}icn_clock.svg';
   static const String icnDownload = '${_path}icn_download.svg';
   static const String location = '${_path}location.svg';
+  static const String pdf = '${_path}pdf.svg';
+  static const String imageUpload = '${_path}image_upload.svg';
 
   static const String icnCamera = '${_path}icn_camera.svg';
   static const String icnGallery = '${_path}icn_gallery.svg';

@@ -52,3 +52,9 @@ DeleteSite _$DeleteSiteFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$DeleteSiteToJson(DeleteSite instance) =>
     <String, dynamic>{'siteId': instance.siteId};
+
+DeleteGuard _$DeleteGuardFromJson(Map<String, dynamic> json) =>
+    DeleteGuard(guardId: json['guardId'] as String);
+
+Map<String, dynamic> _$DeleteGuardToJson(DeleteGuard instance) =>
+    <String, dynamic>{'guardId': instance.guardId};

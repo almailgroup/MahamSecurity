@@ -4,7 +4,7 @@ part 'country_list_model.g.dart';
 
 @JsonSerializable()
 class CountryModel {
-  @JsonKey(name: "_id")
+  @JsonKey(name: '_id')
   final String? id;
   final String? code;
   final String? name;
@@ -13,15 +13,7 @@ class CountryModel {
   final double? shippingCharge;
   final int? deliveryDays;
 
-  CountryModel({
-    this.id,
-    this.code,
-    this.name,
-    this.phonecode,
-    this.isActive,
-    this.shippingCharge,
-    this.deliveryDays,
-  });
+  CountryModel({this.id, this.code, this.name, this.phonecode, this.isActive, this.shippingCharge, this.deliveryDays});
 
   CountryModel copyWith({
     String? id,
@@ -31,16 +23,15 @@ class CountryModel {
     int? isActive,
     double? shippingCharge,
     int? deliveryDays,
-  }) =>
-      CountryModel(
-        id: id ?? this.id,
-        code: code ?? this.code,
-        name: name ?? this.name,
-        phonecode: phonecode ?? this.phonecode,
-        isActive: isActive ?? this.isActive,
-        shippingCharge: shippingCharge ?? this.shippingCharge,
-        deliveryDays: deliveryDays ?? this.deliveryDays,
-      );
+  }) => CountryModel(
+    id: id ?? this.id,
+    code: code ?? this.code,
+    name: name ?? this.name,
+    phonecode: phonecode ?? this.phonecode,
+    isActive: isActive ?? this.isActive,
+    shippingCharge: shippingCharge ?? this.shippingCharge,
+    deliveryDays: deliveryDays ?? this.deliveryDays,
+  );
 
   factory CountryModel.fromJson(Map<String, dynamic> json) => _$CountryModelFromJson(json);
 

@@ -5,7 +5,12 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/city_list_model.dart';
+import 'package:security_saas/src/data/model/country_list_model.dart';
+import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/services/network/request/user.dart';
 import 'package:security_saas/src/utils/constants.dart';
+import 'package:security_saas/src/utils/log.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 final class CommonRepository extends BaseRepository {
@@ -88,6 +93,32 @@ final class CommonRepository extends BaseRepository {
       launchUrlString(storeDeeplinkUrl, mode: LaunchMode.externalNonBrowserApplication);
     } else {
       launchUrlString(storeUniversalUrl, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<List<CountryModel>> getCountryList() async {
+    try {
+      final response = await _apiClientService.getCountryList();
+      Log.debug('rsposnoce==>$response');
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<StateModel>> getStateList({required String countryId}) async {
+    try {
+      return await _apiClientService.getStateList(StateListRequest(countryId: countryId));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<CityModel>> getCityList({required String stateId}) async {
+    try {
+      return await _apiClientService.getCityList(CityListRequest(stateId: stateId));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
     }
   }
 }
