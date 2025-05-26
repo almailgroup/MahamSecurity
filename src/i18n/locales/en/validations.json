@@ -64,5 +64,14 @@
     "smtpPort_must_be_number": "SMTP port must be a number.",
     "smtpPort_max_value": "SMTP port must be at most 65535.",
     "smtpPort_common_ports": "Invalid port number. Ex..(Use 587 for TLS, 465 for SSL, 25 for standard SMTP, or 2525 for alternative)"
+  },
+  "shifting": {
+    "site_required": "Site is required",
+    "shift_name_required": "Shift name is required",
+    "shift_name_min": "Shift name must be at least 2 characters",
+    "shift_name_max": "Shift name cannot exceed 100 characters",
+    "start_time_required": "Start time is required",
+    "end_time_required": "End time is required",
+    "description_max": "Description cannot exceed 500 characters"
   }
 }

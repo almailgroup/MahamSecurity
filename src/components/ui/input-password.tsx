@@ -7,7 +7,7 @@ import { forwardRef, InputHTMLAttributes, ReactNode, useState } from "react"
 
 
 const inputPasswordVariants = cva(
-  "flex items-center w-full rounded-md text-secondary border border-border outline-0 bg-background disabled:cursor-not-allowed disabled:opacity-50 gap-2",
+  "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-border outline-0 bg-background disabled:cursor-not-allowed disabled:opacity-50 gap-2",
   {
     variants: {
       variant: {
@@ -52,7 +52,7 @@ const InputPassWord = forwardRef<HTMLInputElement, InputPasswordProps>(
         {labelText && <label htmlFor={id} className={cn("text-sm text-foreground inline-block mb-1.5", labelClassName)}>{labelText}</label>}
         <div className={cn(inputPasswordVariants({ size, className, variant }))}>
           <input type={showPassword ? 'text' : 'password'} id={id} ref={ref} className={cn("outline-0 bg-transparent border-0 w-full h-full", inputClassName)} {...props} />
-          <button type="button" className={cn(iconClassName)} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeIcon className="w-5 h-5" /> : <EyeOffIcon className="w-5 h-5" />}</button>
+          <button type="button" className={cn(iconClassName)} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeIcon className="w-5 h-5 dark:text-white/80" /> : <EyeOffIcon className="w-5 h-5 dark:text-white/80" />}</button>
         </div>
         {error && <ErrorMessage errorData={error} />}
       </div>

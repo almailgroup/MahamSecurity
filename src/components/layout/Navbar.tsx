@@ -17,7 +17,7 @@ export function Navbar({ title }: NavbarProps) {
         </div>
         <div className="flex flex-1 items-center space-x-2 justify-end">
           <SwitchLanguage />
-          {/* <ModeSwitch /> */}
+          <ModeSwitch />
           <UserMenu />
         </div>
       </div>

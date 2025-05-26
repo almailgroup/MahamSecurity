@@ -49,10 +49,10 @@
     "enter_first_name": "Enter First Name",
     "enter_last_name": "Enter Last Name",
     "enter_email_address": "Enter Email Address",
-    "old_password": "Old Password",
+    "old_password": "Current Password",
     "new_password": "New Password",
     "confirm_password": "Confirm Password",
-    "enter_old_password": "Enter Old Password",
+    "enter_old_password": "Enter Current Password",
     "enter_new_password": "Enter New Password",
     "enter_confirm_password": "Enter Confirm Password",
     "logout_confirmation_title": "Are you sure?",
@@ -86,7 +86,8 @@
     "enter_smtp_encryption": "Enter smtp encryption",
     "smtp_port": "SMTP Port",
     "enter_smtp_port": "Enter smtp port",
-    "back": "Back"
+    "back": "Back",
+    "search": "Search"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -274,6 +275,7 @@
     "enter_password": "Enter password",
     "location": "Location",
     "enter_location": "Enter area and number",
+    "enter_address": "Enter address",
     "country": "Country",
     "select_country": "Select Country",
     "state": "State",
@@ -281,6 +283,27 @@
     "city": "City",
     "select_city": "Select City",
     "submit": "Submit",
-    "update": "Update"
+    "update": "Update", 
+    "address": "Address"
+  },
+  "shifting": {
+    "shift_list": "Shifting List",
+    "shifting": "Shifting",
+    "add_shift": "Add Shift",
+    "edit_shift": "Edit Shift",
+    "site": "Site",
+     "select_site": "Select Site",
+    "search_site": "Search Site",
+    "shift_name": "Shift Name",
+    "enter_shift_name": "Enter shift name",
+    "start_time": "Start Time",
+    "select_start_time": "Select start time",
+    "end_time": "End Time",
+    "select_end_time": "Select end time",
+    "description": "Description",
+    "enter_description": "Enter description"
+
+
+
   }
 }

@@ -8,7 +8,7 @@ import ErrorMessage from "../common/ErrorMessage"
 
 
 const inputVariants = cva(
-  "flex w-full rounded-md text-secondary border border-border outline-0 bg-background disabled:cursor-not-allowed disabled:opacity-50",
+  "flex w-full rounded-md text-secondary dark:text-white/80 border border-border outline-0 bg-background dark:bg-secondary disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {

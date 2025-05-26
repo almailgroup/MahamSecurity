@@ -22,10 +22,15 @@ export const handleApiError = (
   setFieldError?: SetFieldErrorFn
 ) => {
   try {
+    console.log(error);
+    const errorCode = error.errorCode;
+    console.log(errorCode);
+
     const errorData = error;
     const dataError = errorData.error;
-
-    if (typeof dataError === "string") {
+    if (errorCode == 406) {
+      window.location.href = "/permission_denied"
+    } else if (typeof dataError === "string") {
       toast.error(dataError);
     } else if (typeof dataError === "object" && setFieldError) {
       Object.keys(dataError).forEach((key) => {
@@ -35,6 +40,7 @@ export const handleApiError = (
       toast.error("Something went wrong! Please try again.");
     }
   } catch (err) {
+    console.log(err);
     toast.error("Unexpected error format.");
   }
 };

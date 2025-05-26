@@ -3,6 +3,7 @@
 import { createAxiosPrivate } from "@/security/useAxios";
 import { DataResponse } from "./authAction";
 import { ADMIN_API_URL } from "@/security/axios";
+import { redirect } from "next/navigation";
 
 export interface CreateEmailSettingsPayload {
     senderName: string;
@@ -23,7 +24,8 @@ export async function createEmailSettings(payload: CreateEmailSettingsPayload) {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }
@@ -36,7 +38,8 @@ export async function getEmailSettings() {
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
-            status: 2
+            status: 2,
+            errorCode: error.response?.status
         }));
     }
 }

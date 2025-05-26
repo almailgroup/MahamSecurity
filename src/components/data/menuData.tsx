@@ -115,6 +115,19 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "shifting",
+              label: t("shifting.shifting"),
+              active: pathname.includes("shifting"),
+              icon: User,
+              submenus: []
+            }
+          ]
+        },
       ]
       : []),
 

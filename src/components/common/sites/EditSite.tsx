@@ -37,6 +37,9 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
             const response = await getOneSite(siteId)
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             return response?.data
         },
         {
@@ -82,6 +85,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                 const response = await citiesList(stateId)
                 return response?.data
             }
+            return []
         },
         {
             enabled: !!stateId,
@@ -96,15 +100,15 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             email: "",
             mobile: "",
             address: "",
-            street: "",
+            // street: "",
             city: "",
             state: "",
             country: "",
-            zipcode: "",
+            // zipcode: "",
             countryId: "",
             stateId: "",
             cityId: "",
-            coordinates: [0, 0],
+            // coordinates: [0, 0],
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -149,7 +153,22 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             },
         },
     )
+    const getCountryName = (countryId: string) => {
+        const country = countriesData?.find((c: any) => c._id === countryId)
+        return country?.name || ""
+    }
 
+    // Helper function to find state name by ID
+    const getStateName = (stateId: string) => {
+        const state = statesData?.find((s: any) => s._id === stateId)
+        return state?.name || ""
+    }
+
+    // Helper function to find city name by ID
+    const getCityName = (cityId: string) => {
+        const city = citiesData?.find((c: any) => c._id === cityId)
+        return city?.name || ""
+    }
     // Populate form with existing site data
     useEffect(() => {
         if (siteData) {
@@ -163,38 +182,45 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             // Handle address data structure
             const address = site.address || {}
             setFieldValue("address", address.fullAddress || "")
-            setFieldValue("street", address.street || "")
+            // setFieldValue("street", address.street || "")
             setFieldValue("city", address.city || "")
             setFieldValue("state", address.state || "")
             setFieldValue("country", address.country || "")
-            setFieldValue("zipcode", address.zipCode || "")
+            // setFieldValue("zipcode", address.zipCode || "")
 
             // Set coordinates if available
-            if (site.location && site.location.coordinates && site.location.coordinates.length >= 2) {
-                setFieldValue("coordinates", site.location.coordinates)
+            // if (site.location && site.location.coordinates && site.location.coordinates.length >= 2) {
+            //     setFieldValue("coordinates", site.location.coordinates)
 
-                // Set location data for map
-                setAllLocationData({
-                    markerPosition: {
-                        lat: site.location.coordinates[1],
-                        lng: site.location.coordinates[0]
-                    },
-                    formattedAdd: address.fullAddress || "",
-                    locationDetails: {
-                        address1: address.street || "",
-                        street: address.street || "",
-                        city: address.city || "",
-                        state: address.state || "",
-                        country: address.country || "",
-                        zipCode: address.zipCode || ""
-                    }
-                })
-            }
+            //     // Set location data for map
+            //     setAllLocationData({
+            //         markerPosition: {
+            //             lat: site.location.coordinates[1],
+            //             lng: site.location.coordinates[0]
+            //         },
+            //         formattedAdd: address.fullAddress || "",
+            //         locationDetails: {
+            //             address1: address.street || "",
+            //             street: address.street || "",
+            //             city: address.city || "",
+            //             state: address.state || "",
+            //             country: address.country || "",
+            //             zipCode: address.zipCode || ""
+            //         }
+            //     })
+            // }
 
             // Set dropdown IDs
             if (site.countryId) {
                 setFieldValue("countryId", site.countryId)
                 setCountryId(site.countryId)
+            }
+            if (siteData.stateId) {
+                setFieldValue("stateId", siteData.stateId)
+                setStateId(siteData.stateId)
+            }
+            if (siteData.cityId) {
+                setFieldValue("cityId", siteData.cityId)
             }
 
             // Enable location field if address exists
@@ -207,108 +233,133 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     }, [siteData])
 
     // Separate effect for setting state when statesData loads
-    useEffect(() => {
-        if (siteData && isDataLoaded && statesData && siteData.stateId && !values.stateId) {
-            setFieldValue("stateId", siteData.stateId)
-            setStateId(siteData.stateId)
-        }
-    }, [statesData, siteData, isDataLoaded, values.stateId])
+    // useEffect(() => {
+    //     if (siteData && isDataLoaded && statesData && siteData.stateId && !values.stateId) {
+    //         setFieldValue("stateId", siteData.stateId)
+    //         setFieldValue("state", getStateName(siteData.stateId))
+    //         setStateId(siteData.stateId)
+    //     }
+    // }, [statesData, siteData, isDataLoaded, values.stateId])
 
-    // Separate effect for setting city when citiesData loads
-    useEffect(() => {
-        if (siteData && isDataLoaded && citiesData && siteData.cityId && !values.cityId) {
-            setFieldValue("cityId", siteData.cityId)
-        }
-    }, [citiesData, siteData, isDataLoaded, values.cityId])
+    // // Separate effect for setting city when citiesData loads
+    // useEffect(() => {
+    //     if (siteData && isDataLoaded && citiesData && siteData.cityId && !values.cityId) {
+    //         setFieldValue("cityId", siteData.cityId)
+    //         setFieldValue("city", getCityName(siteData.cityId))
+    //     }
+    // }, [citiesData, siteData, isDataLoaded, values.cityId])
 
-    const handleClickLocationData = (data: any) => {
-        if (data) {
-            setAllLocationData(data)
+    // Helper function to find country name by ID
 
-            // Update form fields with the location data
-            const locationDetails = data.locationDetails
-            const formattedAddress = data.formattedAdd
 
-            // Set the main address field
-            setFieldValue("address", formattedAddress || "")
+    // Clear state and city data when country changes
+    // useEffect(() => {
+    //     if (isDataLoaded && countryId && values.countryId !== countryId) {
+    //         setFieldValue("stateId", "")
+    //         setFieldValue("state", "")
+    //         setFieldValue("cityId", "")
+    //         setFieldValue("city", "")
+    //         setStateId(undefined)
+    //     }
+    // }, [countryId, isDataLoaded])
 
-            // Set individual address components
-            if (locationDetails) {
-                setFieldValue("street", locationDetails.address1 || locationDetails.street || "")
-                setFieldValue("city", locationDetails.city || locationDetails.locality || "")
-                setFieldValue("state", locationDetails.state || "")
-                setFieldValue("country", locationDetails.country || "")
-                setFieldValue("zipcode", locationDetails.zipCode || "")
+    // // Clear city data when state changes
+    // useEffect(() => {
+    //     if (values.stateId !== stateId) {
+    //         setFieldValue("cityId", "")
+    //         setFieldValue("city", "")
+    //     }
+    // }, [stateId])
 
-                // Auto-select corresponding country, state, and city from dropdowns
-                autoSelectLocationDropdowns(locationDetails)
-            }
-            // Set coordinates
-            if (data.markerPosition) {
-                setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat])
-            }
-            setLocationFiledDisable(false)
-        }
-    }
 
-    // Auto select country, state, and city when selecting location
-    const autoSelectLocationDropdowns = async (locationDetails: any) => {
-        try {
-            // 1. Find and select country
-            if (locationDetails.country && countriesData) {
-                const matchedCountry = countriesData.find((country: any) =>
-                    country.name.toLowerCase() === locationDetails.country.toLowerCase()
-                )
+    // const handleClickLocationData = (data: any) => {
+    //     if (data) {
+    //         setAllLocationData(data)
 
-                if (matchedCountry) {
-                    setFieldValue("countryId", matchedCountry._id)
-                    setCountryId(matchedCountry._id)
+    //         // Update form fields with the location data
+    //         const locationDetails = data.locationDetails
+    //         const formattedAddress = data.formattedAdd
 
-                    // Wait a bit for state data to load
-                    setTimeout(async () => {
-                        // 2. Find and select state
-                        if (locationDetails.state) {
-                            const stateResponse = await stateList(matchedCountry._id)
-                            const statesData = stateResponse?.data
+    //         // Set the main address field
+    //         setFieldValue("address", formattedAddress || "")
 
-                            if (statesData) {
-                                const matchedState = statesData.find((state: any) =>
-                                    state.name.toLowerCase() === locationDetails.state.toLowerCase()
-                                )
+    //         // Set individual address components
+    //         if (locationDetails) {
+    //             setFieldValue("street", locationDetails.address1 || locationDetails.street || "")
+    //             setFieldValue("city", locationDetails.city || locationDetails.locality || "")
+    //             setFieldValue("state", locationDetails.state || "")
+    //             setFieldValue("country", locationDetails.country || "")
+    //             setFieldValue("zipcode", locationDetails.zipCode || "")
 
-                                if (matchedState) {
-                                    setFieldValue("stateId", matchedState._id)
-                                    setStateId(matchedState._id)
+    //             // Auto-select corresponding country, state, and city from dropdowns
+    //             autoSelectLocationDropdowns(locationDetails)
+    //         }
+    //         // Set coordinates
+    //         if (data.markerPosition) {
+    //             setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat])
+    //         }
+    //         setLocationFiledDisable(false)
+    //     }
+    // }
 
-                                    // Wait a bit for city data to load
-                                    setTimeout(async () => {
-                                        // 3. Find and select city
-                                        if (locationDetails.city || locationDetails.locality) {
-                                            const cityResponse = await citiesList(matchedState._id)
-                                            const citiesData = cityResponse?.data
+    // // Auto select country, state, and city when selecting location
+    // const autoSelectLocationDropdowns = async (locationDetails: any) => {
+    //     try {
+    //         // 1. Find and select country
+    //         if (locationDetails.country && countriesData) {
+    //             const matchedCountry = countriesData.find((country: any) =>
+    //                 country.name.toLowerCase() === locationDetails.country.toLowerCase()
+    //             )
 
-                                            if (citiesData) {
-                                                const cityName = locationDetails.city || locationDetails.locality
-                                                const matchedCity = citiesData.find((city: any) =>
-                                                    city.name.toLowerCase() === cityName.toLowerCase()
-                                                )
+    //             if (matchedCountry) {
+    //                 setFieldValue("countryId", matchedCountry._id)
+    //                 setCountryId(matchedCountry._id)
 
-                                                if (matchedCity) {
-                                                    setFieldValue("cityId", matchedCity._id)
-                                                }
-                                            }
-                                        }
-                                    }, 500)
-                                }
-                            }
-                        }
-                    }, 500)
-                }
-            }
-        } catch (error) {
-            console.error("Error auto-selecting location dropdowns:", error)
-        }
-    }
+    //                 // Wait a bit for state data to load
+    //                 setTimeout(async () => {
+    //                     // 2. Find and select state
+    //                     if (locationDetails.state) {
+    //                         const stateResponse = await stateList(matchedCountry._id)
+    //                         const statesData = stateResponse?.data
+
+    //                         if (statesData) {
+    //                             const matchedState = statesData.find((state: any) =>
+    //                                 state.name.toLowerCase() === locationDetails.state.toLowerCase()
+    //                             )
+
+    //                             if (matchedState) {
+    //                                 setFieldValue("stateId", matchedState._id)
+    //                                 setStateId(matchedState._id)
+
+    //                                 // Wait a bit for city data to load
+    //                                 setTimeout(async () => {
+    //                                     // 3. Find and select city
+    //                                     if (locationDetails.city || locationDetails.locality) {
+    //                                         const cityResponse = await citiesList(matchedState._id)
+    //                                         const citiesData = cityResponse?.data
+
+    //                                         if (citiesData) {
+    //                                             const cityName = locationDetails.city || locationDetails.locality
+    //                                             const matchedCity = citiesData.find((city: any) =>
+    //                                                 city.name.toLowerCase() === cityName.toLowerCase()
+    //                                             )
+
+    //                                             if (matchedCity) {
+    //                                                 setFieldValue("cityId", matchedCity._id)
+    //                                             }
+    //                                         }
+    //                                     }
+    //                                 }, 500)
+    //                             }
+    //                         }
+    //                     }
+    //                 }, 500)
+    //             }
+    //         }
+    //     } catch (error) {
+    //         console.error("Error auto-selecting location dropdowns:", error)
+    //     }
+    // }
 
     const handleFindLocation = () => {
         setIsModalOpen(true)
@@ -316,7 +367,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {countryFetching || stateFetching ? (
+            {countryFetching || siteFetching ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
@@ -376,14 +427,14 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                     type="text"
                                                     placeholder={t("site.enter_location")}
                                                     {...getFieldProps("address")}
-                                                    disabled={locationFiledDisable}
+                                                // disabled={locationFiledDisable}
                                                 />
-                                                <span className="absolute top-1/2 right-4 -translate-y-1/2">
+                                                {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
                                                     <LocateFixed
                                                         className="w-6 h-6 text-primary cursor-pointer"
                                                         onClick={handleFindLocation}
                                                     />
-                                                </span>
+                                                </span> */}
                                             </div>
                                             <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
@@ -395,9 +446,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.countryId || ""}
                                                 onValueChange={(value) => {
                                                     setFieldValue("countryId", value)
+                                                    setFieldValue("country", getCountryName(value)) // Set country name
                                                     setCountryId(value)
                                                     setFieldValue("stateId", "")
+                                                    setFieldValue("state", "") // Clear state name
                                                     setFieldValue("cityId", "")
+                                                    setFieldValue("city", "") // Clear city name
                                                     setStateId(undefined)
                                                 }}
                                                 disabled={countryFetching}
@@ -423,10 +477,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.stateId || ""}
                                                 onValueChange={(value) => {
                                                     setFieldValue("stateId", value)
+                                                    setFieldValue("state", getStateName(value)) // Set state name
                                                     setStateId(value)
                                                     setFieldValue("cityId", "")
+                                                    setFieldValue("city", "") // Clear city name
                                                 }}
-                                            // disabled={!countryId || stateFetching}
+                                                disabled={!countryId || stateFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
                                                     <SelectValue placeholder={t("site.select_state")} />
@@ -449,8 +505,9 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.cityId || ""}
                                                 onValueChange={(value) => {
                                                     setFieldValue("cityId", value)
+                                                    setFieldValue("city", getCityName(value)) // Set city name
                                                 }}
-                                            // disabled={!stateId || cityFetching}
+                                                disabled={!stateId || cityFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
                                                     <SelectValue placeholder={t("site.select_city")} />
@@ -478,14 +535,14 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                         </div>
 
                         {/* Google Map Modal */}
-                        <GoogleMapModal
+                        {/* <GoogleMapModal
                             open={isModalOpen}
                             close={() => setIsModalOpen(false)}
                             handleClickLocationData={handleClickLocationData}
                             locationData={allLocationData}
                             isDisable={false}
                             userProfileData={siteData}
-                        />
+                        /> */}
                     </CardContent>
                 </Card>
 

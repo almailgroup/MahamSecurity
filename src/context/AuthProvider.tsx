@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
 import Cookies from "js-cookie";
 
-interface AuthStoreProps {
+export interface AuthStoreProps {
   isAuthenticated: boolean;
   adminData?: any;
   accessToken: any;
@@ -22,7 +22,7 @@ const authStore = middleware_((set: any, get: any) => ({
 
   isAuthenticated: false,
   adminData: "",
-  accessToken:"",
+  accessToken: "",
   mobile: "",
   userAuthData: {
     email: "",

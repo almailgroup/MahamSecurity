@@ -45,6 +45,9 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
         useMemo(() => ["adminProfile"], []),
         async () => {
             const response = await getProfile();
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             updateAdminData(response?.data);
             return response?.data;
         },
@@ -301,7 +304,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         )}
                                 </div>
                             </div>
-                            
+
                             <div>
                                 <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
                                     {t("general_module.name")}
@@ -339,9 +342,9 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         {...getFieldProps("email")}
                                         disabled={true}
                                     />
-                                    <Button 
-                                        variant="default" 
-                                        className='absolute top-1/2 transform -translate-y-1/2 right-2 min-w-[70px] rounded-full text-xs h-7' 
+                                    <Button
+                                        variant="default"
+                                        className='absolute top-1/2 transform -translate-y-1/2 right-2 min-w-[70px] rounded-full text-xs h-7'
                                         type='button'
                                         onClick={handleSendOtpToEmail}
                                         disabled={emailChangeLoading}
@@ -374,9 +377,9 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         }}
                                         disabled={true}
                                     />
-                                    <Button 
-                                        variant="default" 
-                                        className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7' 
+                                    <Button
+                                        variant="default"
+                                        className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7'
                                         type='button'
                                         onClick={handleSendOtpToMobile}
                                         disabled={mobileChangeLoading}

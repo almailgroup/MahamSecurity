@@ -17,6 +17,7 @@ import { forgotPasswordEmailValidationSchema, forgotPasswordMobileValidationSche
 import { useTranslation } from "@/i18n/client";
 import { authStore } from "@/context/AuthProvider";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import Image from "next/image";
 
 const ForgotPassword = () => {
     const { lng } = useParams();
@@ -88,14 +89,12 @@ const ForgotPassword = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
-                <div
-                    style={{ backgroundImage: `url(${ImagePath}/auth/login-bg.webp)` }}
-                    className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between"
-                >
-                    <H2 className={"text-white !leading-normal mt-auto"}>
+                <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
+                    <Image src={'/assets/images/auth/auth.svg'} className="" alt="" height={680} width={680} />
+                    {/* <H2 className={"text-white !leading-normal mt-auto"}>
                         {t("auth.login_description")} <br />
                         {t("auth.login_description1")}
-                    </H2>
+                    </H2> */}
                 </div>
             </div>
 
