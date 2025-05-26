@@ -17,6 +17,8 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import moment from "moment"
 import { useRouter } from "next/navigation"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 
 type Guard = {
@@ -41,6 +43,8 @@ const GuardList = () => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
+    const [statusFilter, setStatusFilter] = useState<string>("all");
+
 
     // Create query key for react-query
     const {
@@ -49,15 +53,26 @@ const GuardList = () => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["guardList", currentPage, limit, searchText],
-            [currentPage, limit, searchText]
+            () => ["guardList", currentPage, limit, searchText, statusFilter],
+            [currentPage, limit, searchText, statusFilter]
         ),
         async () => {
-            const response = await getGuardList({
+
+            let isActive;
+            if (statusFilter === "active") isActive = 1;
+            else if (statusFilter === "inactive") isActive = 2;
+
+            const params = {
                 search: searchText,
                 page: currentPage,
-                limit: limit,
-            });
+                limit,
+                isActive: statusFilter,
+            };
+
+            console.log("params", params);
+
+
+            const response = await getGuardList(params);
             setTotal(response.meta.total);
             return response.data;
         },
@@ -176,32 +191,32 @@ const GuardList = () => {
             header: t("guard_module.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
-        {
-            accessorKey: "profileImage",
-            header: t("guard_module.profile_image"),
-            cell: ({ row }) => (
-                <div>
-                    <Image
-                        src={
-                            row.original.profileImage
-                                ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                : "/assets/images/user-dummy.jpg"
-                        }
-                        width={200}
-                        height={200}
-                        className="size-11 object-contain rounded-full cursor-pointer"
-                        alt=""
-                        onClick={() =>
-                            handleClickImage(
-                                row.original.profileImage
-                                    ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                    : "/assets/images/user-dummy.jpg",
-                            )
-                        }
-                    />
-                </div>
-            ),
-        },
+        // {
+        //     accessorKey: "profileImage",
+        //     header: t("guard_module.profile_image"),
+        //     cell: ({ row }) => (
+        //         <div>
+        //             <Image
+        //                 src={
+        //                     row.original.profileImage
+        //                         ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
+        //                         : "/assets/images/user-dummy.jpg"
+        //                 }
+        //                 width={200}
+        //                 height={200}
+        //                 className="size-11 object-contain rounded-full cursor-pointer"
+        //                 alt=""
+        //                 onClick={() =>
+        //                     handleClickImage(
+        //                         row.original.profileImage
+        //                             ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
+        //                             : "/assets/images/user-dummy.jpg",
+        //                     )
+        //                 }
+        //             />
+        //         </div>
+        //     ),
+        // },
         {
             accessorKey: "name",
             header: t("guard_module.name"),
@@ -219,7 +234,7 @@ const GuardList = () => {
             header: t("guard_module.join_date"),
             cell: ({ getValue }) => {
                 const value = getValue();
-                return value ? moment(value).format("DD-MM-YY") : "-";
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
             },
         },
         {
@@ -290,13 +305,33 @@ const GuardList = () => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={statusFilter}
+                        onValueChange={(value) => {
+                            setStatusFilter(value.trim());
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectValue placeholder="Select Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value=" ">All</SelectItem>
+                                <SelectItem value="1">Active</SelectItem>
+                                <SelectItem value="2">Inactive</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
                 headerActions={
                     <Button type="button" onClick={() => router.push("add")}>
-                        {/* onClick={() => setSiteModal(true)}> */}
                         <Plus className="mr-2 h-4 w-4" />
                         {t("guard_module.add_guard")}
                     </Button>
                 }
+
             />
 
             {companyModal && (

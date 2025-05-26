@@ -85,6 +85,14 @@ const ADMIN_API_URL = {
   editShifting: path(BASE_URL, "/shifting/update-shifting"),
   updateShiftingStatus: path(BASE_URL, "/shifting/shifting-status"),
   deleteShifting: path(BASE_URL, "/shifting/delete-shifting"),
+
+
+  // instruction Module
+  instructionList: path(BASE_URL, "/instruction/get-instruction"),
+  addInstruction: path(BASE_URL, "/instruction/create-instruction"),
+  editInstruction: path(BASE_URL, "/instruction/update-instruction"),
+  deleteInstruction: path(BASE_URL, "/shifting/delete-instruction"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

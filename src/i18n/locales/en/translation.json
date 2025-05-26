@@ -310,5 +310,19 @@
 
 
 
+  },
+
+"instruction": {
+    "instruction_list": "Instruction List",
+    "instruction": "Instruction",
+    "id":"Id",
+    "title": "Title",
+    "status":"Status",
+    "edit":"Edit",
+    "delete":"Delete",
+    "actions" : "Actions",
+    "add_instruction":"Add Instruction",
+    "site":"Site"
+
   }
 }

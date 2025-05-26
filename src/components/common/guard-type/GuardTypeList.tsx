@@ -22,6 +22,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useRouter } from "next/navigation"
 
 
 
@@ -62,6 +63,7 @@ const GuardTypeList = ({ }: Props) => {
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const router = useRouter();
 
 
     // 👇 Memoize the query key
@@ -85,7 +87,7 @@ const GuardTypeList = ({ }: Props) => {
                 search: debouncedSearchText,
                 page: currentPage,
                 limit,
-                ...(isActive !== undefined && { isActive }),
+                isActive: statusFilter,
             };
 
             const response = await getGuardTypeList(params);
@@ -100,7 +102,7 @@ const GuardTypeList = ({ }: Props) => {
     );
 
     console.log(guardTypeData, "guardTypeData");
-    
+
 
 
 
@@ -294,33 +296,31 @@ const GuardTypeList = ({ }: Props) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={statusFilter}
+                        onValueChange={(value) => {
+                            setStatusFilter(value.trim());
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectValue placeholder="Select Status"/>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value=" ">All</SelectItem>
+                                <SelectItem value="1">Active</SelectItem>
+                                <SelectItem value="2">Inactive</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
                 headerActions={
-                    <div className="flex gap-4 items-center">
-                        {/* Status Filter Dropdown */}
-                        <Select
-                            value={statusFilter}
-                            onValueChange={(value) => {
-                                setStatusFilter(value);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[150px]">
-                                <SelectValue placeholder="Select Status" />
-                            </SelectTrigger>
-
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectLabel>Status</SelectLabel>
-                                    <SelectItem value="all">All</SelectItem>
-                                    <SelectItem value="active">Active</SelectItem>
-                                    <SelectItem value="inactive">Inactive</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        <Button type="button" onClick={() => setGuardTypeModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("guard_type_module.add_guard_type")}
-                        </Button>
-                    </div>
+                    <Button type="button" onClick={() => router.push("add")}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        {t("guard_type_module.add_guard_type")}
+                    </Button>
                 }
             />
 

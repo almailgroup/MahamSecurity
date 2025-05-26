@@ -534,7 +534,7 @@ export interface AddGuardPayload {
   city: string;
   state: string;
   country: string;
-  zipcode: string;
+//   zipcode: string;
   address: string;
   notes: string;
   guardDocument: any[]; // you can replace `any` with a specific file/document type
