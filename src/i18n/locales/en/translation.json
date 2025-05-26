@@ -307,8 +307,15 @@
     "select_end_time": "Select end time",
     "description": "Description",
     "enter_description": "Enter description"
-
-
-
+  }, 
+  "scheduling": {
+    "scheduling": "Scheduling",
+    "scheduling_list": "Scheduling List",
+    "add_scheduling": "Add Scheduling",
+    "edit_scheduling": "Edit Scheduling",
+    "from_date": "From Date",
+    "to_date": "To Date",
+    "is_cancel": "Is Cancel"
+    
   }
 }

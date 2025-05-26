@@ -128,6 +128,19 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "scheduling",
+              label: t("scheduling.scheduling"),
+              active: pathname.includes("scheduling"),
+              icon: User,
+              submenus: []
+            }
+          ]
+        },
       ]
       : []),
 

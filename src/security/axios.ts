@@ -85,6 +85,13 @@ const ADMIN_API_URL = {
   editShifting: path(BASE_URL, "/shifting/update-shifting"),
   updateShiftingStatus: path(BASE_URL, "/shifting/shifting-status"),
   deleteShifting: path(BASE_URL, "/shifting/delete-shifting"),
+
+  // Scheduling Module
+  schedulingList: path(BASE_URL, "/scheduling/scheduling-list"),
+  addScheduling: path(BASE_URL, "/scheduling/add-scheduling"),
+  editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
+  cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
+  deleteScheduling: path(BASE_URL, "/scheduling/delete-scheduling"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };
