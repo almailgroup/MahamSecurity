@@ -26,6 +26,7 @@ type Guard = {
     email: string
     isActive: boolean
     joinDate: string
+    guardType: string
 }
 
 const GuardList = () => {
@@ -208,6 +209,10 @@ const GuardList = () => {
         {
             accessorKey: "email",
             header: t("guard_module.email"),
+        },
+        {
+            accessorKey: "guardType.title",
+            header: t("guard_module.guard_type"),
         },
         {
             accessorKey: "guard.joinDate",

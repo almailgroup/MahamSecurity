@@ -359,7 +359,7 @@ export const addGuardValidationSchema = (t: any) =>
       })
         .trim()
         .min(2, { message: t("guard_module.address_min") })
-        .max(50, { message: t("guard_module.address_max") })
+        .max(255, { message: t("guard_module.address_max") })
     ),
 
 
@@ -538,7 +538,7 @@ export const updateGuardValidationSchema = (t: any) =>
       })
         .trim()
         .min(2, { message: t("guard_module.address_min") })
-        .max(50, { message: t("guard_module.address_max") })
+        .max(255, { message: t("guard_module.address_max") })
     ),
 
     countryId: z
@@ -641,7 +641,7 @@ export const updateGuardValidationSchema = (t: any) =>
       })
     ).optional(),
   });
-  
+
 export const siteEditValidationSchema = (t: any) =>
   z.object({
     name: z

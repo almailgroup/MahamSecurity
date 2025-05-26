@@ -23,11 +23,20 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 
 
 
 
-
+export interface FileDetail {
+    name: string;
+    size: number;
+    type: "image" | "pdf" | "video";
+    path: string;
+    thumbnail?: string | null;
+    file: File;
+    url: string;
+}
 
 type Permission = {
     _id: string;
@@ -64,6 +73,15 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         path: string;
         thumbnail: string | null;
     };
+
+    interface FilePreview {
+        url: string
+        type: 'image' | 'pdf' | 'video'
+        file: File
+        preview?: string
+        thumbnail?: string
+    }
+
 
 
     // country list
@@ -152,16 +170,50 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validate: createZodValidator(addGuardSchema),
         onSubmit: async (values) => {
             try {
-                console.log("values", values);
+                console.log("values>>>>>>>>>>", values);
 
                 setBtnLoading(true);
-                const data = await addGuard(values); // assume this returns a response
+                let uploadedFileObjects: {
+                    name: string;
+                    size: number;
+                    type: string;
+                    path: string;
+                    thumbnail: null;
+                }[] = [];
+
+
+                const filesToUpload = values.guardDocument.map((item: any) => item.file); // Use actual File objects
+                console.log("filesToUploadfilesToUploadfilesToUpload", filesToUpload);
+
+                try {
+                    const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'AddGuard');
+                    uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
+                        name: filesToUpload[index].name,
+                        size: filesToUpload[index].size,
+                        type: filesToUpload[index].type,
+                        path: uploaded.path,
+                        thumbnail: null // or generate if needed
+                    }));
+                } catch (uploadError: any) {
+                    toast.error(uploadError.message || 'Failed to upload files.');
+                    setBtnLoading(false);
+                    return;
+                }
+
+                // Attach the uploaded file paths to the values object
+                const payload = {
+                    ...values,
+                    guardDocument: uploadedFileObjects // or any key your API expects
+                };
+
+                // Call the mutation with updated data
+                await addGuard(payload);
             }
             catch {
                 setBtnLoading(false);
             }
         }
-        })
+    })
 
     const { mutateAsync: addGuard } = useMutation(
         async (data: AddGuardPayload) => {
@@ -187,11 +239,30 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
+    const { mutateAsync: uploadProfile } = useMutation(
+        async (data: any) => {
+            const response = await uploadMultipleFiles(data, "AddGuard");
+            console.log("imageUpload", response);
+
+            return response;
+        },
+        {
+            onSuccess: async (res) => {
+
+            },
+            onError: (error: any) => {
+                const errorMessage = error || "Something went wrong! Please try again.";
+                toast.error(errorMessage);
+            },
+            onSettled: () => setBtnLoading(false),
+        }
+    );
+
 
 
     const { data: guardTypeData, isFetching, isLoading, refetch, } = useQuery(
         ["guardTypeList", currentPage, limit],
-        () =>
+        async () =>
             getGuardTypeList({
                 page: currentPage,
                 limit: limit,
@@ -297,20 +368,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         setIsModalOpen(true);
     };
 
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
 
         const uploadedDocs = files.map((file: File) => ({
+            file, // include actual File object here for uploading
             name: file.name,
             size: file.size,
             type: file.type,
-            path: URL.createObjectURL(file), // Replace with real upload path in production
+            path: URL.createObjectURL(file), // only for preview
             thumbnail: null,
         }));
 
-        // Set to Formik's guardDocument
-        formik.setFieldValue("guardDocument", [
+        formik.setFieldValue('guardDocument', [
             ...(formik.values.guardDocument || []),
             ...uploadedDocs,
         ]);

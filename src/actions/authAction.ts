@@ -495,13 +495,15 @@ export interface AddGuardPayload {
   mobile: string;
   password: string;
   gender: string;
-  dateOfBirth: string;
+//   dateOfBirth: string;
+  dateOfBirth: Date | null;
   height: string;
   weight: string;
   language: string;
   guard: string;
   guardType: string;
-  joinDate: string;
+//   joinDate: string;
+  joinDate: Date | null;
   street: string;
   city: string;
   state: string;
@@ -545,11 +547,9 @@ export async function editGuardApi(payload: any) {
     }
 }
 
-export async function deleteGuardApi(_id: string) {
+export async function deleteGuardApi(guardId: string) {
     try {
-        const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteGuard, {
-            data: { _id } // ✅ This sends body with DELETE
-        });
+       const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteGuard}?guardId=${guardId}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
