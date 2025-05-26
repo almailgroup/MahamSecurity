@@ -17,7 +17,7 @@ const AvailabilitySettingSchema: Schema = new Schema(
         },
         days: {
             type: [Number],
-            enum: Object.values(Days),
+            enum: Days,
         }
     },
     {

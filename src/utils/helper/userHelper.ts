@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import { Types, ObjectId } from "mongoose";
 import { UserActivities } from "../../models/userActivitiesModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
@@ -10,6 +10,7 @@ import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
+import { Instruction } from "../../models/instructionModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -359,6 +360,35 @@ export async function someCheckHolidayTitleExists(
   const existing = await HolidaySetting.findOne(query);
   return !!existing;
 }
+
+export async function validateUniqueTitle({
+  instructionId,
+  title,
+  site,
+  userId,
+}: {
+  title: string;
+  instructionId?: string;
+  site: string;
+  userId: string | ObjectId;
+}) {
+  const titleRegex = { $regex: `^${title.trim()}$`, $options: "i" };
+  const query: any = {
+    title: titleRegex,
+    site,
+    company: typeof userId === "string" ? userId : userId.toString(),
+    isDeleted: 0,
+  };
+
+  if (instructionId) {
+    query.instructionId = { $ne: instructionId };
+  }
+
+  const existing = await Instruction.findOne(query);
+  return existing;
+}
+
+
 
 
 export async function getSuperAdminId(req: Request) {

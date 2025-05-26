@@ -379,7 +379,14 @@
     "date_required": "Date is required.",
     "date_invalid": "Date must be a valid date.",
     "date_past_not_allowed": "Past dates are not allowed.",
-    "date_invalid_format": "Invalid date format."
+    "date_invalid_format": "Invalid date format.",
+
+    "days_required": "Days are required.",
+    "days_invalid": "Days must be an array of numbers.",
+    "days_min": "You must select at least one day.",
+    "days_max": "You can select a maximum of 7 days.",
+    "days_invalid_range": "Each day must be between 0 (Sunday) and 6 (Saturday).",
+    "days_not_unique": "Days must be unique."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -603,5 +610,12 @@
     "Holiday_setting_fetched":"Holiday setting fetched successfully.",
     "Holiday_setting_not_found":"Holiday setting not found.",
     "Holiday_setting_already_updated":"Holiday setting has already been updated once and cannot be changed again."
+  },
+  "availabilitySetting": {
+    "Availability_setting_created": "Availability setting created successfully.",
+    "Availability_setting_updated": "Availability setting updated successfully.",
+    "Availability_setting_already_updated": "Availability setting already updated successfully.",
+    "Availability_setting_fetched": "Availability setting fetched successfully.",
+    "Availability_setting_not_found": "Availability setting not found."
   }
 }

@@ -10,13 +10,6 @@ export const createHolidaySetting = async (req: Request, res: Response) => {
     const userId = (req.user as UserPayload)._id;
     const { title, date } = req.body;
 
-    // Check if the same title and date already exist for the user
-    // const duplicate = await HolidaySetting.findOne({ user: userId, title, date });
-
-    // if (duplicate) {
-    //   return throwError("holidaySetting.Holiday_setting_title_and_date_exist", StatusCodes.BAD_REQUEST);
-    // }
-
     const newSetting = new HolidaySetting({ user: userId, title, date });
     await newSetting.save();
 
@@ -85,11 +78,6 @@ export const updateHolidaySetting = async (req: Request, res: Response) => {
     const setting = await HolidaySetting.findOne({ _id: id, user: userId });
     if (!setting) {
       return throwError("holidaySetting.Holiday_setting_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    // If already has same title and date, return already updated message
-    if (setting.title === title && setting.date.toISOString().split('T')[0] === date) {
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, "holidaySetting.Holiday_setting_already_updated");
     }
 
     // Check for duplication (same title and date but different record)
