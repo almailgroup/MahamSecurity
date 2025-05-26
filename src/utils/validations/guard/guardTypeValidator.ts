@@ -42,7 +42,6 @@ const updateGuardTypeValidator = (req: Request) =>
         invalid_type_error: req.t("validation.guardTypeId_string"),
       })
       .min(24, req.t("validation.invalid_guardTypeId")),
-
     title: z
       .string({
         required_error: req.t("validation.title_required"),
@@ -50,15 +49,14 @@ const updateGuardTypeValidator = (req: Request) =>
       })
       .min(2, req.t("validation.title_min"))
       .max(50, req.t("validation.title_max"))
-      .superRefine(async (title, ctx:any) => {
-        const companyId = await getCompanyId(req);
-        const exists = await someCheckTitleExists(title, companyId);
-        if (exists) {
-          ctx.addIssue({
-            message: req.t("validation.title_already_exists"),
-          });
-        }
-      }),
+  }).superRefine(async (data, ctx: any) => {
+    const companyId = await getCompanyId(req);
+    const exists = await someCheckTitleExists(data.title, companyId, data._id);
+    if (exists) {
+      ctx.addIssue({
+        message: req.t("validation.title_already_exists"),
+      });
+    }
   });
 
 // Validator for creating or updating Guard

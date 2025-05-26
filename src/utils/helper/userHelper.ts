@@ -333,8 +333,13 @@ export async function checkPackageLimits(
 //   };
 // };
 
-export async function someCheckTitleExists(title: string, company: any): Promise<boolean> {
-  const existing = await GuardType.findOne({ title, company, isDeleted: 0 });
+export async function someCheckTitleExists(title: string, company: any, typeId?: string): Promise<boolean> {
+  // if(typeId){
+
+  // }else{
+
+  // }
+  const existing = await GuardType.findOne({ _id: { $ne: typeId }, title, company, isDeleted: 0 });
   return !!existing;
 }
 
