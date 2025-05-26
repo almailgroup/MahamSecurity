@@ -157,32 +157,32 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
-        {
-            accessorKey: "profileImage",
-            header: t("general_module.profile_image"),
-            cell: ({ row }) => (
-                <div>
-                    <Image
-                        src={
-                            row.original.profileImage
-                                ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                : "/assets/images/user-dummy.jpg"
-                        }
-                        width={200}
-                        height={200}
-                        className="size-11 object-contain rounded-full cursor-pointer"
-                        alt=""
-                        onClick={() =>
-                            handleClickImage(
-                                row.original.profileImage
-                                    ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-                                    : "/assets/images/user-dummy.jpg",
-                            )
-                        }
-                    />
-                </div>
-            ),
-        },
+        // {
+        //     accessorKey: "profileImage",
+        //     header: t("general_module.profile_image"),
+        //     cell: ({ row }) => (
+        //         <div>
+        //             <Image
+        //                 src={
+        //                     row.original.profileImage
+        //                         ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
+        //                         : "/assets/images/user-dummy.jpg"
+        //                 }
+        //                 width={200}
+        //                 height={200}
+        //                 className="size-11 object-contain rounded-full cursor-pointer"
+        //                 alt=""
+        //                 onClick={() =>
+        //                     handleClickImage(
+        //                         row.original.profileImage
+        //                             ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
+        //                             : "/assets/images/user-dummy.jpg",
+        //                     )
+        //                 }
+        //             />
+        //         </div>
+        //     ),
+        // },
         {
             accessorKey: "name",
             header: t("site.site_name"),
@@ -271,13 +271,13 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
                 }
             />
 
-            {imagePreviewModal && (
+            {/* {imagePreviewModal && (
                 <ImagePreviewModal
                     modalOpen={imagePreviewModal}
                     modelClose={handleImageModalClose}
                     imagePreview={imagePreviewLink}
                 />
-            )}
+            )} */}
         </>
     )
 }

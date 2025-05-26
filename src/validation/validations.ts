@@ -720,38 +720,48 @@ export const siteValidationSchema = (t: any) =>
     name: z
       .string()
       .trim()
-      .nonempty({ message: t("site.name_required") })
-      .min(1, { message: t("site.name_required") })
-      .max(100, { message: t("site.name_max") }),
+      .min(2, { message: t("site.name_min") })
+      .max(100, { message: t("site.name_max") })
+      .refine((val) => val !== "", {
+        message: t("site.name_required"),
+      }),
 
     email: z
       .string()
       .trim()
-      .nonempty({ message: t("site.email_required") })
-      .email({ message: t("site.email_invalid") }),
+      .email({ message: t("site.email_invalid") })
+      .refine((val) => val !== "", {
+        message: t("site.email_required"),
+      }),
 
     mobile: z
       .string()
       .trim()
-      .nonempty({ message: t("site.mobile_required") })
       .min(8, { message: t("site.mobile_min") })
-      .max(16, { message: t("site.mobile_max") }),
+      .max(16, { message: t("site.mobile_max") })
+      .refine((val) => val !== "", {
+        message: t("site.mobile_required"),
+      }),
 
     password: z
       .string()
       .trim()
-      .nonempty({ message: t("site.password_required") })
       .min(8, { message: t("site.password_min") })
       .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("site.password_format"),
+        message: t("site.password_format")
+      })
+      .refine((val) => val !== "", {
+        message: t("site.password_required"),
       }),
 
     address: z
       .string()
       .trim()
-      .nonempty({ message: t("site.address_required") })
       .min(2, { message: t("site.address_min") })
-      .max(255, { message: t("site.address_max_length") }),
+      .max(255, { message: t("site.address_max_length") })
+      .refine((val) => val !== "", {
+        message: t("site.address_required"),
+      }),
 
     countryId: z
       .string()
@@ -771,29 +781,37 @@ export const siteEditValidationSchema = (t: any) =>
     name: z
       .string()
       .trim()
-      .nonempty({ message: t("site.name_required") })
-      .min(1, { message: t("site.name_required") })
-      .max(100, { message: t("site.name_max") }),
+      .min(2, { message: t("site.name_min") })
+      .max(100, { message: t("site.name_max") })
+      .refine((val) => val !== "", {
+        message: t("site.name_required"),
+      }),
 
     email: z
       .string()
       .trim()
-      .nonempty({ message: t("site.email_required") })
-      .email({ message: t("site.email_invalid") }),
+      .email({ message: t("site.email_invalid") })
+      .refine((val) => val !== "", {
+        message: t("site.email_required"),
+      }),
 
     mobile: z
       .string()
       .trim()
-      .nonempty({ message: t("site.mobile_required") })
       .min(8, { message: t("site.mobile_min") })
-      .max(16, { message: t("site.mobile_max") }),
+      .max(16, { message: t("site.mobile_max") })
+      .refine((val) => val !== "", {
+        message: t("site.mobile_required"),
+      }),
 
     address: z
       .string()
       .trim()
-      .nonempty({ message: t("site.address_required") })
       .min(2, { message: t("site.address_min") })
-      .max(255, { message: t("site.address_max_length") }),
+      .max(255, { message: t("site.address_max_length") })
+      .refine((val) => val !== "", {
+        message: t("site.address_required"),
+      }),
 
     countryId: z
       .string()
@@ -856,16 +874,20 @@ export const changeCompanySettingValidationSchema = (t: any) => {
     companyName: z
       .string()
       .trim()
-      .nonempty({ message: t("company_setting.company_name_required") })
       .min(2, { message: t("company_setting.company_name_min_length") })
-      .max(100, { message: t("company_setting.company_name_max_length") }),
+      .max(100, { message: t("company_setting.company_name_max_length") })
+      .refine((val) => val !== "", {
+        message: t("company_setting.company_name_required"),
+      }),
 
     address: z
       .string()
       .trim()
-      .nonempty({ message: t("site.address_required") })
       .min(2, { message: t("site.address_min") })
-      .max(255, { message: t("site.address_max_length") }),
+      .max(255, { message: t("site.address_max_length") })
+      .refine((val) => val !== "", {
+        message: t("site.address_required"),
+      }),
 
     countryId: z
       .string()

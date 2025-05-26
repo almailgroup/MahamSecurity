@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query"
 import { toast } from "react-toastify"
 import { ArrowLeft, Loader, LocateFixed, Mail } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { createZodValidator, handleApiError } from "@/lib/validation"
 import { citiesList, countriesList, stateList } from "@/actions/authAction"
 import { addSite } from "@/actions/siteAction"
@@ -379,7 +379,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <label className="block text-md font-medium mb-2">{t("site.city")}</label>
                                     <Select
                                         value={getFieldProps("cityId").value}
-                                         onValueChange={(value) => {
+                                        onValueChange={(value) => {
                                             setFieldValue("cityId", value)
                                             setFieldValue("city", getCityName(value)) // Set city name
                                         }}
@@ -400,11 +400,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                             </div>
 
                             {/* Submit Button */}
-                            <div className="border-t border-border pt-6">
-                                <Button type="submit" disabled={btnLoading} className="w-full h-10 text-sm">
+                            <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                <Button disabled={btnLoading} type="submit" className="min-w-28">
                                     {btnLoading ? <Loader /> : t("site.submit")}
                                 </Button>
-                            </div>
+                            </CardFooter>
                         </form>
                     </FormikProvider>
                 </div>
