@@ -24,7 +24,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await getCompanySettings();
             if (response?.status == 2) {
-                handleApiError(response?.error)
+                handleApiError(response)
             }
             return response?.data;
         },
