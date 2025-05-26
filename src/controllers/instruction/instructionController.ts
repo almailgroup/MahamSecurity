@@ -31,10 +31,10 @@ export const getInstructions = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
     const search = (req.query.search as string)?.trim() || "";
-    const skip = (page - 1) * limit;
+    const skip = page && limit ? (page - 1) * limit : 0;
 
     const query: Record<string, any> = { company: userId, isDeleted: 0 };
 
@@ -44,12 +44,18 @@ export const getInstructions = async (req: Request, res: Response) => {
 
     const [instructions, total] = await Promise.all([
       Instruction.find(query)
-        .select("_id title description")
+        .populate({
+          path: "site",
+          select: "name email mobile address location",
+        })
+        .select("_id title description site company")
         .skip(skip)
-        .limit(limit),
+        .limit(limit)
+        .lean(),
       Instruction.countDocuments(query),
     ]);
-    const meta = { total, page, limit };
+
+    const meta = { total, page: page || 1, limit: limit || total };
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, instructions, meta);
   } catch (error: any) {
@@ -61,6 +67,7 @@ export const getInstructions = async (req: Request, res: Response) => {
     );
   }
 };
+
 
 export const updateInstruction = async (req: Request, res: Response) => {
   try {

@@ -24,9 +24,9 @@ export const createPackage = async (req: Request, res: Response) => {
 
 export const getPackage = async (req: Request, res: Response) => {
     try {
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-        const skip = (page - 1) * limit;
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string || "").trim();
 
         const filter: any = { isDeleted: 0 };
@@ -49,8 +49,8 @@ export const getPackage = async (req: Request, res: Response) => {
             packages,
             pagination: {
                 total: totalCount,
-                page,
-                limit,
+                page : page || 1,
+                limit : limit || totalCount,
             },
         });
     } catch (error: any) {

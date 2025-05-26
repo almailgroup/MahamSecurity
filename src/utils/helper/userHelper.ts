@@ -9,6 +9,7 @@ import { Request } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { HolidaySetting } from "../../models/holidaySettingModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -334,14 +335,31 @@ export async function checkPackageLimits(
 // };
 
 export async function someCheckTitleExists(title: string, company: any, typeId?: string): Promise<boolean> {
+  const titleRegex = { $regex: `^${title}$`, $options: "i" };
   if (typeId) {
-    const existing = await GuardType.findOne({ _id: { $ne: typeId }, title, company, isDeleted: 0 });
+    const existing = await GuardType.findOne({ _id: { $ne: typeId }, title: titleRegex, company, isDeleted: 0 });
     return !!existing;
   } else {
-    const existing = await GuardType.findOne({ title, company, isDeleted: 0 });
+    const existing = await GuardType.findOne({ title: titleRegex, company, isDeleted: 0 });
     return !!existing;
   }
 }
+
+export async function someCheckHolidayTitleExists(
+  title: string,
+  user: any,
+  date: Date,
+  id?: string
+): Promise<boolean> {
+  const query: any = { title, user, date };
+  if (id) {
+    query._id = { $ne: id }; // Exclude the current one for update case
+  }
+
+  const existing = await HolidaySetting.findOne(query);
+  return !!existing;
+}
+
 
 export async function getSuperAdminId(req: Request) {
   const { _id, userType } = req.user;

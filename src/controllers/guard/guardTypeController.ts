@@ -43,9 +43,9 @@ export const createGuardType = async (req: Request, res: Response) => {
 // READ all GuardTypes (not deleted) with Pagination
 export const getGuardTypes = async (req: Request, res: Response) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = req.query.search as string;
     const isActive = req.query.isActive as string;
 
@@ -78,8 +78,8 @@ export const getGuardTypes = async (req: Request, res: Response) => {
 
     const meta = {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit: limit || total,
     };
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, meta);

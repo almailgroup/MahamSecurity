@@ -11,11 +11,11 @@ export const createHolidaySetting = async (req: Request, res: Response) => {
     const { title, date } = req.body;
 
     // Check if the same title and date already exist for the user
-    const duplicate = await HolidaySetting.findOne({ user: userId, title, date });
+    // const duplicate = await HolidaySetting.findOne({ user: userId, title, date });
 
-    if (duplicate) {
-      return throwError("holidaySetting.Holiday_setting_title_and_date_exist", StatusCodes.BAD_REQUEST);
-    }
+    // if (duplicate) {
+    //   return throwError("holidaySetting.Holiday_setting_title_and_date_exist", StatusCodes.BAD_REQUEST);
+    // }
 
     const newSetting = new HolidaySetting({ user: userId, title, date });
     await newSetting.save();
@@ -37,9 +37,9 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
     const filter: any = { user: userId };
@@ -63,9 +63,9 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
     }
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, settings, {
-      page,
-      limit,
       total,
+      page: page || 1,
+      limit: limit || total,
     });
   } catch (error: any) {
     return await prepareErrorResponse(
