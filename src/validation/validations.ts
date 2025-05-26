@@ -323,29 +323,29 @@ export const addGuardValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("guard_module.city_required") }),
 
-    street: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.street_required"),
-      })
-        .trim()
-        .min(2, { message: t("guard_module.street_min") })
-        .max(50, { message: t("guard_module.street_max") })
-    ),
+    // street: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.street_required"),
+    //   })
+    //     .trim()
+    //     .min(2, { message: t("guard_module.street_min") })
+    //     .max(50, { message: t("guard_module.street_max") })
+    // ),
 
 
-    zipcode: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.zipcode_required"),
-      })
-        .trim()
-        .min(4, { message: t("guard_module.zipcode_min") })
-        .max(10, { message: t("guard_module.zipcode_max") })
-        .regex(/^[0-9A-Za-z\s-]+$/, {
-          message: t("guard_module.zipcode_format"),
-        })
-    ),
+    // zipcode: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.zipcode_required"),
+    //   })
+    //     .trim()
+    //     .min(4, { message: t("guard_module.zipcode_min") })
+    //     .max(10, { message: t("guard_module.zipcode_max") })
+    //     .regex(/^[0-9A-Za-z\s-]+$/, {
+    //       message: t("guard_module.zipcode_format"),
+    //     })
+    // ),
 
 
     language: z.preprocess(
@@ -501,29 +501,29 @@ export const updateGuardValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("guard_module.city_required") }),
 
-    street: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.street_required"),
-      })
-        .trim()
-        .min(2, { message: t("guard_module.street_min") })
-        .max(50, { message: t("guard_module.street_max") })
-    ),
+    // street: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.street_required"),
+    //   })
+    //     .trim()
+    //     .min(2, { message: t("guard_module.street_min") })
+    //     .max(50, { message: t("guard_module.street_max") })
+    // ),
 
 
-    zipcode: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.zipcode_required"),
-      })
-        .trim()
-        .min(4, { message: t("guard_module.zipcode_min") })
-        .max(10, { message: t("guard_module.zipcode_max") })
-        .regex(/^[0-9A-Za-z\s-]+$/, {
-          message: t("guard_module.zipcode_format"),
-        })
-    ),
+    // zipcode: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.zipcode_required"),
+    //   })
+    //     .trim()
+    //     .min(4, { message: t("guard_module.zipcode_min") })
+    //     .max(10, { message: t("guard_module.zipcode_max") })
+    //     .regex(/^[0-9A-Za-z\s-]+$/, {
+    //       message: t("guard_module.zipcode_format"),
+    //     })
+    // ),
 
 
     language: z.preprocess(

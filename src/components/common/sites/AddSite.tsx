@@ -15,7 +15,7 @@ import { InputIcon } from "@/components/ui/input-icon"
 import { InputPassWord } from "@/components/ui/input-password"
 import PhoneInput from "@/components/ui/phone-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import GoogleMapModal from "@/modals/GoogleMapModal"
+// import GoogleMapModal from "@/modals/GoogleMapModal"
 import { siteValidationSchema } from "@/validation/validations"
 
 const AddSite = ({ t }: { t: (key: string) => string }) => {

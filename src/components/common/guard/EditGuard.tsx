@@ -10,7 +10,7 @@ import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react
 import { useRouter, useSearchParams } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { countriesList, stateList, citiesList, addGuardApi, getGuardByIdApi, editGuardApi, getGuardTypeList } from "@/actions/authAction";
+import { countriesList, stateList, citiesList, addGuardApi, getGuardByIdApi, editGuardApi, getGuardTypeList, UpdateGuardPayload } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { useFieldArray, useForm } from "react-hook-form"
@@ -160,7 +160,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             name: guardData?.name ?? "",
             email: guardData?.email ?? "",
             mobile: guardData?.mobile ?? "",
-            password: "",
+            // password: "",
             gender: guardData?.guard?.gender ?? "",
             dateOfBirth: guardData?.guard?.dateOfBirth
                 ? guardData.guard.dateOfBirth.split("T")[0]
@@ -173,7 +173,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             joinDate: guardData?.guard?.joinDate
                 ? guardData.guard.joinDate.split("T")[0]
                 : "",
-            street: guardData?.address?.street ?? "",
+            // street: guardData?.address?.street ?? "",
             city: guardData?.address?.city ?? "",
             state: guardData?.address?.state ?? "",
             country: guardData?.address?.country ?? "",
@@ -206,7 +206,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 if (filesToUpload.length > 0) {
                     try {
-                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'AddGuard');
+                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
 
                         const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: filesToUpload[index].name,
@@ -244,8 +244,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const { guard, ...restValues } = values;
 
-                const payload = {
-                    ...restValues,
+                const payload: UpdateGuardPayload = {
+                    ...values,
                     guardDocument: [...uploadedFileObjects],
                 };
 
@@ -253,6 +253,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 await editGuard(payload);
             } catch (error) {
+                console.log("error",error);
+                
                 setBtnLoading(false);
             }
         }
@@ -282,10 +284,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
 
     const { mutateAsync: editGuard } = useMutation(
-        async (data: any) => {
-
-            console.log("datadatadatadatadata", data);
-
+        async (data: UpdateGuardPayload) => {
             return await editGuardApi(data)
         },
         {
@@ -309,22 +308,27 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     )
 
     const {
-        data: guardTypeData, isFetching, isLoading: isGuardTypeLoading, refetch, } = useQuery(
-            ["guardTypeList", currentPage, limit],
-            async () => {
-                const response = await getGuardTypeList({ page: currentPage, limit });
-                if (response?.status == 2) {
-                    handleApiError(response)
-                }
-                console.log(response)
-                return response.data;
-            },
-            {
-                enabled: true,
-                refetchOnWindowFocus: false,
-                keepPreviousData: true,
+        data: guardTypeData,
+        isFetching,
+        isLoading: isGuardTypeLoading,
+        refetch,
+    } = useQuery(
+        ["guardTypeList", currentPage, limit],
+        async () => {
+            const response = await getGuardTypeList({ page: currentPage, limit });
+            if (response?.status == 2) {
+                handleApiError(response);
             }
-        );
+            console.log(response);
+            return response.data; // <- this might not be an array!
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    );
+
 
     useEffect(() => {
         if (guardTypeData?.length > 0 && !values.guardType) {
@@ -332,28 +336,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardTypeData, values.guardType, setFieldValue]);
 
-
-    // const handleImageChange = (event: any) => {
-    //     const files = Array.from(event.target.files || []);
-    //     const allowedExtensions = /\.(jpeg|jpg|webp|png)$/i;
-
-    //     const newFiles = files.map((file: any) => {
-    //         if (!allowedExtensions.exec(file.name)) {
-    //             toast.error(`Invalid file type: ${file.name}`);
-    //             return null;
-    //         }
-    //         return {
-    //             path: URL.createObjectURL(file),
-    //             name: file.name,
-    //             file,
-    //         };
-    //     }).filter(Boolean);
-
-    //     formik.setFieldValue("guardDocument", [
-    //         ...formik.values.guardDocument,
-    //         ...newFiles,
-    //     ]);
-    // };
 
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
@@ -370,99 +352,117 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardData]);
 
-
-    const handleClickLocationData = (data: any) => {
-        if (data) {
-            setAllLocationData(data)
-
-            // Update form fields with the location data
-            const locationDetails = data.locationDetails;
-            const formattedAddress = data.formattedAdd;
-
-            // Set the main address field
-            setFieldValue("address", formattedAddress || "");
-
-            // Set individual address components
-            if (locationDetails) {
-                setFieldValue("street", locationDetails.address1 || locationDetails.street || "");
-                setFieldValue("city", locationDetails.city || locationDetails.locality || "");
-                setFieldValue("state", locationDetails.state || "");
-                setFieldValue("country", locationDetails.country || "");
-                setFieldValue("zipcode", locationDetails.zipCode || "");
-
-                // Auto-select corresponding country, state, and city from dropdowns
-                autoSelectLocationDropdowns(locationDetails);
-            }
-            // Set coordinates
-            if (data.markerPosition) {
-                setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat]);
-            }
-            setLocationFiledDisable(false)
-        }
+    // Helper function to find country name by ID
+    const getCountryName = (countryId: string) => {
+        const country = countriesData?.find((c: any) => c._id === countryId)
+        return country?.name || ""
     }
+
+    // Helper function to find state name by ID
+    const getStateName = (stateId: string) => {
+        const state = statesData?.find((s: any) => s._id === stateId)
+        return state?.name || ""
+    }
+
+    // Helper function to find city name by ID
+    const getCityName = (cityId: string) => {
+        const city = citiesData?.find((c: any) => c._id === cityId)
+        return city?.name || ""
+    }
+
+
+    // const handleClickLocationData = (data: any) => {
+    //     if (data) {
+    //         setAllLocationData(data)
+
+    //         // Update form fields with the location data
+    //         const locationDetails = data.locationDetails;
+    //         const formattedAddress = data.formattedAdd;
+
+    //         // Set the main address field
+    //         setFieldValue("address", formattedAddress || "");
+
+    //         // Set individual address components
+    //         if (locationDetails) {
+    //             setFieldValue("street", locationDetails.address1 || locationDetails.street || "");
+    //             setFieldValue("city", locationDetails.city || locationDetails.locality || "");
+    //             setFieldValue("state", locationDetails.state || "");
+    //             setFieldValue("country", locationDetails.country || "");
+    //             setFieldValue("zipcode", locationDetails.zipCode || "");
+
+    //             // Auto-select corresponding country, state, and city from dropdowns
+    //             autoSelectLocationDropdowns(locationDetails);
+    //         }
+    //         // Set coordinates
+    //         if (data.markerPosition) {
+    //             setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat]);
+    //         }
+    //         setLocationFiledDisable(false)
+    //     }
+    // }
 
     // Auto select country, state, and city when selecting location
-    const autoSelectLocationDropdowns = async (locationDetails: any) => {
-        try {
-            // 1. Find and select country
-            if (locationDetails.country && countriesData) {
-                const matchedCountry = countriesData.find((country: any) =>
-                    country.name.toLowerCase() === locationDetails.country.toLowerCase()
-                );
+    // const autoSelectLocationDropdowns = async (locationDetails: any) => {
+    //     try {
+    //         // 1. Find and select country
+    //         if (locationDetails.country && countriesData) {
+    //             const matchedCountry = countriesData.find((country: any) =>
+    //                 country.name.toLowerCase() === locationDetails.country.toLowerCase()
+    //             );
 
-                if (matchedCountry) {
-                    setFieldValue("countryId", matchedCountry._id);
-                    setCountryId(matchedCountry._id);
+    //             if (matchedCountry) {
+    //                 setFieldValue("countryId", matchedCountry._id);
+    //                 setCountryId(matchedCountry._id);
 
-                    // Wait a bit for state data to load
-                    setTimeout(async () => {
-                        // 2. Find and select state
-                        if (locationDetails.state) {
-                            const stateResponse = await stateList(matchedCountry._id);
-                            const statesData = stateResponse?.data;
+    //                 // Wait a bit for state data to load
+    //                 setTimeout(async () => {
+    //                     // 2. Find and select state
+    //                     if (locationDetails.state) {
+    //                         const stateResponse = await stateList(matchedCountry._id);
+    //                         const statesData = stateResponse?.data;
 
-                            if (statesData) {
-                                const matchedState = statesData.find((state: any) =>
-                                    state.name.toLowerCase() === locationDetails.state.toLowerCase()
-                                );
+    //                         if (statesData) {
+    //                             const matchedState = statesData.find((state: any) =>
+    //                                 state.name.toLowerCase() === locationDetails.state.toLowerCase()
+    //                             );
 
-                                if (matchedState) {
-                                    setFieldValue("stateId", matchedState._id);
-                                    setStateId(matchedState._id);
+    //                             if (matchedState) {
+    //                                 setFieldValue("stateId", matchedState._id);
+    //                                 setStateId(matchedState._id);
 
-                                    // Wait a bit for city data to load
-                                    setTimeout(async () => {
-                                        // 3. Find and select city
-                                        if (locationDetails.city || locationDetails.locality) {
-                                            const cityResponse = await citiesList(matchedState._id);
-                                            const citiesData = cityResponse?.data;
+    //                                 // Wait a bit for city data to load
+    //                                 setTimeout(async () => {
+    //                                     // 3. Find and select city
+    //                                     if (locationDetails.city || locationDetails.locality) {
+    //                                         const cityResponse = await citiesList(matchedState._id);
+    //                                         const citiesData = cityResponse?.data;
 
-                                            if (citiesData) {
-                                                const cityName = locationDetails.city || locationDetails.locality;
-                                                const matchedCity = citiesData.find((city: any) =>
-                                                    city.name.toLowerCase() === cityName.toLowerCase()
-                                                );
+    //                                         if (citiesData) {
+    //                                             const cityName = locationDetails.city || locationDetails.locality;
+    //                                             const matchedCity = citiesData.find((city: any) =>
+    //                                                 city.name.toLowerCase() === cityName.toLowerCase()
+    //                                             );
 
-                                                if (matchedCity) {
-                                                    setFieldValue("cityId", matchedCity._id);
-                                                }
-                                            }
-                                        }
-                                    }, 500);
-                                }
-                            }
-                        }
-                    }, 500);
-                }
-            }
-        } catch (error) {
-            console.error("Error auto-selecting location dropdowns:", error);
-        }
-    }
+    //                                             if (matchedCity) {
+    //                                                 setFieldValue("cityId", matchedCity._id);
+    //                                             }
+    //                                         }
+    //                                     }
+    //                                 }, 500);
+    //                             }
+    //                         }
+    //                     }
+    //                 }, 500);
+    //             }
+    //         }
+    //     } catch (error) {
+    //         console.error("Error auto-selecting location dropdowns:", error);
+    //     }
+    // }
 
-    const handleFindLocation = () => {
-        setIsModalOpen(true);
-    };
+    // const handleFindLocation = () => {
+    //     setIsModalOpen(true);
+    // };
 
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -491,24 +491,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     };
 
 
-    // const handleRemoveImage = (index: number) => {
-    //     const updatedImages = [...formik.values.guardDocument];
-    //     updatedImages.splice(index, 1);
-    //     formik.setFieldValue("guardDocument", updatedImages);
-    // };
-
-    // const handleRemoveImage = (removeIndex: number) => {
-    //     console.log("removeIndex>>>",removeIndex);
-
-    //     const updatedDocs = formik.values.guardDocument.filter(
-    //         (_: any, i: number) => i !== removeIndex
-    //     );
-    //     console.log("updatedDocs----",updatedDocs);
-
-    //     formik.setFieldValue("guardDocument", updatedDocs);
-    //     };
-
-
     const handleRemoveImage = (removeIndex: number) => {
         const removedItem = formik.values.guardDocument[removeIndex];
 
@@ -525,11 +507,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
         formik.setFieldValue("guardDocument", updatedDocs);
     };
-
-
-
-
-
 
 
     return (
@@ -672,34 +649,34 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     </label>
                                     <Select
                                         value={values.guardType}
-                                        onValueChange={(value) => {
-                                            setFieldValue("guardType", value);
-                                        }}
+                                        onValueChange={(value) => setFieldValue("guardType", value)}
                                     >
-
                                         <SelectTrigger className="input-class text-muted">
                                             <SelectValue placeholder="Select Guard Type">
                                                 {Array.isArray(guardTypeData)
                                                     ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
                                                     : "Select Guard Type"}
                                             </SelectValue>
-
-
                                         </SelectTrigger>
 
                                         <SelectContent>
                                             <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
 
-                                                {isGuardTypeLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                {guardTypeData?.map((pkg: any) => (
-                                                    <SelectItem key={pkg._id} value={pkg._id}>
-                                                        {pkg.title}
-                                                    </SelectItem>
-                                                ))}
+                                                {isGuardTypeLoading && (
+                                                    <SelectItem value="loading">Loading...</SelectItem>
+                                                )}
+
+                                                {Array.isArray(guardTypeData) &&
+                                                    guardTypeData.map((pkg: any) => (
+                                                        <SelectItem key={pkg._id} value={pkg._id}>
+                                                            {pkg.title}
+                                                        </SelectItem>
+                                                    ))}
                                             </SelectGroup>
                                         </SelectContent>
                                     </Select>
+
                                 </div>
 
                                 <div>
@@ -736,14 +713,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             type="text"
                                             placeholder="Enter Area and Number"
                                             {...getFieldProps("address")}
-                                            disabled={locationFiledDisable}
+                                        // disabled={locationFiledDisable}
                                         />
-                                        <span className="absolute top-1/2 right-4 -translate-y-1/2">
+                                        {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
                                             <LocateFixed
                                                 className="w-6 h-6 text-primary cursor-pointer"
                                                 onClick={handleFindLocation}
                                             />
-                                        </span>
+                                        </span> */}
                                     </div>
                                     <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
@@ -751,19 +728,22 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Country */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Country</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.country")}</label>
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
                                             setFieldValue("countryId", value)
+                                            setFieldValue("country", getCountryName(value)) // Set country name
                                             setCountryId(value)
                                             setFieldValue("stateId", "")
+                                            setFieldValue("state", "") // Clear state name
                                             setFieldValue("cityId", "")
+                                            setFieldValue("city", "") // Clear city name
                                             setStateId(undefined)
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder="Select Country" />
+                                            <SelectValue placeholder={t("site.select_country")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {countriesData?.map((country: any) => (
@@ -778,18 +758,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* State */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">State</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.state")}</label>
                                     <Select
-                                        value={values.stateId || ""}
+                                        value={getFieldProps("stateId").value}
                                         onValueChange={(value) => {
                                             setFieldValue("stateId", value)
+                                            setFieldValue("state", getStateName(value)) // Set state name
                                             setStateId(value)
                                             setFieldValue("cityId", "")
+                                            setFieldValue("city", "") // Clear city name
                                         }}
-                                    // disabled={!countryId || stateFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder="Select State" />
+                                            <SelectValue placeholder={t("site.select_state")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {statesData?.map((state: any) => (
@@ -804,16 +785,16 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* City */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">City</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.city")}</label>
                                     <Select
-                                        value={values.cityId || ""}
+                                        value={getFieldProps("cityId").value}
                                         onValueChange={(value) => {
                                             setFieldValue("cityId", value)
+                                            setFieldValue("city", getCityName(value)) // Set city name
                                         }}
-                                    // disabled={!stateId || cityFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder="Select City" />
+                                            <SelectValue placeholder={t("site.select_city")} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {citiesData?.map((city: any) => (
@@ -882,13 +863,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 </div>
 
             </CardContent>
-            <GoogleMapModal
+            {/* <GoogleMapModal
                 open={isModalOpen}
                 close={() => setIsModalOpen(false)}
                 handleClickLocationData={handleClickLocationData}
                 locationData={allLocationData}
                 isDisable={false}
-            />
+            /> */}
         </Card >
     );
 };

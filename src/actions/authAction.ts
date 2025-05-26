@@ -521,16 +521,14 @@ export interface AddGuardPayload {
   mobile: string;
   password: string;
   gender: string;
-//   dateOfBirth: string;
   dateOfBirth: Date | null;
   height: string;
   weight: string;
   language: string;
   guard: string;
   guardType: string;
-//   joinDate: string;
   joinDate: Date | null;
-  street: string;
+//   street: string;
   city: string;
   state: string;
   country: string;
@@ -561,7 +559,36 @@ export async function addGuardApi(payload: AddGuardPayload) {
     }
 }
 
-export async function editGuardApi(payload: any) {
+export interface UpdateGuardPayload {
+  name: string;
+  email: string;
+  mobile: string;
+  gender: string;
+  dateOfBirth: Date | null;
+  height: string;
+  weight: string;
+  language: string;
+  guard: string;
+  guardType: string;
+  joinDate: Date | null;
+//   street: string;
+  city: string;
+  state: string;
+  country: string;
+  zipcode: string;
+  address: string;
+  notes: string;
+  guardDocument: any[]; // you can replace `any` with a specific file/document type
+  location: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  countryId: string;
+  stateId: string;
+  cityId: string;
+}
+
+export async function editGuardApi(payload: UpdateGuardPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuard, payload);
         const responseDataObject: DataResponse = response.data
