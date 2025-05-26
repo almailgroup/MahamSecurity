@@ -1,5 +1,3 @@
-// utils/validations/holidaySettingValidator.ts
-
 import { z } from "zod";
 import { Request } from "express";
 

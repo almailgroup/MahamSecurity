@@ -140,17 +140,17 @@ const guardValidator = (req: Request) =>
 
     height: z.string().optional(),
     weight: z.string().optional(),
-    guardDocument: z
-      .array(
-        z.object({
-          name: z.string(),
-          size: z.number(),
-          type: z.string(),
-          path: z.string(),
-          thumbnail: z.string().nullable(),
-        })
-      )
-      .optional(),
+    // guardDocument: z
+    //   .array(
+    //     z.object({
+    //       name: z.string(),
+    //       size: z.number(),
+    //       type: z.string(),
+    //       path: z.string(),
+    //       thumbnail: z.string().nullable(),
+    //     })
+    //   )
+    //   .optional(),
 
     language: z
       .string({
@@ -200,21 +200,21 @@ const guardValidator = (req: Request) =>
       .min(2, req.t("validation.address_min"))
       .max(255, req.t("validation.address_max")),
 
-    city: z
-      .string({
-        invalid_type_error: req.t("validation.city_string"),
-      })
-      .min(2, req.t("validation.city_min"))
-      .max(50, req.t("validation.city_max"))
-      .optional(),
+    // city: z
+    //   .string({
+    //     invalid_type_error: req.t("validation.city_string"),
+    //   })
+    //   .min(2, req.t("validation.city_min"))
+    //   .max(50, req.t("validation.city_max"))
+    //   .optional(),
 
-    state: z
-      .string({
-        invalid_type_error: req.t("validation.state_string"),
-      })
-      .min(2, req.t("validation.state_min"))
-      .max(50, req.t("validation.state_max"))
-      .optional(),
+    // state: z
+    //   .string({
+    //     invalid_type_error: req.t("validation.state_string"),
+    //   })
+    //   .min(2, req.t("validation.state_min"))
+    //   .max(50, req.t("validation.state_max"))
+    //   .optional(),
 
     country: z
       .string({
@@ -337,21 +337,21 @@ const guardupdateValidator = (req: Request) =>
       //   .max(50, req.t("validation.street_max"))
       //   .optional(),
 
-      city: z
-        .string({
-          invalid_type_error: req.t("validation.city_string"),
-        })
-        .min(2, req.t("validation.city_min"))
-        .max(50, req.t("validation.city_max"))
-        .optional(),
+      // city: z
+      //   .string({
+      //     invalid_type_error: req.t("validation.city_string"),
+      //   })
+      //   .min(2, req.t("validation.city_min"))
+      //   .max(50, req.t("validation.city_max"))
+      //   .optional(),
 
-      state: z
-        .string({
-          invalid_type_error: req.t("validation.state_string"),
-        })
-        .min(2, req.t("validation.state_min"))
-        .max(50, req.t("validation.state_max"))
-        .optional(),
+      // state: z
+      //   .string({
+      //     invalid_type_error: req.t("validation.state_string"),
+      //   })
+      //   .min(2, req.t("validation.state_min"))
+      //   .max(50, req.t("validation.state_max"))
+      //   .optional(),
 
       country: z
         .string({
@@ -388,17 +388,17 @@ const guardupdateValidator = (req: Request) =>
         .max(255, req.t("validation.notes_max"))
         .optional(),
 
-      guardDocument: z
-        .array(
-          z.object({
-            name: z.string(),
-            size: z.number(),
-            type: z.string(),
-            path: z.string(),
-            thumbnail: z.string().nullable(),
-          })
-        )
-        .optional(),
+      // guardDocument: z
+      //   .array(
+      //     z.object({
+      //       name: z.string(),
+      //       size: z.number(),
+      //       type: z.string(),
+      //       path: z.string(),
+      //       thumbnail: z.string().nullable(),
+      //     })
+      //   )
+      //   .optional(),
       removeDocument: z.array(z.string()).optional(),
 
       language: z
