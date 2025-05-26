@@ -120,12 +120,18 @@ async function getAllGuards(req: Request, res: Response) {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
+    const isActive = req.query.isActive as string;
 
     const matchStage: any = {
       userType: UserType.GUARD,
       companyId: companyId,
       isDeleted: 0,
     };
+
+    if (isActive === "1" || isActive === "2") {
+      matchStage.isActive = +isActive
+    }
+
 
     if (search) {
       const regex = { $regex: search, $options: "i" };
