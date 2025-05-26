@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query"
 import { toast } from "react-toastify"
 import { ArrowLeft, Loader, LocateFixed, Mail } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { createZodValidator, handleApiError } from "@/lib/validation"
 import { citiesList, countriesList, stateList } from "@/actions/authAction"
 import { editSite, getOneSite } from "@/actions/siteAction"
@@ -525,11 +525,11 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                     {/* Submit Button */}
-                                    <div className="border-t border-border pt-6">
-                                        <Button type="submit" disabled={btnLoading} className="w-full h-10 text-sm">
+                                    <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                        <Button disabled={btnLoading} type="submit" className="min-w-28">
                                             {btnLoading ? <Loader /> : t("site.update")}
                                         </Button>
-                                    </div>
+                                    </CardFooter>
                                 </form>
                             </FormikProvider>
                         </div>
