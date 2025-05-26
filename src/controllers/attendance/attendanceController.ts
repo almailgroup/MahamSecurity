@@ -399,9 +399,9 @@ const manualAttendance = async (req: Request, res: Response) => {
 const getAttendanceList = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
@@ -523,8 +523,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
         $facet: {
           data: [
             { $sort: { checkIn: -1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
                 _id: 1,
@@ -566,8 +565,8 @@ const getAttendanceList = async (req: Request, res: Response) => {
       attendances,
       {
         total,
-        page,
-        limit,
+        page: page || 1,
+        limit: limit || total,
       }
     );
   } catch (error: any) {
@@ -586,9 +585,9 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
   try {
     const userId = req.user._id.toString();
     const companyId: any = await getCompanyId(req);
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
@@ -688,8 +687,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
         $facet: {
           data: [
             { $sort: { checkIn: -1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
                 _id: 1,
@@ -731,8 +729,8 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
       attendances,
       {
         total,
-        page,
-        limit,
+        page: page || 1,
+        limit: limit || total,
       }
     );
   } catch (error: any) {

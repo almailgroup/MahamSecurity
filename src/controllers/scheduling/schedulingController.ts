@@ -79,9 +79,9 @@ async function createScheduling(req: Request, res: Response) {
 async function getAllScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
     const guardId = req.query.guardId as string;
@@ -238,8 +238,7 @@ async function getAllScheduling(req: Request, res: Response) {
         $facet: {
           data: [
             { $sort: { createdAt: -1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
           ],
           totalCount: [{ $count: "count" }],
         },
@@ -252,8 +251,8 @@ async function getAllScheduling(req: Request, res: Response) {
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit: limit || total,
     });
   } catch (error: any) {
     return prepareErrorResponse(
@@ -270,9 +269,9 @@ async function getSchedules(req: Request, res: Response) {
   try {
     const userId = req.user._id;
     const userType = req.user.userType;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
     const fromDate = req.query.fromDate as string;
@@ -424,8 +423,7 @@ async function getSchedules(req: Request, res: Response) {
         $facet: {
           data: [
             { $sort: { fromDate: 1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
           ],
           totalCount: [{ $count: "count" }],
         },
@@ -438,8 +436,8 @@ async function getSchedules(req: Request, res: Response) {
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit: limit || total,
     });
   } catch (error: any) {
     return prepareErrorResponse(

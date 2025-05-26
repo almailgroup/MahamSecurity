@@ -116,9 +116,9 @@ async function createGuard(req: Request, res: Response) {
 async function getAllGuards(req: Request, res: Response) {
   try {
     const companyId = await getCompanyId(req);
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
 
@@ -194,8 +194,7 @@ async function getAllGuards(req: Request, res: Response) {
         $facet: {
           data: [
             { $sort: { createdAt: -1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
                 _id: 1,
@@ -240,8 +239,8 @@ async function getAllGuards(req: Request, res: Response) {
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, guards, {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit: limit || total,
     });
   } catch (error: any) {
     return await prepareErrorResponse(

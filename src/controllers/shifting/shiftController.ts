@@ -71,9 +71,9 @@ async function getAllShifts(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
     // Pagination
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
 
     // Filters
     const siteId = req.query.siteId as string;
@@ -142,8 +142,7 @@ async function getAllShifts(req: Request, res: Response) {
         $facet: {
           data: [
             { $sort: { startTime: 1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
                 _id: 1,
@@ -179,8 +178,8 @@ async function getAllShifts(req: Request, res: Response) {
     const total = result[0]?.totalCount[0]?.count || 0;
     return preparePaginationResponse(StatusCodes.OK, req, res, shifts, {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit: limit || total,
     });
   } catch (error: any) {
     return prepareErrorResponse(
@@ -224,7 +223,7 @@ async function updateShifting(req: Request, res: Response) {
       }
     }
 
-    validateStartEndTime(newStartTime, newEndTime);
+    // validateStartEndTime(newStartTime, newEndTime);
 
     // If siteId, startTime and endTime are all present after update, check conflicts
     if (newSiteId && newStartTime && newEndTime) {
