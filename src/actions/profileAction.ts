@@ -43,3 +43,45 @@ export async function getEmailSettings() {
         }));
     }
 }
+
+export async function getCompanySettings() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanySettings)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export interface CreateCompanySettingsPayload {
+    companyName: string;
+    address: string;
+    city: string;
+    street?: string;
+    state: string;
+    country: string;
+    zipcode?: string;
+    countryId: string;
+    stateId: string;
+    cityId: string;
+}
+
+export async function createCompanySettings(payload: CreateCompanySettingsPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.companySettings, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+

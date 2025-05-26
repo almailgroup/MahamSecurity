@@ -71,11 +71,15 @@ const ADMIN_API_URL = {
   stateList: path(BASE_URL, "/countries/list-states"),
   citiesList: path(BASE_URL, "/countries/list-cities"),
 
-  // company setting
+  // Email SMTP setting
   emailSettings: path(BASE_URL, "/email-smtp/create-email-settings"),
   getSettings: path(BASE_URL, "/email-smtp/get-email-settings"),
 
-  // Sites Module
+  // company setting
+  companySettings: path(BASE_URL, "/company/create-company-settings"),
+  getCompanySettings: path(BASE_URL, "/company/get-company-settings"),
+
+  // Shifting Module
   shiftingList: path(BASE_URL, "/shifting/shift-list"),
   addShifting: path(BASE_URL, "/shifting/add-shifting"),
   editShifting: path(BASE_URL, "/shifting/update-shifting"),

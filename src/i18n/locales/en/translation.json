@@ -87,7 +87,12 @@
     "smtp_port": "SMTP Port",
     "enter_smtp_port": "Enter smtp port",
     "back": "Back",
-    "search": "Search"
+    "search": "Search",
+    "company_setting": "Company Settings",
+    "company_name": "Company Name",
+    "enter_company_name": "Enter company name",
+    "address": "Address",
+    "enter_address": "Enter address"
   },
   "authenticator": {
     "title": "Google Authenticator",

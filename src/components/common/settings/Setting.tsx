@@ -5,6 +5,7 @@ import AccountSetting from "./AccountSetting"
 import ChangePassword from "./ChangePassword"
 import permissionProvider from "@/context/PermissionProvider"
 import EmailSettings from "./EmailSettings"
+import CompanySetting from "./CompanySetting"
 import { authStore, AuthStoreProps } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
 
@@ -30,6 +31,11 @@ const Setting = ({ t }: { t: (key: string) => string }) => {
                                     <span className="me-2">{t("general_module.email_setting")}</span>
                                 </TabsTrigger>
                             }
+                            {[UserType.COMPANY, UserType.SUPERVISOR].includes(Number(adminData?.userType)) &&
+                                <TabsTrigger className="w-full justify-center lg:justify-start px-0 sm:px-2" value="companySetting">
+                                    <span className="me-2">{t("general_module.company_setting")}</span>
+                                </TabsTrigger>
+                            }
                         </TabsList>
                     </CardContent>
                 </Card>
@@ -42,6 +48,9 @@ const Setting = ({ t }: { t: (key: string) => string }) => {
                     </TabsContent>
                     <TabsContent value="emailSetting">
                         <EmailSettings t={t} />
+                    </TabsContent>
+                    <TabsContent value="companySetting">
+                        <CompanySetting t={t} />
                     </TabsContent>
                 </div>
             </div>

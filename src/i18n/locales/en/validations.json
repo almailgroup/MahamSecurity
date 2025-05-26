@@ -39,7 +39,8 @@
     "password_min": "Password must be at least 8 characters",
     "password_format": "Password must contain uppercase, lowercase, and a number",
     "address_required": "Address is required",
-    "address_min": "Address must be at least 5 characters",
+    "address_min": "Address must be at least 2 characters",
+    "address_max_length": "Address must be less than 255 characters.",
     "country_required": "Country selection is required",
     "state_required": "State selection is required",
     "city_required": "City selection is required"
@@ -73,5 +74,10 @@
     "start_time_required": "Start time is required",
     "end_time_required": "End time is required",
     "description_max": "Description cannot exceed 500 characters"
+  },
+  "company_setting": {
+    "company_name_required": "Company name is required.",
+    "company_name_min_length": "Company name must be at least 2 characters.",
+    "company_name_max_length": "Company name must be less than 100 characters."
   }
 }

@@ -1,0 +1,318 @@
+"use client";
+import { createCompanySettings, CreateCompanySettingsPayload, getCompanySettings } from "@/actions/profileAction";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { changeCompanySettingValidationSchema } from "@/validation/validations";
+import { ErrorMessage, FormikProvider, useFormik } from "formik";
+import { Loader } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery } from "react-query";
+import { toast } from "react-toastify";
+import Loading2 from "../loader2";
+import { citiesList, countriesList, stateList } from "@/actions/authAction";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+const EmailSettings = ({ t }: { t: (key: string) => string }) => {
+    const [countryId, setCountryId] = useState<any>()
+    const [stateId, setStateId] = useState<any>()
+
+
+    const { data: companySettingData, isFetching } = useQuery(
+        useMemo(() => ["getCompanySettingData"], []),
+        async () => {
+            const response = await getCompanySettings();
+            if (response?.status == 2) {
+                handleApiError(response?.error)
+            }
+            return response?.data;
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    // country list
+    const { data: countriesData, isFetching: countryFetching } = useQuery(
+        useMemo(() => ["list-countries"], []),
+        async () => {
+            const response = await countriesList({ params: { isAll: 1 } })
+            return response?.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    // state list
+    const { data: statesData, isFetching: stateFetching } = useQuery(
+        useMemo(() => ["list-states", countryId], [countryId]),
+        async () => {
+            if (countryId) {
+                const response = await stateList(countryId)
+                return response?.data
+            }
+        },
+        {
+            enabled: !!countryId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    // city list
+    const { data: citiesData, isFetching: cityFetching } = useQuery(
+        useMemo(() => ["list-cities", stateId], [stateId]),
+        async () => {
+            if (stateId) {
+                const response = await citiesList(stateId)
+                return response?.data
+            }
+            return []
+        },
+        {
+            enabled: !!stateId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    const schema = changeCompanySettingValidationSchema(t);
+    const { mutateAsync: createCompanySettingsApi, isLoading: btnLoading } = useMutation(
+        async (data: CreateCompanySettingsPayload) => {
+            const response = await createCompanySettings(data);
+            return response;
+        },
+        {
+            onSuccess: (response) => {
+                const errorStatus = response?.status;
+                if (errorStatus == 2) {
+                    handleApiError(response?.error, setFieldError);
+                } else {
+                    toast.success(response.message);
+                }
+            },
+            onError: (error: any) => {
+                console.log(error);
+            },
+            onSettled: () => {
+            },
+        }
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            companyName: companySettingData?.companyName ?? "",
+            address: companySettingData?.address?.fullAddress ?? "",
+            city: companySettingData?.address?.city ?? "",
+            state: companySettingData?.address?.state ?? "",
+            country: companySettingData?.address?.country ?? "",
+            countryId: companySettingData?.countryId ?? "",
+            stateId: companySettingData?.stateId ?? "",
+            cityId: companySettingData?.cityId ?? "",
+        },
+        validateOnBlur: false,
+        validate: createZodValidator(schema),
+        onSubmit: async (values) => {
+            await createCompanySettingsApi(values);
+        },
+    });
+
+    const getCountryName = (countryId: string) => {
+        const country = countriesData?.find((c: any) => c._id === countryId)
+        return country?.name || ""
+    }
+
+    // Helper function to find state name by ID
+    const getStateName = (stateId: string) => {
+        const state = statesData?.find((s: any) => s._id === stateId)
+        return state?.name || ""
+    }
+
+    // Helper function to find city name by ID
+    const getCityName = (cityId: string) => {
+        const city = citiesData?.find((c: any) => c._id === cityId)
+        return city?.name || ""
+    }
+
+    useEffect(() => {
+        if (companySettingData) {
+
+            // Set dropdown IDs
+            if (companySettingData.countryId) {
+                setFieldValue("countryId", companySettingData.countryId)
+                setCountryId(companySettingData.countryId)
+            }
+            if (companySettingData.stateId) {
+                setFieldValue("stateId", companySettingData.stateId)
+                setStateId(companySettingData.stateId)
+            }
+            if (companySettingData.cityId) {
+                setFieldValue("cityId", companySettingData.cityId)
+            }
+
+        }
+    }, [companySettingData])
+
+    const {
+        handleSubmit,
+        getFieldProps,
+        setFieldError,
+        setFieldValue,
+        values
+    } = formik;
+
+    return (
+        <Card>
+            {isFetching || countryFetching?
+                <Loading2 />
+                :
+                <>
+                    <CardHeader className="pb-0 xl:pb-0">
+                    </CardHeader>
+                    <CardContent>
+                        <FormikProvider value={formik}>
+                            <form onSubmit={handleSubmit} className="">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
+
+                                    <div>
+                                        <label
+                                            htmlFor="companyName"
+                                            className="block text-md font-medium mb-2"
+                                        >
+                                            {t("general_module.company_name")}
+                                        </label>
+                                        <Input
+                                            id="companyName"
+                                            type="text"
+                                            placeholder={t("general_module.enter_company_name")}
+                                            {...getFieldProps("companyName")}
+                                        />
+                                        <ErrorMessage
+                                            name="companyName"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="address"
+                                            className="block text-md font-medium mb-2"
+                                        >
+                                            {t("general_module.address")}
+                                        </label>
+                                        <Input
+                                            id="address"
+                                            type="text"
+                                            placeholder={t("general_module.enter_address")}
+                                            {...getFieldProps("address")}
+                                        />
+                                        <ErrorMessage
+                                            name="address"
+                                            component="span"
+                                            className="pt-1 text-red-600 text-sm"
+                                        />
+                                    </div>
+
+                                    {/* Country */}
+                                    <div>
+                                        <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                        <Select
+                                            value={values.countryId || ""}
+                                            onValueChange={(value) => {
+                                                setFieldValue("countryId", value)
+                                                setFieldValue("country", getCountryName(value)) // Set country name
+                                                setCountryId(value)
+                                                setFieldValue("stateId", "")
+                                                setFieldValue("state", "") // Clear state name
+                                                setFieldValue("cityId", "")
+                                                setFieldValue("city", "") // Clear city name
+                                                setStateId(undefined)
+                                            }}
+                                            disabled={countryFetching}
+                                        >
+                                            <SelectTrigger className="input-class h-10 text-md">
+                                                <SelectValue placeholder={t("site.select_country")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {countriesData?.map((country: any) => (
+                                                    <SelectItem key={country._id} value={country._id} className="text-md">
+                                                        {country.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <ErrorMessage name="countryId" component="span" className="pt-1 text-red-600 text-sm" />
+                                    </div>
+
+                                    {/* State */}
+                                    <div>
+                                        <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                                        <Select
+                                            value={values.stateId || ""}
+                                            onValueChange={(value) => {
+                                                setFieldValue("stateId", value)
+                                                setFieldValue("state", getStateName(value)) // Set state name
+                                                setStateId(value)
+                                                setFieldValue("cityId", "")
+                                                setFieldValue("city", "") // Clear city name
+                                            }}
+                                            disabled={!countryId || stateFetching}
+                                        >
+                                            <SelectTrigger className="input-class h-10 text-md">
+                                                <SelectValue placeholder={t("site.select_state")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {statesData?.map((state: any) => (
+                                                    <SelectItem key={state._id} value={state._id} className="text-md">
+                                                        {state.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <ErrorMessage name="stateId" component="span" className="pt-1 text-red-600 text-sm" />
+                                    </div>
+
+                                    {/* City */}
+                                    <div>
+                                        <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                                        <Select
+                                            value={values.cityId || ""}
+                                            onValueChange={(value) => {
+                                                setFieldValue("cityId", value)
+                                                setFieldValue("city", getCityName(value)) // Set city name
+                                            }}
+                                            disabled={!stateId || cityFetching}
+                                        >
+                                            <SelectTrigger className="input-class h-10 text-md">
+                                                <SelectValue placeholder={t("site.select_city")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {citiesData?.map((city: any) => (
+                                                    <SelectItem key={city._id} value={city._id} className="text-md">
+                                                        {city.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <ErrorMessage name="cityId" component="span" className="pt-1 text-red-600 text-sm" />
+                                    </div>
+                                </div>
+
+                                <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                    <Button disabled={btnLoading} type="submit" className="min-w-28">
+                                        {btnLoading ? <Loader /> : t("auth.save")}
+                                    </Button>
+                                </CardFooter>
+                            </form>
+                        </FormikProvider>
+                    </CardContent>
+                </>}
+        </Card >
+    );
+}
+
+export default EmailSettings;

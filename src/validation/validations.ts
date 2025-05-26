@@ -744,8 +744,8 @@ export const siteValidationSchema = (t: any) =>
       .string()
       .trim()
       .nonempty({ message: t("site.address_required") })
-      .min(1, { message: t("site.address_required") }),
-      // .min(5, { message: t("site.address_min") }),
+      .min(2, { message: t("site.address_min") })
+      .max(255, { message: t("site.address_max_length") }),
 
     countryId: z
       .string()
@@ -786,7 +786,8 @@ export const siteEditValidationSchema = (t: any) =>
       .string()
       .trim()
       .nonempty({ message: t("site.address_required") })
-      .min(5, { message: t("site.address_min") }),
+      .min(2, { message: t("site.address_min") })
+      .max(255, { message: t("site.address_max_length") }),
 
     countryId: z
       .string()
@@ -843,3 +844,26 @@ export const shiftingEditValidationSchema = (t: any) =>
       .max(500, { message: t("shifting.description_max") })
       .optional()
   });
+
+export const changeCompanySettingValidationSchema = (t: any) => {
+  return z.object({
+    companyName: z
+      .string()
+      .trim()
+      .nonempty({ message: t("company_setting.company_name_required") })
+      .min(2, { message: t("company_setting.company_name_min_length") })
+      .max(100, { message: t("company_setting.company_name_max_length") }),
+
+    address: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.address_required") })
+      .min(2, { message: t("site.address_min") })
+      .max(255, { message: t("site.address_max_length") }),
+
+    countryId: z
+      .string()
+      .trim()
+      .nonempty({ message: t("site.country_required") }),
+  });
+};
