@@ -457,8 +457,8 @@ async function updateGuard(req: Request, res: Response) {
 
     // Update both Guard and User in parallel
     await Promise.all([
-      Guard.findByIdAndUpdate(guardId, { $set: guardUpdateData }),
       User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
+      Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }),
     ]);
 
     return await prepareSuccessResponse(

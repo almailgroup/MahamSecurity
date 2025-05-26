@@ -12,27 +12,27 @@ export const createOrUpdateHolidaySetting = async (req: Request, res: Response) 
         const userId = (req.user as UserPayload)._id;
         const { title, date } = req.body;
 
-        // Check if the same title already exists for the user
-        const existingWithSameTitle = await HolidaySetting.findOne({ user: userId, title });
+        // Check if same title and same date exist
+        const sameTitleAndDate = await HolidaySetting.findOne({ user: userId, title, date });
 
-        if (existingWithSameTitle) {
-            if (existingWithSameTitle.title === title) {
-                return throwError("holidaySetting.Holiday_setting_title_exist", StatusCodes.BAD_REQUEST);
-            }
-            existingWithSameTitle.title = title || existingWithSameTitle.title;
-            existingWithSameTitle.date = date || existingWithSameTitle.date;
-            await existingWithSameTitle.save();
-
-            return await prepareSuccessResponse(StatusCodes.OK, req, res, "holidaySetting.Holiday_setting_updated", existingWithSameTitle)
+        if (sameTitleAndDate) {
+            return throwError("holidaySetting.Holiday_setting_title_and_date_exist", StatusCodes.BAD_REQUEST);
         }
 
-        // If different title, create a new entry
-        const newSetting = new HolidaySetting({ user: userId, title, date });
+        // Check if the title exists with a different date → update
+        const titleExists = await HolidaySetting.findOne({ user: userId, title });
 
+        if (titleExists) {
+            titleExists.date = date;
+            await titleExists.save();
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "holidaySetting.Holiday_setting_updated")
+        }
+
+        // Create a new setting
+        const newSetting = new HolidaySetting({ user: userId, title, date });
         await newSetting.save();
 
-        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "holidaySetting.Holiday_setting_created", newSetting);
-
+        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "holidaySetting.Holiday_setting_created");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -44,10 +44,11 @@ export const createOrUpdateHolidaySetting = async (req: Request, res: Response) 
 };
 
 
+
 export const getHolidaySetting = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
-        const setting = await HolidaySetting.findOne({ user: userId });
+        const setting = await HolidaySetting.findOne({ user: userId }).select("-createdAt -updatedAt -__v");
 
         if (!setting) {
             return throwError("holidaySetting.Holiday_setting_not_found", StatusCodes.NOT_FOUND);

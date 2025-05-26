@@ -594,6 +594,9 @@
   },
   "holidaySetting":{
     "Holiday_setting_created":"Holiday setting created successfully.",
-    "Holiday_setting_updated":"Holiday setting updated successfully."
+    "Holiday_setting_updated":"Holiday setting updated successfully.",
+    "Holiday_setting_title_and_date_exist":"Holiday setting title and date already exist.",
+    "Holiday_setting_fetched":"Holiday setting fetched successfully.",
+    "Holiday_setting_not_found":"Holiday setting not found."
   }
 }
