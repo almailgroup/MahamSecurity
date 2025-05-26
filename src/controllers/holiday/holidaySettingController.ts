@@ -5,7 +5,7 @@ import { UserPayload } from "../../utils/interface/user";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 
 export const createOrUpdateHolidaySetting = async (req: Request, res: Response) => {
     try {
@@ -46,24 +46,49 @@ export const createOrUpdateHolidaySetting = async (req: Request, res: Response) 
 
 
 export const getHolidaySetting = async (req: Request, res: Response) => {
-    try {
-        const userId = (req.user as UserPayload)._id;
-        const setting = await HolidaySetting.findOne({ user: userId }).select("-createdAt -updatedAt -__v");
+  try {
+    const userId = (req.user as UserPayload)._id;
 
-        if (!setting) {
-            return throwError("holidaySetting.Holiday_setting_not_found", StatusCodes.NOT_FOUND);
-        }
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+    const search = (req.query.search as string)?.trim();
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "holidaySetting.Holiday_setting_fetched", setting);
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+    const filter: any = { user: userId };
+
+    if (search) {
+      filter.title = { $regex: search, $options: "i" }; // Case-insensitive search
     }
+
+    const [settings, total] = await Promise.all([
+      HolidaySetting.find(filter)
+        .select("-__v -createdAt -updatedAt")
+        .skip(skip)
+        .limit(limit)
+        .sort({ date: -1 }),
+
+      HolidaySetting.countDocuments(filter),
+    ]);
+
+    if (!settings.length) {
+      return throwError("holidaySetting.Holiday_setting_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, settings, {
+      page,
+      limit,
+      total,
+    });
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
+
 
 export default {
     createOrUpdateHolidaySetting,

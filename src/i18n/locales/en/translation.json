@@ -445,8 +445,8 @@
     "TimeFormats_retrieved": "Time formats retrieved successfully.",
     "DateFormats_retrieved": "Date formats retrieved successfully.",
     "General_settings_not_found": "General settings not found.",
-    "Company_add_settings_updated": "Company settings add successfully."
-    
+    "Company_add_settings_updated": "Company settings add successfully.",
+    "Company_settings_not_found": "Data not found."
   },
   "upload": {
     "No_files_uploaded": "No files uploaded.",

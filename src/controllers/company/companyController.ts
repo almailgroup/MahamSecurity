@@ -295,8 +295,9 @@ export const getCompanySettings = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
         const settings = await Company.findOne({ company: userId, isDeleted: 0 });
-        if (!settings) {
-            return throwError("companySettings.Company_settings_not_found", StatusCodes.NOT_FOUND);
+         if (!settings) {
+            // First-time setup: return empty object with success status
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_not_found", {});
         }
         const { company, isDeleted, __v, isActive, createdAt, updatedAt, ...filteredSettings } = settings.toObject() as any;
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_fetched", filteredSettings);
