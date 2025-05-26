@@ -133,8 +133,7 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
         <Dialog
             open={open}
             as="div"
-            // className="relative z-20 focus:outline-none"
-            className="!top-10"
+            className="relative z-20 focus:outline-none !top-10"
             onClose={handleClose}
         >
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
