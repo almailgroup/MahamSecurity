@@ -365,33 +365,33 @@ export const addGuardValidationSchema = (t: any) =>
       })
     ),
 
-    joinDate: z.preprocess(
-       (val) => {
-        // If val is empty string, treat it as undefined
-        if (val === "") return undefined;
+    // joinDate: z.preprocess(
+    //    (val) => {
+    //     // If val is empty string, treat it as undefined
+    //     if (val === "") return undefined;
 
-        // If it's already a Date object, return it
-        if (val instanceof Date) return val;
+    //     // If it's already a Date object, return it
+    //     if (val instanceof Date) return val;
 
-        // If it's a string, try to parse it
-        const parsed = Date.parse(val as string);
-        return isNaN(parsed) ? undefined : new Date(parsed);
-      },
-      z.string({
-        required_error: t("guard_module.join_date_required"),
-      })
-        .refine((val) => !isNaN(Date.parse(val)), {
-          message: t("guard_module.join_date_invalid"),
-        })
-        .refine((val) => {
-          const joinDate = new Date(val);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          return joinDate >= today;
-        }, {
-          message: t("guard_module.join_date_must_be_future"),
-        })
-    ),
+    //     // If it's a string, try to parse it
+    //     const parsed = Date.parse(val as string);
+    //     return isNaN(parsed) ? undefined : new Date(parsed);
+    //   },
+    //   z.string({
+    //     required_error: t("guard_module.join_date_required"),
+    //   })
+    //     .refine((val) => !isNaN(Date.parse(val)), {
+    //       message: t("guard_module.join_date_invalid"),
+    //     })
+    //     .refine((val) => {
+    //       const joinDate = new Date(val);
+    //       const today = new Date();
+    //       today.setHours(0, 0, 0, 0);
+    //       return joinDate >= today;
+    //     }, {
+    //       message: t("guard_module.join_date_must_be_future"),
+    //     })
+    // ),
 
     notes: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -402,21 +402,21 @@ export const addGuardValidationSchema = (t: any) =>
         .max(255, { message: t("guard_module.notes_max") })
     ),
 
-    coordinates: z
-      .array(z.number())
-      .length(2, { message: t("guard_module.coordinates_length") }),
+    // coordinates: z
+    //   .array(z.number())
+    //   .length(2, { message: t("guard_module.coordinates_length") }),
 
     height: z.string().optional(),
     weight: z.string().optional(),
-    guardDocument: z.array(
-      z.object({
-        name: z.string(),
-        size: z.number(),
-        type: z.string(),
-        path: z.string(),
-        thumbnail: z.string().nullable(),
-      })
-    ).optional(),
+    // guardDocument: z.array(
+    //   z.object({
+    //     name: z.string(),
+    //     size: z.number(),
+    //     type: z.string(),
+    //     path: z.string(),
+    //     thumbnail: z.string().nullable(),
+    //   })
+    // ).optional(),
   });
 
 
@@ -548,27 +548,27 @@ export const updateGuardValidationSchema = (t: any) =>
       })
     ),
 
-    joinDate: z.preprocess(
-      (val) => {
-        if (val instanceof Date) return val.toISOString(); // Convert Date to string
-        if (typeof val === "string" && val.trim() === "") return undefined;
-        return val;
-      },
-      z.string({
-        required_error: t("guard_module.join_date_required"),
-      })
-        .refine((val) => !isNaN(Date.parse(val)), {
-          message: t("guard_module.join_date_invalid"),
-        })
-        .refine((val) => {
-          const joinDate = new Date(val);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          return joinDate >= today;
-        }, {
-          message: t("guard_module.join_date_must_be_future"),
-        })
-    ),
+    // joinDate: z.preprocess(
+    //   (val) => {
+    //     if (val instanceof Date) return val.toISOString(); // Convert Date to string
+    //     if (typeof val === "string" && val.trim() === "") return undefined;
+    //     return val;
+    //   },
+    //   z.string({
+    //     required_error: t("guard_module.join_date_required"),
+    //   })
+    //     .refine((val) => !isNaN(Date.parse(val)), {
+    //       message: t("guard_module.join_date_invalid"),
+    //     })
+    //     .refine((val) => {
+    //       const joinDate = new Date(val);
+    //       const today = new Date();
+    //       today.setHours(0, 0, 0, 0);
+    //       return joinDate >= today;
+    //     }, {
+    //       message: t("guard_module.join_date_must_be_future"),
+    //     })
+    // ),
 
     notes: z.preprocess(
       (val) => val === "" ? undefined : val,

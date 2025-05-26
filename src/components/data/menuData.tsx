@@ -133,6 +133,19 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
+              href: "instruction",
+              label: t("instruction.instruction"),
+              active: pathname.includes("instruction"),
+              icon: User,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
               href: "scheduling",
               label: t("scheduling.scheduling"),
               active: pathname.includes("scheduling"),

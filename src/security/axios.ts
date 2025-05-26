@@ -92,6 +92,13 @@ const ADMIN_API_URL = {
   editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
   cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
   deleteScheduling: path(BASE_URL, "/scheduling/delete-scheduling"),
+
+  // instruction Module
+  instructionList: path(BASE_URL, "/instruction/get-instruction"),
+  addInstruction: path(BASE_URL, "/instruction/create-instruction"),
+  editInstruction: path(BASE_URL, "/instruction/update-instruction"),
+  deleteInstruction: path(BASE_URL, "/shifting/delete-instruction"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

@@ -177,7 +177,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             city: guardData?.address?.city ?? "",
             state: guardData?.address?.state ?? "",
             country: guardData?.address?.country ?? "",
-            zipcode: guardData?.address?.zipCode ?? "",
+            // zipcode: guardData?.address?.zipCode ?? "",
             address: guardData?.address?.fullAddress ?? "",
             notes: guardData?.guard?.notes ?? "",
             guardDocument: guardData?.guardDocuments ?? [],
@@ -847,11 +847,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Zipcode */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                </div> */}
 
                                 {/* Notes */}
                                 <div>

@@ -149,7 +149,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             city: "",
             state: "",
             country: "",
-            zipcode: "",
+            // zipcode: "",
             address: "",
             notes: "",
             guardDocument: [],
@@ -179,8 +179,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
                 const filesToUpload = values.guardDocument.map((item: any) => item.file); // Use actual File objects
-                console.log("filesToUploadfilesToUploadfilesToUpload", filesToUpload);
-
                 try {
                     const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
                     uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
@@ -238,8 +236,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const { mutateAsync: uploadProfile } = useMutation(
         async (data: any) => {
             const response = await uploadMultipleFiles(data, "document");
-            console.log("imageUpload", response);
-
             return response;
         },
         {
@@ -407,8 +403,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         formik.setFieldValue("guardDocument", updatedImages);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
+    console.log("error",errors);
+    
     return (
         <Card className="mb-6">
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
@@ -713,11 +711,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Zipcode */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                </div> */}
 
                                 {/* Notes */}
                                 <div>
