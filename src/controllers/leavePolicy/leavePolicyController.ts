@@ -13,28 +13,17 @@ export const createLeavePolicy = async (req: Request, res: Response) => {
         const companyId = await getCompanyId(req);
         const { leaveType, description } = req.body;
 
-        if (leaveType === undefined) {
-            return throwError("leavePolicy.Missing_required_fields", StatusCodes.BAD_REQUEST);
-        }
-
-        const existing = await LeavePolicy.findOne({ user: companyId, leaveType });
-
-        if (existing) {
-            if (existing.description === description) {
-                return throwError("leavePolicy.Leave_policy_already_updated", StatusCodes.BAD_REQUEST);
-            }
-
-            existing.description = description || existing.description;
-            await existing.save();
-
-            return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_updated", existing)
-        }
-
-        const newPolicy = new LeavePolicy({ user: companyId, leaveType, description });
-        await newPolicy.save();
-
-        return prepareSuccessResponse(StatusCodes.CREATED, req, res, "leavePolicy.Leave_policy_created", newPolicy);
-
+        const policy = await LeavePolicy.findOneAndUpdate(
+            { user: companyId, leaveType },
+            { description },
+            { new: true, upsert: true }
+        );
+        return prepareSuccessResponse(
+            policy.isNew ? StatusCodes.CREATED : StatusCodes.OK,
+            req,
+            res,
+            "leavePolicy.Leave_policy_updated"
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -51,13 +40,13 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
         const { leaveType } = req.query;
 
         if (!leaveType) {
-            return throwError("leavePolicy.Missing_required_fields", StatusCodes.BAD_REQUEST);
+            return throwError("leavePolicy.Missing_required_fields", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
         const leavePolicy = await LeavePolicy.findOne({
             user: companyId,
             leaveType: Number(leaveType),
-        }).select("-createdAt -updatedAt -__v");
+        }).select("-user -_id -leaveType -createdAt -updatedAt -__v");
 
         if (!leavePolicy) {
             return throwError("leavePolicy.Leave_policy_not_found", StatusCodes.NOT_FOUND);

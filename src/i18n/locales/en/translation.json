@@ -560,8 +560,8 @@
   },
   "leavePolicy": {
     "Missing_required_fields": "Leave type is required.",
-    "Leave_policy_created": "The leave policy has been successfully created.",
-    "Leave_policy_updated": "The leave policy has been successfully updated.",
+    "Leave_policy_created": "Leave policy has been successfully added.",
+    "Leave_policy_updated": "Leave policy has been successfully changed.",
     "Leave_policy_already_updated": "This leave policy has already been updated once and cannot be changed again.",
     "Leave_policy_not_found": "No leave policy found for the specified leave type.",
     "Leave_policy_retrieved": "Leave policy fetched successfully."
