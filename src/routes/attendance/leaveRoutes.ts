@@ -39,7 +39,7 @@ const leaveRoutesArray: RouteProps[] = [
         method: "get",
         path: "/leave-details/:leaveId",
         handler: leaveController.getLeaveDetails,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])]
     }
 ];
 

@@ -19,7 +19,6 @@ export const applyLeave = async (req: Request, res: Response) => {
       endDate,
       durationType,
       reason,
-      customHours, // only for CUSTOM_HOURS
     } = req.body;
 
     const start = new Date(startDate);
@@ -36,18 +35,6 @@ export const applyLeave = async (req: Request, res: Response) => {
         totalDays = 0.5 * dayCount;
         break;
       }
-
-      case LeaveDurationType.CUSTOM_HOURS:
-        if (!customHours || isNaN(customHours) || customHours <= 0) {
-          return prepareErrorResponse(
-            req,
-            res,
-            "Invalid or missing custom hours.",
-            StatusCodes.BAD_REQUEST
-          );
-        }
-        totalDays = customHours / 8; // Assuming 8 working hours = 1 day
-        break;
 
       case LeaveDurationType.FULL_DAY:
       default:
