@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import GoogleMapModal from "@/modals/GoogleMapModal"
 import { siteEditValidationSchema } from "@/validation/validations"
 import Loading from "../loader"
+import Error404Container from "@/components/Other/Error/Error404"
 
 const EditSite = ({ t }: { t: (key: string) => string }) => {
     const queryClient = useQueryClient()
@@ -31,6 +32,13 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const [allLocationData, setAllLocationData] = useState<any>()
     const [isDataLoaded, setIsDataLoaded] = useState(false)
     const schema = siteEditValidationSchema(t)
+    const [showError404, setShowError404] = useState(false)
+
+    useEffect(() => {
+        if (!siteId) {
+            router.push('/site/list');
+        }
+    }, [siteId, router]);
 
     // Get site details
     const { data: siteData, isFetching: siteFetching } = useQuery(
@@ -40,6 +48,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response)
             }
+            if (response?.errorCode == 400 || response?.errorCode == 404) {
+                setShowError404(true)
+            }
+
             return response?.data
         },
         {
@@ -363,6 +375,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
     const handleFindLocation = () => {
         setIsModalOpen(true)
+    }
+
+    if (showError404 || (!siteId && !siteFetching)) {
+        return <Error404Container />
     }
 
     return (
