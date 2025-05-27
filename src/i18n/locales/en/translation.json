@@ -568,10 +568,10 @@
   },
   "leaveSetting":{
     "Missing_required_fields": "Leave type is required.",
-    "Leave_setting_created": "The leave setting has been successfully created.",
-    "Leave_setting_updated": "The leave setting has been successfully updated.",
+    "Leave_setting_created": "Leave setting has been successfully created.",
+    "Leave_setting_updated": "Leave setting has been successfully changed.",
     "Leave_setting_already_updated": "This leave setting has already been updated once and cannot be changed again.",
-    "Leave_setting_not_found": "No leave setting found for the specified leave type.",
+    "Leave_setting_not_found": "No leave settings found for your company.",
     "Leave_setting_retrieved": "Leave setting fetched successfully.",
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",

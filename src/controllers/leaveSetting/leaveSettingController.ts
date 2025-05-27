@@ -11,33 +11,23 @@ export const createLeaveSetting = async (req: Request, res: Response) => {
         const companyId = await getCompanyId(req);
         const { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave } = req.body;
 
-        if (annualPaidLeave === undefined || annualCompOffsLeave === undefined || annualFloaterLeave === undefined) {
+        if (!annualPaidLeave || !annualCompOffsLeave || !annualFloaterLeave) {
             return throwError("leaveSetting.Missing_required_fields", StatusCodes.BAD_REQUEST);
         }
 
-        const existing = await LeaveSetting.findOne({ user: companyId });
+        const leaveData = { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave };
+        const existing = await LeaveSetting.findOneAndUpdate(
+            { user: companyId },
+            leaveData,
+            { new: true, upsert: true }
+        );
 
-        if (existing) {
-            if (
-                existing.annualPaidLeave === annualPaidLeave &&
-                existing.annualCompOffsLeave === annualCompOffsLeave &&
-                existing.annualFloaterLeave === annualFloaterLeave
-            ) {
-                return throwError("leaveSetting.Leave_setting_already_updated", StatusCodes.BAD_REQUEST);
-            }
-            existing.annualPaidLeave = annualPaidLeave || existing.annualPaidLeave;
-            existing.annualCompOffsLeave = annualCompOffsLeave || existing.annualCompOffsLeave;
-            existing.annualFloaterLeave = annualFloaterLeave || existing.annualFloaterLeave;
-            await existing.save();
-
-            return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_updated", existing);
-        }
-
-        const newSetting = new LeaveSetting({ user: companyId, annualPaidLeave, annualCompOffsLeave, annualFloaterLeave });
-        await newSetting.save();
-
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_created", newSetting);
-
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "leaveSetting.Leave_setting_updated"
+        );
 
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -52,13 +42,13 @@ export const createLeaveSetting = async (req: Request, res: Response) => {
 export const getLeaveSetting = async (req: Request, res: Response) => {
     try {
         const companyId = await getCompanyId(req);
-        const existing = await LeaveSetting.find({ user: companyId }).select("-createdAt -updatedAt -__v");
-        if (!existing) {
+        const existing = await LeaveSetting.find({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
+        if (existing.length == 0) {
             return throwError("leaveSetting.Leave_setting_not_found", StatusCodes.NOT_FOUND);
         }
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", existing);
-       
+
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
