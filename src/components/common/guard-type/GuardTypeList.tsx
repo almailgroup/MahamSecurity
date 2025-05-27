@@ -25,24 +25,6 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { useRouter } from "next/navigation"
 
 
-
-
-export function useDebounce<T>(value: T, delay: number = 1000): T {
-    const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-    useEffect(() => {
-        const handler = setTimeout(() => {
-            setDebouncedValue(value);
-        }, delay);
-
-        return () => {
-            clearTimeout(handler);
-        };
-    }, [value, delay]);
-
-    return debouncedValue;
-}
-
 type Props = {};
 
 type guardType = {
@@ -53,7 +35,7 @@ type guardType = {
 
 const GuardTypeList = ({ }: Props) => {
     const [searchText, setSearchText] = useState("");
-    const debouncedSearchText = useDebounce(searchText, 1000);
+
     const [guardTypeModal, setGuardTypeModal] = useState(false);
     const [editGuardTypeData, setEditGuardTypeData] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -75,8 +57,8 @@ const GuardTypeList = ({ }: Props) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["guardTypeList", debouncedSearchText, currentPage, limit, statusFilter],
-            [debouncedSearchText, currentPage, limit, statusFilter]
+            () => ["guardTypeList", searchText, currentPage, limit, statusFilter],
+            [searchText, currentPage, limit, statusFilter]
         ),
         async () => {
             let isActive;
@@ -84,7 +66,7 @@ const GuardTypeList = ({ }: Props) => {
             else if (statusFilter === "inactive") isActive = 2;
 
             const params = {
-                search: debouncedSearchText,
+                search: searchText,
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
@@ -100,11 +82,6 @@ const GuardTypeList = ({ }: Props) => {
             keepPreviousData: true,
         }
     );
-
-    console.log(guardTypeData, "guardTypeData");
-
-
-
 
     const handleSearch = (value: string) => {
         setSearchText(value)
@@ -143,9 +120,6 @@ const GuardTypeList = ({ }: Props) => {
 
 
     const handleChangeStatus = async (data: UpdateGuardTypeStatusPayload) => {
-
-        console.log("data", data);
-
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
@@ -175,8 +149,6 @@ const GuardTypeList = ({ }: Props) => {
     };
 
     const handleDelete = async (data: DeleteGuardTypePayload) => {
-        console.log("delete", data);
-
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Do you want to delete "${data.title}" Guard Type?`,
@@ -190,7 +162,6 @@ const GuardTypeList = ({ }: Props) => {
             preConfirm: async () => {
                 try {
                     const response = await deleteGuardTypeApi(data);
-                    console.log("response", response.error);
 
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
@@ -203,7 +174,6 @@ const GuardTypeList = ({ }: Props) => {
                         return true
                     }
                 } catch (error: any) {
-                    console.log("111111111111111111111111111111111", error);
                     Swal.fire("Error", error.message || "Failed to delete guard", "error")
                     return false
                 }
@@ -262,7 +232,7 @@ const GuardTypeList = ({ }: Props) => {
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
                                         <Trash2 size={20} />
                                     </Button>
                                 </TooltipTrigger>

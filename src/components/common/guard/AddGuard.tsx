@@ -426,14 +426,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="name" className="block text-sm">{t("guard_module.name")}</label>
                                     <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
-                                    <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Email */}
                                 <div>
                                     <label htmlFor="email" className="block text-sm">{t("guard_module.email")}</label>
                                     <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
-                                    <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Mobile */}
@@ -466,7 +466,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="password" className="block text-sm">{t("guard_module.password")}</label>
                                     <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
-                                    <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 <div>
@@ -530,21 +530,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="height" className="block text-sm">{t("guard_module.height")}</label>
                                     <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} />
-                                    <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Weight */}
                                 <div>
                                     <label htmlFor="weight" className="block text-sm">{t("guard_module.weight")}</label>
                                     <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
-                                    <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Language */}
                                 <div>
                                     <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
-                                    <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 <div>
@@ -554,7 +554,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <Select
                                         value={values.guardType}
                                         onValueChange={(value) => {
-                                            console.log({ value });
                                             setFieldValue("guardType", value);
                                         }}
                                     >
@@ -623,7 +622,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             />
                                         </span> */}
                                     </div>
-                                    <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="address" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
 
@@ -654,7 +653,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
                                 {/* State */}
@@ -681,7 +680,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
                                 {/* City */}
@@ -705,7 +704,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
                                 </div>
 
                                 {/* Zipcode */}
@@ -719,7 +718,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
                                     <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
-                                    <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
+                                    <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* File Upload */}

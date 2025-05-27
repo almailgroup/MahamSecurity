@@ -100,6 +100,13 @@ const ADMIN_API_URL = {
   deleteInstruction: path(BASE_URL, "/instruction/delete-instruction"),
   updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
 
+  // holiday setting
+  holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
+  getHolidaySetting: path(BASE_URL, "/holiday-setting/get-holiday-setting"),
+
+  //availability setting
+  availabilitySetting: path(BASE_URL, "/availability-setting/set-availability-setting"),
+  getAvailabilitySetting: path(BASE_URL, "/availability-setting/get-availability-setting"),
 
 };
 

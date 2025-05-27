@@ -24,24 +24,6 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
-
-
-export function useDebounce<T>(value: T, delay: number = 1000): T {
-    const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-    useEffect(() => {
-        const handler = setTimeout(() => {
-            setDebouncedValue(value);
-        }, delay);
-
-        return () => {
-            clearTimeout(handler);
-        };
-    }, [value, delay]);
-
-    return debouncedValue;
-}
-
 type Props = {};
 
 type guardType = {
@@ -52,7 +34,6 @@ type guardType = {
 
 const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
-    const debouncedSearchText = useDebounce(searchText, 1000);
     const [instructionModal, setInstructionModal] = useState(false);
     const [editData, setEditData] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -64,9 +45,6 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
 
-
-    // 👇 Memoize the query key
-
     const {
         data: instructionData,
         isFetching,
@@ -74,8 +52,8 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["instruction-list", debouncedSearchText, currentPage, limit, statusFilter],
-            [debouncedSearchText, currentPage, limit, statusFilter]
+            () => ["instruction-list", searchText, currentPage, limit, statusFilter],
+            [searchText, currentPage, limit, statusFilter]
         ),
         async () => {
             let isActive;
@@ -83,7 +61,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             else if (statusFilter === "inactive") isActive = 2;
 
             const params = {
-                search: debouncedSearchText,
+                search: searchText,
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
@@ -138,9 +116,6 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
 
 
     const handleChangeStatus = async (data: any) => {
-
-        console.log("data", data);
-
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"

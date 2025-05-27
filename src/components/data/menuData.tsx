@@ -167,6 +167,11 @@ export function useMenuList(pathname: string): Group[] {
           icon: Settings2,
           submenus: [
             {
+              href: "/settings/availability-setting",
+              label: t("general_module.availability_setting"),
+              active: pathname.includes("settings/availability-setting"),
+            },
+            {
               href: "/settings/holiday-setting",
               label: t("general_module.holiday_setting"),
               active: pathname.includes("settings/holiday-setting"),
