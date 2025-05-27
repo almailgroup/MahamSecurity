@@ -4,13 +4,14 @@ import { UserPayload } from '../../utils/interface/user';
 import { prepareErrorResponse, prepareSuccessResponse } from '../../utils/handler/responseHandler';
 import { StatusCodes } from 'http-status-codes';
 import { throwError } from '../../utils/handler/errorHandler';
+import { getCompanyId } from '../../utils/helper/userHelper';
 
 export const upsertAvailabilitySetting = async (req: Request, res: Response) => {
     try {
         const { days } = req.body;
-        const userId = (req.user as UserPayload)._id;
+        const companyId: any = await getCompanyId(req);
 
-        const existingSetting = await AvailabilitySetting.findOne({ user: userId });
+        const existingSetting = await AvailabilitySetting.findOne({ user: companyId });
 
         if (existingSetting) {
             const isSame =
@@ -32,7 +33,7 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
         }
 
         // No existing setting, create new
-        const newSetting = new AvailabilitySetting({ user: userId, days });
+        const newSetting = new AvailabilitySetting({ user: companyId, days });
         await newSetting.save();
 
         return await prepareSuccessResponse(
@@ -54,9 +55,12 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
 
 export const getAvailabilitySetting = async (req: Request, res: Response) => {
     try {
-        const userId = (req.user as UserPayload)._id;
+        const companyId: any = await getCompanyId(req);
+        const availabilitySetting = await AvailabilitySetting.findOne({ user: companyId }).select('days -_id');
+        if (!availabilitySetting) {
+            return throwError('availabilitySetting.Availability_setting_not_found', StatusCodes.NOT_FOUND);
+        }
 
-        const availabilitySetting = await AvailabilitySetting.findOne({ user: userId }).select('days -_id');
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,

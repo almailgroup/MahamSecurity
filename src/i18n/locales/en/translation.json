@@ -375,7 +375,7 @@
     "rejectionReason_required": "Rejection reason is required.",
     "rejectionReason_invalid":"Rejection reason must be a string.",
     "rejectionReason_too_short":"Rejection reason must be at least 2 characters.",
-    "startDate_past_not_allowed":" Start date cannot be in the past.",
+    "startDate_past_not_allowed":"Start date cannot be in the past.",
 
     "title_invalid": "Title must be a string.",
     "date_required": "Date is required.",

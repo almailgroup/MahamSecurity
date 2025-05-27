@@ -155,7 +155,6 @@ export const applyLeave = async (req: Request, res: Response) => {
         : "leave.Leave_applied";
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message, {
-      leave,
       remainingLeave,
     });
   } catch (error: any) {
@@ -168,26 +167,32 @@ export const applyLeave = async (req: Request, res: Response) => {
   }
 };
 
-
-
-
-
-
-
 // Get leave list
 export const getLeaveList = async (req: Request, res: Response) => {
   try {
-    const pageNumber = parseInt(req.query.page as string) || 1;
-    const limitNumber = parseInt(req.query.limit as string) || 10;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate } = req.query;
 
     const query: any = { isDeleted: 0 };
 
-    // Restrict data visibility based on user role
+    // Logged in user info
     const user = req.user as UserPayload;
+    let userFilter: any = {};
+
     if (user.userType === UserType.GUARD || user.userType === UserType.SITES) {
+      // Guards and Sites see only their own leaves
       query.userId = new mongoose.Types.ObjectId(user._id);
+    } else if (user.userType === UserType.COMPANY) {
+      const companyUsers = await User.find({
+        companyId: user._id,
+        isDeleted: 0,
+      }).select('_id');
+
+      const companyUserIds = companyUsers.map(u => u._id);
+      query.userId = { $in: companyUserIds };
     }
 
     if (status) {
@@ -199,40 +204,40 @@ export const getLeaveList = async (req: Request, res: Response) => {
       query.endDate = { $lte: new Date(endDate as string) };
     }
 
-    // Optional user name/email search (for company role)
+    // Optional user name/email search filter for population
     const userSearchFilter: any = {};
     if (search) {
       userSearchFilter.$or = [
         { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } }
+        { email: { $regex: search, $options: "i" } },
       ];
     }
 
-    // Main query with population
+    // Fetch leaves with populated user and approver info
     const leaves = await Leave.find(query)
       .populate({
         path: 'userId',
         match: userSearchFilter,
-        select: 'name email'
+        select: 'name email',
       })
       .populate('approvedBy', 'name email')
       .sort({ createdAt: -1 })
-      .skip((pageNumber - 1) * limitNumber)
-      .limit(limitNumber);
+      .skip(skip)
+      .limit(limit);
 
-    // Remove null user records when search doesn't match
+    // Filter out leaves where user doesn't match search filter
     const filteredLeaves = leaves.filter(l => l.userId);
 
+    // Count total leaves matching query (excluding search filter on user, as it’s separate)
     const totalLeaves = await Leave.countDocuments(query);
 
     const meta = {
       total: totalLeaves,
-      page: pageNumber,
-      limit: limitNumber
+      page: page || 1,
+      limit: limit || totalLeaves,
     };
 
     return preparePaginationResponse(StatusCodes.OK, req, res, filteredLeaves, meta);
-
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -243,119 +248,11 @@ export const getLeaveList = async (req: Request, res: Response) => {
   }
 };
 
-
-// // Approve leave
-// export const approveLeave = async (req: Request, res: Response) => {
-//     try {
-//         const { leaveId, approvedBy } = req.body;
-
-//         // Step 1: Validate that the approving user exists
-//         const approvingUser = await User.findOne({ 
-//             _id: new mongoose.Types.ObjectId(approvedBy),
-//             isDeleted: 0
-//         });
-
-//         if (!approvingUser) {
-//             return throwError("leave.Approving_user_not_found", StatusCodes.NOT_FOUND, "approveBy Id not found");
-//         }
-
-//         // Step 2: Fetch the leave
-//         const leave = await Leave.findOne({ 
-//             _id: new mongoose.Types.ObjectId(leaveId), 
-//             isDeleted: 0 
-//         });
-
-//         // Step 3: Check if leave exists
-//         if (!leave) {
-//             return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-//         }
-
-//         // Step 4: Check if it's already approved
-//         if (leave.status === LeaveStatus.APPROVED) {
-//             return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_already_approved");
-//         }
-
-//         // Step 5: Approve the leave
-//         leave.status = LeaveStatus.APPROVED;
-//         leave.approvedBy = approvedBy;
-//         leave.approvedAt = new Date();
-//         await leave.save();
-
-//         // Step 6: Prepare response
-//         const response = {
-//             message: "Leave approved successfully.",
-//             data: {
-//                 ...leave.toObject(),
-//                 approvedBy: approvedBy 
-//             }
-//         };
-
-//         return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved", response);
-
-//     } catch (error: any) {
-//         return await prepareErrorResponse(
-//             req,
-//             res,
-//             error?.message || "error.internal_server_error",
-//             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-//         );
-//     }
-// };
-
-
-// // Reject leave
-// export const rejectLeave = async (req: Request, res: Response) => {
-//     try {
-//         const { leaveId, approvedBy, rejectionReason } = req.body;
-
-//         // Step 1: Validate that the approving user exists
-//         const approvingUser = await User.findOne({ 
-//             _id: new mongoose.Types.ObjectId(approvedBy),
-//             isDeleted: 0
-//         });
-
-//         if (!approvingUser) {
-//             return throwError("leave.Approving_user_not_found", StatusCodes.NOT_FOUND, "approveBy Id not found");
-//         }
-
-//         // Step 2: Fetch the leave first
-//         const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 });
-
-//         // Step 3: Check if leave exists
-//         if (!leave) {
-//             return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-//         }
-
-//         // Step 4: Check if it's already rejected or approved
-//         if (leave.status === LeaveStatus.REJECTED) {
-//             return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_already_rejected")
-//         }
-
-//         // Step 5: Reject the leave
-//         leave.status = LeaveStatus.REJECTED;
-//         leave.approvedBy = approvedBy;
-//         leave.approvedAt = new Date();
-//         leave.rejectionReason = rejectionReason;
-//         await leave.save();
-
-//         return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected", leave);
-
-//     } catch (error: any) {
-//         return await prepareErrorResponse(
-//             req,
-//             res,
-//             error?.message || "error.internal_server_error",
-//             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-//         );
-//     }
-// };
 export const handleLeaveApproval = async (req: Request, res: Response) => {
   try {
     const { leaveId, rejectionReason } = req.body;
-
-    // Use logged-in user as approver
-    const user = req.user as UserPayload;
-    const approvedBy = user._id;
+    const companyId: any = await getCompanyId(req);
+    const approvedBy = companyId;
 
     // Validate user exists
     const approvingUser = await User.findOne({ _id: new mongoose.Types.ObjectId(approvedBy), isDeleted: 0 });
@@ -381,7 +278,7 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
       leave.rejectionReason = rejectionReason;
       await leave.save();
 
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected", leave);
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected");
     }
 
     // Otherwise approve the leave
@@ -392,10 +289,10 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
     leave.status = LeaveStatus.APPROVED;
     leave.approvedBy = approvedBy;
     leave.approvedAt = new Date();
-    leave.rejectionReason = null; // Clear any previous rejection reason
+    leave.rejectionReason = null;
     await leave.save();
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved", leave);
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved");
 
   } catch (error: any) {
     return prepareErrorResponse(
@@ -416,7 +313,8 @@ export const getLeaveDetails = async (req: Request, res: Response) => {
 
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 })
       .populate('userId', 'name email')
-      .populate('approvedBy', 'name email');
+      .populate('approvedBy', 'name email')
+      .select('-isDeleted -__v -createdAt -updatedAt');
 
     if (!leave) {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
@@ -436,8 +334,6 @@ export const getLeaveDetails = async (req: Request, res: Response) => {
 export default {
   applyLeave,
   getLeaveList,
-  // approveLeave,
-  // rejectLeave,
   handleLeaveApproval,
   getLeaveDetails
 };
