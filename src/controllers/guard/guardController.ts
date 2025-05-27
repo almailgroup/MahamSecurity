@@ -183,6 +183,7 @@ async function getAllGuards(req: Request, res: Response) {
             {
               $match: {
                 type: UserDocumentType.ADD_GURD,
+                isDeleted: 0
               },
             },
           ],

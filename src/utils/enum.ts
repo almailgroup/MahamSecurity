@@ -36,7 +36,6 @@ export enum LeaveDurationType {
   FIRST_HALF = 1,
   SECOND_HALF = 2,
   FULL_DAY = 3,
-  CUSTOM_HOURS = 4
 }
 
 export enum tokenVerificationType {

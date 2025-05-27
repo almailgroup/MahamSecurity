@@ -34,6 +34,7 @@ export const getInstructions = async (req: Request, res: Response) => {
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const search = (req.query.search as string)?.trim() || "";
+    const siteId = req.query.siteId as string;
     const skip = page && limit ? (page - 1) * limit : 0;
     const query: Record<string, any> = { isDeleted: 0 };
     if ([UserType.SITES].includes(req.user.userType)) {
@@ -44,6 +45,9 @@ export const getInstructions = async (req: Request, res: Response) => {
 
     if (search) {
       query.title = { $regex: search, $options: "i" };
+    }
+    if (siteId) {
+      query.site = siteId;
     }
 
     const [instructions, total] = await Promise.all([
