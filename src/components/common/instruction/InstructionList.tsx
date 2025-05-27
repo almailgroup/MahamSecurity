@@ -101,11 +101,6 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    console.log(instructionData, "instructionData");
-
-
-
-
     const handleSearch = (value: string) => {
         setSearchText(value)
         setCurrentPage(1) // Reset to first page when searching
@@ -175,11 +170,9 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleDelete = async (data: any) => {
-        console.log("delete", data);
-
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Do you want to delete "${data.title}" Guard Type?`,
+            text: `Do you want to delete "${data.title}" Instruction?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -191,17 +184,17 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 try {
                     const response = await deleteInstructionApi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
+                        Swal.fire("Error", `${response.error.error}` || "Failed to delete instruction", "error");
                     } else {
                         Swal.fire(
                             "Success",
-                            `${data.title} Guard type deleted successfully`,
+                            `${data.title} Instruction deleted successfully`,
                             "success"
                         );
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    Swal.fire("Error", error.message || "Failed to delete instruction", "error")
                     return false
                 }
             },
@@ -228,20 +221,6 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "title",
             header: t("instruction.title"),
-        },
-        {
-            accessorKey: "isActive",
-            header: t("instruction.status"),
-            cell: ({ row }) => {
-                const data: any = row.original;
-                return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive == 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive == 1 ? "Active" : "Inactive"}
-                        </Badge>
-                    </button>
-                );
-            },
         },
         {
             id: "actions",
@@ -297,26 +276,26 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
-                headerFilters={
-                    < Select
-                        value={statusFilter}
-                        onValueChange={(value) => {
-                            setStatusFilter(value.trim());
-                            setCurrentPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value=" ">All</SelectItem>
-                                <SelectItem value="1">Active</SelectItem>
-                                <SelectItem value="2">Inactive</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                }
+                // headerFilters={
+                //     < Select
+                //         value={statusFilter}
+                //         onValueChange={(value) => {
+                //             setStatusFilter(value.trim());
+                //             setCurrentPage(1);
+                //         }}
+                //     >
+                //         <SelectTrigger className="input-class text-muted w-[150px]">
+                //             <SelectValue placeholder="Select Status" />
+                //         </SelectTrigger>
+                //         <SelectContent>
+                //             <SelectGroup>
+                //                 <SelectItem value=" ">All</SelectItem>
+                //                 <SelectItem value="1">Active</SelectItem>
+                //                 <SelectItem value="2">Inactive</SelectItem>
+                //             </SelectGroup>
+                //         </SelectContent>
+                //     </Select>
+                // }
                 headerActions={
                     <Button type="button" onClick={() => setInstructionModal(true)}>
                         <Plus className="mr-2 h-4 w-4" />

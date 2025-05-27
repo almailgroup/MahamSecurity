@@ -17,6 +17,11 @@ import { addInstructionApi, editInstructionApi } from "@/actions/instruction";
 
 import { instructionAddValidationSchema, instructionEditValidationSchema } from "@/validation/validations";
 import { AnyAaaaRecord } from "node:dns";
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
+
+
+
 interface Site {
     _id: string;
     name: string;
@@ -53,7 +58,7 @@ const InstructionModal: FC<Props> = ({
     const schemaEdit = instructionEditValidationSchema(t);
     const schema = editData ? schemaEdit : schemaAdd;
 
-    const { data:siteData, refetch: listPatientIsFetching, isFetching } = useQuery(
+    const { data: siteData, refetch: listPatientIsFetching, isFetching } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
             // setIsLoadingMore(currentPage > 1);
@@ -118,7 +123,7 @@ const InstructionModal: FC<Props> = ({
             return await addInstructionApi(data);
         },
         {
-            onSuccess: (data:any) => {
+            onSuccess: (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
@@ -136,12 +141,12 @@ const InstructionModal: FC<Props> = ({
         }
     );
 
-    const { mutateAsync: editShiftingApi } = useMutation(
+    const { mutateAsync: editInstructionData } = useMutation(
         async (data: any) => {
-            // return await editShifting(data);
+            return await editInstructionApi(data);
         },
         {
-            onSuccess: (data:any) => {
+            onSuccess: (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
@@ -149,7 +154,7 @@ const InstructionModal: FC<Props> = ({
                     const message = data?.message;
                     toast.success(message);
                     handleClose();
-                    queryClient.invalidateQueries(['shift-list']);
+                    queryClient.invalidateQueries(['instruction-list']);
                 }
                 setBtnLoading(false);
             },
@@ -158,8 +163,7 @@ const InstructionModal: FC<Props> = ({
             },
         }
     );
-    console.log(editData,"editData");
-    
+
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -169,11 +173,11 @@ const InstructionModal: FC<Props> = ({
             description: editData?.description ?? "",
         },
         validateOnBlur: false,
-        // validate: createZodValidator(schema),
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             if (editData) {
-                await editShiftingApi(values)
+                await editInstructionData(values)
                 setBtnLoading(false)
             } else {
                 await addInstruction(values);
@@ -194,8 +198,8 @@ const InstructionModal: FC<Props> = ({
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, errors } = formik;
 
-    console.log("errors",errors);
-    
+    console.log("errors", errors);
+
     return (
         <>
             <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
@@ -218,9 +222,9 @@ const InstructionModal: FC<Props> = ({
                             <div className="dialog-body">
                                 <FormikProvider value={formik}>
                                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                       <div>
+                                        <div>
                                             <label htmlFor="siteId" className="block text-sm font-medium mb-1">
-                                                {t("shifting.site")}
+                                                {t("instruction.site")}
                                             </label>
 
                                             <Select
@@ -228,7 +232,7 @@ const InstructionModal: FC<Props> = ({
                                                 onValueChange={(value) => setFieldValue("site", value)}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                                    <SelectValue placeholder={t("instruction.select_site")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {siteData?.map((site: any) => (
@@ -258,15 +262,16 @@ const InstructionModal: FC<Props> = ({
 
 
                                         <label htmlFor="description" className="block text-sm font-medium">
-                                            {t("shifting.description")}
+                                            {t("instruction.description")}
                                         </label>
                                         <div>
-                                            <Textarea
+                                            <ReactQuill
                                                 id="description"
-                                                placeholder={t("shifting.enter_description")}
-                                                rows={4}
-                                                {...getFieldProps("description")}
-                                                className="w-full p-2 border border-border rounded-md"
+                                                theme="snow"
+                                                value={values.description}
+                                                onChange={(value) => setFieldValue('description', value)}
+                                                placeholder={t("instruction.enter_description")}
+                                                className="border border-border rounded-md"
                                             />
                                             <ErrorMessage
                                                 name="description"

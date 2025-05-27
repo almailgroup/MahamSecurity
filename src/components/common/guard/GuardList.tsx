@@ -271,7 +271,7 @@ const GuardList = () => {
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
                                         <Trash2 size={20} />
                                     </Button>
                                 </TooltipTrigger>

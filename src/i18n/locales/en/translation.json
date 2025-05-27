@@ -334,7 +334,15 @@
     "add_instruction":"Add Instruction",
     "edit_instruction":"Edit Instruction",
     "enter_title": "Enter a Title",
-    "site":"Site"
-
+    "site":"Site",
+    "select_site":"Select Site",
+    "description": "Description",
+    "instruction_site_required ":"Instruction Site Required",
+    "instruction_name_min" :"Instruction must be at least 2 characters long",
+    "instruction_name_max": "Instruction must be at most 100 characters long",
+    "instruction_name_required": "Instruction Title Required",
+    "description_max" : "Description must be at most 500 characters long",
+    "enter_description" : "Enter description"
+    
   }
 }

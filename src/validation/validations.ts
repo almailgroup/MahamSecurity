@@ -897,9 +897,9 @@ export const changeCompanySettingValidationSchema = (t: any) => {
 
 export const instructionAddValidationSchema = (t: any) =>
   z.object({
-    siteId: z
+    site: z
       .string()
-      .nonempty({ message: t("instruction.instruction_required") }),
+      .nonempty({ message: t("instruction.instruction_site_required") }),
     title: z
       .string()
       .trim()

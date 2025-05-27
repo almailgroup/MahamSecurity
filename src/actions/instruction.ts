@@ -35,8 +35,12 @@ export async function getInstructionList(params: instructionListPayload) {
     }
 }
 
-
-export async function addInstructionApi(payload: any) {
+interface instructionAddPayload {
+    site?: string;
+    title?: string;
+    description?: string
+}
+export async function addInstructionApi(payload: instructionAddPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addInstruction, payload);
         const responseDataObject: DataResponse = response.data;
@@ -50,8 +54,12 @@ export async function addInstructionApi(payload: any) {
     }
 }
 
-
-export async function editInstructionApi(payload: any) {
+interface instructionEditPayload {
+    site?: string;
+    title?: string;
+    description?: string
+}
+export async function editInstructionApi(payload: instructionEditPayload) {
     try {
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editInstruction,payload);
         const responseDataObject: DataResponse = response.data
