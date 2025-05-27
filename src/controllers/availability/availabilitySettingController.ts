@@ -39,7 +39,7 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
             StatusCodes.CREATED,
             req,
             res,
-            'availabilitySetting.Availability_setting_created'
+            'availabilitySetting.Availability_setting_updated'
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -57,17 +57,12 @@ export const getAvailabilitySetting = async (req: Request, res: Response) => {
         const userId = (req.user as UserPayload)._id;
 
         const availabilitySetting = await AvailabilitySetting.findOne({ user: userId }).select('days -_id');
-
-        if (!availabilitySetting) {
-            return throwError('availabilitySetting.Availability_setting_not_found', StatusCodes.NOT_FOUND);
-        }
-
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
             'availabilitySetting.Availability_setting_fetched',
-            availabilitySetting
+            availabilitySetting ?? {}
         );
     } catch (error: any) {
         return await prepareErrorResponse(
