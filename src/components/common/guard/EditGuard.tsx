@@ -202,8 +202,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 );
 
                 const filesToUpload = newFiles.map((item: any) => item.file);
-                console.log("filesToUpload", filesToUpload);
-
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
@@ -254,18 +252,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 await editGuard(payload);
             } catch (error) {
                 console.log("error", error);
-
                 setBtnLoading(false);
             }
         }
 
 
     })
-    console.log(guardData, "guardData");
-
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
-    console.log("error", errors);
 
     useEffect(() => {
         if (guardData && statesData && guardData.stateId && !values.stateId) {

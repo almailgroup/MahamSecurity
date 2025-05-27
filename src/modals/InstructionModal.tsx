@@ -13,26 +13,25 @@ import { sitesList } from "@/actions/siteAction";
 import 'react-time-picker/dist/TimePicker.css';
 import { Textarea } from "@/components/ui/textarea";
 import TimeInput from "@/components/ui/TimeInput";
-import { addShifting, editShifting } from "@/actions/shiftingAction";
-import { shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
+import { addInstructionApi, editInstructionApi } from "@/actions/instruction";
+
+import { instructionAddValidationSchema, instructionEditValidationSchema } from "@/validation/validations";
+import { AnyAaaaRecord } from "node:dns";
 interface Site {
     _id: string;
     name: string;
 }
-interface ShiftingData {
+interface InstructionData {
     _id: string;
     site?: Site;
-    siteId?: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
+    title: string;
     description?: string;
 }
 
 interface Props {
     open: boolean;
     close: () => void;
-    editData: ShiftingData | null;
+    editData: InstructionData | null;
     t: (key: string) => string
 }
 
@@ -50,18 +49,18 @@ const InstructionModal: FC<Props> = ({
     const [listSiteData, setListSiteData] = useState<any>([]);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const listInnerRef = useRef<HTMLDivElement>(null);
-    const schemaAdd = shiftingAddValidationSchema(t);
-    const schemaEdit = shiftingEditValidationSchema(t);
+    const schemaAdd = instructionAddValidationSchema(t);
+    const schemaEdit = instructionEditValidationSchema(t);
     const schema = editData ? schemaEdit : schemaAdd;
 
-    const { refetch: listPatientIsFetching, isFetching } = useQuery(
-        useMemo(() => ["siteList", currentPage, limit], [currentPage, limit]),
+    const { data:siteData, refetch: listPatientIsFetching, isFetching } = useQuery(
+        useMemo(() => ["siteList"], []),
         async () => {
-            setIsLoadingMore(currentPage > 1);
+            // setIsLoadingMore(currentPage > 1);
             const response = await sitesList({
-                search: searchText,
-                page: currentPage,
-                limit: limit,
+                // search: searchText,
+                // page: currentPage,
+                // limit: limit,
             })
             if (response?.status == 2) {
                 handleApiError(response)
@@ -71,55 +70,55 @@ const InstructionModal: FC<Props> = ({
         {
             enabled: true,
             refetchOnWindowFocus: false,
-            onSuccess: (data) => {
-                setListSiteData((prevData: any) => {
-                    if (currentPage === 1) {
-                        return data;
-                    } else {
-                        return [...prevData, ...data];
-                    }
-                });
-                setHasMoreData(data?.length >= limit);
-                setIsLoadingMore(false);
-            },
-            onError: (error) => {
-                setIsLoadingMore(false);
-            },
+            // onSuccess: (data) => {
+            //     setListSiteData((prevData: any) => {
+            //         if (currentPage === 1) {
+            //             return data;
+            //         } else {
+            //             return [...prevData, ...data];
+            //         }
+            //     });
+            //     setHasMoreData(data?.length >= limit);
+            //     setIsLoadingMore(false);
+            // },
+            // onError: (error) => {
+            //     setIsLoadingMore(false);
+            // },
         }
     );
 
-    const handleSearch = () => {
-        setCurrentPage(1);
-        setListSiteData([]);
-        setHasMoreData(true);
-        listPatientIsFetching();
-    };
+    // const handleSearch = () => {
+    //     setCurrentPage(1);
+    //     setListSiteData([]);
+    //     setHasMoreData(true);
+    //     listPatientIsFetching();
+    // };
 
-    const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
-        const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-        const isAtBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 5;
+    // const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    //     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+    //     const isAtBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 5;
 
-        if (isAtBottom && hasMoreData && !isFetching && !isLoadingMore && listSiteData.length > 0) {
-            setCurrentPage(prevPage => prevPage + 1);
-        }
-    };
+    //     if (isAtBottom && hasMoreData && !isFetching && !isLoadingMore && listSiteData.length > 0) {
+    //         setCurrentPage(prevPage => prevPage + 1);
+    //     }
+    // };
 
     // Reset data when modal opens
-    useEffect(() => {
-        if (open && !editData) {
-            setCurrentPage(1);
-            setListSiteData([]);
-            setSearchText("");
-            setHasMoreData(true);
-        }
-    }, [open, editData]);
+    // useEffect(() => {
+    //     if (open && !editData) {
+    //         setCurrentPage(1);
+    //         setListSiteData([]);
+    //         setSearchText("");
+    //         setHasMoreData(true);
+    //     }
+    // }, [open, editData]);
 
-    const { mutateAsync: addShiftingApi } = useMutation(
+    const { mutateAsync: addInstruction } = useMutation(
         async (data: any) => {
-            return await addShifting(data);
+            return await addInstructionApi(data);
         },
         {
-            onSuccess: (data) => {
+            onSuccess: (data:any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
@@ -127,7 +126,7 @@ const InstructionModal: FC<Props> = ({
                     const message = data?.message;
                     toast.success(message);
                     handleClose();
-                    queryClient.invalidateQueries(['shift-list']);
+                    queryClient.invalidateQueries(['instruction-list']);
                 }
                 setBtnLoading(false);
             },
@@ -139,10 +138,10 @@ const InstructionModal: FC<Props> = ({
 
     const { mutateAsync: editShiftingApi } = useMutation(
         async (data: any) => {
-            return await editShifting(data);
+            // return await editShifting(data);
         },
         {
-            onSuccess: (data) => {
+            onSuccess: (data:any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
@@ -159,26 +158,25 @@ const InstructionModal: FC<Props> = ({
             },
         }
     );
-
+    console.log(editData,"editData");
+    
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            shiftingId: editData?._id ?? "",
-            siteId: editData?.site?._id ?? "",
-            shiftName: editData?.shiftName ?? "",
-            startTime: editData?.startTime ?? "",
-            endTime: editData?.endTime ?? "",
+            instructionId: editData?._id ?? "",
+            site: editData?.site?._id ?? "",
+            title: editData?.title ?? "",
             description: editData?.description ?? "",
         },
         validateOnBlur: false,
-        validate: createZodValidator(schema),
+        // validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             if (editData) {
                 await editShiftingApi(values)
                 setBtnLoading(false)
             } else {
-                await addShiftingApi(values);
+                await addInstruction(values);
             }
         },
     });
@@ -194,8 +192,10 @@ const InstructionModal: FC<Props> = ({
         setHasMoreData(true);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, errors } = formik;
 
+    console.log("errors",errors);
+    
     return (
         <>
             <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
@@ -208,7 +208,7 @@ const InstructionModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                    {editData ? t("shifting.edit_shift") : t("shifting.add_shift")}
+                                    {editData ? t("instruction.edit_instruction") : t("instruction.add_instruction")}
                                 </DialogTitle>
 
                                 <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
@@ -218,114 +218,44 @@ const InstructionModal: FC<Props> = ({
                             <div className="dialog-body">
                                 <FormikProvider value={formik}>
                                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                                        <div>
-                                            <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                       <div>
+                                            <label htmlFor="siteId" className="block text-sm font-medium mb-1">
                                                 {t("shifting.site")}
                                             </label>
 
-                                            {!editData ? (
-                                                <Select
-                                                    value={getFieldProps("siteId").value}
-                                                    onValueChange={(value) => setFieldValue("siteId", value)}
-                                                    onOpenChange={(open) => {
-                                                        if (open) {
-                                                            setSearchText(""); // Clear the search text when dropdown opens
-                                                        }
-                                                    }}
-                                                >
-                                                    <SelectTrigger className="input-class h-10 text-sm">
-                                                        <SelectValue placeholder={t("shifting.select_site")} />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <div
-                                                            ref={listInnerRef}
-                                                            onScroll={onScroll}
-                                                            className="relative max-h-60 overflow-y-auto pt-10"
-                                                        >
-                                                            <SelectGroup>
-                                                                <SelectLabel>{t("shifting.select_site")}</SelectLabel>
-                                                                <div className='flex absolute top-0 w-full'>
-                                                                    <Input
-                                                                        placeholder={t("shifting.search_site")}
-                                                                        value={searchText}
-                                                                        onKeyDown={(ev: any) => {
-                                                                            if (ev.keyCode == 13) {
-                                                                                handleSearch()
-                                                                            }
-                                                                            ev.stopPropagation()
-                                                                        }}
-                                                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
-                                                                        className='w-[calc(100%-40px)] rounded-e-none'
-                                                                    />
-                                                                    <div className="search flex justify-center items-center bg-primary/10 z-10 w-10 h-full border border-[#F1F2FB] rounded-e-md absolute right-0">
-                                                                        <Search className='size-4 cursor-pointer' onClick={() => handleSearch()} />
-                                                                    </div>
-                                                                </div>
-                                                                {listSiteData?.map((country: any) => (
-                                                                    <SelectItem key={country._id} value={country._id} className="text-sm">
-                                                                        {country.name}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectGroup>
-                                                        </div>
-                                                    </SelectContent>
-                                                </Select>
-                                            ) : (
-                                                <Input
-                                                    value={editData.site?.name}
-                                                    disabled
-                                                    className="input-class h-[40px]"
-                                                />
-                                            )}
-                                            <ErrorMessage
-                                                name="siteId"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <Select
+                                                value={getFieldProps("site").value}
+                                                onValueChange={(value) => setFieldValue("site", value)}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-md">
+                                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {siteData?.map((site: any) => (
+                                                        <SelectItem key={site._id} value={site._id} className="text-md">
+                                                            {site.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="site" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
 
                                         <div>
                                             <Input
                                                 id="name"
                                                 type="text"
-                                                placeholder={t("shifting.enter_shift_name")}
-                                                labelText={t("shifting.shift_name")}
-                                                {...getFieldProps("shiftName")}
+                                                placeholder={t("instruction.enter_title")}
+                                                labelText={t("instruction.title")}
+                                                {...getFieldProps("title")}
                                             />
                                             <ErrorMessage
-                                                name="shiftName"
+                                                name="title"
                                                 component="span"
                                                 className="pt-1 text-red-600 text-sm"
                                             />
                                         </div>
 
-                                        <div>
-                                            <TimeInput
-                                                label={t("shifting.start_time")}
-                                                value={values.startTime}
-                                                onChange={(value) => setFieldValue('startTime', value)}
-                                                placeholder={t("shifting.select_start_time")}
-                                            />
-                                            <ErrorMessage
-                                                name="startTime"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <TimeInput
-                                                label={t("shifting.end_time")}
-                                                value={values.endTime}
-                                                onChange={(value) => setFieldValue('endTime', value)}
-                                                placeholder={t("shifting.select_end_time")}
-                                            />
-                                            <ErrorMessage
-                                                name="endTime"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
 
                                         <label htmlFor="description" className="block text-sm font-medium">
                                             {t("shifting.description")}

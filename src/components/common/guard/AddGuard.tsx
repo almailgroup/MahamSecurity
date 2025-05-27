@@ -179,19 +179,21 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
                 const filesToUpload = values.guardDocument.map((item: any) => item.file); // Use actual File objects
-                try {
-                    const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
-                    uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                        name: filesToUpload[index].name,
-                        size: filesToUpload[index].size,
-                        type: filesToUpload[index].type,
-                        path: uploaded.path,
-                        thumbnail: null // or generate if needed
-                    }));
-                } catch (uploadError: any) {
-                    toast.error(uploadError.message || 'Failed to upload files.');
-                    setBtnLoading(false);
-                    return;
+                if (filesToUpload.length > 0) {
+                    try {
+                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
+                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
+                            name: filesToUpload[index].name,
+                            size: filesToUpload[index].size,
+                            type: filesToUpload[index].type,
+                            path: uploaded.path,
+                            thumbnail: null // or generate if needed
+                        }));
+                    } catch (uploadError: any) {
+                        toast.error(uploadError.message || 'Failed to upload files.');
+                        setBtnLoading(false);
+                        return;
+                    }
                 }
 
                 // Attach the uploaded file paths to the values object
@@ -216,8 +218,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status
-                console.log(data?.error, "data?.error")
-
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)
                 } else {
@@ -405,8 +405,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
-    console.log("error",errors);
-    
     return (
         <Card className="mb-6">
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">

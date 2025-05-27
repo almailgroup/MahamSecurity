@@ -365,33 +365,26 @@ export const addGuardValidationSchema = (t: any) =>
       })
     ),
 
-    // joinDate: z.preprocess(
-    //    (val) => {
-    //     // If val is empty string, treat it as undefined
-    //     if (val === "") return undefined;
+    joinDate: z.preprocess(
+      (val) => {
+        if (val === "") return undefined;
+        if (val instanceof Date) return val;
 
-    //     // If it's already a Date object, return it
-    //     if (val instanceof Date) return val;
+        const parsed = Date.parse(val as string);
+        return isNaN(parsed) ? undefined : new Date(parsed);
+      },
+      z.date({
+        required_error: t("guard_module.join_date_required"),
+        invalid_type_error: t("guard_module.join_date_invalid"),
+      }).refine((val) => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return val >= today;
+      }, {
+        message: t("guard_module.join_date_must_be_future"),
+      })
+    ),
 
-    //     // If it's a string, try to parse it
-    //     const parsed = Date.parse(val as string);
-    //     return isNaN(parsed) ? undefined : new Date(parsed);
-    //   },
-    //   z.string({
-    //     required_error: t("guard_module.join_date_required"),
-    //   })
-    //     .refine((val) => !isNaN(Date.parse(val)), {
-    //       message: t("guard_module.join_date_invalid"),
-    //     })
-    //     .refine((val) => {
-    //       const joinDate = new Date(val);
-    //       const today = new Date();
-    //       today.setHours(0, 0, 0, 0);
-    //       return joinDate >= today;
-    //     }, {
-    //       message: t("guard_module.join_date_must_be_future"),
-    //     })
-    // ),
 
     notes: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -548,27 +541,25 @@ export const updateGuardValidationSchema = (t: any) =>
       })
     ),
 
-    // joinDate: z.preprocess(
-    //   (val) => {
-    //     if (val instanceof Date) return val.toISOString(); // Convert Date to string
-    //     if (typeof val === "string" && val.trim() === "") return undefined;
-    //     return val;
-    //   },
-    //   z.string({
-    //     required_error: t("guard_module.join_date_required"),
-    //   })
-    //     .refine((val) => !isNaN(Date.parse(val)), {
-    //       message: t("guard_module.join_date_invalid"),
-    //     })
-    //     .refine((val) => {
-    //       const joinDate = new Date(val);
-    //       const today = new Date();
-    //       today.setHours(0, 0, 0, 0);
-    //       return joinDate >= today;
-    //     }, {
-    //       message: t("guard_module.join_date_must_be_future"),
-    //     })
-    // ),
+    joinDate: z.preprocess(
+      (val) => {
+        if (val === "") return undefined;
+        if (val instanceof Date) return val;
+
+        const parsed = Date.parse(val as string);
+        return isNaN(parsed) ? undefined : new Date(parsed);
+      },
+      z.date({
+        required_error: t("guard_module.join_date_required"),
+        invalid_type_error: t("guard_module.join_date_invalid"),
+      }).refine((val) => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return val >= today;
+      }, {
+        message: t("guard_module.join_date_must_be_future"),
+      })
+    ),
 
     notes: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -901,3 +892,42 @@ export const changeCompanySettingValidationSchema = (t: any) => {
       .nonempty({ message: t("site.country_required") }),
   });
 };
+
+
+
+export const instructionAddValidationSchema = (t: any) =>
+  z.object({
+    siteId: z
+      .string()
+      .nonempty({ message: t("instruction.instruction_required") }),
+    title: z
+      .string()
+      .trim()
+      .min(2, { message: t("instruction.instruction_name_min") })
+      .max(100, { message: t("instruction.instruction_name_max") })
+      .refine((val) => val !== "", {
+        message: t("instruction.instruction_name_required"),
+      }),
+    description: z
+      .string()
+      .trim()
+      .max(500, { message: t("instruction.description_max") })
+      .optional()
+  });
+
+export const instructionEditValidationSchema = (t: any) =>
+  z.object({
+    title: z
+      .string()
+      .trim()
+      .min(2, { message: t("instruction.instruction_name_min") })
+      .max(100, { message: t("instruction.instruction_name_max") })
+      .refine((val) => val !== "", {
+        message: t("instruction.instruction_name_required"),
+      }),
+    description: z
+      .string()
+      .trim()
+      .max(500, { message: t("instruction.description_max") })
+      .optional()
+  });
