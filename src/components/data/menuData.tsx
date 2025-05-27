@@ -1,4 +1,4 @@
-import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon, User } from "lucide-react";
+import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon, User, Settings2 } from "lucide-react";
 import permissionProvider from "@/context/PermissionProvider";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
@@ -156,6 +156,25 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "",
+          label: t("general_module.settings"),
+          active: pathname.includes("settings/holiday-setting"),
+          icon: Settings2,
+          submenus: [
+            {
+              href: "/settings/holiday-setting",
+              label: t("general_module.holiday_setting"),
+              active: pathname.includes("settings/holiday-setting"),
+            },
+          ],
+        }
+      ]
+    },
 
 
     // ...(payoutPermissions

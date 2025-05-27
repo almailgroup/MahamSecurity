@@ -92,7 +92,8 @@
     "company_name": "Company Name",
     "enter_company_name": "Enter company name",
     "address": "Address",
-    "enter_address": "Enter address"
+    "enter_address": "Enter address",
+    "holiday_setting": "Holiday Settings"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -288,7 +289,7 @@
     "city": "City",
     "select_city": "Select City",
     "submit": "Submit",
-    "update": "Update", 
+    "update": "Update",
     "address": "Address"
   },
   "shifting": {
@@ -297,7 +298,7 @@
     "add_shift": "Add Shift",
     "edit_shift": "Edit Shift",
     "site": "Site",
-     "select_site": "Select Site",
+    "select_site": "Select Site",
     "search_site": "Search Site",
     "shift_name": "Shift Name",
     "enter_shift_name": "Enter shift name",
@@ -307,7 +308,7 @@
     "select_end_time": "Select end time",
     "description": "Description",
     "enter_description": "Enter description"
-  }, 
+  },
   "scheduling": {
     "scheduling": "Scheduling",
     "scheduling_list": "Scheduling List",
@@ -315,26 +316,25 @@
     "edit_scheduling": "Edit Scheduling",
     "from_date": "From Date",
     "to_date": "To Date",
-    "is_cancel": "Is Cancel"
-    
-
+    "is_cancel": "Is Cancel",
+    "guard": "Guard",
+    "select_guard": "Select Guard",
+    "select_shift": "Select Shift",
+    "instructions": "Instructions",
+    "select_instruction": "Select Instruction"
 
 
   },
-
-"instruction": {
+  "instruction": {
     "instruction_list": "Instruction List",
     "instruction": "Instruction",
-    "id":"Id",
+    "id": "Id",
     "title": "Title",
-    "status":"Status",
-    "edit":"Edit",
-    "delete":"Delete",
-    "actions" : "Actions",
-    "add_instruction":"Add Instruction",
-    "edit_instruction":"Edit Instruction",
-    "enter_title": "Enter a Title",
-    "site":"Site"
-
+    "status": "Status",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actions": "Actions",
+    "add_instruction": "Add Instruction",
+    "site": "Site"
   }
 }
