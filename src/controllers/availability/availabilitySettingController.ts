@@ -17,18 +17,11 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
                 days.length === existingSetting.days.length &&
                 days.every((d: number) => existingSetting.days.includes(d));
 
-            if (isSame) {
-                return await prepareSuccessResponse(
-                    StatusCodes.OK,
-                    req,
-                    res,
-                    'availabilitySetting.Availability_setting_already_updated'
-                );
+            if (!isSame) {
+                // Update only if different
+                existingSetting.days = days;
+                await existingSetting.save();
             }
-
-            // If days differ, update
-            existingSetting.days = days;
-            await existingSetting.save();
 
             return await prepareSuccessResponse(
                 StatusCodes.OK,
@@ -46,7 +39,7 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
             StatusCodes.CREATED,
             req,
             res,
-            'availabilitySetting.Availability_setting_created',
+            'availabilitySetting.Availability_setting_created'
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -57,6 +50,7 @@ export const upsertAvailabilitySetting = async (req: Request, res: Response) => 
         );
     }
 };
+
 
 export const getAvailabilitySetting = async (req: Request, res: Response) => {
     try {
