@@ -85,3 +85,37 @@ export async function createCompanySettings(payload: CreateCompanySettingsPayloa
     }
 }
 
+export interface HolidaySettingsPayload {
+    holidays: Array<any>;
+    removeHolidays: Array<any>;
+}
+
+export async function companyHolidaySettings(payload: HolidaySettingsPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.holidaySetting, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+
+export async function getCompanyHolidaySettings() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getHolidaySetting)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+

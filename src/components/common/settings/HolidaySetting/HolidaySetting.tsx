@@ -1,36 +1,458 @@
-import { useEffect, useMemo, useState } from "react";
-import { FormikProvider, useFormik, ErrorMessage } from "formik";
-import { useMutation, useQuery, useQueryClient } from "react-query";
-import { toast } from "react-toastify";
-import { Camera, Loader, Mail, User } from "lucide-react";
-import { Label } from "@/components/ui/label"
-import { DataResponse, getProfile, updateCredential, updateProfile } from "@/actions/authAction";
+import { DAYS, MONTHS } from "@/actions/clientCommon";
+import { companyHolidaySettings, getCompanyHolidaySettings, HolidaySettingsPayload } from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import Image from "next/image";
-import { createZodValidator, handleApiError } from "@/lib/validation";
+import { Card, CardContent } from "@/components/ui/card";
+import { handleApiError } from "@/lib/validation";
+import HolidayModal from "@/models/HolidayModal";
+import { CalendarIcon, ChevronLeft, ChevronRight, Loader, Trash2, X } from "lucide-react";
+import moment from "moment";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery } from "react-query";
+import { toast } from "react-toastify";
+import Loading2 from "../../loader2";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface SelectedDate {
+    date: string
+    title: string
+    day: number
+    month: number
+    year: number
+    _id?: string
+}
 
 const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
+    const [currentMonth, setCurrentMonth] = useState(5)
+    const [currentYear, setCurrentYear] = useState(2025)
+    const [selectedDates, setSelectedDates] = useState<SelectedDate[]>([])
+    const [selecteRemoveDate, setSelecteRemoveDate] = useState<Array<any>>([])
+    const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false)
+    const [selectedDay, setSelectedDay] = useState<number | null>(null)
 
+    const getDaysInMonth = (month: number, year: number) => {
+        return new Date(year, month, 0).getDate()
+    }
 
+    const getFirstDayOfMonth = (month: number, year: number) => {
+        const firstDay = new Date(year, month - 1, 1).getDay()
+        return firstDay === 0 ? 6 : firstDay - 1
+    }
 
+    const handleDateClick = (day: number) => {
+        const dateKey = `${currentYear}-${currentMonth}-${day}`
+        const today = new Date().toISOString().split('T')[0];
+        const dayKeyFormate = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+        const existingDate = selectedDates.find((d) => d.date === dateKey)
+        if (existingDate) {
+            if (existingDate?._id) {
+                setSelecteRemoveDate([...selecteRemoveDate, existingDate?._id])
+            }
+            const updatedDates = selectedDates.filter((d) => d.date !== dateKey)
+            setSelectedDates(updatedDates)
+        } else {
+            if (dayKeyFormate < today) {
+                toast.error("Cannot add past dates. You can only remove them if already selected");
+            } else {
+                setSelectedDay(day)
+                setIsHolidayModalOpen(true)
+            }
+        }
+    }
+
+    const handleSubmitLeave = (title: string) => {
+        if (selectedDay && title.trim()) {
+            const dateKey = `${currentYear}-${currentMonth}-${selectedDay}`
+            const newDate: SelectedDate = {
+                date: dateKey,
+                title: title.trim(),
+                day: selectedDay,
+                month: currentMonth,
+                year: currentYear,
+            }
+            const updatedDates = [...selectedDates, newDate]
+            setSelectedDates(updatedDates)
+            setIsHolidayModalOpen(false)
+            setSelectedDay(null)
+        }
+    }
+
+    const removeSelectedDate = (dateToRemove: string) => {
+        const existingDate = selectedDates.find((d) => d.date === dateToRemove)
+        if (existingDate?._id) {
+            setSelecteRemoveDate([...selecteRemoveDate, existingDate?._id])
+        }
+        const updatedDates = selectedDates.filter((d) => d.date !== dateToRemove)
+        setSelectedDates(updatedDates)
+    }
+
+    const isDateSelected = (day: number) => {
+        const dateKey = `${currentYear}-${currentMonth}-${day}`
+        return selectedDates.some((d) => d.date === dateKey)
+    }
+
+    const getDateTitle = (day: number) => {
+        const dateKey = `${currentYear}-${currentMonth}-${day}`
+        const selectedDate = selectedDates.find((d) => d.date === dateKey)
+        return selectedDate?.title || ""
+    }
+
+    const navigateMonth = (direction: "prev" | "next") => {
+        if (direction === "prev") {
+            if (currentMonth === 1) {
+                setCurrentMonth(12)
+                setCurrentYear((prev) => prev - 1)
+            } else {
+                setCurrentMonth((prev) => prev - 1)
+            }
+        } else {
+            if (currentMonth === 12) {
+                setCurrentMonth(1)
+                setCurrentYear((prev) => prev + 1)
+            } else {
+                setCurrentMonth((prev) => prev + 1)
+            }
+        }
+    }
+
+    const formatSelectedDate = (selectedDate: SelectedDate) => {
+        return moment(selectedDate.date).format("ddd, MMM YYYY")
+    }
+
+    const isToday = (day: number) => {
+        const today = new Date()
+        return today.getDate() === day && today.getMonth() + 1 === currentMonth && today.getFullYear() === currentYear
+    }
+
+    const renderCalendar = () => {
+        const daysInMonth = getDaysInMonth(currentMonth, currentYear)
+        const firstDay = getFirstDayOfMonth(currentMonth, currentYear)
+        const days = []
+
+        for (let i = 0; i < firstDay; i++) {
+            const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1
+            const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear
+            const prevMonthDays = getDaysInMonth(prevMonth, prevYear)
+            const day = prevMonthDays - firstDay + i + 1
+
+            days.push(
+                <div key={`prev-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
+                    {day}
+                </div>,
+            )
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const isSelected = isDateSelected(day)
+            const title = getDateTitle(day)
+            const todayClass = isToday(day)
+            days.push(
+                <button
+                    key={day}
+                    onClick={() => handleDateClick(day)}
+                    className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${isSelected
+                        ? "bg-orange-500 text-white border-orange-500 shadow-lg"
+                        : todayClass
+                            ? "bg-teal-500 text-white border-teal-500 shadow-md"
+                            : "bg-white text-gray-700 border-gray-200 hover:border-orange-300 hover:bg-orange-50"
+                        }`}
+                >
+                    <div className="flex flex-col items-center justify-center h-full">
+                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>{day}</span>
+                        {title && <span className="text-xs opacity-90 truncate max-w-full px-1 leading-tight">{title}</span>}
+                    </div>
+                    {!isSelected && !todayClass && (
+                        <div className="absolute inset-0 bg-orange-500 opacity-0 group-hover:opacity-10 rounded-lg transition-opacity duration-200"></div>
+                    )}
+                </button>,
+            )
+        }
+
+        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7
+        const remainingCells = totalCells - (firstDay + daysInMonth)
+        for (let day = 1; day <= remainingCells; day++) {
+            days.push(
+                <div key={`next-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
+                    {day}
+                </div>,
+            )
+        }
+        return days
+    }
+
+    const getFormattedResponse = () => {
+        return selectedDates.map((date) => ({
+            title: date.title,
+            date: `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`,
+        }))
+    }
+
+    const handleSaveChanges = async () => {
+        const response = getFormattedResponse()
+        await companyHolidaySettingsApi({ holidays: response, removeHolidays: selecteRemoveDate })
+    }
+    const handleCloseHoliday = () => {
+        setIsHolidayModalOpen(false);
+        setSelectedDay(null)
+    }
+
+    const handleMonthChange = (month: string) => {
+        setCurrentMonth(Number.parseInt(month))
+    }
+
+    const handleYearChange = (year: string) => {
+        setCurrentYear(Number.parseInt(year))
+    }
+
+    const generateYearOptions = () => {
+        const currentYear = new Date().getFullYear()
+        const years = []
+        for (let year = currentYear - 5; year <= currentYear + 10; year++) {
+            years.push(year)
+        }
+        return years
+    }
+
+    const { mutateAsync: companyHolidaySettingsApi, isLoading: btnLoading } = useMutation(
+        async (data: HolidaySettingsPayload) => {
+            const response = await companyHolidaySettings(data);
+            return response;
+        },
+        {
+            onSuccess: (response) => {
+                const errorStatus = response?.status;
+                if (errorStatus == 2) {
+                    handleApiError(response?.error);
+                } else {
+                    setSelecteRemoveDate([])
+                    toast.success(response.message);
+                }
+            },
+            onError: (error: any) => {
+            },
+            onSettled: () => {
+            },
+        }
+    );
+
+    const { data: companyHolidaySettingsData, isFetching } = useQuery(
+        useMemo(() => ["getCompanyHolidaySettingsApi"], []),
+        async () => {
+            const response = await getCompanyHolidaySettings();
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            if (response?.data?.length != 0) {
+                const transformedObject = response?.data.map((item: any) => {
+                    const dateParts = item.date.split('-');
+                    const year = parseInt(dateParts[0]);
+                    const month = parseInt(dateParts[1]);
+                    const day = parseInt(dateParts[2]);
+
+                    return {
+                        date: `${year}-${month}-${day}`,
+                        title: item.title,
+                        day: day,
+                        month: month,
+                        year: year,
+                        _id: item?._id
+                    };
+                });
+                if (transformedObject && transformedObject?.length != 0) {
+                    setSelectedDates(transformedObject)
+                }
+            }
+            return response?.data;
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
 
     return (
-        <Card>
-            <CardHeader className="pb-0 xl:pb-0">
+        <>
+            <Card>
+                {isFetching ? <Loading2 /> :
+                    <CardContent>
+                        <div className="min-h-screen bg-gray-50 p-6">
+                            <div className="max-w-6xl mx-auto">
+                                <div className="text-center mb-10">
+                                    <h1 className="text-4xl font-bold text-gray-900 mb-3">Holidays Calendar</h1>
+                                    <p className="text-gray-600 text-lg">Manage your holidays dates</p>
+                                </div>
 
-            </CardHeader>
-            <CardContent>
-                {/* <FormikProvider value={formik}> */}
-                {/* <form onSubmit={handleSubmit}>
-                       
-                        
-                    </form> */}
-                {/* </FormikProvider> */}
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                                    <div className="lg:col-span-2">
+                                        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                                            <div className="bg-gray-900 text-white p-6">
+                                                <div className="flex items-center justify-between">
 
+                                                    <div className="flex items-center space-x-6">
+                                                        <div>
+                                                            <h2 className="text-2xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                                                                {MONTHS[currentMonth - 1]} {currentYear}
+                                                            </h2>
+                                                            <p className="text-gray-300 mt-1">Select dates to mark as holiday</p>
+                                                        </div>
+                                                        <div className="flex items-center space-x-3">
+                                                            <div className="relative">
+                                                                <Select value={currentMonth.toString()} onValueChange={handleMonthChange}>
+                                                                    <SelectTrigger className="w-32 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
+                                                                        <div className="flex items-center space-x-2">
+                                                                            <CalendarIcon className="h-4 w-4 text-orange-400" />
+                                                                            <SelectValue />
+                                                                        </div>
+                                                                    </SelectTrigger>
+                                                                    <SelectContent className="bg-white/95 backdrop-blur-md border-gray-200 rounded-xl shadow-xl">
+                                                                        {MONTHS.map((month, index) => (
+                                                                            <SelectItem
+                                                                                key={month}
+                                                                                value={(index + 1).toString()}
+                                                                                className="hover:bg-orange-50 focus:bg-orange-100 rounded-lg mx-1 my-0.5"
+                                                                            >
+                                                                                <div className="flex items-center space-x-2">
+                                                                                    <span className="font-medium">{month}</span>
+                                                                                </div>
+                                                                            </SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            </div>
+                                                            <div className="relative">
+                                                                <Select value={currentYear.toString()} onValueChange={handleYearChange}>
+                                                                    <SelectTrigger className="w-24 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
+                                                                        <div className="flex items-center justify-center">
+                                                                            <SelectValue />
+                                                                        </div>
+                                                                    </SelectTrigger>
+                                                                    <SelectContent className="bg-white/95 backdrop-blur-md border-gray-200 rounded-xl shadow-xl">
+                                                                        {generateYearOptions().map((year) => (
+                                                                            <SelectItem
+                                                                                key={year}
+                                                                                value={year.toString()}
+                                                                                className="hover:bg-orange-50 focus:bg-orange-100 rounded-lg mx-1 my-0.5"
+                                                                            >
+                                                                                <span className="font-medium">{year}</span>
+                                                                            </SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center space-x-2">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() => navigateMonth("prev")}
+                                                            className="h-10 w-10 p-0 text-white hover:bg-gray-800 rounded-lg"
+                                                        >
+                                                            <ChevronLeft className="h-5 w-5" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() => navigateMonth("next")}
+                                                            className="h-10 w-10 p-0 text-white hover:bg-gray-800 rounded-lg"
+                                                        >
+                                                            <ChevronRight className="h-5 w-5" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
 
-            </CardContent>
-        </Card>
+                                            <div className="p-6">
+                                                <div className="grid grid-cols-7 gap-2 mb-4">
+                                                    {DAYS.map((day) => (
+                                                        <div
+                                                            key={day}
+                                                            className="text-center py-3 text-sm font-semibold text-gray-500 uppercase tracking-wide"
+                                                        >
+                                                            {day}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="grid grid-cols-7 gap-2">{renderCalendar()}</div>
+                                                <div className="flex items-center justify-center space-x-6 mt-6 pt-6 border-t border-gray-200">
+                                                    <div className="flex items-center space-x-2">
+                                                        <div className="w-4 h-4 bg-teal-500 rounded"></div>
+                                                        <span className="text-sm text-gray-600">Today</span>
+                                                    </div>
+                                                    <div className="flex items-center space-x-2">
+                                                        <div className="w-4 h-4 bg-orange-500 rounded"></div>
+                                                        <span className="text-sm text-gray-600">Unavailable</span>
+                                                    </div>
+                                                    <div className="flex items-center space-x-2">
+                                                        <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
+                                                        <span className="text-sm text-gray-600">Available</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="lg:col-span-1 space-y-6">
+                                        <div className="bg-white rounded-2xl shadow-sm border border-gray-200">
+                                            <div className="p-6 border-b border-gray-200">
+                                                <div className="flex items-center justify-between">
+                                                    <h3 className="text-lg font-semibold text-gray-900">Selected Dates</h3>
+                                                    <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
+                                                        {selectedDates.length}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div className="p-6">
+                                                {selectedDates.length === 0 ? (
+                                                    <div className="text-center py-8">
+                                                        <CalendarIcon className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                                                        <p className="text-gray-500 text-sm">No dates selected</p>
+                                                        <p className="text-gray-400 text-xs mt-1">Click on calendar to add dates</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="space-y-3 max-h-80 overflow-y-auto">
+                                                        {selectedDates.map((selectedDate) => (
+                                                            <div
+                                                                key={selectedDate.date}
+                                                                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
+                                                            >
+                                                                <div className="flex-1 min-w-0">
+                                                                    <div className="font-medium text-gray-900 text-sm">{formatSelectedDate(selectedDate)}</div>
+                                                                    <div className="text-gray-600 text-xs mt-1 truncate">{selectedDate.title}</div>
+                                                                </div>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => removeSelectedDate(selectedDate.date)}
+                                                                    className="h-8 w-8 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg ml-2"
+                                                                >
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <Button disabled={btnLoading} className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
+                                            {btnLoading ? <Loader /> : "Save Changes"}
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                }
+            </Card>
+            <HolidayModal
+                open={isHolidayModalOpen}
+                close={handleCloseHoliday}
+                selectedDay={selectedDay}
+                currentMonth={currentMonth}
+                currentYear={currentYear}
+                handleSubmitLeave={handleSubmitLeave}
+            />
+        </>
     );
 }
 
