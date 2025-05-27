@@ -57,8 +57,8 @@ interface SchedulingListPayload {
     limit?: number;
     search?: string
     isCancel?: string;
-    fromDate?: string;
-    toDate?: string;
+    fromDate?: Date | string;
+    toDate?: Date | string;
     shiftId?: string;
     guardId?: string;
     siteId?: string;
@@ -112,7 +112,7 @@ export interface AddSchedulingPayload {
     guardId: string;
     fromDate: string;
     toDate: string;
-    instructions?: string[];
+    instructions?: string[] | null;
 }
 
 export async function addScheduling(payload: AddSchedulingPayload) {

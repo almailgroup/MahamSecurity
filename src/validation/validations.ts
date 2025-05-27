@@ -931,3 +931,61 @@ export const instructionEditValidationSchema = (t: any) =>
       .max(500, { message: t("instruction.description_max") })
       .optional()
   });
+
+export const schedulingValidationSchema = (t: any) =>
+  z.object({
+    guardId: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.guard_required") }),
+    siteId: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.site_required") }),
+    shiftId: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.shift_required") }),
+    fromDate: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.from_date_required") }),
+    toDate: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.to_date_required") }),
+    instructions: z
+      .array(z.string().trim())
+      .min(1, { message: t("scheduling.instruction_required") })
+  });
+
+export const schedulingEditValidationSchema = (t: any) =>
+  z.object({
+    schedulingId: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.scheduling_id_required") }),
+    guardId: z
+      .string()
+      .trim()
+      .optional(),
+    siteId: z
+      .string()
+      .trim()
+      .optional(),
+    shiftId: z
+      .string()
+      .trim()
+      .optional(),
+    fromDate: z
+      .string()
+      .trim()
+      .optional(),
+    toDate: z
+      .string()
+      .trim()
+      .optional(),
+    instructions: z
+      .array(z.string().trim())
+      .optional()
+  });

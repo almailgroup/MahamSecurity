@@ -272,7 +272,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
             <DataTable
                 columns={columns}
                 data={listData || []}
-                searchKey="shiftName"
+                searchKey="shiftName site.name"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
                 totalCount={total}
