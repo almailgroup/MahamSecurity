@@ -294,6 +294,7 @@
     "expiry_date_required": "Expiry date is required.",
     "packageId_required": "Package ID is required.",
     "userId_invalid"  : "Invalid User ID.",
+    "invalid_input" : "Invalid input.",
 
     "shift_not_found": "Shift not found.",
     "shift_name_required": "Shift name is required.",
@@ -374,6 +375,7 @@
     "rejectionReason_required": "Rejection reason is required.",
     "rejectionReason_invalid":"Rejection reason must be a string.",
     "rejectionReason_too_short":"Rejection reason must be at least 2 characters.",
+    "startDate_past_not_allowed":" Start date cannot be in the past.",
 
     "title_invalid": "Title must be a string.",
     "date_required": "Date is required.",
@@ -386,7 +388,8 @@
     "days_min": "You must select at least one day.",
     "days_max": "You can select a maximum of 7 days.",
     "days_invalid_range": "Each day must be between 0 (Sunday) and 6 (Saturday).",
-    "days_not_unique": "Days must be unique."
+    "days_not_unique": "Days must be unique.",
+    "invalid_input_array": "Invalid input array."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -603,13 +606,13 @@
     "Manual_check_out_successful": "Manual check-out successfully."
   },
   "holidaySetting":{
-    "Holiday_setting_created":"Holiday setting created successfully.",
-    "Holiday_setting_updated":"Holiday setting updated successfully.",
-    "Holiday_setting_title_exist":"Holiday setting title already exist.",
-    "Holiday_setting_date_exist":"Holiday setting date already exist.",
-    "Holiday_setting_fetched":"Holiday setting fetched successfully.",
-    "Holiday_setting_not_found":"Holiday setting not found.",
-    "Holiday_setting_already_updated":"Holiday setting has already been updated once and cannot be changed again."
+    "Duplicate_in_request": "Duplicate holidays in request.",
+    "Holiday_setting_title_and_date_exists": "Holiday setting with this title and date already exists.",
+    "Holiday_setting_not_found" : "Holiday setting not found.",
+    "Holiday_setting_not_created_or_updated": "Holiday setting not created or updated.",
+    "Holiday_setting_created": "Holiday setting created successfully.",
+    "Holiday_setting_already_deleted": "Holiday setting already deleted.",
+    "Holiday_setting_deleted": "Holiday setting deleted successfully."
   },
   "availabilitySetting": {
     "Availability_setting_created": "Availability setting created successfully.",

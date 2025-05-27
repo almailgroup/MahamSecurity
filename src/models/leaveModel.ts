@@ -3,7 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 import { LeaveType, LeaveStatus, LeaveDurationType } from "../utils/enum";
 
 export interface leaveModelDoc {
-    userId: mongoose.ObjectId;
+    userId: mongoose.Types.ObjectId;
     leaveType: number;
     startDate: Date;
     endDate: Date;
@@ -11,7 +11,7 @@ export interface leaveModelDoc {
     durationType: number;
     reason: string;
     status: number;
-    approvedBy?: mongoose.ObjectId;
+    approvedBy?: mongoose.Types.ObjectId;
     approvedAt?: Date;
     rejectionReason?: string;
     attachments?:[];

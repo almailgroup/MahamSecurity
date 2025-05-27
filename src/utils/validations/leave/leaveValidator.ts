@@ -21,6 +21,14 @@ export const leaveValidator = (req: Request) =>
       }).refine((val) => !isNaN(Date.parse(val)), {
         message: req.t("validation.startDate_invalid")
       })
+      .refine((val) => {
+    const start = new Date(val);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // normalize to midnight
+    return start >= today;
+  }, {
+    message: req.t("validation.startDate_past_not_allowed") // Add this key in your translation files
+  })
     ),
 
     endDate: z.preprocess(

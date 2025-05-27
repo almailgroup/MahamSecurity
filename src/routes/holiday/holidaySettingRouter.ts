@@ -12,7 +12,7 @@ const holidaySettingRoutesArray: RouteProps[] = [
   {
     method: "post",
     path: "/add-holiday-setting",
-    handler: holidaySettingController.createHolidaySetting,
+    handler: holidaySettingController.upsertHolidaySettings,
     validation: validation("holidaySettingValidator"),
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
@@ -20,13 +20,12 @@ const holidaySettingRoutesArray: RouteProps[] = [
     method: "get",
     path: "/get-holiday-setting",
     handler: holidaySettingController.getHolidaySetting,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR,UserType.GUARD,UserType.SITES])],
   },
   {
-    method: "put", 
-    path: "/update-holiday-setting",
-    handler: holidaySettingController.updateHolidaySetting,
-    validation: validation("holidaySettingValidator"),
+    method: "delete",
+    path: "/delete-holiday-setting",
+    handler: holidaySettingController.deleteHolidaySetting,
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
 ];

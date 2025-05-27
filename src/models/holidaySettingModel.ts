@@ -5,6 +5,7 @@ export interface HolidaySetting extends Document {
     user: mongoose.Types.ObjectId;
     title: String;
     date: Date;
+    isDeleted: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -21,7 +22,8 @@ const HolidaySettingSchema: Schema = new Schema(
         },
         date: {
             type: Date,
-        }
+        },
+        isDeleted: { type: Number, default: 0, comment: '0 -> No | 1 -> Yes' },
     },
     {
         timestamps: true
