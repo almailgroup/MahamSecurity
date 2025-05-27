@@ -35,7 +35,7 @@ type guardType = {
 
 const GuardTypeList = ({ }: Props) => {
     const [searchText, setSearchText] = useState("");
-    const debouncedSearchText = useDebounce(searchText, 1000);
+
     const [guardTypeModal, setGuardTypeModal] = useState(false);
     const [editGuardTypeData, setEditGuardTypeData] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);

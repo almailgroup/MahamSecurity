@@ -34,7 +34,6 @@ type guardType = {
 
 const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
-    const debouncedSearchText = useDebounce(searchText, 1000);
     const [instructionModal, setInstructionModal] = useState(false);
     const [editData, setEditData] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
