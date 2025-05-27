@@ -57,10 +57,6 @@ export const getAvailabilitySetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
         const availabilitySetting = await AvailabilitySetting.findOne({ user: companyId }).select('days -_id');
-        if (!availabilitySetting) {
-            return throwError('availabilitySetting.Availability_setting_not_found', StatusCodes.NOT_FOUND);
-        }
-
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
