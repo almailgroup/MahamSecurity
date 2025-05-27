@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getInstructionList, addInstructionApi, editInstructionApi, deleteInstructionApi } from "@/actions/instruction";
+import { getInstructionList, addInstructionApi, editInstructionApi, deleteInstructionApi, updateInstructionStatusApi } from "@/actions/instruction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -54,7 +54,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
     const debouncedSearchText = useDebounce(searchText, 1000);
     const [instructionModal, setInstructionModal] = useState(false);
-    const [editInstructionData, setInstructionData] = useState(null);
+    const [editData, setEditData] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -113,12 +113,12 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
 
     const handleModalClose = () => {
         setInstructionModal(false);
-        setInstructionData(null);
+        setEditData(null);
     };
 
     const handleEditData = (data: any) => {
         setInstructionModal(true);
-        setInstructionData(data);
+        setEditData(data);
     };
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
@@ -142,80 +142,77 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     };
 
 
-    // const handleChangeStatus = async (data: UpdateGuardTypeStatusPayload) => {
+    const handleChangeStatus = async (data: any) => {
 
-    //     console.log("data", data);
+        console.log("data", data);
 
-    //     const confirmed = await Swal.fire({
-    //         title: "Are you sure?",
-    //         text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
-    //             } ${data.title} ?`,
-    //         icon: "warning",
-    //         showCancelButton: true,
-    //         confirmButtonColor: "#3085d6",
-    //         cancelButtonColor: "#d33",
-    //         confirmButtonText: "Yes",
-    //     });
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
+                } ${data.title} ?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+        });
 
-    //     if (confirmed.isConfirmed) {
-    //         try {
-    //             await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
+        if (confirmed.isConfirmed) {
+            try {
+                await updateInstructionStatusApi(data._id);
 
-    //             Swal.fire(
-    //                 "Success",
-    //                 `${data.title} ${data.isActive == 1 ? "inactive" : "active"
-    //                 } successfully`,
-    //                 "success"
-    //             );
-    //             refetch()
-    //         } catch (error: any) {
-    //             Swal.fire("Error", error.message || "Failed to update status", "error");
-    //         }
-    //     }
-    // };
+                Swal.fire(
+                    "Success",
+                    `${data.title} ${data.isActive == 1 ? "inactive" : "active"
+                    } successfully`,
+                    "success"
+                );
+                refetch()
+            } catch (error: any) {
+                Swal.fire("Error", error.message || "Failed to update status", "error");
+            }
+        }
+    };
 
-    // const handleDelete = async (data: DeleteGuardTypePayload) => {
-    //     console.log("delete", data);
+    const handleDelete = async (data: any) => {
+        console.log("delete", data);
 
-    //     const confirmed = await Swal.fire({
-    //         title: "Are you sure?",
-    //         text: `Do you want to delete "${data.title}" Guard Type?`,
-    //         icon: "warning",
-    //         showCancelButton: true,
-    //         confirmButtonColor: "#3085d6",
-    //         cancelButtonColor: "#d33",
-    //         confirmButtonText: "Yes",
-    //         cancelButtonText: "Cancel",
-    //         showLoaderOnConfirm: true,
-    //         preConfirm: async () => {
-    //             try {
-    //                 const response = await deleteGuardTypeApi(data);
-    //                 console.log("response", response.error);
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Do you want to delete "${data.title}" Guard Type?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await deleteInstructionApi(data._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `${data.title} Guard type deleted successfully`,
+                            "success"
+                        );
+                        return true
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
 
-    //                 if (response.status == 2) {
-    //                     Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
-    //                 } else {
-    //                     Swal.fire(
-    //                         "Success",
-    //                         `${data.title} Guard type deleted successfully`,
-    //                         "success"
-    //                     );
-    //                     return true
-    //                 }
-    //             } catch (error: any) {
-    //                 console.log("111111111111111111111111111111111", error);
-    //                 Swal.fire("Error", error.message || "Failed to delete guard", "error")
-    //                 return false
-    //             }
-    //         },
-    //         allowOutsideClick: () => !Swal.isLoading(),
-    //     });
-
-    //     if (confirmed.isConfirmed) {
-    //         refetch();
-    //         // No further logic needed here as it's handled in preConfirm
-    //     }
-    // };
+        if (confirmed.isConfirmed) {
+            refetch();
+            // No further logic needed here as it's handled in preConfirm
+        }
+    };
 
 
     const columns: ColumnDef<guardType>[] = [
@@ -246,39 +243,39 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 );
             },
         },
-        // {
-        //     id: "actions",
-        //     header: t("instruction.actions"),
-        //     cell: ({ row }) => {
-        //         return (
-        //             <TooltipProvider>
-        //                 <div className="flex items-center gap-2">
-        //                     <Tooltip>
-        //                         <TooltipTrigger asChild>
-        //                             <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
-        //                                 <Edit size={20} />
-        //                             </Button>
-        //                         </TooltipTrigger>
-        //                         <TooltipContent>
-        //                             <p>{t("instruction.edit")}</p>
-        //                         </TooltipContent>
-        //                     </Tooltip>
+        {
+            id: "actions",
+            header: t("instruction.actions"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary"  onClick={() => handleEditData(row.original)}>
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("instruction.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
 
-        //                     <Tooltip>
-        //                         <TooltipTrigger asChild>
-        //                             <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-        //                                 <Trash2 size={20} />
-        //                             </Button>
-        //                         </TooltipTrigger>
-        //                         <TooltipContent>
-        //                             <p>{t("instruction.delete")}</p>
-        //                         </TooltipContent>
-        //                     </Tooltip>
-        //                 </div>
-        //             </TooltipProvider>
-        //         )
-        //     },
-        // },
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                        <Trash2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("instruction.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
     ]
 
     return (
@@ -332,7 +329,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 <InstructionModal
                     open={instructionModal}
                     close={handleModalClose}
-                    editInstructionData={editInstructionData}
+                    editData={editData}
                     t={t}
                 />
             )}

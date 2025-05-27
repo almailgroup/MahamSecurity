@@ -529,7 +529,7 @@ export interface AddGuardPayload {
   language: string;
   guard: string;
   guardType: string;
-  joinDate: Date | null;
+  joinDate: string | null;
 //   street: string;
   city: string;
   state: string;

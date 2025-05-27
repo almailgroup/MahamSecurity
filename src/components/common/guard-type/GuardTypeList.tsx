@@ -317,7 +317,7 @@ const GuardTypeList = ({ }: Props) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => router.push("add")}>
+                    <Button type="button" onClick={() => setGuardTypeModal(true)}>
                         <Plus className="mr-2 h-4 w-4" />
                         {t("guard_type_module.add_guard_type")}
                     </Button>
