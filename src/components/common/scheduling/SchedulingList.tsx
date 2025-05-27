@@ -1,0 +1,311 @@
+"use client"
+import { Button } from "@/components/ui/button"
+import { Edit, Plus, Trash2 } from "lucide-react"
+import { useMemo, useState } from "react"
+import { useMutation, useQuery } from "react-query"
+import Loading from "../loader"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import Swal from "sweetalert2"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge"
+import { useRouter } from "next/navigation"
+import { handleApiError } from "@/lib/validation"
+import SchedulingModal from "@/modals/SchedulingModal"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload } from "@/actions/schedulingAction"
+
+const schedulingList = ({ t }: { t: (key: string) => string }) => {
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0)
+    const [openModal, setOpenModal] = useState(false)
+    const [editData, setEditData] = useState<SchedulingPayload | null>(null);
+    const [filterOption, setFilterOption] = useState("");
+    const router = useRouter();
+
+    const { data: listData, isFetching, refetch } = useQuery(
+        useMemo(() => ["scheduling-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+        async () => {
+            const response = await schedulingListApi({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                isCancel: filterOption,
+            })
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    // Handle search input
+    const handleSearch = (value: string) => {
+        setSearchText(value)
+        setCurrentPage(1) // Reset to first page when searching
+    }
+
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page)
+    }
+
+    // Handle rows per page change
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit)
+        setCurrentPage(1) // Reset to first page when changing limit
+    }
+
+    const handleEditData = (data: SchedulingPayload) => {
+        setEditData(data)
+        setOpenModal(true)
+    }
+
+    // Handle modal close
+    const handleModalClose = () => {
+        setOpenModal(false)
+        setEditData(null)
+    }
+    // update status
+    const { mutateAsync: updateStatusApi } = useMutation(
+        async (data: SchedulingPayload) => {
+            return await cancelScheduling(data?._id);
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error('Delete role error:', error);
+            }
+        }
+    );
+
+    const handleChangeStatus = async (data: SchedulingPayload) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isCancel === 1 ? "cancelled" : "no cancel"} this scheduling?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await updateStatusApi(data);
+                    Swal.fire(
+                        "Success",
+                        `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "no cancel"} successfully`,
+                        "success"
+                    );
+                    return true;
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
+    // Handle delete 
+    const { mutateAsync: deleteSchedulingApi } = useMutation(
+        async (data: SchedulingPayload) => {
+            return await deleteScheduling(data?._id);
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error('Delete role error:', error);
+            }
+        }
+    );
+
+    const handleDelete = async (data: SchedulingPayload) => {
+        await Swal.fire({
+            title: "Are you sure?",
+            text: `You want to delete this scheduling?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await deleteSchedulingApi(data);
+                    Swal.fire("Success", `This scheduling has been deleted successfully`, "success")
+                    return true
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete shift", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        })
+    }
+
+    // Define table columns
+    const columns: ColumnDef<SchedulingPayload>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "guard.name",
+            header: t("guard_module.guard_name"),
+        },
+        {
+            accessorKey: "site.name",
+            header: t("site.site_name"),
+        },
+        {
+            accessorKey: "shift.shiftName",
+            header: t("shifting.shift_name"),
+        },
+        {
+            accessorKey: "fromDate",
+            header: t("scheduling.from_date"),
+        },
+        {
+            accessorKey: "toDate",
+            header: t("scheduling.to_date"),
+        },
+        // {
+        //     accessorKey: "isCancel",
+        //     header: t("scheduling.is_cancel"),
+        // },
+        {
+            accessorKey: "isCancel",
+            header: t("scheduling.is_cancel"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isCancel === 1 ? "No" : "Yes"}
+                        </Badge>
+                    </button>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                        <Trash2 size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
+    ]
+
+    return (
+        <>
+            <DataTable
+                columns={columns}
+                data={listData || []}
+                searchKey="guard.name site.name shift.shiftName"
+                searchPlaceholder={t("general_module.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={filterOption}
+                        onValueChange={(value) => {
+                            setFilterOption(value.trim());
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectValue placeholder="Select Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value=" ">All</SelectItem>
+                                <SelectItem value="1">No Cancel</SelectItem>
+                                <SelectItem value="2">Cancelled</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
+                headerActions={
+                    <Button type="button" onClick={() => setOpenModal(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        {t("scheduling.add_scheduling")}
+                    </Button>
+                }
+            />
+
+            {openModal && (
+                <SchedulingModal
+                    open={openModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    t={t}
+                />
+            )}
+        </>
+    )
+}
+
+export default schedulingList

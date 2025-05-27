@@ -17,6 +17,7 @@ interface shiftListPayload {
     limit?: number;
     search?: string
     isActive?: string;
+    siteId?: string;
 }
 
 export async function shiftingList(params: shiftListPayload) {
