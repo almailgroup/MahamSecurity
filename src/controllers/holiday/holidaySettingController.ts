@@ -46,7 +46,6 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
 
 export const getHolidaySetting = async (req: Request, res: Response) => {
   try {
-    const userId = (req.user as UserPayload)._id;
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -54,46 +53,45 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
 
-    const query: Record<string, any> = { isDeleted: 0 };
-    const filter: any = { user: userId };
+    const query: Record<string, any> = {
+      isDeleted: 0,
+    };
 
-    // Filter by user type
-    if ([UserType.SITES].includes(req.user.userType)) {
-      query.site = userId;
-    } else {
-      query.company = userId;
-    }
+    // Always use company ID from getCompanyId helper
+    const companyId: any = await getCompanyId(req);
+    query.user = companyId;
 
-    // Search by title
+    // Optional: filter by title
     if (search) {
-      filter.title = { $regex: search, $options: "i" };
+      query.title = { $regex: search, $options: "i" };
     }
 
-    // Date range filter
+    // Optional: filter by date range
     if (startDate || endDate) {
-      filter.date = {};
+      query.date = {};
       if (startDate && !isNaN(Date.parse(startDate))) {
-        filter.date.$gte = new Date(startDate);
+        query.date.$gte = new Date(startDate);
       }
       if (endDate && !isNaN(Date.parse(endDate))) {
-        filter.date.$lte = new Date(endDate);
+        query.date.$lte = new Date(endDate);
       }
     }
 
     const [settings, total] = await Promise.all([
-      HolidaySetting.find(filter)
+      HolidaySetting.find(query)
         .select("-__v -user -createdAt -updatedAt -isDeleted")
         .skip(skip)
         .limit(limit)
         .sort({ date: -1 }),
-      HolidaySetting.countDocuments(filter),
+      HolidaySetting.countDocuments(query),
     ]);
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, settings, {
       total,
-      page: page || 1,
-      limit: limit || total,
+      page : page || 1,
+      limit : limit || total,
     });
+
   } catch (error: any) {
     return await prepareErrorResponse(
       req,

@@ -78,93 +78,53 @@ export const createVisitor = async (req: Request, res: Response) => {
 };
 
 export const getVisitor = async (req: Request, res: Response) => {
-    try {
-        const user = req.user as UserPayload;
+  try {
+    // Parse query params with defaults
+    const page: number = parseInt(req.query.page as string) || 1;
+    const limit: number = parseInt(req.query.limit as string) || 10;
+    const skip: number = (page - 1) * limit;
+    const search: string = (req.query.search as string)?.trim();
 
-        const page = parseInt(req.query.page as string);
-        const limit = parseInt(req.query.limit as string);
-        const skip = page && limit ? (page - 1) * limit : 0;
+    // Build filter
+    const filter: Record<string, any> = { isDeleted: 0 };
 
-
-        const search = (req.query.search as string)?.trim();
-
-        let filter: any = { isDeleted: 0 };
-
-        switch (user.userType) {
-            case UserType.GUARD:
-                filter.guard = user._id;
-                break;
-
-            case UserType.SITES:
-                filter.site = user._id;
-                break;
-
-            case UserType.COMPANY:
-            case UserType.ADMIN:
-            case UserType.SUB_ADMIN:
-            case UserType.SUPERVISOR:
-            case UserType.MAINTENANCE:
-            case UserType.PATROLLING: {
-                const sites = await User.find({
-                    company: user._id,
-                    userType: UserType.SITES,
-                    isDeleted: 0,
-                }).select("_id");
-
-                const siteIds = sites.map(site => site._id);
-                if (siteIds.length === 0) {
-                    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_fetched", {
-                        visitors: [],
-                        page,
-                        limit,
-                        total: 0
-                    });
-                }
-
-                filter.site = { $in: siteIds };
-                break;
-            }
-
-            default:
-                return throwError("auth.unauthorized", StatusCodes.FORBIDDEN);
-        }
-
-        // Add search filter
-        if (search) {
-            filter.$or = [
-                { name: { $regex: search, $options: "i" } },
-                { mobile: { $regex: search, $options: "i" } },
-                { vehicleNo: { $regex: search, $options: "i" } },
-                { notes: { $regex: search, $options: "i" } },
-            ];
-        }
-
-        const total = await Visitor.countDocuments(filter);
-
-        const visitors = await Visitor.find(filter)
-            .select("-createdAt -updatedAt -__v -isDeleted")
-            .sort()
-            .skip(skip)
-            .limit(limit)
-            .collation({ locale: 'en', strength: 2 })
-
-
-        return await preparePaginationResponse(StatusCodes.OK, req, res, visitors, {
-            total,
-            page: page || 1,
-            limit: limit || total,
-        });
-
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { mobile: { $regex: search, $options: "i" } },
+        { vehicleNo: { $regex: search, $options: "i" } },
+        { notes: { $regex: search, $options: "i" } },
+      ];
     }
-};
 
+    // Get total count
+    const total = await Visitor.countDocuments(filter);
+
+    // Get paginated visitors
+    const visitors = await Visitor.find(filter)
+      .select("-createdAt -updatedAt -__v -isDeleted")
+      .sort({ createdAt: -1 }) // Change based on your preferred sort field
+      .skip(skip)
+      .limit(limit)
+      .collation({ locale: "en", strength: 2 });
+
+    // Return paginated response
+    return await preparePaginationResponse(StatusCodes.OK, req, res, visitors, {
+      total,
+      page,
+      limit,
+    });
+
+  } catch (error: any) {
+    // Handle and return error
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
 export const updateVisitor = async (req: Request, res: Response) => {
     try {
         const { visitorId, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
