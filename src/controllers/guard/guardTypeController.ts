@@ -12,7 +12,8 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 // CREATE GuardType
 export const createGuardType = async (req: Request, res: Response) => {
     try {
-        const companyId = (req.user as UserPayload)._id;
+        const companyId: any = await getCompanyId(req);
+
         const { title } = req.body;
 
         const existing = await GuardType.findOne({
@@ -49,7 +50,8 @@ export const getGuardTypes = async (req: Request, res: Response) => {
     const search = req.query.search as string;
     const isActive = req.query.isActive as string;
 
-    const companyId = (req.user as UserPayload)._id;
+    const companyId: any = await getCompanyId(req);
+
 
     const query: any = {
       isDeleted: 0,
@@ -101,7 +103,8 @@ export const getGuardTypes = async (req: Request, res: Response) => {
 export const updateGuardType = async (req: Request, res: Response) => {
     try {
         const { _id, title, isActive } = req.body;
-        const companyId = (req.user as UserPayload)._id;
+        const companyId: any = await getCompanyId(req);
+
 
         const guardType = await GuardType.findOne({ _id, company: companyId, isDeleted: 0 });
 
@@ -148,7 +151,8 @@ export const updateGuardType = async (req: Request, res: Response) => {
 export const deleteGuardType = async (req: Request, res: Response) => {
     try {
         const { _id } = req.body;
-        const companyId = (req.user as UserPayload)._id;
+        const companyId: any = await getCompanyId(req);
+
         const guardType = await GuardType.findOne({ _id, company: companyId });
         if (!guardType) {
             return throwError("guardType.GuardType_not_found", StatusCodes.NOT_FOUND);
@@ -185,7 +189,8 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
             return throwError("guardType.Invalid_guardTypeId", StatusCodes.BAD_REQUEST);
         }
 
-        const companyId = await getCompanyId(req);
+        const companyId: any = await getCompanyId(req);
+
 
         const guardType = await GuardType.findOne({
             _id: guardTypeId,

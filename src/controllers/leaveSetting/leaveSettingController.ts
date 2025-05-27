@@ -4,6 +4,10 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { Request, Response } from "express";
 import { LeaveSetting } from "../../models/leaveSettingModel";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { LeaveStatus, LeaveType, UserType } from "../../utils/enum";
+import { Leave } from "../../models/leaveModel";
+import mongoose from "mongoose";
+import { UserPayload } from "../../utils/interface/user";
 
 
 export const createLeaveSetting = async (req: Request, res: Response) => {
@@ -40,24 +44,73 @@ export const createLeaveSetting = async (req: Request, res: Response) => {
 };
 
 export const getLeaveSetting = async (req: Request, res: Response) => {
-    try {
-        const companyId = await getCompanyId(req);
-        const existing = await LeaveSetting.find({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
-        if (existing.length == 0) {
-            return throwError("leaveSetting.Leave_setting_not_found", StatusCodes.NOT_FOUND);
-        }
+  try {
+    const user = req.user as UserPayload;
+    const companyId = await getCompanyId(req);
 
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", existing);
+    const leaveSetting = await LeaveSetting.findOne({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
 
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+    if (!leaveSetting) {
+      return throwError("leaveSetting.Leave_setting_not_found", StatusCodes.NOT_FOUND);
     }
+
+    // GUARD user: show both allowed & remaining
+    if (user.userType === UserType.GUARD) {
+      const userId = new mongoose.Types.ObjectId(user._id);
+
+      const usedLeaves = await Leave.aggregate([
+        {
+          $match: {
+            userId,
+            status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
+            isDeleted: 0,
+          },
+        },
+        {
+          $group: {
+            _id: "$leaveType",
+            total: { $sum: "$totalDays" },
+          },
+        },
+      ]);
+
+      const usedMap: Record<number, number> = {};
+      for (const item of usedLeaves) {
+        usedMap[item._id] = item.total;
+      }
+
+      const allowed = {
+        annualPaidLeave: leaveSetting.annualPaidLeave || 0,
+        annualCompOffsLeave: leaveSetting.annualCompOffsLeave || 0,
+        annualFloaterLeave: leaveSetting.annualFloaterLeave || 0,
+      };
+
+      const remaining = {
+        annualPaidLeave: Math.max(allowed.annualPaidLeave - (usedMap[LeaveType.PAID] || 0), 0),
+        annualCompOffsLeave: Math.max(allowed.annualCompOffsLeave - (usedMap[LeaveType.COMP_OFFS] || 0), 0),
+        annualFloaterLeave: Math.max(allowed.annualFloaterLeave - (usedMap[LeaveType.FLOATER] || 0), 0),
+      };
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", {
+        allowed,
+        remaining,
+      });
+    }
+
+    // Other users: return only static config
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", leaveSetting);
+
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
+
+
 
 
 export default {
