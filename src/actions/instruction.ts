@@ -18,6 +18,7 @@ interface instructionListPayload {
     limit?: number;
     search?: string
     isActive?: string;
+    siteId?: string;
 }
 
 // Instruction
