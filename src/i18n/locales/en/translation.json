@@ -610,7 +610,7 @@
     "Holiday_setting_title_and_date_exists": "Holiday setting with this title and date already exists.",
     "Holiday_setting_not_found" : "Holiday setting not found.",
     "Holiday_setting_not_created_or_updated": "Holiday setting not created or updated.",
-    "Holiday_setting_created": "Holiday setting created successfully.",
+    "Holiday_setting_updated": "Holiday updated successfully.",
     "Holiday_setting_already_deleted": "Holiday setting already deleted.",
     "Holiday_setting_deleted": "Holiday setting deleted successfully."
   },
