@@ -26,7 +26,7 @@ const guardTypeValidator = (req: Request) =>
         if (exists) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: req.t("validation.title_already_exists"),
+            message: req.t("validation.type_already_exists"),
           });
         }
       }),
@@ -55,7 +55,7 @@ const updateGuardTypeValidator = (req: Request) =>
         if (exists) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: req.t("validation.title_already_exists"),
+            message: req.t("validation.type_already_exists"),
           });
         }
       }),

@@ -13,7 +13,7 @@ export const createInstruction = async (req: Request, res: Response) => {
     const userId = (req.user as UserPayload)._id;
     const { site, title, description } = req.body;
     const findSite = await findUserByType(site, UserType.SITES)
-    if(!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+    if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     const instruction = await Instruction.create({ site, title, description, company: userId });
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_created");
@@ -35,8 +35,12 @@ export const getInstructions = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string);
     const search = (req.query.search as string)?.trim() || "";
     const skip = page && limit ? (page - 1) * limit : 0;
-
-    const query: Record<string, any> = { company: userId, isDeleted: 0 };
+    const query: Record<string, any> = { isDeleted: 0 };
+    if ([UserType.SITES].includes(req.user.userType)) {
+      query.site = userId;
+    } else {
+      query.company = userId;
+    }
 
     if (search) {
       query.title = { $regex: search, $options: "i" };
@@ -79,8 +83,8 @@ export const updateInstruction = async (req: Request, res: Response) => {
     }
 
     if (site) {
-        const findSite = await findUserByType(site, UserType.SITES)
-        if(!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+      const findSite = await findUserByType(site, UserType.SITES)
+      if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
     }
 
     const updatedInstruction = await Instruction.findOneAndUpdate(
@@ -138,13 +142,14 @@ export const deleteInstruction = async (req: Request, res: Response) => {
 export const updateInstructionStatus = async (req: Request, res: Response) => {
   try {
     const instructionId = req.query.instructionId as string;
-
+    const userId = (req.user as UserPayload)._id;
     if (!instructionId || !Types.ObjectId.isValid(instructionId)) {
       return throwError("instruction.Invalid_instructionId", StatusCodes.BAD_REQUEST);
     }
 
     const instruction = await Instruction.findOne({
       _id: instructionId,
+      company: userId,
       isDeleted: 0,
     });
 

@@ -21,7 +21,7 @@ const instructionRoutesArray: RouteProps[] = [
         path: "/get-instruction",
         handler: instructionController.getInstructions,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
         ],
     },
     {

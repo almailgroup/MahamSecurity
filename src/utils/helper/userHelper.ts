@@ -1,4 +1,4 @@
-import { Types, ObjectId } from "mongoose";
+import mongoose, { Types, ObjectId } from "mongoose";
 import { UserActivities } from "../../models/userActivitiesModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
@@ -362,15 +362,15 @@ export async function someCheckHolidayTitleExists(
 }
 
 export async function validateUniqueTitle({
-  instructionId,
   title,
   site,
   userId,
+  instructionId,
 }: {
   title: string;
-  instructionId?: string;
   site: string;
   userId: string | ObjectId;
+  instructionId?: string;
 }) {
   const titleRegex = { $regex: `^${title.trim()}$`, $options: "i" };
   const query: any = {
@@ -381,9 +381,9 @@ export async function validateUniqueTitle({
   };
 
   if (instructionId) {
-    query.instructionId = { $ne: instructionId };
+    query._id = { $ne: new mongoose.Types.ObjectId(instructionId) };
   }
-
+  console.log(query);
   const existing = await Instruction.findOne(query);
   return existing;
 }
