@@ -83,3 +83,19 @@ export async function deleteInstructionApi(instructionId: string) {
         };
     }
 }
+
+
+export async function updateInstructionStatusApi(instructionId: string) {
+    try {
+        const response = await createAxiosPrivate().patch(
+            `${ADMIN_API_URL.updateInstructionStatus}?instructionId=${instructionId}`
+        );
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error.response?.data || "Unknown error",
+            status: 2,
+            errorCode: error.response?.status
+        };
+    }
+}
