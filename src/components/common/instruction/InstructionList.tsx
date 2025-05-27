@@ -45,9 +45,6 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
 
-
-    // 👇 Memoize the query key
-
     const {
         data: instructionData,
         isFetching,

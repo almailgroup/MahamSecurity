@@ -232,7 +232,7 @@ const GuardTypeList = ({ }: Props) => {
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
                                         <Trash2 size={20} />
                                     </Button>
                                 </TooltipTrigger>
