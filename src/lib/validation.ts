@@ -22,16 +22,17 @@ export const handleApiError = (
   setFieldError?: SetFieldErrorFn
 ) => {
   try {
-    console.log(error);
     const errorCode = error.errorCode;
-    console.log(errorCode);
-
     const errorData = error;
     const dataError = errorData.error;
+    const dataNewError = errorData.error.error;
+
     if (errorCode == 406) {
       window.location.href = "/permission_denied"
     } else if (typeof dataError === "string") {
       toast.error(dataError);
+    } else if (typeof dataNewError === "string") {
+      toast.error(dataNewError);
     } else if (typeof dataError === "object" && setFieldError) {
       Object.keys(dataError).forEach((key) => {
         setFieldError(key, dataError[key]);

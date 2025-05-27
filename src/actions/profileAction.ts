@@ -119,3 +119,35 @@ export async function getCompanyHolidaySettings() {
     }
 }
 
+export interface AvailabilitySettingsPayload {
+    days: Array<any>;
+}
+
+export async function companyAvailabilitySettings(payload: AvailabilitySettingsPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.availabilitySetting, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export async function getAvailabilitySetting() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getAvailabilitySetting)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
