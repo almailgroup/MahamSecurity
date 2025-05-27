@@ -5,18 +5,20 @@ import { FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, Search } from "lucide-react";
+import { Loader, X, Search, Calendar } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
 import 'react-time-picker/dist/TimePicker.css';
 import { shiftingList } from "@/actions/shiftingAction";
-import { shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
+import { schedulingEditValidationSchema, schedulingValidationSchema, shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
 import { addScheduling, AddSchedulingPayload, editScheduling, EditSchedulingPayload, SchedulingPayload } from "@/actions/schedulingAction";
 import { getGuardList } from "@/actions/authAction";
 import { getInstructionList } from "@/actions/instruction";
-
+import { MultiSelect } from "@/components/ui/multi-select";
+import { InputIcon } from "@/components/ui/input-icon";
+const todayDate = new Date().toISOString().split("T")[0];
 interface Props {
     open: boolean;
     close: () => void;
@@ -33,11 +35,7 @@ const ShiftingModal: FC<Props> = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const [listSiteData, setListSiteData] = useState<any>([]);
     const [selectedSiteId, setSelectedSiteId] = useState<string>("");
-
-    const schemaAdd = shiftingAddValidationSchema(t);
-    const schemaEdit = shiftingEditValidationSchema(t);
-    const schema = editData ? schemaEdit : schemaAdd;
-
+    const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t);
     const { data: siteData, refetch: listSiteIsFetching, isFetching } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
@@ -150,9 +148,12 @@ const ShiftingModal: FC<Props> = ({
             guardId: editData?.guard?._id ?? "",
             siteId: editData?.site?._id ?? "",
             shiftId: editData?.shift?._id ?? "",
-            fromDate: editData?.fromDate ?? "",
-            toDate: editData?.toDate ?? "",
-            instructions: editData?.instructions ?? [],
+            fromDate: editData?.fromDate ? new Date(editData.fromDate).toISOString().split("T")[0] : "",
+            toDate: editData?.toDate ? new Date(editData.toDate).toISOString().split("T")[0] : "",
+            instructions: Array.isArray(editData?.instructions) ?
+                editData.instructions.map((instruction: any) =>
+                    typeof instruction === "string" ? instruction : instruction._id,
+                ) : []
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -224,18 +225,18 @@ const ShiftingModal: FC<Props> = ({
                                                 value={getFieldProps("guardId").value}
                                                 onValueChange={(value) => setFieldValue("guardId", value)}
                                             >
-                                                <SelectTrigger className="input-class h-10 text-md">
+                                                <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_guard")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {guardData?.map((guard: any) => (
-                                                        <SelectItem key={guard._id} value={guard._id} className="text-md">
+                                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
                                                             {guard.name}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-md mt-1" />
+                                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>
@@ -247,18 +248,18 @@ const ShiftingModal: FC<Props> = ({
                                                 value={getFieldProps("siteId").value}
                                                 onValueChange={handleSiteChange}
                                             >
-                                                <SelectTrigger className="input-class h-10 text-md">
+                                                <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("shifting.select_site")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {siteData?.map((site: any) => (
-                                                        <SelectItem key={site._id} value={site._id} className="text-md">
+                                                        <SelectItem key={site._id} value={site._id} className="text-sm">
                                                             {site.name}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <ErrorMessage name="siteId" component="p" className="text-red-600 text-md mt-1" />
+                                            <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>
@@ -271,24 +272,18 @@ const ShiftingModal: FC<Props> = ({
                                                 onValueChange={(value) => setFieldValue("shiftId", value)}
                                                 disabled={!selectedSiteId || shiftIsFetching}
                                             >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={
-                                                        !selectedSiteId
-                                                            ? t("scheduling.select_site_first")
-                                                            : shiftIsFetching
-                                                                ? t("scheduling.loading_shifts")
-                                                                : t("scheduling.select_shift")
-                                                    } />
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectValue placeholder={t("scheduling.select_shift")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {shiftingData?.map((shift: any) => (
-                                                        <SelectItem key={shift._id} value={shift._id} className="text-md">
+                                                        <SelectItem key={shift._id} value={shift._id} className="c">
                                                             {shift.shiftName}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <ErrorMessage name="shiftId" component="p" className="text-red-600 text-md mt-1" />
+                                            <ErrorMessage name="shiftId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>
@@ -296,53 +291,43 @@ const ShiftingModal: FC<Props> = ({
                                                 {t("scheduling.instructions")}
                                             </label>
 
-                                            <Select
-                                                value={getFieldProps("instructions").value}
-                                                onValueChange={(value) => setFieldValue("instructions", value)}
+                                            <MultiSelect
+                                                options={instructionsData || []}
+                                                value={getFieldProps("instructions").value || []}
+                                                onChange={(value) => setFieldValue("instructions", value)}
+                                                placeholder={t("scheduling.select_instruction")}
                                                 disabled={!selectedSiteId || instructionFetching}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={
-                                                        !selectedSiteId
-                                                            ? t("scheduling.select_site_first")
-                                                            : instructionFetching
-                                                                ? t("scheduling.loading_instructions")
-                                                                : t("scheduling.select_instruction")
-                                                    } />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {instructionsData?.map((instruction: any) => (
-                                                        <SelectItem key={instruction._id} value={instruction._id} className="text-md">
-                                                            {instruction.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="instructions" component="p" className="text-red-600 text-md mt-1" />
+                                                className="input-class"
+                                            />
+                                            <ErrorMessage name="instructions" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>
                                             <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.from_date")}
                                             </label>
-                                            <Input
+                                            <InputIcon
                                                 type="date"
                                                 {...getFieldProps("fromDate")}
-                                                className="input-class h-10"
+                                                className="input-class h-10 text-sm"
+                                                min={todayDate}
+                                                prefixIcon={<Calendar className="text-primary" />}
                                             />
-                                            <ErrorMessage name="fromDate" component="p" className="text-red-600 text-md mt-1" />
+                                            <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>
                                             <label htmlFor="toDate" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.to_date")}
                                             </label>
-                                            <Input
+                                            <InputIcon
                                                 type="date"
                                                 {...getFieldProps("toDate")}
-                                                className="input-class h-10"
+                                                className="input-class h-10 text-sm"
+                                                min={todayDate}
+                                                prefixIcon={<Calendar className="text-primary" />}
                                             />
-                                            <ErrorMessage name="toDate" component="p" className="text-red-600 text-md mt-1" />
+                                            <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div className="border-t border-border pt-4">

@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table"
 import PaginationCard from "../PaginationCard"
 import { Button } from "@/components/ui/button"
-import { Search } from "lucide-react"
+import { Search, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface DataTableProps<TData, TValue> {
@@ -126,6 +126,21 @@ export function DataTable<TData, TValue>({
         }
     }
 
+    const handleClearSearch = () => {
+        setSearchValue("")
+        if (onSearch) {
+            onSearch("")
+        } else if (searchKey) {
+            table.getColumn(searchKey)?.setFilterValue("")
+        }
+        // Reset to first page when clearing search
+        if (isServerPagination) {
+            onPageChange?.(1)
+        } else {
+            table.setPageIndex(0)
+        }
+    }
+
     const handlePageSizeChange = (value: string) => {
         const newSize = Number(value)
         setInternalPageSize(newSize)
@@ -167,7 +182,7 @@ export function DataTable<TData, TValue>({
                             <CardTitle>{title}</CardTitle>
                         </div>
                     )}
-                    
+
                     {/* Second Row: Search + Filters on left, Actions on right */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         {/* Left side: Search + Filters */}
@@ -181,24 +196,38 @@ export function DataTable<TData, TValue>({
                                                 if (ev.key === "Enter") handleSearch();
                                             }}
                                             onChange={(e) => setSearchValue(e.target.value)}
-                                            type="search"
+                                            type="text"
                                             value={searchValue}
-                                            className="pr-7"
+                                            className="pr-10"
                                         />
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                                            onClick={handleSearch}
-                                        >
-                                            <Search className="h-4 w-4 text-muted-foreground" />
-                                            <span className="sr-only">Search</span>
-                                        </Button>
+                                        <div className="absolute right-0 top-0 h-full flex items-center">
+                                            {searchValue && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-full px-2 hover:bg-transparent"
+                                                    onClick={handleClearSearch}
+                                                >
+                                                    <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                                    <span className="sr-only">Clear search</span>
+                                                </Button>
+                                            )}
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-full px-3 hover:bg-transparent"
+                                                onClick={handleSearch}
+                                            >
+                                                <Search className="h-4 w-4 text-muted-foreground" />
+                                                <span className="sr-only">Search</span>
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
                             )}
-                            
+
                             {/* Filters */}
                             {headerFilters && (
                                 <div className="flex items-center gap-2">

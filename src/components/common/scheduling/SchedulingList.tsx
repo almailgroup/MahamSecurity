@@ -15,6 +15,10 @@ import { handleApiError } from "@/lib/validation"
 import SchedulingModal from "@/modals/SchedulingModal"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload } from "@/actions/schedulingAction"
+import moment from "moment"
+import { sitesList } from "@/actions/siteAction"
+import { getGuardList } from "@/actions/authAction"
+import DatePickerRange from "@/components/ui/DatePicker"
 
 const schedulingList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -24,16 +28,51 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
     const [openModal, setOpenModal] = useState(false)
     const [editData, setEditData] = useState<SchedulingPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
+    const [siteId, setSiteId] = useState<string>("");
+    const [guardId, setGuardId] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
 
+    const { data: siteData } = useQuery(
+        useMemo(() => ["siteList",], []),
+        async () => {
+            const response = await sitesList({})
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            return response?.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    const { data: guardData } = useQuery(
+        useMemo(() => ["guard-list"], []),
+        async () => {
+            const response = await getGuardList({})
+            return response?.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        },
+    )
+
     const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["scheduling-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+        useMemo(() => ["scheduling-list", currentPage, limit, searchText, filterOption, siteId, guardId, endDate], [currentPage, limit, searchText, filterOption, siteId, guardId, endDate]),
         async () => {
             const response = await schedulingListApi({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
                 isCancel: filterOption,
+                siteId: siteId,
+                guardId: guardId,
+                fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
             })
             if (response?.status == 2) {
                 handleApiError(response)
@@ -192,15 +231,19 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "fromDate",
             header: t("scheduling.from_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
+            },
         },
         {
             accessorKey: "toDate",
             header: t("scheduling.to_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
+            },
         },
-        // {
-        //     accessorKey: "isCancel",
-        //     header: t("scheduling.is_cancel"),
-        // },
         {
             accessorKey: "isCancel",
             header: t("scheduling.is_cancel"),
@@ -269,24 +312,78 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerFilters={
-                    <Select
-                        value={filterOption}
-                        onValueChange={(value) => {
-                            setFilterOption(value.trim());
-                            setCurrentPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value=" ">All</SelectItem>
-                                <SelectItem value="1">No Cancel</SelectItem>
-                                <SelectItem value="2">Cancelled</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                    <>
+                        <Select
+                            value={filterOption}
+                            onValueChange={(value) => {
+                                setFilterOption(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder="Select Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">All</SelectItem>
+                                    <SelectItem value="1">No Cancel</SelectItem>
+                                    <SelectItem value="2">Cancelled</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={siteId}
+                            onValueChange={(value: string) => {
+                                setSiteId(value === "all" ? "" : value);
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("shifting.select_site")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">All</SelectItem>{" "}
+                                    {siteData?.map((site: any) => (
+                                        <SelectItem key={site._id} value={site._id} className="text-sm">
+                                            {site.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={guardId}
+                            onValueChange={(value: string) => {
+                                setGuardId(value === "all" ? "" : value);
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("scheduling.select_guard")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">All</SelectItem>{" "}
+                                    {guardData?.map((guard: any) => (
+                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                            {guard.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <DatePickerRange
+                            noMaxDate={true}
+                            startDate={startDate}
+                            endDate={endDate}
+                            setStartDate={setStartDate}
+                            setEndDate={setEndDate}
+                        />
+                    </>
                 }
                 headerActions={
                     <Button type="button" onClick={() => setOpenModal(true)}>

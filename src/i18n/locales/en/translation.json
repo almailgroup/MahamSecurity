@@ -321,8 +321,9 @@
     "select_guard": "Select Guard",
     "select_shift": "Select Shift",
     "instructions": "Instructions",
-    "select_instruction": "Select Instruction"
-
+    "select_instruction": "Select Instruction",
+    "instruction_required": "Instruction is required",
+    "scheduling_id_required": "Scheduling ID is required"
 
   },
   "instruction": {

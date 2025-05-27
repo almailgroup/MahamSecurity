@@ -80,5 +80,12 @@
     "company_name_required": "Company name is required.",
     "company_name_min_length": "Company name must be at least 2 characters.",
     "company_name_max_length": "Company name must be less than 100 characters."
+  }, 
+  "scheduling": {
+    "site_required": "Site is required",
+    "shift_required": "Shift is required",
+    "guard_required": "Guard is required",
+    "from_date_required": "From date is required",
+    "to_date_required": "To date is required"
   }
 }
