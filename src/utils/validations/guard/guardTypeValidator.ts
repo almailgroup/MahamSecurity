@@ -253,8 +253,8 @@ const guardValidator = (req: Request) =>
       .max(255, req.t("validation.notes_max")),
 
     countryId: objectIdValidator(req, "countryId"),
-    stateId: objectIdValidator(req, "stateId").optional(),
-    cityId: objectIdValidator(req, "cityId").optional(),
+    stateId: objectIdValidator(req, "stateId", true).optional(),
+    cityId: objectIdValidator(req, "cityId", true).optional(),
 
     // coordinates: z
     //   .array(z.number(), {
@@ -312,7 +312,7 @@ const guardupdateValidator = (req: Request) =>
       height: z.string().optional(),
       weight: z.string().optional(),
 
-      guardType: objectIdValidator(req, "guardType").optional(),
+      guardType: objectIdValidator(req, "guardType", true).optional(),
 
       joinDate: z
         .string()
@@ -410,9 +410,9 @@ const guardupdateValidator = (req: Request) =>
         .max(50, req.t("validation.language_max"))
         .optional(),
 
-      countryId: objectIdValidator(req, "countryId").optional(),
-      stateId: objectIdValidator(req, "stateId").optional(),
-      cityId: objectIdValidator(req, "cityId").optional(),
+      countryId: objectIdValidator(req, "countryId", true).optional(),
+      stateId: objectIdValidator(req, "stateId", true).optional(),
+      cityId: objectIdValidator(req, "cityId", true).optional(),
 
       // coordinates: z
       //   .array(z.number(), {

@@ -244,13 +244,13 @@ export const findSchedulingById = async (schedulingId: any, companyId: any) => {
 };
 
 export const findShiftByName = async (
-  siteId: string | Types.ObjectId,
+  siteId: string | mongoose.ObjectId,
   shiftName: string,
-  excludeShiftId?: string | Types.ObjectId
+  excludeShiftId?: string | mongoose.ObjectId
 ) => {
   const query: any = {
     siteId: siteId,
-    shiftName: shiftName,
+    shiftName: shiftName.trim(),
     isDeleted: 0,
   };
 
@@ -259,6 +259,13 @@ export const findShiftByName = async (
   }
 
   return await Shifting.findOne(query);
+};
+
+export const findShiftById = async (shiftingId: string | Types.ObjectId) => {
+  return await Shifting.findOne({
+    _id: shiftingId,
+    isDeleted: 0,
+  });
 };
 
 export async function checkPackageLimits(
@@ -335,13 +342,26 @@ export async function checkPackageLimits(
 //   };
 // };
 
-export async function someCheckTitleExists(title: string, company: any, typeId?: string): Promise<boolean> {
+export async function someCheckTitleExists(
+  title: string,
+  company: any,
+  typeId?: string
+): Promise<boolean> {
   const titleRegex = { $regex: `^${title}$`, $options: "i" };
   if (typeId) {
-    const existing = await GuardType.findOne({ _id: { $ne: typeId }, title: titleRegex, company, isDeleted: 0 });
+    const existing = await GuardType.findOne({
+      _id: { $ne: typeId },
+      title: titleRegex,
+      company,
+      isDeleted: 0,
+    });
     return !!existing;
   } else {
-    const existing = await GuardType.findOne({ title: titleRegex, company, isDeleted: 0 });
+    const existing = await GuardType.findOne({
+      title: titleRegex,
+      company,
+      isDeleted: 0,
+    });
     return !!existing;
   }
 }
@@ -388,13 +408,13 @@ export async function validateUniqueTitle({
   return existing;
 }
 
-
-
-
 export async function getSuperAdminId(req: Request) {
   const { _id, userType } = req.user;
   if (userType === UserType.SUB_ADMIN) {
-    const findAdmin = await User.findOne({ userType: UserType.ADMIN, isDeleted: 0 });
+    const findAdmin = await User.findOne({
+      userType: UserType.ADMIN,
+      isDeleted: 0,
+    });
     return findAdmin?._id;
   }
   return _id;
