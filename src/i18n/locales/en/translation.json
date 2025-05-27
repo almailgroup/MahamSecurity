@@ -322,6 +322,8 @@
     "delete":"Delete",
     "actions" : "Actions",
     "add_instruction":"Add Instruction",
+    "edit_instruction":"Edit Instruction",
+    "enter_title": "Enter a Title",
     "site":"Site"
 
   }
