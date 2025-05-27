@@ -35,4 +35,4 @@ const LeaveSettingSchema: Schema = new Schema(
     }
 );
 
-export const LeaveSetting = model<LeaveSetting>(AppStatic.modelConstants.PayrollSettingModal, LeaveSettingSchema);
+export const LeaveSetting = model<LeaveSetting>(AppStatic.modelConstants.LeaveSettingModal, LeaveSettingSchema);
