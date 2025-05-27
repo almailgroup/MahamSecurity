@@ -346,5 +346,14 @@
     "instruction_name_required": "Title required",
     "description_max" : "Description must be at most 500 characters long",
     "enter_description" : "Enter description"
+  },
+
+  "leavePolicy": {
+    "leave_policy": "Leave-Policy",
+    "leave_policy_list":"Leave Policy",
+    "leaveType": "Leave Type",
+    "id":"Id",
+    "actions":"Actions"
+
   }
 }

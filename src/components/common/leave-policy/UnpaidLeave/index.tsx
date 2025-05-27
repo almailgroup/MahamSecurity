@@ -1,0 +1,128 @@
+"use client";
+import { Form, FormikProvider, useFormik } from "formik";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery } from "react-query";
+import ReactQuill from "react-quill";
+import "react-quill/dist/quill.snow.css";
+import { toast } from "react-toastify";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+// import { TermsAndConditionValidationSchema } from "@/validation/validations";
+import Loading from "../../loader";
+import { Loader } from "lucide-react";
+import { listLeavePolicy, addUpdateLeavePolicy, } from "@/actions/leavePolicy";
+
+import permissionProvider from "@/context/PermissionProvider";
+
+const UnpaidLeaveContainer = () => {
+    const { admin, permissions } = permissionProvider();
+    const [btnLoading, setBtnLoading] = useState(false);
+    const queryKey = useMemo(() => ["termsAndConditionApi"], []);
+    const [unPaidLeaveDataNew, setUnpaidLeaveDataNew] = useState<any>();
+    const {
+        refetch,
+        isFetching: isLoadingTermAndCondition,
+    } = useQuery(
+        queryKey,
+        async () => {
+            const response = await listLeavePolicy(2);
+            setUnpaidLeaveDataNew(response?.data);
+            return response?.data;
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { mutateAsync: updateUnPaidLeave } = useMutation(
+        async (data: any) => {
+            return await addUpdateLeavePolicy({ ...data, leaveType: 2 });
+        },
+        {
+            onSuccess: (res) => {
+                setBtnLoading(false);
+                refetch();
+                toast.success("Unpaid leave updated successfully.");
+            },
+            onError: (error: any) => {
+                setBtnLoading(false);
+                const errorMessage = error?.data.message;
+                if (errorMessage) {
+                    toast.error(errorMessage);
+                } else {
+                    toast.error("Something went wrong! Please try again");
+                }
+            },
+        }
+    );
+
+    const formik = useFormik({
+        initialValues: {
+            id: unPaidLeaveDataNew?._id || "",
+            description: unPaidLeaveDataNew?.description || "",
+            leaveType: 2,
+        },
+        enableReinitialize: true,
+        // validate: async (values) => {
+        //   try {
+        //     TermsAndConditionValidationSchema.parse(values);
+        //     return {};
+        //   } catch (error: any) {
+        //     return error.errors.reduce((acc: any, curr: any) => {
+        //       acc[curr.path[0]] = curr.message;
+        //       return acc;
+        //     }, {});
+        //   }
+        // },
+        onSubmit: async (values) => {
+            setBtnLoading(true);
+            await updateUnPaidLeave(values);
+        },
+    });
+
+
+    const { handleSubmit, setFieldValue, touched, errors, values } = formik;
+
+    return (
+        <>
+            {isLoadingTermAndCondition ? (
+                <Loading />
+            ) : (
+                <FormikProvider value={formik}>
+                    <Form onSubmit={handleSubmit}>
+                        <CardContent className="!p-0 mt-4">
+                            <ReactQuill
+                                className="[&_.ql-editor]:h-[300px]"
+                                value={values.description}
+                                onChange={(value: any) => {
+                                    setFieldValue("description", value);
+                                }}
+                            />
+                            {touched.description && typeof errors?.description === "string" && (
+                                <span className="text-danger" style={{ bottom: "-18px", fontSize: "14px", color: "red" }}>
+                                    {errors.description}
+                                </span>
+                            )}
+                        </CardContent>
+                        {
+                            <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
+                                <Button
+                                    type="submit"
+                                    color="primary"
+                                    style={{ width: "100%" }}
+                                    disabled={btnLoading}
+                                    size={"sm"}
+                                >
+                                    {btnLoading ? <Loader /> : "Save"}
+                                </Button>
+                            </div>
+                        }
+                    </Form>
+                </FormikProvider>
+            )}
+        </>
+    );
+};
+
+export default UnpaidLeaveContainer;

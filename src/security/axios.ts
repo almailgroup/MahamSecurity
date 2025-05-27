@@ -100,7 +100,9 @@ const ADMIN_API_URL = {
   deleteInstruction: path(BASE_URL, "/instruction/delete-instruction"),
   updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
 
-
+// leave-policy
+  listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy"),
+  addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

@@ -154,6 +154,19 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "leave-policy",
+              label: t("leavePolicy.leave_policy"),
+              active: pathname.includes("leave-policy"),
+              icon: User,
+              submenus: []
+            }
+          ]
+        },
       ]
       : []),
 
