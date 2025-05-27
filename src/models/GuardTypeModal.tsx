@@ -44,10 +44,6 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
     const { t } = useTranslation(lng, "validations");
     const guardTypeSchema = guardTypeValidationSchema(t);
 
-    console.log(editGuardTypeData, "11111111111111111111");
-    
-
-
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -60,7 +56,6 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
             setBtnLoading(true);
 
             if (editGuardTypeData) {
-                console.log("values",values);
                 
                 await editGuardTypeApiData(values);
             } else {
@@ -134,8 +129,6 @@ const GuardTypeModal: FC<GuardTypeModalProps> = ({
         errors,
         setFieldTouched
     } = formik;
-
-    console.log("error",errors);
     
 
     return (

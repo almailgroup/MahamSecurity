@@ -246,9 +246,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     ...values,
                     guardDocument: [...uploadedFileObjects],
                 };
-
-                console.log("Final payload:", payload);
-
                 await editGuard(payload);
             } catch (error) {
                 console.log("error", error);
@@ -286,8 +283,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status
-                console.log(data?.error, "data?.error")
-
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)
                 } else {
@@ -315,7 +310,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            console.log(response);
             return response.data; // <- this might not be an array!
         },
         {

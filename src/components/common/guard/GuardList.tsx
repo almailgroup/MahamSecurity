@@ -68,10 +68,6 @@ const GuardList = () => {
                 limit,
                 isActive: statusFilter,
             };
-
-            console.log("params", params);
-
-
             const response = await getGuardList(params);
             setTotal(response.meta.total);
             return response.data;

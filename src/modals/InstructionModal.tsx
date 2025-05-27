@@ -198,8 +198,6 @@ const InstructionModal: FC<Props> = ({
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, errors } = formik;
 
-    console.log("errors", errors);
-
     return (
         <>
             <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
@@ -242,7 +240,7 @@ const InstructionModal: FC<Props> = ({
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <ErrorMessage name="site" component="p" className="text-red-600 text-md mt-1" />
+                                            <ErrorMessage name="site" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>
