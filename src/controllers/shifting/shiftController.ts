@@ -3,7 +3,6 @@ import { StatusCodes } from "http-status-codes";
 import { Shifting } from "../../models/shiftingModel";
 import {
   findShiftByCompany,
-  findShiftByName,
   findUserByCompany,
   getCompanyId,
 } from "../../utils/helper/userHelper";
@@ -21,8 +20,11 @@ import { Scheduling } from "../../models/schedulingModel";
 async function createShifting(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const { siteId, shiftName, startTime, endTime, description } = req.body;
+    const { siteId, shiftName: rawShiftName, startTime, endTime, description } = req.body;
     const createdBy = req.user._id;
+
+    // Trim the shiftName
+    const shiftName = rawShiftName?.trim();
 
     // DB Existence Checks for site
     const site = await findUserByCompany(siteId, companyId, UserType.SITES);
@@ -31,14 +33,6 @@ async function createShifting(req: Request, res: Response) {
     // Conflict check: same site, overlapping shift time
     const conflict = await hasShiftConflict({ siteId, startTime, endTime });
     if (conflict) throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
-
-    // Check for duplicate shift name in the same site
-    const existingShift = await findShiftByName(siteId, shiftName);
-    if (existingShift)
-      return throwError(
-        "validation.shift_name_already_exists",
-        StatusCodes.CONFLICT
-      );
 
     await Shifting.create({
       companyId,
@@ -207,22 +201,6 @@ async function updateShifting(req: Request, res: Response) {
     const newEndTime = endTime ?? existingShift.endTime;
     const newSiteId: any = existingShift.siteId;
 
-    // Check for duplicate shift name in the same site (excluding current shift)
-    if (shiftName) {
-      const existingShift = await findShiftByName(
-        newSiteId,
-        shiftName,
-        shiftingId
-      );
-
-      if (existingShift) {
-        return throwError(
-          "validation.shift_name_already_exists",
-          StatusCodes.CONFLICT
-        );
-      }
-    }
-
     // validateStartEndTime(newStartTime, newEndTime);
 
     // If siteId, startTime and endTime are all present after update, check conflicts
@@ -238,7 +216,7 @@ async function updateShifting(req: Request, res: Response) {
     }
 
     // Update only provided fields
-    if (shiftName) existingShift.shiftName = shiftName;
+    if (shiftName) existingShift.shiftName = shiftName.trim();
     if (startTime) existingShift.startTime = startTime;
     if (endTime) existingShift.endTime = endTime;
     if (description !== undefined) existingShift.description = description;

@@ -1,6 +1,7 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
+import { findShiftById, findShiftByName } from "../../helper/userHelper";
 
 const baseShiftingSchema = (req: Request) =>
   z.object({
@@ -20,8 +21,15 @@ const baseShiftingSchema = (req: Request) =>
   });
 
 const shiftingValidator = (req: Request) =>
-  baseShiftingSchema(req)
-// .superRefine(async (data, ctx) => {
+  baseShiftingSchema(req).superRefine(async (data, ctx) => {
+    const existing = await findShiftByName(data.siteId, data.shiftName);
+    if (existing) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.shift_name_already_exists"),
+        path: ["shiftName"],
+      });
+    }
     // const toMinutes = (time: string) => {
     //   const [h, m] = time.split(":").map(Number);
     //   return h * 60 + m;
@@ -33,7 +41,7 @@ const shiftingValidator = (req: Request) =>
     //     path: ["startTime"],
     //   });
     // }
-  // });
+  });
 
 // Now for update, extend base schema first
 const updateShiftingValidator = (req: Request) =>
@@ -42,21 +50,36 @@ const updateShiftingValidator = (req: Request) =>
     .extend({
       shiftingId: objectIdValidator(req, "shiftingId"),
     })
-    // .superRefine(async (data, ctx) => {
-    //   // Only check if both startTime and endTime present in update payload
-    //   if (data.startTime && data.endTime) {
-    //     const toMinutes = (time: string) => {
-    //       const [h, m] = time.split(":").map(Number);
-    //       return h * 60 + m;
-    //     };
-    //     if (toMinutes(data.startTime) >= toMinutes(data.endTime)) {
-    //       ctx.addIssue({
-    //         code: z.ZodIssueCode.custom,
-    //         message: req.t("validation.start_must_be_less_than_end"),
-    //         path: ["startTime"],
-    //       });
-    //     }
-    //   }
-    // });
+    .superRefine(async (data, ctx) => {
+      const shif = await findShiftById(data?.shiftingId)
+      if (data.shiftName) {
+        const existing = await findShiftByName(
+          data?.siteId || shif?.siteId,
+          data.shiftName,
+          data.shiftingId
+        );
+        if (existing) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.shift_name_already_exists"),
+            path: ["shiftName"],
+          });
+        }
+      }
+      // Only check if both startTime and endTime present in update payload
+      // if (data.startTime && data.endTime) {
+      //   const toMinutes = (time: string) => {
+      //     const [h, m] = time.split(":").map(Number);
+      //     return h * 60 + m;
+      //   };
+      //   if (toMinutes(data.startTime) >= toMinutes(data.endTime)) {
+      //     ctx.addIssue({
+      //       code: z.ZodIssueCode.custom,
+      //       message: req.t("validation.start_must_be_less_than_end"),
+      //       path: ["startTime"],
+      //     });
+      //   }
+      // }
+    });
 
 export default { shiftingValidator, updateShiftingValidator };

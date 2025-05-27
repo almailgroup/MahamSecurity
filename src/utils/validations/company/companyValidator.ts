@@ -195,8 +195,8 @@ export const companySettingsValidator = (req: Request) =>
       .max(50, req.t("validation.country_max")),
     
     countryId: objectIdValidator(req, "countryId"),
-    stateId: objectIdValidator(req, "stateId").optional(),
-    cityId: objectIdValidator(req, "cityId").optional(),
+    stateId: objectIdValidator(req, "stateId", true).optional(),
+    cityId: objectIdValidator(req, "cityId", true).optional(),
   });
 export default {
   companyValidator,

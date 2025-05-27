@@ -31,7 +31,7 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
             if (!tokenExists) return throwError("Token expired or invalidated", StatusCodes.UNAUTHORIZED);
 
             // Fetch user
-            const user = await User.findOne({ _id: userId, isDeleted: 0 }).select(
+            const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 }).select(
                 "_id name mobile email userType isActive"
             );
             if (!user) return throwError(AppString.not_found("User"), StatusCodes.NOT_FOUND);

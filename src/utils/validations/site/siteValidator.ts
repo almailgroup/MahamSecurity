@@ -107,8 +107,8 @@ const siteValidator = (req: Request) =>
     //   }),
 
     countryId: objectIdValidator(req, "countryId"),
-    stateId: objectIdValidator(req, "stateId").optional(),
-    cityId: objectIdValidator(req, "cityId").optional(),
+    stateId: objectIdValidator(req, "stateId", true),
+    cityId: objectIdValidator(req, "cityId", true),
 
     // coordinates: z
     //   .array(z.number(), {
@@ -191,9 +191,9 @@ const siteUpdateValidator = (req: Request) =>
       //   })
       //   .optional(),
 
-      countryId: objectIdValidator(req, "countryId").optional(),
-      stateId: objectIdValidator(req, "stateId").optional(),
-      cityId: objectIdValidator(req, "cityId").optional(),
+      countryId: objectIdValidator(req, "countryId", true).optional(),
+      stateId: objectIdValidator(req, "stateId", true).optional(),
+      cityId: objectIdValidator(req, "cityId", true).optional(),
 
       // coordinates: z
       //   .array(z.number(), {

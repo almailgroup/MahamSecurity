@@ -101,4 +101,4 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
     }
 );
 
-export const Package = model<PayrollSetting>(AppStatic.modelConstants.PayrollSettingModal, PayrollSettingSchema);
+export const PayrollSetting = model<PayrollSetting>(AppStatic.modelConstants.PayrollSettingModal, PayrollSettingSchema);
