@@ -193,6 +193,18 @@ export function useMenuList(pathname: string): Group[] {
         }
       ]
     },
+    {
+          groupLabel: "",
+          menus: [
+            {
+              href: "visitor",
+              label: t("visitor.visitor"),
+              active: pathname.includes("visitor"),
+              icon: User,
+              submenus: []
+            }
+          ]
+        },
 
 
     // ...(payoutPermissions

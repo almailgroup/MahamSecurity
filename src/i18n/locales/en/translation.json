@@ -357,5 +357,17 @@
     "id":"Id",
     "actions":"Actions"
 
+  },
+  "visitor":{
+    "visitor":"Visitor",
+    "visitor_list":"Visitor List",
+    "visitor_name":"Visitor Name",
+    "visitor_mobile":"Visitor Mobile",
+    "vehicle_no":"Vehicle No",
+    "visitor_list_name":"Visitor List",
+    "purpose":"Purpose",
+    "check_in":"Check In",
+    "check_out":"Check Out",
+    "notes":"Notes"
   }
 }

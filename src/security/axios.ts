@@ -112,6 +112,9 @@ const ADMIN_API_URL = {
   availabilitySetting: path(BASE_URL, "/availability-setting/set-availability-setting"),
   getAvailabilitySetting: path(BASE_URL, "/availability-setting/get-availability-setting"),
 
+  //visitor 
+  visitorLog: path(BASE_URL, "/visitor/get-visitors"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };
