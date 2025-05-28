@@ -69,6 +69,15 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
                 },
               },
             },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1
+              }
+            }
           ],
           as: "guard",
         },
@@ -80,6 +89,20 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           from: "leaves",
           localField: "leaveId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                leaveType: 1,
+                startDate: 1,
+                endDate: 1,
+                totalDays: 1,
+                durationType: 1,
+                reason: 1,
+                status: 1
+              }
+            }
+          ],
           as: "leave",
         },
       },
@@ -88,6 +111,15 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           from: "holidays",
           localField: "holidayId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                date: 1
+              }
+            }
+          ],
           as: "holiday",
         },
       },
@@ -96,6 +128,15 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           from: "schedulings",
           localField: "scheduleId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                fromDate: 1,
+                toDate: 1
+              }
+            }
+          ],
           as: "schedule",
         },
       },
@@ -114,9 +155,9 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
               $project: {
                 _id: 1,
                 name: 1,
-                address: 1,
-              },
-            },
+                address: 1
+              }
+            }
           ],
           as: "site",
         },
@@ -124,9 +165,31 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "attendances",
-          localField: "attendanceId",
-          foreignField: "_id",
-          as: "attendance",
+          let: { attendanceIds: "$attendanceIds" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $isArray: "$$attendanceIds" },
+                    { $in: ["$_id", "$$attendanceIds"] }
+                  ]
+                }
+              }
+            },
+            {
+              $project: {
+                _id: 1,
+                checkIn: 1,
+                checkOut: 1,
+                checkInLocation: 1,
+                checkOutLocation: 1,
+                manualCheckIn: 1,
+                manualCheckOut: 1
+              }
+            }
+          ],
+          as: "attendances",
         },
       },
       {
@@ -135,18 +198,13 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           date: 1,
           status: 1,
           type: 1,
-          guard: {
-            _id: "$guard._id",
-            name: "$guard.name",
-            email: "$guard.email",
-            mobile: "$guard.mobile",
-            profileImage: "$guard.profileImage",
-          },
+          notes: 1,
+          guard: 1,
           leave: { $arrayElemAt: ["$leave", 0] },
           holiday: { $arrayElemAt: ["$holiday", 0] },
           schedule: { $arrayElemAt: ["$schedule", 0] },
           site: { $arrayElemAt: ["$site", 0] },
-          attendance: { $arrayElemAt: ["$attendance", 0] },
+          attendances: 1
         },
       },
       { $sort: { date: -1 } },
@@ -301,6 +359,20 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           from: "leaves",
           localField: "leaveId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                leaveType: 1,
+                startDate: 1,
+                endDate: 1,
+                totalDays: 1,
+                durationType: 1,
+                reason: 1,
+                status: 1
+              }
+            }
+          ],
           as: "leave",
         },
       },
@@ -309,6 +381,15 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           from: "holidays",
           localField: "holidayId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                date: 1
+              }
+            }
+          ],
           as: "holiday",
         },
       },
@@ -317,6 +398,15 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           from: "schedulings",
           localField: "scheduleId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                fromDate: 1,
+                toDate: 1
+              }
+            }
+          ],
           as: "schedule",
         },
       },

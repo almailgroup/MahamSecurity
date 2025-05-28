@@ -1,4 +1,5 @@
 import { Request } from "express";
+import { isEmpty } from "lodash";
 import mongoose from "mongoose";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ export const objectIdValidator = (req: Request, fieldName: string, isOptional: b
       invalid_type_error: req.t(`validation.${fieldName}_string`),
     })
     .refine((val) => {
-      if (val === "") return isOptional;
+      if (isEmpty(val)) return isOptional;
       return mongoose.Types.ObjectId.isValid(val);
     }, {
       message: req.t(`validation.${fieldName}_invalid`),
