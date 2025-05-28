@@ -27,7 +27,7 @@ const CompOffLeaveContainer = ({ t, title }: Props) => {
         refetch,
         isFetching: isLoadingTermAndCondition,
     } = useQuery(
-        useMemo(() => ["get-leave-policy"], []),
+        useMemo(() => ["get-leave-policy", 3], []),
         async () => {
             const response = await listLeavePolicy(3);
             setCompOffLeaveDataNew(response?.data);

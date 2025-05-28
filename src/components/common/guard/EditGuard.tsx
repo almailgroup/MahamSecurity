@@ -767,6 +767,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
                                             setFieldValue("countryId", value)
+                                            setFieldTouched("countryId", false);
                                             setFieldValue("country", getCountryName(value)) // Set country name
                                             setCountryId(value)
                                             setFieldValue("stateId", "")

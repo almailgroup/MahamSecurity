@@ -19,8 +19,6 @@ interface Props {
 }
 
 const UnpaidLeaveContainer = ({ t, title }: Props) => {
-    console.log({title});
-    
     const { admin, permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const [unPaidLeaveDataNew, setUnpaidLeaveDataNew] = useState<any>();
@@ -29,7 +27,7 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
         refetch,
         isFetching: isLoadingTermAndCondition,
     } = useQuery(
-        useMemo(() => ["get-leave-policy"], []),
+       useMemo(() => ["get-leave-policy", 2], []),
         async () => {
             const response = await listLeavePolicy(2);
             setUnpaidLeaveDataNew(response?.data);

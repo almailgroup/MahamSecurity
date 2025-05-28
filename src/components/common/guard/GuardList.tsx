@@ -43,7 +43,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
-    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [statusFilter, setStatusFilter] = useState("");
 
 
     // Create query key for react-query

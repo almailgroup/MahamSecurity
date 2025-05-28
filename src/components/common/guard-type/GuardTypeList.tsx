@@ -44,7 +44,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
-    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [statusFilter, setStatusFilter] = useState("");
     const router = useRouter();
 
 

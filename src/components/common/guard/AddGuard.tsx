@@ -643,7 +643,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", "")
                                             setFieldValue("city", "") // Clear city name
                                             setStateId(undefined)
-                                            formik.validateField("countryId");
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
