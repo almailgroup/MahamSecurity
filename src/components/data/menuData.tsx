@@ -1,4 +1,4 @@
-import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon, User, Settings2 } from "lucide-react";
+import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon, User, Settings2, Ban } from "lucide-react";
 import permissionProvider from "@/context/PermissionProvider";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
@@ -161,12 +161,54 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: "leave-policy",
               label: t("leavePolicy.leave_policy"),
-              active: pathname.includes("leave-policy"),
+              active: pathname.includes("/leave-policy"),
               icon: User,
               submenus: []
             }
           ]
         },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "leave",
+              label: t("leave.leave"),
+              active: pathname.includes("/leave") && !pathname.includes("/leave-policy") && !pathname.includes("/leave-setting"),
+              icon: Ban,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("general_module.settings"),
+              active: pathname.includes("settings/holiday-setting") || pathname.includes("settings/availability-setting") || pathname.includes("settings/leave-setting"),
+              icon: Settings2,
+              submenus: [
+                {
+                  href: "/settings/availability-setting",
+                  label: t("general_module.availability_setting"),
+                  active: pathname.includes("settings/availability-setting"),
+                },
+                {
+                  href: "/settings/holiday-setting",
+                  label: t("general_module.holiday_setting"),
+                  active: pathname.includes("settings/holiday-setting"),
+                },
+                {
+                  href: "/settings/leave-setting",
+                  label: t("general_module.leave_setting"),
+                  active: pathname.includes("/settings/leave-setting")
+                },
+              ],
+            }
+          ]
+        },
+
       ]
       : []),
 
@@ -174,42 +216,14 @@ export function useMenuList(pathname: string): Group[] {
       groupLabel: "",
       menus: [
         {
-          href: "",
-          label: t("general_module.settings"),
-          active: pathname.includes("settings/holiday-setting") || pathname.includes("settings/availability-setting") || pathname.includes("settings/leave-setting"),
-          icon: Settings2,
-          submenus: [
-            {
-              href: "/settings/availability-setting",
-              label: t("general_module.availability_setting"),
-              active: pathname.includes("settings/availability-setting"),
-            },
-            {
-              href: "/settings/holiday-setting",
-              label: t("general_module.holiday_setting"),
-              active: pathname.includes("settings/holiday-setting"),
-            },
-             {
-              href: "/settings/leave-setting",
-              label: t("general_module.leave_setting"),
-              active: pathname.includes("settings/leave-setting"),
-            },
-          ],
+          href: "visitor",
+          label: t("visitor.visitor"),
+          active: pathname.includes("visitor"),
+          icon: User,
+          submenus: []
         }
       ]
     },
-    {
-          groupLabel: "",
-          menus: [
-            {
-              href: "visitor",
-              label: t("visitor.visitor"),
-              active: pathname.includes("visitor"),
-              icon: User,
-              submenus: []
-            }
-          ]
-        },
 
 
     // ...(payoutPermissions

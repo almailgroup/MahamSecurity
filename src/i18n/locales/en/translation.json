@@ -360,6 +360,21 @@
     "floater_leave": "Floater Leave",
     "compoff_leave": "CompOff Leave"
   },
+  "leaveSettings": {
+    "annualPaidLeave": "Annual Paid Leave Days",
+    "annualPaidLeavePlaceholder": "Enter annual paid leave days",
+    "annualCompOffsLeave": "Annual Comp-off Leave Days",
+    "annualCompOffsLeavePlaceholder": "Enter annual comp-off leave days",
+    "annualFloaterLeave": "Annual Floater Leave Days",
+    "annualFloaterLeavePlaceholder": "Enter annual floater leave days"
+  },
+  "leave": {
+    "leave": "Leave",
+    "leave_list": "Leave List",
+    "add_leave": "Add Leave",
+    "edit_leave": "Edit Leave"
+
+  },
   "visitor": {
     "visitor": "Visitor",
     "visitor_list": "Visitor List",
