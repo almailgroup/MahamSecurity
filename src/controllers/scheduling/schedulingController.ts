@@ -14,9 +14,10 @@ import {
 } from "../../utils/handler/responseHandler";
 import { CheckConflictOptions } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { UserType} from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
+import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -48,7 +49,8 @@ async function createScheduling(req: Request, res: Response) {
     // Validate instructions if provided
     await validateInstructions(instructions, siteId);
 
-    await Scheduling.create({
+    // Create scheduling
+    const scheduling = await Scheduling.create({
       companyId,
       shiftId,
       guardId,
@@ -58,6 +60,14 @@ async function createScheduling(req: Request, res: Response) {
       toDate,
       instructions: instructions || [],
     });
+
+    // Update daily attendance records
+    await updateDailyAttendanceForSchedule(
+      guardId,
+      scheduling._id.toString(),
+      fromDate,
+      toDate
+    );
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -518,6 +528,14 @@ async function updateScheduling(req: Request, res: Response) {
       if (instructions) scheduling.instructions = instructions;
       await scheduling.save();
 
+      // Update daily attendance records for extended period
+      await updateDailyAttendanceForSchedule(
+        scheduling.guardId.toString(),
+        scheduling._id.toString(),
+        scheduling.fromDate,
+        toDate
+      );
+
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -564,6 +582,14 @@ async function updateScheduling(req: Request, res: Response) {
 
     await scheduling.save();
 
+    // Update daily attendance records
+    await updateDailyAttendanceForSchedule(
+      scheduling.guardId.toString(),
+      scheduling._id.toString(),
+      scheduling.fromDate,
+      scheduling.toDate
+    );
+
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -606,6 +632,15 @@ async function cancelScheduling(req: Request, res: Response) {
 
     scheduling.isCancel = 2;
     await scheduling.save();
+
+    // Update daily attendance records for cancelled schedule
+    await updateDailyAttendanceForSchedule(
+      scheduling.guardId.toString(),
+      scheduling._id.toString(),
+      scheduling.fromDate,
+      scheduling.toDate,
+      true // isCancelled = true
+    );
 
     return prepareSuccessResponse(
       StatusCodes.OK,

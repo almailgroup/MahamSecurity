@@ -1,0 +1,164 @@
+import cron from "node-cron";
+import { Guard } from "../models/guardModel";
+import { HolidaySetting } from "../models/holidaySettingModel";
+import { AvailabilitySetting } from "../models/availabilitySettingModel";
+import { Leave } from "../models/leaveModel";
+import { Scheduling } from "../models/schedulingModel";
+import {
+  DailyAttendanceType,
+  DailyAttendanceStatus,
+  UserType,
+  LeaveStatus,
+} from "../utils/enum";
+import { DailyAttendance } from "../models/dailyAttendanceModel";
+import { User } from "../models/userModel";
+import moment from "moment";
+
+const generateDailyAttendanceRecords = async () => {
+  try {
+    // Get current date in UTC
+    const today = moment().utc().startOf('day').toDate();
+    console.log("Generating attendance for UTC date:", today);
+
+    // Get all active companies
+    const companies = await User.find({
+      isActive: 1,
+      isDeleted: 0,
+      userType: UserType.COMPANY,
+    });
+
+    for (const company of companies) {
+      // Get all active guards for the company
+      const guards = await User.find({
+        companyId: company._id,
+        isActive: 1,
+        isDeleted: 0,
+        userType: UserType.GUARD,
+      });
+
+      // Get holidays for the company
+      const holiday = await HolidaySetting.findOne({
+        user: company._id,
+        date: today,
+      });
+
+      // Get availability settings for the company
+      const availabilitySetting = await AvailabilitySetting.findOne({
+        user: company._id,
+      });
+
+      // Check if company is available today
+      const isCompanyAvailable =
+        availabilitySetting?.days.includes(today.getUTCDay()) || false;
+
+      // Process guards in batches of 100
+      const batchSize = 100;
+      for (let i = 0; i < guards.length; i += batchSize) {
+        const guardBatch = guards.slice(i, i + batchSize);
+        const attendanceRecords = [];
+
+        for (const guard of guardBatch) {
+          // Get guard details to check join date
+          const guardDetails = await Guard.findOne({ user: guard._id });
+
+          // Skip if guard details not found or join date is after today
+          if (!guardDetails || guardDetails.joinDate > today) {
+            continue;
+          }
+
+          // Check if attendance record already exists for this guard and date
+          const existingAttendance = await DailyAttendance.findOne({
+            guardId: guard._id,
+            date: today,
+            isDeleted: 0,
+          });
+
+          if (existingAttendance) {
+            console.log(
+              `Attendance record already exists for guard ${guard._id} on ${today}`
+            );
+            continue;
+          }
+
+          // Check for leaves
+          const leave = await Leave.findOne({
+            userId: guard._id,
+            startDate: { $lte: today },
+            endDate: { $gte: today },
+            status: { $eq: LeaveStatus.APPROVED },
+            isDeleted: 0,
+          });
+
+          // Check for schedules
+          const schedule = await Scheduling.findOne({
+            guardId: guard._id,
+            fromDate: { $lte: today },
+            toDate: { $gte: today },
+            isCancel: 1,
+            isDeleted: 0,
+          });
+
+          // Determine attendance status
+          const status = determineAttendanceStatus(
+            leave,
+            holiday,
+            isCompanyAvailable,
+            schedule
+          );
+
+          // Create attendance record
+          attendanceRecords.push({
+            guardId: guard._id,
+            companyId: company._id,
+            date: today,
+            status: +status,
+            type: +DailyAttendanceType.AUTO,
+            leaveId: leave?._id,
+            holidayId: holiday?._id,
+            scheduleId: schedule?._id,
+          });
+        }
+
+        // Bulk insert attendance records if any exist
+        if (attendanceRecords.length > 0) {
+          await DailyAttendance.insertMany(attendanceRecords);
+        }
+      }
+    }
+
+    console.log("Daily attendance records generated successfully for UTC date:", today);
+  } catch (error) {
+    console.log("Error generating daily attendance records:", error);
+  }
+};
+
+const determineAttendanceStatus = (
+  leave: any,
+  holiday: any,
+  isCompanyAvailable: boolean,
+  schedule: any
+): DailyAttendanceStatus => {
+  // 1. First check if guard is on leave
+  if (leave) return DailyAttendanceStatus.LEAVE;
+
+  // 2. Then check if it's a holiday
+  if (holiday) return DailyAttendanceStatus.HOLIDAY;
+
+  // 3. Check if guard has a schedule
+  if (schedule) return DailyAttendanceStatus.SCHEDULED;
+
+  // 4. Check if company is available on this day
+  if (!isCompanyAvailable) return DailyAttendanceStatus.CMP_NOT_AVAILABLE;
+
+  // 5. If none of the above conditions match, guard is absent
+  return DailyAttendanceStatus.ABSENT;
+};
+
+// Initialize cron job to run at UTC midnight
+export const initializeDailyAttendanceCron = () => {
+  // Run at 00:00 UTC
+  cron.schedule("0 0 * * *", () => {
+    generateDailyAttendanceRecords();
+  });
+  console.log("Daily attendance cron job initialized to run at UTC midnight");
+};

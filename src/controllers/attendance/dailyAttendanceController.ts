@@ -1,0 +1,381 @@
+import { Request, Response } from "express";
+import { Types, PipelineStage } from "mongoose";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
+import { DailyAttendanceType, UserType } from "../../utils/enum";
+import { StatusCodes } from "http-status-codes";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
+import { getCompanyId } from "../../utils/helper/userHelper";
+
+const getDailyAttendanceSummary = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+    const guardId = req.query.guardId as string;
+    const status = req.query.status as string;
+    let siteId = req.query.siteId as string;
+    if (req.user.userType === UserType.SITES) {
+      siteId = req.user._id.toString();
+    }
+
+    // Default to last 30 days if no date range provided
+    const endDate = toDate ? new Date(toDate) : new Date();
+    const startDate = fromDate
+      ? new Date(fromDate)
+      : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    // Set time to start and end of day
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
+
+    const matchStage: any = {
+      companyId: new Types.ObjectId(companyId),
+      date: { $gte: startDate, $lte: endDate },
+      isActive: 1,
+      isDeleted: 0,
+    };
+
+    if (guardId && Types.ObjectId.isValid(guardId)) {
+      matchStage.guardId = new Types.ObjectId(guardId);
+    }
+
+    if (status) {
+      matchStage.status = Number(status);
+    }
+
+    const pipeline: PipelineStage[] = [
+      { $match: matchStage },
+      {
+        $lookup: {
+          from: "users",
+          let: { attendanceGuardId: "$guardId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$_id", "$$attendanceGuardId"] },
+                    { $eq: ["$companyId", new Types.ObjectId(companyId)] },
+                    { $eq: ["$userType", UserType.GUARD] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+          ],
+          as: "guard",
+        },
+      },
+      { $match: { "guard.0": { $exists: true } } },
+      { $unwind: "$guard" },
+      {
+        $lookup: {
+          from: "leaves",
+          localField: "leaveId",
+          foreignField: "_id",
+          as: "leave",
+        },
+      },
+      {
+        $lookup: {
+          from: "holidays",
+          localField: "holidayId",
+          foreignField: "_id",
+          as: "holiday",
+        },
+      },
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "scheduleId",
+          foreignField: "_id",
+          as: "schedule",
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "schedule.siteId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$userType", UserType.SITES] },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                address: 1,
+              },
+            },
+          ],
+          as: "site",
+        },
+      },
+      {
+        $lookup: {
+          from: "attendances",
+          localField: "attendanceId",
+          foreignField: "_id",
+          as: "attendance",
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          date: 1,
+          status: 1,
+          type: 1,
+          guard: {
+            _id: "$guard._id",
+            name: "$guard.name",
+            email: "$guard.email",
+            mobile: "$guard.mobile",
+            profileImage: "$guard.profileImage",
+          },
+          leave: { $arrayElemAt: ["$leave", 0] },
+          holiday: { $arrayElemAt: ["$holiday", 0] },
+          schedule: { $arrayElemAt: ["$schedule", 0] },
+          site: { $arrayElemAt: ["$site", 0] },
+          attendance: { $arrayElemAt: ["$attendance", 0] },
+        },
+      },
+      { $sort: { date: -1 } },
+      {
+        $facet: {
+          data: [
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ];
+
+    const result = await DailyAttendance.aggregate(pipeline);
+    const attendances = result[0]?.data || [];
+    const total = result[0]?.total[0]?.count || 0;
+
+    return preparePaginationResponse(StatusCodes.OK, req, res, attendances, {
+      total,
+      page: page || 1,
+      limit: limit || total,
+    });
+  } catch (error: any) {
+    console.error("Get daily attendance summary error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const updateDailyAttendanceStatus = async (req: Request, res: Response) => {
+  try {
+    const { attendanceId } = req.params;
+    const { status, notes } = req.body;
+
+    const updateData: any = {
+      status: Number(status),
+      type: DailyAttendanceType.MANUAL,
+    };
+
+    if (notes) updateData.notes = notes;
+
+    const attendance = await DailyAttendance.findByIdAndUpdate(
+      attendanceId,
+      { $set: updateData },
+      { new: true }
+    );
+
+    if (!attendance) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Record_not_found",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Status_updated_successfully",
+      attendance
+    );
+  } catch (error: any) {
+    console.error("Update daily attendance status error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const getDailyAttendanceDetails = async (req: Request, res: Response) => {
+  try {
+    const { attendanceId } = req.params;
+
+    const attendance = await DailyAttendance.findById(attendanceId)
+      .populate("guardId", "name email mobile profileImage")
+      .populate("leaveId")
+      .populate("holidayId")
+      .populate("scheduleId")
+      .populate("availabilityId");
+
+    if (!attendance) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Record_not_found",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Record_found",
+      attendance
+    );
+  } catch (error: any) {
+    console.error("Get daily attendance details error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const getGuardDailyAttendance = async (req: Request, res: Response) => {
+  try {
+    const { guardId } = req.params;
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+    const status = req.query.status as string;
+
+    // Default to last 30 days if no date range provided
+    const endDate = toDate ? new Date(toDate) : new Date();
+    const startDate = fromDate
+      ? new Date(fromDate)
+      : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    // Set time to start and end of day
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
+
+    const matchStage: any = {
+      guardId: new Types.ObjectId(guardId),
+      date: { $gte: startDate, $lte: endDate },
+      isActive: 1,
+      isDeleted: 0,
+    };
+
+    if (status) {
+      matchStage.status = Number(status);
+    }
+
+    const pipeline: PipelineStage[] = [
+      { $match: matchStage },
+      {
+        $lookup: {
+          from: "leaves",
+          localField: "leaveId",
+          foreignField: "_id",
+          as: "leave",
+        },
+      },
+      {
+        $lookup: {
+          from: "holidays",
+          localField: "holidayId",
+          foreignField: "_id",
+          as: "holiday",
+        },
+      },
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "scheduleId",
+          foreignField: "_id",
+          as: "schedule",
+        },
+      },
+      {
+        $lookup: {
+          from: "sites",
+          localField: "schedule.siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          date: 1,
+          status: 1,
+          type: 1,
+          checkIn: 1,
+          checkOut: 1,
+          leave: { $arrayElemAt: ["$leave", 0] },
+          holiday: { $arrayElemAt: ["$holiday", 0] },
+          schedule: { $arrayElemAt: ["$schedule", 0] },
+          site: { $arrayElemAt: ["$site", 0] },
+        },
+      },
+      { $sort: { date: -1 } },
+      {
+        $facet: {
+          data: [
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ];
+
+    const result = await DailyAttendance.aggregate(pipeline);
+    const attendances = result[0]?.data || [];
+    const total = result[0]?.total[0]?.count || 0;
+
+    return preparePaginationResponse(StatusCodes.OK, req, res, attendances, {
+      total,
+      page: page || 1,
+      limit: limit || total,
+    });
+  } catch (error: any) {
+    console.error("Get guard daily attendance error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export default {
+  getDailyAttendanceSummary,
+  updateDailyAttendanceStatus,
+  getDailyAttendanceDetails,
+  getGuardDailyAttendance,
+};

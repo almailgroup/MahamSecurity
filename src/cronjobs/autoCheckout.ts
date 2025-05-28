@@ -31,7 +31,12 @@ export const startAutoCheckoutJob = () => {
                     checkOut: null,
                     autoCheckedOut: false,
                     isDeleted: 0
-                }).populate('schedulingId');
+                }).populate({
+                    path: 'schedulingId',
+                    populate: {
+                        path: 'shiftId'
+                    }
+                });
 
                 if (activeAttendances.length === 0) {
                     console.log('No active attendance records found');
@@ -43,21 +48,31 @@ export const startAutoCheckoutJob = () => {
                 const now = new Date();
                 const updatePromises = activeAttendances.map(async (attendance) => {
                     const scheduling = attendance.schedulingId as any;
-                    if (!scheduling) {
-                        console.log(`No scheduling found for attendance ID: ${attendance._id}`);
+                    if (!scheduling || !scheduling.shiftId) {
+                        console.log(`No scheduling or shift found for attendance ID: ${attendance._id}`);
                         return;
                     }
 
-                    // Set toDate to end of day (23:59:59.999)
-                    const schedulingEndDate = new Date(scheduling.toDate);
-                    schedulingEndDate.setHours(23, 59, 59, 999);
+                    const shift = scheduling.shiftId;
+                    const checkInDate = new Date(attendance.checkIn);
+                    
+                    // Calculate the expected checkout time based on shift end time
+                    const expectedCheckout = new Date(checkInDate);
+                    const [shiftEndHours, shiftEndMinutes] = shift.endTime.split(':').map(Number);
+                    expectedCheckout.setHours(shiftEndHours, shiftEndMinutes, 0, 0);
+
+                    // Add 8 hours to shift end time for auto checkout
+                    const autoCheckoutTime = new Date(expectedCheckout);
+                    autoCheckoutTime.setHours(autoCheckoutTime.getHours() + 8);
 
                     console.log('Current time:', now);
-                    console.log('Scheduling end date:', schedulingEndDate);
+                    console.log('Check-in time:', checkInDate);
+                    console.log('Shift end time:', expectedCheckout);
+                    console.log('Auto checkout time:', autoCheckoutTime);
 
-                    // Check if current time is after scheduling end date
-                    if (now > schedulingEndDate) {
-                        attendance.checkOut = schedulingEndDate;
+                    // Check if current time is after auto checkout time
+                    if (now > autoCheckoutTime) {
+                        attendance.checkOut = expectedCheckout; // Set to shift end time
                         attendance.autoCheckedOut = true;
                         attendance.checkOutLocation = {
                             address: {

@@ -40,6 +40,12 @@ const attendanceRoutesArray: RouteProps[] = [
     handler: attendanceController.getGuardAttendanceList,
     middleware: [JwtAuth([UserType.GUARD])],
   },
+  // {
+  //   method: "get",
+  //   path: "/summary",
+  //   handler: attendanceController.getAttendanceSummary,
+  //   middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+  // },
 ];
 
 const router = Router();

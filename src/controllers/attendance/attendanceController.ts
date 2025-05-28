@@ -13,6 +13,7 @@ import mongoose from "mongoose";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
 import moment from "moment-timezone";
+import { updateDailyAttendanceForCheckIn } from "../../utils/helper/dailyAttendanceHelper";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -34,10 +35,10 @@ const checkIn = async (req: Request, res: Response) => {
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
 
-    // Check if guard has active scheduling
-    const now = moment().tz("Asia/Kolkata");
-    const startOfDay = now.clone().startOf("day").toDate();
-    const endOfDay = now.clone().endOf("day").toDate();
+    // Get current time in UTC
+    const now = moment().utc();
+    const startOfDay = now.clone().startOf('day').toDate();
+    const endOfDay = now.clone().endOf('day').toDate();
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
@@ -79,7 +80,7 @@ const checkIn = async (req: Request, res: Response) => {
     const attendance = new Attendance({
       userId: userId,
       schedulingId: schedulingId,
-      checkIn: new Date(),
+      checkIn: now.toDate(), // Use UTC time
       ipAddress,
       deviceInfo,
       checkInLocation: {
@@ -96,15 +97,18 @@ const checkIn = async (req: Request, res: Response) => {
         cityId: cityId || null,
         location: coordinates
           ? {
-              type: "Point",
-              coordinates,
-            }
+            type: "Point",
+            coordinates,
+          }
           : undefined,
       },
       isDeleted: 0,
     });
 
     await attendance.save();
+
+    // Create or update daily attendance record
+    await updateDailyAttendanceForCheckIn(userId, schedulingId, scheduling.companyId, attendance._id, startOfDay);
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -162,8 +166,8 @@ const checkOut = async (req: Request, res: Response) => {
       );
     }
 
-    // Update attendance record with check-out details
-    attendance.checkOut = new Date();
+    // Update attendance record with UTC check-out time
+    attendance.checkOut = moment().utc().toDate();
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
     attendance.checkOutLocation = {
@@ -180,13 +184,31 @@ const checkOut = async (req: Request, res: Response) => {
       cityId: cityId || null,
       location: coordinates
         ? {
-            type: "Point",
-            coordinates,
-          }
+          type: "Point",
+          coordinates,
+        }
         : undefined,
     };
 
     await attendance.save();
+
+    // Update daily attendance record if exists
+    // const startOfDay = moment(attendance.checkIn).startOf("day").toDate();
+    // await DailyAttendance.findOneAndUpdate(
+    //   {
+    //     guardId: userId,
+    //     date: startOfDay,
+    //     attendanceId: attendanceId,
+    //     isActive: 1,
+    //     isDeleted: 0,
+    //   },
+    //   {
+    //     $set: {
+    //       status: DailyAttendanceStatus.PRESENT,
+    //       type: DailyAttendanceType.AUTO,
+    //     },
+    //   }
+    // );
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -244,15 +266,15 @@ const manualAttendance = async (req: Request, res: Response) => {
         return prepareErrorResponse(
           req,
           res,
-          "attendance.Guard_not_found",
+          "guard.Guard_not_found",
           StatusCodes.NOT_FOUND
         );
       }
 
-      // Check if guard has active scheduling
-      const now = moment().tz("Asia/Kolkata");
-      const startOfDay = now.clone().startOf("day").toDate();
-      const endOfDay = now.clone().endOf("day").toDate();
+      // Convert input time to UTC or use current UTC time
+      const checkInTime = time ? moment(time).utc().toDate() : moment().utc().toDate();
+      const startOfDay = moment(checkInTime).utc().startOf('day').toDate();
+      const endOfDay = moment(checkInTime).utc().endOf('day').toDate();
 
       const scheduling = await Scheduling.findOne({
         _id: schedulingId,
@@ -274,6 +296,7 @@ const manualAttendance = async (req: Request, res: Response) => {
 
       // Check if user already has an active check-in
       const existingAttendance = await Attendance.findOne({
+        _id: attendanceId,
         schedulingId: schedulingId,
         userId: guardId,
         checkOut: null,
@@ -281,23 +304,13 @@ const manualAttendance = async (req: Request, res: Response) => {
         isDeleted: 0,
       });
 
+      let attendance;
       if (existingAttendance) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "attendance.Guard_already_checked_in",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-
-      // Create new attendance record
-      const attendance = new Attendance({
-        userId: guardId,
-        schedulingId: schedulingId,
-        checkIn: time ? new Date(time) : new Date(),
-        ipAddress,
-        deviceInfo,
-        checkInLocation: {
+        // Update existing attendance record with new check-in time
+        existingAttendance.checkIn = checkInTime;
+        existingAttendance.ipAddress = ipAddress || existingAttendance.ipAddress;
+        existingAttendance.deviceInfo = deviceInfo || existingAttendance.deviceInfo;
+        existingAttendance.checkInLocation = {
           address: {
             fullAddress: address,
             country,
@@ -311,17 +324,57 @@ const manualAttendance = async (req: Request, res: Response) => {
           cityId: cityId || null,
           location: coordinates
             ? {
+              type: "Point",
+              coordinates,
+            }
+            : undefined,
+        };
+        existingAttendance.manualCheckIn = true;
+        existingAttendance.manualCheckInBy = userId;
+        await existingAttendance.save();
+        attendance = existingAttendance;
+      } else {
+        // Create new attendance record
+        attendance = new Attendance({
+          userId: guardId,
+          schedulingId: schedulingId,
+          checkIn: checkInTime,
+          ipAddress,
+          deviceInfo,
+          checkInLocation: {
+            address: {
+              fullAddress: address,
+              country,
+              state,
+              city,
+              street,
+              zipCode: zipcode,
+            },
+            countryId: countryId || null,
+            stateId: stateId || null,
+            cityId: cityId || null,
+            location: coordinates
+              ? {
                 type: "Point",
                 coordinates,
               }
-            : undefined,
-        },
-        isDeleted: 0,
-        manualCheckIn: true,
-        manualCheckInBy: userId,
-      });
+              : undefined,
+          },
+          isDeleted: 0,
+          manualCheckIn: true,
+          manualCheckInBy: userId,
+        });
+        await attendance.save();
 
-      await attendance.save();
+        // Update daily attendance
+        await updateDailyAttendanceForCheckIn(
+          guardId,
+          schedulingId,
+          companyId,
+          attendance._id,
+          startOfDay
+        );
+      }
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -348,8 +401,11 @@ const manualAttendance = async (req: Request, res: Response) => {
         );
       }
 
+      // Convert input time to UTC or use current UTC time
+      const checkOutTime = time ? moment(time).utc().toDate() : moment().utc().toDate();
+
       // Update attendance record with check-out details
-      attendance.checkOut = time ? new Date(time) : new Date();
+      attendance.checkOut = checkOutTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
       attendance.checkOutLocation = {
@@ -366,9 +422,9 @@ const manualAttendance = async (req: Request, res: Response) => {
         cityId: cityId || null,
         location: coordinates
           ? {
-              type: "Point",
-              coordinates,
-            }
+            type: "Point",
+            coordinates,
+          }
           : undefined,
       };
       attendance.manualCheckOut = true;
@@ -490,32 +546,50 @@ const getAttendanceList = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: true } },
-
-      // Add site filter if provided
+      // Add shift lookup
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "scheduling.shiftId",
+          foreignField: "_id",
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+      // Add site lookup
+      {
+        $lookup: {
+          from: "users",
+          localField: "scheduling.siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
       ...(siteId && Types.ObjectId.isValid(siteId)
         ? [
-            {
-              $match: {
-                "scheduling.siteId": new mongoose.Types.ObjectId(siteId),
-              },
+          {
+            $match: {
+              "scheduling.siteId": new mongoose.Types.ObjectId(siteId),
             },
-          ]
+          },
+        ]
         : []),
 
       // Add search filter if search term exists
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "guard.name": { $regex: search, $options: "i" } },
-                  { "guard.email": { $regex: search, $options: "i" } },
-                  { "guard.mobile": { $regex: search, $options: "i" } },
-                  // { "scheduling.site.name": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "guard.name": { $regex: search, $options: "i" } },
+                { "guard.email": { $regex: search, $options: "i" } },
+                { "guard.mobile": { $regex: search, $options: "i" } },
+                // { "scheduling.site.name": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
       // Group by date and user
       {
@@ -525,7 +599,7 @@ const getAttendanceList = async (req: Request, res: Response) => {
             userId: "$userId",
             schedulingId: "$schedulingId"
           },
-          attendances: { 
+          attendances: {
             $push: {
               _id: "$_id",
               checkIn: "$checkIn",
@@ -544,7 +618,9 @@ const getAttendanceList = async (req: Request, res: Response) => {
             }
           },
           guard: { $first: "$guard" },
-          scheduling: { $first: "$scheduling" }
+          scheduling: { $first: "$scheduling" },
+          shift: { $first: "$shift" },
+          site: { $first: "$site" }
         },
       },
       {
@@ -565,6 +641,19 @@ const getAttendanceList = async (req: Request, res: Response) => {
             _id: "$scheduling._id",
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
+            shiftId: "$scheduling.shiftId",
+            siteId: "$scheduling.siteId"
+          },
+          shift: {
+            _id: "$shift._id",
+            shiftName: "$shift.shiftName",
+            startTime: "$shift.startTime",
+            endTime: "$shift.endTime"
+          },
+          site: {
+            _id: "$site._id",
+            name: "$site.name",
+            address: "$site.address",
           }
         },
       },
@@ -691,20 +780,39 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: true } },
-
-      // Add search filter if search term exists
+      // Add shift lookup
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "scheduling.shiftId",
+          foreignField: "_id",
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+      // Add site lookup
+      {
+        $lookup: {
+          from: "users",
+          localField: "scheduling.siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "guard.name": { $regex: search, $options: "i" } },
-                  { "guard.email": { $regex: search, $options: "i" } },
-                  { "guard.mobile": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "guard.name": { $regex: search, $options: "i" } },
+                { "guard.email": { $regex: search, $options: "i" } },
+                { "guard.mobile": { $regex: search, $options: "i" } },
+                { "site.name": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
       // Group by date and user
       {
@@ -714,7 +822,7 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
             userId: "$userId",
             schedulingId: "$schedulingId"
           },
-          attendances: { 
+          attendances: {
             $push: {
               _id: "$_id",
               checkIn: "$checkIn",
@@ -733,7 +841,9 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
             }
           },
           guard: { $first: "$guard" },
-          scheduling: { $first: "$scheduling" }
+          scheduling: { $first: "$scheduling" },
+          shift: { $first: "$shift" },
+          site: { $first: "$site" }
         },
       },
       {
@@ -754,6 +864,19 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
             _id: "$scheduling._id",
             fromDate: "$scheduling.fromDate",
             toDate: "$scheduling.toDate",
+            shiftId: "$scheduling.shiftId",
+            siteId: "$scheduling.siteId"
+          },
+          shift: {
+            _id: "$shift._id",
+            shiftName: "$shift.shiftName",
+            startTime: "$shift.startTime",
+            endTime: "$shift.endTime"
+          },
+          site: {
+            _id: "$site._id",
+            name: "$site.name",
+            address: "$site.address",
           }
         },
       },
@@ -794,10 +917,332 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
   }
 };
 
+// Get attendance summary
+const getAttendanceSummary = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const guardId = req.query.guardId as string;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+
+    // Default to last 30 days if no date range provided
+    const endDate = toDate ? new Date(toDate) : new Date();
+    const startDate = fromDate ? new Date(fromDate) : new Date(endDate.getTime() - (30 * 24 * 60 * 60 * 1000));
+
+    // Set time to start and end of day
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
+
+    // Generate array of dates
+    const dates = [];
+    const currentDate = new Date(startDate);
+    while (currentDate <= endDate) {
+      dates.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    const pipeline: PipelineStage[] = [
+      // First get all guards
+      {
+        $lookup: {
+          from: "users",
+          let: { companyId: new mongoose.Types.ObjectId(companyId) },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$companyId", "$$companyId"] },
+                    { $eq: ["$userType", UserType.GUARD] },
+                    { $eq: ["$isDeleted", 0] },
+                    ...(guardId && Types.ObjectId.isValid(guardId)
+                      ? [{ $eq: ["$_id", new mongoose.Types.ObjectId(guardId)] }]
+                      : [])
+                  ]
+                }
+              }
+            }
+          ],
+          as: "guards"
+        }
+      },
+      { $unwind: "$guards" },
+
+      // Get attendance records for each guard
+      {
+        $lookup: {
+          from: "attendances",
+          let: { guardId: "$guards._id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$userId", "$$guardId"] },
+                    { $eq: ["$isDeleted", 0] },
+                    {
+                      $and: [
+                        { $gte: ["$checkIn", startDate] },
+                        { $lte: ["$checkIn", endDate] }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              $lookup: {
+                from: "schedulings",
+                localField: "schedulingId",
+                foreignField: "_id",
+                as: "scheduling"
+              }
+            },
+            { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: true } },
+            {
+              $lookup: {
+                from: "shiftings",
+                localField: "scheduling.shiftId",
+                foreignField: "_id",
+                as: "shift"
+              }
+            },
+            { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } }
+          ],
+          as: "attendances"
+        }
+      },
+
+      // Get leave records for each guard
+      {
+        $lookup: {
+          from: "leaves",
+          let: { guardId: "$guards._id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$userId", "$$guardId"] },
+                    { $eq: ["$status", 1] }, // Approved leaves
+                    { $eq: ["$isDeleted", 0] },
+                    {
+                      $and: [
+                        { $lte: ["$startDate", endDate] },
+                        { $gte: ["$endDate", startDate] }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          as: "leaves"
+        }
+      },
+
+      // Get holiday records
+      {
+        $lookup: {
+          from: "holidaysettings",
+          let: { companyId: new mongoose.Types.ObjectId(companyId) },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$user", "$$companyId"] },
+                    {
+                      $and: [
+                        { $gte: ["$date", startDate] },
+                        { $lte: ["$date", endDate] }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          as: "holidays"
+        }
+      },
+
+      // Add dates array
+      {
+        $addFields: {
+          dates: dates.map(date => ({
+            $dateToString: {
+              format: "%Y-%m-%d",
+              date: date
+            }
+          }))
+        }
+      },
+
+      // Unwind dates to create one record per date
+      { $unwind: "$dates" },
+
+      // Group by date and guard to get unique records
+      {
+        $group: {
+          _id: {
+            date: "$dates",
+            userId: "$guards._id"
+          },
+          guard: { $first: "$guards" },
+          attendances: {
+            $push: {
+              $filter: {
+                input: "$attendances",
+                as: "attendance",
+                cond: {
+                  $eq: [
+                    { $dateToString: { format: "%Y-%m-%d", date: "$$attendance.checkIn" } },
+                    "$dates"
+                  ]
+                }
+              }
+            }
+          },
+          leaves: { $first: "$leaves" },
+          holidays: { $first: "$holidays" }
+        }
+      },
+
+      // Project final output
+      {
+        $project: {
+          _id: 0,
+          date: "$_id.date",
+          userId: "$_id.userId",
+          guard: {
+            _id: "$guard._id",
+            name: "$guard.name",
+            email: "$guard.email",
+            mobile: "$guard.mobile"
+          },
+          attendances: {
+            $filter: {
+              input: { $arrayElemAt: ["$attendances", 0] },
+              as: "attendance",
+              cond: { $ne: ["$$attendance", null] }
+            }
+          },
+          leave: {
+            $cond: {
+              if: {
+                $anyElementTrue: {
+                  $map: {
+                    input: "$leaves",
+                    as: "leave",
+                    in: {
+                      $and: [
+                        { $lte: [{ $dateToString: { format: "%Y-%m-%d", date: "$$leave.startDate" } }, "$_id.date"] },
+                        { $gte: [{ $dateToString: { format: "%Y-%m-%d", date: "$$leave.endDate" } }, "$_id.date"] }
+                      ]
+                    }
+                  }
+                }
+              },
+              then: {
+                $let: {
+                  vars: {
+                    matchedLeave: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$leaves",
+                            as: "leave",
+                            cond: {
+                              $and: [
+                                { $lte: [{ $dateToString: { format: "%Y-%m-%d", date: "$$leave.startDate" } }, "$_id.date"] },
+                                { $gte: [{ $dateToString: { format: "%Y-%m-%d", date: "$$leave.endDate" } }, "$_id.date"] }
+                              ]
+                            }
+                          }
+                        },
+                        0
+                      ]
+                    }
+                  },
+                  in: {
+                    leaveType: "$$matchedLeave.leaveType",
+                    startDate: "$$matchedLeave.startDate",
+                    endDate: "$$matchedLeave.endDate",
+                    durationType: "$$matchedLeave.durationType",
+                    reason: "$$matchedLeave.reason"
+                  }
+                }
+              },
+              else: null
+            }
+          },
+          holiday: {
+            $cond: {
+              if: {
+                $anyElementTrue: {
+                  $map: {
+                    input: "$holidays",
+                    as: "holiday",
+                    in: { $eq: [{ $dateToString: { format: "%Y-%m-%d", date: "$$holiday.date" } }, "$_id.date"] }
+                  }
+                }
+              },
+              then: {
+                $let: {
+                  vars: {
+                    matchedHoliday: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$holidays",
+                            as: "holiday",
+                            cond: { $eq: [{ $dateToString: { format: "%Y-%m-%d", date: "$$holiday.date" } }, "$_id.date"] }
+                          }
+                        },
+                        0
+                      ]
+                    }
+                  },
+                  in: {
+                    title: "$$matchedHoliday.title",
+                    date: "$$matchedHoliday.date"
+                  }
+                }
+              },
+              else: null
+            }
+          }
+        }
+      },
+      { $sort: { date: -1, "guard.name": 1 } }
+    ];
+
+    const result = await Attendance.aggregate(pipeline);
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Summary_fetched_successfully",
+      result
+    );
+  } catch (error: any) {
+    console.error("Get attendance summary error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   checkIn,
   checkOut,
   manualAttendance,
   getAttendanceList,
   getGuardAttendanceList,
+  getAttendanceSummary
 };

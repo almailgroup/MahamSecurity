@@ -1,5 +1,6 @@
 import { Router } from "express";
 import userRoutes from "./user";
+import attendanceRoutes from "./attendance";
 import guardRoutes from "./guard/guardRoutes";
 import companyRouter from "./company/companyRouter";
 import { use } from "../utils/common";
@@ -14,7 +15,6 @@ import schedulingRouter from "./scheduling/schedulingRoutes";
 import countryRouter from "./common/countryRouter";
 import leavePolicyRouter from "./leavePolicy/leavePolicyRouter";
 import leaveSettingRouter from "./leaveSetting/leaveSettingRouter";
-import attendanceRouter from "./attendance/attendanceRoutes";
 import leaveRoutes from "./attendance/leaveRoutes";
 import holidaySettingRouter from "./holiday/holidaySettingRouter";
 import availabilitySettingRouter from "./availability/availabilitySettingRouter";
@@ -36,7 +36,7 @@ router.use('/scheduling', schedulingRouter)
 router.use('/countries', countryRouter)
 router.use('/leave-policy', leavePolicyRouter)
 router.use('/leave-setting', leaveSettingRouter)
-router.use('/attendance', attendanceRouter)
+router.use('/attendance', attendanceRoutes)
 router.use('/leave', leaveRoutes)
 router.use('/holiday-setting', holidaySettingRouter)
 router.use('/availability-setting',availabilitySettingRouter)

@@ -1,13 +1,13 @@
 import { startAutoCheckoutJob, stopAutoCheckoutJob } from './autoCheckout';
-
+import { initializeDailyAttendanceCron } from './dailyAttendanceCronService';
 export const initializeCronJobs = () => {
     // Start the auto checkout job
     startAutoCheckoutJob();
-    console.log('Auto checkout cronjob started');
+    initializeDailyAttendanceCron();
 };
 
 export const stopCronJobs = () => {
     // Stop the auto checkout job
     stopAutoCheckoutJob();
-    console.log('Auto checkout cronjob stopped');
+    // stopDailyAttendanceCron();
 }; 

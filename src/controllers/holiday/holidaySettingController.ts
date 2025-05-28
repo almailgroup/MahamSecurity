@@ -1,10 +1,7 @@
 import { Request, Response } from "express";
-import { UserPayload } from "../../utils/interface/user";
 import { HolidaySetting } from "../../models/holidaySettingModel";
-import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
-import { UserType } from "../../utils/enum";
 import { getCompanyId } from "../../utils/helper/userHelper";
 
 export const upsertHolidaySettings = async (req: Request, res: Response) => {
