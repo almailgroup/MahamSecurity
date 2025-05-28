@@ -114,6 +114,7 @@ const ADMIN_API_URL = {
 
   //visitor 
   visitorLog: path(BASE_URL, "/visitor/get-visitors"),
+  deleteVisitor: path(BASE_URL, "/visitor/delete-visitor"),
   //leave setting
   leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
   createLeaveSetting: path(BASE_URL, "/leave-setting/add-leave-setting"),
