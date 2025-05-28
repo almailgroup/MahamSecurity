@@ -89,7 +89,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                 <H2 className="">Weekly Schedule</H2>
                             </div>
 
-                            <Card className="overflow-hidden shadow-xl border-0 bg-white/80 dark:bg-white/20 backdrop-blur-sm ">
+                            <Card className="overflow-hidden shadow-xl border-solid bg-white/80 dark:bg-white/20">
                                 <CardHeader className="bg-gradient-to-r from-primary/80  via-primary/50 to-primary/80 dark:from-secondary/80 text-white relative overflow-hidden p-2 xl:p-4">
                                     <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
                                     <div className="relative flex items-center justify-between">
@@ -108,7 +108,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                 </CardHeader>
 
-                                <CardContent className="p-2 xl:p-4 bg-border">
+                                <CardContent className="p-2 xl:p-4 dark:bg-border">
                                     <div className="divide-y divide-white">
                                         {DAYS.map((day, index) => (
                                             <div
