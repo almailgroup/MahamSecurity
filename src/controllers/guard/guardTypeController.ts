@@ -3,7 +3,6 @@ import { GuardType } from "../../models/guardTypeModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserPayload } from "../../utils/interface/user";
 import { Guard } from "../../models/guardModel";
 import { Types } from "mongoose";
 import { getCompanyId } from "../../utils/helper/userHelper";

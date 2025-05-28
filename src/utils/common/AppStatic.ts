@@ -28,7 +28,8 @@ const modelConstants = {
   AvailabilitySettingModal: "AvailabilitySetting",
   LeavePolicyModal: "LeavePolicy",
   AttendanceModel: "Attendance",
-  LeaveModel: "Leave"
+  LeaveModel: "Leave",
+  DailyAttendance: "DailyAttendance"
 };
 
 export default { modelConstants };

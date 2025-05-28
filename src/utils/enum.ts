@@ -43,3 +43,17 @@ export enum tokenVerificationType {
   VERIFY_OLD_CREDS = 2,
   VERIFY_NEW_CREDS = 3
 }
+
+export enum DailyAttendanceStatus {
+  PRESENT = 1,
+  ABSENT = 2,
+  LEAVE = 3,
+  HOLIDAY = 4,
+  CMP_NOT_AVAILABLE = 5,
+  SCHEDULED = 6,
+}
+
+export enum DailyAttendanceType {
+  AUTO = 1,
+  MANUAL = 2,
+}

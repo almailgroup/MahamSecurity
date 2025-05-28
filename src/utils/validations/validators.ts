@@ -15,6 +15,7 @@ import leaveValidator from "./leave/leaveValidator";
 import attendanceValidator from "./attendance/attendanceValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
+import dailyAttendanceValidator from "./attendance/dailyAttendanceValidator";
 
 export default {
   // User auth validator
@@ -87,4 +88,7 @@ export default {
 
   //availability setting validator
   availabilitySettingValidator: availabilitySettingValidator.availabilitySettingValidator,
+
+  //daily attendance validator
+  updateDailyAttendanceStatus: dailyAttendanceValidator.updateDailyAttendanceStatus,
 };

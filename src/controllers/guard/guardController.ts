@@ -16,6 +16,7 @@ import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import fs from "fs";
 import path from "path";
+import { updateDailyAttendanceForGuardStatus } from "../../utils/helper/dailyAttendanceHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -129,9 +130,8 @@ async function getAllGuards(req: Request, res: Response) {
     };
 
     if (isActive === "1" || isActive === "2") {
-      matchStage.isActive = +isActive
+      matchStage.isActive = +isActive;
     }
-
 
     if (search) {
       const regex = { $regex: search, $options: "i" };
@@ -183,7 +183,7 @@ async function getAllGuards(req: Request, res: Response) {
             {
               $match: {
                 type: UserDocumentType.ADD_GURD,
-                isDeleted: 0
+                isDeleted: 0,
               },
             },
           ],
@@ -270,8 +270,8 @@ async function getGuardById(req: Request, res: Response) {
           _id: new mongoose.Types.ObjectId(guardId),
           companyId: companyIdFromUser,
           userType: UserType.GUARD,
-          isDeleted: 0
-        }
+          isDeleted: 0,
+        },
       },
 
       // Lookup from guards collection
@@ -280,8 +280,8 @@ async function getGuardById(req: Request, res: Response) {
           from: "guards",
           localField: "_id",
           foreignField: "user",
-          as: "guard"
-        }
+          as: "guard",
+        },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
 
@@ -291,8 +291,8 @@ async function getGuardById(req: Request, res: Response) {
           from: "guardtypes",
           localField: "guard.guardType",
           foreignField: "_id",
-          as: "guardType"
-        }
+          as: "guardType",
+        },
       },
       { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
 
@@ -307,11 +307,11 @@ async function getGuardById(req: Request, res: Response) {
             {
               $match: {
                 type: UserDocumentType.ADD_GURD,
-                isDeleted: 0
-              }
-            }
-          ]
-        }
+                isDeleted: 0,
+              },
+            },
+          ],
+        },
       },
 
       // Project final fields
@@ -338,15 +338,15 @@ async function getGuardById(req: Request, res: Response) {
             weight: "$guard.weight",
             joinDate: "$guard.joinDate",
             notes: "$guard.notes",
-            language: "$guard.language"
+            language: "$guard.language",
           },
           guardType: {
             _id: "$guardType._id",
-            title: "$guardType.title"
+            title: "$guardType.title",
           },
-          guardDocuments: 1
-        }
-      }
+          guardDocuments: 1,
+        },
+      },
     ];
 
     const [guard] = await User.aggregate(pipeline);
@@ -549,6 +549,12 @@ async function updateGaurdStatus(req: Request, res: Response) {
     // Update status
     guard.isActive = newStatus;
     await guard.save();
+
+    // Update daily attendance records for the guard
+    await updateDailyAttendanceForGuardStatus(
+      guardId,
+      newStatus === 1 // isActive = true if newStatus is 1
+    );
 
     const message =
       newStatus === 1

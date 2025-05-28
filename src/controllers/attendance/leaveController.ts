@@ -9,7 +9,8 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { LeaveSetting } from "../../models/leaveSettingModel";
 import { User } from "../../models/userModel";
-import { ObjectId } from 'mongoose';
+import moment from "moment-timezone";
+import { updateDailyAttendanceForLeave } from "../../utils/helper/dailyAttendanceHelper";
 
 export const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -228,7 +229,7 @@ export const getLeaveList = async (req: Request, res: Response) => {
     // Filter out leaves where user doesn't match search filter
     const filteredLeaves = leaves.filter(l => l.userId);
 
-    // Count total leaves matching query (excluding search filter on user, as it’s separate)
+    // Count total leaves matching query (excluding search filter on user, as it's separate)
     const totalLeaves = await Leave.countDocuments(query);
 
     const meta = {
@@ -255,16 +256,20 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
     const approvedBy = companyId;
 
     // Validate user exists
-    const approvingUser = await User.findOne({ _id: new mongoose.Types.ObjectId(approvedBy), isDeleted: 0 });
-    if (!approvingUser) {
-      return throwError("leave.Approving_user_not_found", StatusCodes.NOT_FOUND, "Logged-in user not found");
-    }
+    // const approvingUser = await User.findOne({ _id: new mongoose.Types.ObjectId(approvedBy), isDeleted: 0 });
+    // if (!approvingUser) {
+    //   return throwError("leave.Approving_user_not_found", StatusCodes.NOT_FOUND, "Logged-in user not found");
+    // }
 
     // Validate leave
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 });
     if (!leave) {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
+
+    // Update daily attendance records for rejected leave
+    const startDate = moment(leave.startDate).utc().startOf('day').toDate();
+    const endDate = moment(leave.endDate).utc().endOf('day').toDate();
 
     // If rejectionReason is present, reject the leave
     if (rejectionReason) {
@@ -277,6 +282,10 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
       leave.approvedAt = new Date();
       leave.rejectionReason = rejectionReason;
       await leave.save();
+
+
+      // Find and update daily attendance records
+      await updateDailyAttendanceForLeave(leave.userId, leaveId, startDate, endDate, false,leave.durationType);
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected");
     }
@@ -292,6 +301,9 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
     leave.rejectionReason = null;
     await leave.save();
 
+    // Find and update daily attendance records
+    await updateDailyAttendanceForLeave(leave.userId, leaveId, startDate, endDate, true,leave.durationType);
+
     return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved");
 
   } catch (error: any) {
@@ -303,8 +315,6 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
     );
   }
 };
-
-
 
 // Get leave details
 export const getLeaveDetails = async (req: Request, res: Response) => {
@@ -329,7 +339,6 @@ export const getLeaveDetails = async (req: Request, res: Response) => {
     );
   }
 };
-
 
 export default {
   applyLeave,
