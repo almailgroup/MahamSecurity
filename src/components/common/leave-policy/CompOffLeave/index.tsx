@@ -7,23 +7,27 @@ import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TermsAndConditionValidationSchema } from "@/validation/validations";
+import { LeavePolicyValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
 import { listLeavePolicy, addUpdateLeavePolicy, } from "@/actions/leavePolicy";
 import permissionProvider from "@/context/PermissionProvider";
 
-const CompOffLeaveContainer = () => {
+interface Props {
+    t: (key: string) => string;
+    title: string;
+}
+
+const CompOffLeaveContainer = ({ t, title }: Props) => {
     const { admin, permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
-
-    const queryKey = useMemo(() => ["termsAndConditionApi"], []);
     const [compOffLeaveDataNew, setCompOffLeaveDataNew] = useState<any>();
+    
     const {
         refetch,
         isFetching: isLoadingTermAndCondition,
     } = useQuery(
-        queryKey,
+        useMemo(() => ["get-leave-policy"], []),
         async () => {
             const response = await listLeavePolicy(3);
             setCompOffLeaveDataNew(response?.data);
@@ -64,17 +68,17 @@ const CompOffLeaveContainer = () => {
             leaveType: 3,
         },
         enableReinitialize: true,
-        // validate: async (values) => {
-        //   try {
-        //     TermsAndConditionValidationSchema.parse(values);
-        //     return {};
-        //   } catch (error: any) {
-        //     return error.errors.reduce((acc: any, curr: any) => {
-        //       acc[curr.path[0]] = curr.message;
-        //       return acc;
-        //     }, {});
-        //   }
-        // },
+        validate: async (values) => {
+            try {
+                LeavePolicyValidationSchema.parse(values);
+                return {};
+            } catch (error: any) {
+                return error.errors.reduce((acc: any, curr: any) => {
+                    acc[curr.path[0]] = curr.message;
+                    return acc;
+                }, {});
+            }
+        },
         onSubmit: async (values) => {
             setBtnLoading(true);
             await updateCompOffLeave(values);

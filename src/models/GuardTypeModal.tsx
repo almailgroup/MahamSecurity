@@ -24,24 +24,28 @@ import { guardTypeValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 
 
-interface GuardTypeModalProps {
-    open: boolean;
-    close: () => void;
-    editGuardTypeData?: any;
+interface AddGuardTypeData  {
+    _id: string;
+    title?: string;
+    guardTypeId?:string
 }
 
+interface Props {
+    open: boolean;
+    close: () => void;
+    editGuardTypeData: AddGuardTypeData  | null;
+    t: (key: string) => string
+}
 
-const GuardTypeModal: FC<GuardTypeModalProps> = ({
+const GuardTypeModal: FC<Props> = ({
     open,
     close,
-    editGuardTypeData,
+    editGuardTypeData, t
 
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
-    const { lng } = useParams();
-    const { t } = useTranslation(lng, "validations");
     const guardTypeSchema = guardTypeValidationSchema(t);
 
     const formik = useFormik({

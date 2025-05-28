@@ -989,3 +989,17 @@ export const schedulingEditValidationSchema = (t: any) =>
       .array(z.string().trim())
       .optional()
   });
+
+
+  export const LeavePolicyValidationSchema = z.object({
+  description: z
+    .string()
+    .nonempty({ message: "Description is required." })
+    .refine(
+      (value) => {
+        const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+        return cleanValue.length > 0;
+      },
+      { message: "Description is required." }
+    ),
+});

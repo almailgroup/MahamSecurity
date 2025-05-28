@@ -17,12 +17,12 @@ import Swal from "sweetalert2";
 import { useMutation } from 'react-query';
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
-import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "next/navigation"
+import { handleApiError } from "@/lib/validation"
 
 
 type Props = {};
@@ -33,7 +33,7 @@ type guardType = {
     isActive: boolean
 }
 
-const GuardTypeList = ({ }: Props) => {
+const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
 
     const [guardTypeModal, setGuardTypeModal] = useState(false);
@@ -50,12 +50,7 @@ const GuardTypeList = ({ }: Props) => {
 
     // 👇 Memoize the query key
 
-    const {
-        data: guardTypeData,
-        isFetching,
-        isLoading,
-        refetch,
-    } = useQuery(
+    const {data: guardTypeData, isFetching, isLoading,refetch} = useQuery(
         useMemo(
             () => ["guardTypeList", searchText, currentPage, limit, statusFilter],
             [searchText, currentPage, limit, statusFilter]
@@ -73,6 +68,9 @@ const GuardTypeList = ({ }: Props) => {
             };
 
             const response = await getGuardTypeList(params);
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             setTotal(response.meta.total);
             return response;
         },
@@ -275,7 +273,7 @@ const GuardTypeList = ({ }: Props) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status"/>
+                            <SelectValue placeholder="Select Status" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
@@ -299,6 +297,7 @@ const GuardTypeList = ({ }: Props) => {
                     open={guardTypeModal}
                     close={handleModalClose}
                     editGuardTypeData={editGuardTypeData}
+                    t={t}
                 />
             )}
 

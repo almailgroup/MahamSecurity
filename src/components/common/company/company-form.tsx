@@ -11,7 +11,6 @@ import CompanyModal from "@/models/CompanyModal"
 import Swal from "sweetalert2"
 import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
-import { t } from "i18next"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
@@ -26,7 +25,7 @@ type Company = {
     email: string
 }
 
-const CompanyList = () => {
+const CompanyList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -118,9 +117,6 @@ const CompanyList = () => {
     }
 
     const handleChangeStatus = async (data: UpdateCompanyStatusPayload) => {
-
-        console.log("data data", data._id);
-
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"} ${data?.name} ?`,
@@ -134,7 +130,7 @@ const CompanyList = () => {
         if (confirmed.isConfirmed) {
             try {
                 const newStatus = data.isActive === 1 ? 2 : 1;
-                await updateCompanyStatusApi({ userId: data._id });
+                await updateCompanyStatusApi(data);
 
                 Swal.fire(
                     "Success",
@@ -163,7 +159,7 @@ const CompanyList = () => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteCompanyApi({ userId: data._id })
+                    await deleteCompanyApi(data)
                     Swal.fire("Success", `${data.name} company deleted successfully`, "success")
                     return true
                 } catch (error: any) {
@@ -325,6 +321,7 @@ const CompanyList = () => {
                     open={companyModal}
                     close={handleModalClose}
                     editDeviceData={editDeviceData}
+                    t={t}
                 />
             )}
 
