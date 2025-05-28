@@ -79,9 +79,9 @@ export const createVisitor = async (req: Request, res: Response) => {
 
 export const getVisitor = async (req: Request, res: Response) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page as string)
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
     // Optional filters by guard or site (if needed)
@@ -156,8 +156,7 @@ export const getVisitor = async (req: Request, res: Response) => {
         $facet: {
           data: [
             { $sort: { createdAt: -1 } },
-            { $skip: skip },
-            { $limit: limit },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
                 // Exclude fields if necessary or include all fields
@@ -179,8 +178,8 @@ export const getVisitor = async (req: Request, res: Response) => {
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit : limit || total,
     });
   } catch (error: any) {
     return await prepareErrorResponse(
