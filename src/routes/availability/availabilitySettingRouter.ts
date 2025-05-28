@@ -11,7 +11,7 @@ const availabilitySettingRoutesArray: RouteProps[] = [
     method: "post",
     path: "/set-availability-setting",
     handler: availabilitySettingController.upsertAvailabilitySetting,
-    validation: validation("availabilitySettingValidator"),
+    // validation: validation("availabilitySettingValidator"),
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
