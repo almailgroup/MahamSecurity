@@ -94,7 +94,9 @@
     "address": "Address",
     "enter_address": "Enter address",
     "holiday_setting": "Holiday Settings",
-    "availability_setting": "Availability Settings"
+    "availability_setting": "Availability Settings",
+    "leave_setting": "Leave Settings"
+
   },
   "authenticator": {
     "title": "Google Authenticator",

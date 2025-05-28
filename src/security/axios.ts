@@ -112,6 +112,10 @@ const ADMIN_API_URL = {
   availabilitySetting: path(BASE_URL, "/availability-setting/set-availability-setting"),
   getAvailabilitySetting: path(BASE_URL, "/availability-setting/get-availability-setting"),
 
+  //leave setting
+  leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
+  createLeaveSetting: path(BASE_URL, "/leave-setting/add-leave-setting"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

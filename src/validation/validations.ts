@@ -989,3 +989,29 @@ export const schedulingEditValidationSchema = (t: any) =>
       .array(z.string().trim())
       .optional()
   });
+
+export const leaveSettingValidationSchema = (t: any) =>
+  z.object({
+    annualPaidLeave: z
+      .number()
+      .min(0, { message: t("leavesetting.annualpaidleave_min") })
+      .max(365, { message: t("leavesetting.annualpaidleave_max") })
+      .refine((val) => !isNaN(val), {
+        message: t("leavesetting.annualpaidleave_required"),
+      }),
+    annualCompOffsLeave: z
+      .number()
+      .min(0, { message: t("leavesetting.annualcompoffsleave_min") })
+      .max(365, { message: t("leavesetting.annualcompoffsleave_max") })
+      .refine((val) => !isNaN(val), {
+        message: t("leavesetting.annualcompoffsleave_required"),
+      }),
+    annualFloaterLeave: z
+      .number()
+      .min(0, { message: t("leavesetting.annualfloaterleave_min") })
+      .max(365, { message: t("leavesetting.annualfloaterleave_max") })
+      .refine((val) => !isNaN(val), {
+        message: t("leavesetting.annualfloaterleave_required"),
+      })
+  });
+
