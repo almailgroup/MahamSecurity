@@ -47,12 +47,9 @@ export const instructionValidator = (req: Request) =>
 export const updateInstructionValidator = (req: Request) =>
   z
     .object({
-      instructionId: z
+      _id: z
         .string({ required_error: req.t("validation.id_required") })
         .min(2, req.t("validation.id_required")),
-      site: z
-        .string({ required_error: req.t("validation.site_required") })
-        .min(2, req.t("validation.site_required")),
       title: z.preprocess(
         val => (val === "" ? undefined : val),
         z
@@ -68,13 +65,13 @@ export const updateInstructionValidator = (req: Request) =>
       ),
     })
     .superRefine(async (data, ctx) => {
-      if (data.title && data.instructionId && data.site) {
+      if (data.title && data._id) {
         const existingTitle = await validateUniqueTitle({
           title: data.title,
-          instructionId: data.instructionId,
-          site: data.site,
+          site: req.body.site,
           userId: req.user._id.toString(),
         });
+        
 
         if (existingTitle) {
           ctx.addIssue({

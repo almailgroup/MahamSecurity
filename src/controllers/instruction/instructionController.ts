@@ -79,27 +79,24 @@ export const getInstructions = async (req: Request, res: Response) => {
 
 export const updateInstruction = async (req: Request, res: Response) => {
   try {
+    const { _id, title, description, site } = req.body;
     const userId = (req.user as UserPayload)._id;
-    const { site, instructionId, title, description } = req.body;
 
-    if (!instructionId) {
+    const instruction = await Instruction.findOne({ _id, company: userId, isDeleted: 0 });
+
+    if (!instruction) {
       return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (site) {
-      const findSite = await findUserByType(site, UserType.SITES)
-      if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
-    }
+    const updateData: any = {};
+    if (title) updateData.title = title;
+    if (description !== undefined) updateData.description = description;
 
-    const updatedInstruction = await Instruction.findOneAndUpdate(
-      { _id: instructionId, company: userId, isDeleted: 0 },
-      { $set: { site, title, description } },
-      { new: true }
+    await Instruction.findByIdAndUpdate(
+      _id,
+      { $set: updateData },
+      { new: true}
     );
-
-    if (!updatedInstruction) {
-      return await prepareErrorResponse(req, res, "instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
-    }
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_updated");
   } catch (error: any) {
@@ -111,6 +108,9 @@ export const updateInstruction = async (req: Request, res: Response) => {
     );
   }
 };
+
+
+
 
 export const deleteInstruction = async (req: Request, res: Response) => {
   try {
