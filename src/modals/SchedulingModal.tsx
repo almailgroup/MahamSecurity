@@ -35,11 +35,19 @@ const ShiftingModal: FC<Props> = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const [listSiteData, setListSiteData] = useState<any>([]);
     const [selectedSiteId, setSelectedSiteId] = useState<string>("");
+
+    // Check if fields should be disabled (when editing and fromDate is less than current date)
+    const shouldDisableFields = useMemo(() => {
+        if (!editData?.fromDate) return false;
+        const fromDate = new Date(editData.fromDate).toISOString().split("T")[0];
+        return fromDate < todayDate;
+    }, [editData?.fromDate]);
+
     const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t);
     const { data: siteData, refetch: listSiteIsFetching, isFetching } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
-            const response = await sitesList({})
+            const response = await sitesList({ isActive: "1" })
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -56,7 +64,7 @@ const ShiftingModal: FC<Props> = ({
         useMemo(() => ["shift-list", selectedSiteId], [selectedSiteId]),
         async () => {
             if (selectedSiteId) {
-                const response = await shiftingList({ siteId: selectedSiteId })
+                const response = await shiftingList({ siteId: selectedSiteId, isActive: "1" })
                 return response?.data
             }
             return null;
@@ -70,7 +78,7 @@ const ShiftingModal: FC<Props> = ({
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
         async () => {
-            const response = await getGuardList({})
+            const response = await getGuardList({ isActive: "1" })
             return response?.data
         },
         {
@@ -158,6 +166,8 @@ const ShiftingModal: FC<Props> = ({
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
+            console.log("Submitting values:", values);
+            
             setBtnLoading(true);
             if (editData) {
                 await editSchedulingApi(values)
@@ -187,12 +197,21 @@ const ShiftingModal: FC<Props> = ({
     const handleSiteChange = (siteId: string) => {
         setFieldValue("siteId", siteId);
         setSelectedSiteId(siteId);
+
+        // Clear the siteId error and reset touched state
+        setFieldError("siteId", "");
+        setFieldTouched("siteId", false);
+
         // Reset shift and instructions selection when site changes
         setFieldValue("shiftId", "");
         setFieldValue("instructions", []);
+
+        // Also clear errors for dependent fields since they're being reset
+        setFieldError("shiftId", "");
+        setFieldError("instructions", "");
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
     return (
         <>
@@ -224,6 +243,7 @@ const ShiftingModal: FC<Props> = ({
                                             <Select
                                                 value={getFieldProps("guardId").value}
                                                 onValueChange={(value) => setFieldValue("guardId", value)}
+                                                disabled={shouldDisableFields}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -247,6 +267,7 @@ const ShiftingModal: FC<Props> = ({
                                             <Select
                                                 value={getFieldProps("siteId").value}
                                                 onValueChange={handleSiteChange}
+                                                disabled={shouldDisableFields}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("shifting.select_site")} />
@@ -270,7 +291,7 @@ const ShiftingModal: FC<Props> = ({
                                             <Select
                                                 value={getFieldProps("shiftId").value}
                                                 onValueChange={(value) => setFieldValue("shiftId", value)}
-                                                disabled={!selectedSiteId || shiftIsFetching}
+                                                 disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_shift")} />

@@ -1,0 +1,377 @@
+"use client"
+import { Button } from "@/components/ui/button"
+import { Check, Cross, Edit, EyeIcon, Plus, Trash2, X } from "lucide-react"
+import { useMemo, useState } from "react"
+import { useMutation, useQuery } from "react-query"
+import Loading from "../loader"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import Swal from "sweetalert2"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge"
+import { useRouter } from "next/navigation"
+import { handleApiError } from "@/lib/validation"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload } from "@/actions/schedulingAction"
+import moment from "moment"
+import { sitesList } from "@/actions/siteAction"
+import { getGuardList } from "@/actions/authAction"
+import DatePickerRange from "@/components/ui/DatePicker"
+import { leaveList } from "@/actions/leaveAction"
+
+const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0)
+    const [openModal, setOpenModal] = useState(false)
+    const [editData, setEditData] = useState<SchedulingPayload | null>(null);
+    const [filterOption, setFilterOption] = useState("");
+    const [siteId, setSiteId] = useState<string>("");
+    const [guardId, setGuardId] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+    const router = useRouter();
+
+    const { data: guardData } = useQuery(
+        useMemo(() => ["guard-list"], []),
+        async () => {
+            const response = await getGuardList({})
+            return response?.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    const { data: listData, isFetching, refetch } = useQuery(
+        // useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, guardId, endDate], [currentPage, limit, searchText, filterOption, guardId, endDate]),
+        useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+        async () => {
+            const response = await leaveList({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                status: filterOption,
+                // guardId: guardId,
+                // fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                // toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+            })
+            console.log("Leave List Response:", response);
+
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    // Handle search input
+    const handleSearch = (value: string) => {
+        setSearchText(value)
+        setCurrentPage(1) // Reset to first page when searching
+    }
+
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page)
+    }
+
+    // Handle rows per page change
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit)
+        setCurrentPage(1) // Reset to first page when changing limit
+    }
+
+    const handleEditData = (data: SchedulingPayload) => {
+        setEditData(data)
+        setOpenModal(true)
+    }
+    const handleViewData = (data: any) => {
+        router.push(`leave/details?id=${data?._id}`);
+    }
+
+    // Handle modal close
+    const handleModalClose = () => {
+        setOpenModal(false)
+        setEditData(null)
+    }
+    // update status
+    const { mutateAsync: updateStatusApi } = useMutation(
+        async (data: SchedulingPayload) => {
+            return await cancelScheduling(data?._id);
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error('Delete role error:', error);
+            }
+        }
+    );
+
+    const handleChangeStatus = async (data: SchedulingPayload) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want to ${data.isCancel === 1 ? "cancelled" : "no cancel"} this scheduling?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await updateStatusApi(data);
+                    Swal.fire(
+                        "Success",
+                        `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "no cancel"} successfully`,
+                        "success"
+                    );
+                    return true;
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
+    // Handle delete 
+    const { mutateAsync: deleteSchedulingApi } = useMutation(
+        async (data: SchedulingPayload) => {
+            return await deleteScheduling(data?._id);
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error('Delete role error:', error);
+            }
+        }
+    );
+
+    const handleDelete = async (data: SchedulingPayload) => {
+        await Swal.fire({
+            title: "Are you sure?",
+            text: `You want to delete this scheduling?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await deleteSchedulingApi(data);
+                    Swal.fire("Success", `This scheduling has been deleted successfully`, "success")
+                    return true
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete shift", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        })
+    }
+
+    // Define table columns
+    const columns: ColumnDef<SchedulingPayload>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "userId.name",
+            header: t("leave.user_name"),
+        },
+        {
+            accessorKey: "leaveType",
+            header: t("leave.leave_type"),
+        },
+        {
+            accessorKey: "totalDays",
+            header: t("leave.total_days"),
+        },
+        {
+            accessorKey: "startDate",
+            header: t("leave.start_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
+            },
+        },
+        {
+            accessorKey: "endDate",
+            header: t("leave.end_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
+            },
+        },
+        {
+            accessorKey: "status",
+            header: t("general_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const variants: any = { 1: "lightWarning", 2: "lightSuccess", 3: "lightDanger" };
+                const labels: any = { 1: t("leave.pending"), 2: t("leave.approved"), 3: t("leave.rejected") };
+
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        <Badge variant={variants[data?.status]}>
+                            {labels[data?.status] || "-"}
+                        </Badge>
+                    </button>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSuccess" onClick={() => handleEditData(row.original)}>
+                                        <Check size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.approved")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleEditData(row.original)}>
+                                        <X size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.rejected")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
+    ]
+
+    return (
+        <>
+            <DataTable
+                columns={columns}
+                data={listData || []}
+                searchKey="guard.name site.name shift.shiftName"
+                searchPlaceholder={t("general_module.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerFilters={
+                    <>
+                        <Select
+                            value={filterOption}
+                            onValueChange={(value) => {
+                                setFilterOption(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder="Select Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">All</SelectItem>
+                                    <SelectItem value="1">Pending</SelectItem>
+                                    <SelectItem value="2">Approved</SelectItem>
+                                    <SelectItem value="3">Rejected</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={guardId}
+                            onValueChange={(value: string) => {
+                                setGuardId(value === "all" ? "" : value);
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("scheduling.select_guard")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">All</SelectItem>{" "}
+                                    {guardData?.map((guard: any) => (
+                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                            {guard.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        {/* <DatePickerRange
+                            noMaxDate={true}
+                            startDate={startDate}
+                            endDate={endDate}
+                            setStartDate={setStartDate}
+                            setEndDate={setEndDate}
+                        /> */}
+                    </>
+                }
+            />
+        </>
+    )
+}
+
+export default LeaveDetails
