@@ -44,13 +44,13 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
-    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [statusFilter, setStatusFilter] = useState("");
     const router = useRouter();
 
 
     // 👇 Memoize the query key
 
-    const {data: guardTypeData, isFetching, isLoading,refetch} = useQuery(
+    const { data: guardTypeData, isFetching, isLoading, refetch } = useQuery(
         useMemo(
             () => ["guardTypeList", searchText, currentPage, limit, statusFilter],
             [searchText, currentPage, limit, statusFilter]
@@ -127,23 +127,31 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
+
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `${data.title} ${data.isActive == 1 ? "inactive" : "active"
+                            } successfully`,
+                            "success"
+                        );
+                        refetch();
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
         });
-
-        if (confirmed.isConfirmed) {
-            try {
-                await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
-
-                Swal.fire(
-                    "Success",
-                    `${data.title} ${data.isActive == 1 ? "inactive" : "active"
-                    } successfully`,
-                    "success"
-                );
-                refetch()
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to update status", "error");
-            }
-        }
     };
 
     const handleDelete = async (data: DeleteGuardTypePayload) => {

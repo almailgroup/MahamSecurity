@@ -27,7 +27,7 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
         refetch,
         isFetching: isLoadingTermAndCondition,
     } = useQuery(
-        useMemo(() => ["get-leave-policy"], []),
+       useMemo(() => ["get-leave-policy", 2], []),
         async () => {
             const response = await listLeavePolicy(2);
             setUnpaidLeaveDataNew(response?.data);

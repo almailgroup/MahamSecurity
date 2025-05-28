@@ -531,7 +531,7 @@ export interface AddGuardPayload {
   dateOfBirth: Date | null;
   height: string;
   weight: string;
-  language: string;
+//   language: string;
   guard: string;
   guardType: string;
   joinDate: Date | null;
@@ -574,7 +574,7 @@ export interface UpdateGuardPayload {
   dateOfBirth: Date | null;
   height: string;
   weight: string;
-  language: string;
+//   language: string;
   guard: string;
   guardType: string;
   joinDate: Date | null;

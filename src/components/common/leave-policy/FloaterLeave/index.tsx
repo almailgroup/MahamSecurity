@@ -27,7 +27,7 @@ const FloaterLeaveContainer = ({ t, title }: Props) => {
     refetch,
     isFetching: isLoadingTermAndCondition,
   } = useQuery(
-    useMemo(() => ["get-leave-policy"], []),
+    useMemo(() => ["get-leave-policy", 4], []),
     async () => {
       const response = await listLeavePolicy(4);
       setFloaterLeaveDataNew(response?.data);

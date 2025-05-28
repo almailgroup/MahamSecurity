@@ -100,7 +100,7 @@ const ADMIN_API_URL = {
   deleteInstruction: path(BASE_URL, "/instruction/delete-instruction"),
   updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
 
- // leave-policy
+  // leave-policy
   listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy"),
   addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy"),
 
@@ -118,6 +118,10 @@ const ADMIN_API_URL = {
   //leave setting
   leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
   createLeaveSetting: path(BASE_URL, "/leave-setting/add-leave-setting"),
+
+  // leave
+  leaveList: path(BASE_URL, "/leave/leave-list"),
+  approvedRejectLeave: path(BASE_URL, "/leave/update-leave-status"),
 
 };
 

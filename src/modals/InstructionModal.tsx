@@ -228,6 +228,7 @@ const InstructionModal: FC<Props> = ({
                                             <Select
                                                 value={getFieldProps("site").value}
                                                 onValueChange={(value) => setFieldValue("site", value)}
+                                                disabled={!!editData}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
                                                     <SelectValue placeholder={t("instruction.select_site")} />

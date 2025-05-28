@@ -414,7 +414,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                         <p className="text-gray-400 text-xs mt-1">Click on calendar to add dates</p>
                                                     </div>
                                                 ) : (
-                                                    <div className="space-y-3 max-h-80 overflow-y-auto">
+                                                    <div className="space-y-3 max-h-[420px] overflow-y-auto">
                                                         {selectedDates.map((selectedDate) => (
                                                             <div
                                                                 key={selectedDate.date}
