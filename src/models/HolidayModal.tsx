@@ -64,13 +64,13 @@ const HolidayModal: FC<HolidayModalProps> = ({
                 </DialogHeader>
                 <div className="space-y-4">
                     <div>
-                        <Label className="text-sm font-medium text-gray-700">Selected Date</Label>
-                        <div className="mt-1 text-lg font-semibold text-gray-900">
+                        <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Selected Date</Label>
+                        <div className="mt-1 text-lg font-semibold text-gray-900 dark:text-white/90">
                             {selectedDay && `${MONTHS[currentMonth]} ${selectedDay}, ${currentYear}`}
                         </div>
                     </div>
                     <div>
-                        <Label htmlFor="holiday-title" className="text-sm font-medium text-gray-700">
+                        <Label htmlFor="holiday-title" className="text-sm font-medium text-gray-700 dark:text-white/90 mb-2">
                             Holiday Title
                         </Label>
                         <Input
@@ -78,17 +78,17 @@ const HolidayModal: FC<HolidayModalProps> = ({
                             value={leaveTitle}
                             onChange={(e) => setLeaveTitle(e.target.value)}
                             placeholder="Leave title"
-                            className="mt-1 h-11 rounded-lg border-gray-300 focus:border-orange-500 focus:ring-orange-500"
+                            className="mt-1 h-11 rounded-lg border-gray-300"
                         />
                     </div>
-                    <div className="flex justify-end space-x-2 pt-4">
+                    <div className="flex justify-end space-x-2">
                         <Button variant="outline" onClick={handleClose}>
                             Cancel
                         </Button>
                         <Button
                             onClick={handleAddLeave}
                             disabled={!leaveTitle.trim()}
-                            className="bg-orange-500 hover:bg-orange-600 px-4 py-2 rounded-lg"
+                            className=""
                         >
                             Add Leave
                         </Button>

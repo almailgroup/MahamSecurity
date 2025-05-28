@@ -374,5 +374,23 @@
     "leave_list": "Leave List",
     "add_leave": "Add Leave",
     "edit_leave": "Edit Leave"
+
+  },
+  "visitor":{
+    "visitor":"Visitor",
+    "visitor_list":"Visitor List",
+    "visitor_name":"Visitor Name",
+    "visitor_mobile":"Visitor Mobile",
+    "vehicle_no":"Vehicle No",
+    "visitor_list_name":"Visitor List",
+    "purpose":"Purpose",
+    "check_in":"Check In",
+    "check_out":"Check Out",
+    "notes":"Notes",
+    "actions":"Actions",
+    "paid_leave":"Paid Leave",
+    "unpaid_leave":"Unpaid Leave",
+    "floater_leave":"Floater Leave",
+    "compoff_leave":"CompOff Leave"
   }
 }

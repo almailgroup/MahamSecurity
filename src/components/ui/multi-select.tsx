@@ -143,7 +143,7 @@ export function MultiSelect({
 
             {/* Dropdown */}
             {isOpen && !disabled && (
-                <div className="absolute z-50 w-full mt-1 bg-popover border border-border rounded-md shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto">
                     {filteredOptions.length > 0 ? (
                         <div className="p-1">
                             {filteredOptions.map((option) => (

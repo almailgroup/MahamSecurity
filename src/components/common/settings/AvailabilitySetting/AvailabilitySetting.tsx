@@ -11,6 +11,7 @@ import { AvailabilitySettingsPayload, companyAvailabilitySettings, getAvailabili
 import { handleApiError } from "@/lib/validation"
 import Loading2 from "../../loader2"
 import { toast } from "react-toastify"
+import H2 from "@/components/ui/h2"
 
 const DAYS = [
     { id: 0, name: "Sunday", short: "Sun", color: "from-red-400 to-pink-500" },
@@ -83,13 +84,13 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
             <Card>
                 {isFetching ? <Loading2 /> :
                     <CardContent>
-                        <div className="max-w-lg mx-auto p-6">
-                            <div className="mb-6 text-center">
-                                <h1 className="text-2xl font-bold text-gray-900 mb-2">Weekly Schedule</h1>
+                        <div className="max-w-lg mx-auto">
+                            <div className="mb-4 text-center">
+                                <H2 className="">Weekly Schedule</H2>
                             </div>
 
-                            <Card className="overflow-hidden shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-                                <CardHeader className="bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 text-white relative overflow-hidden">
+                            <Card className="overflow-hidden shadow-xl border-solid bg-white/80 dark:bg-white/20">
+                                <CardHeader className="bg-gradient-to-r from-primary/80  via-primary/50 to-primary/80 dark:from-secondary/80 text-white relative overflow-hidden p-2 xl:p-4">
                                     <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
                                     <div className="relative flex items-center justify-between">
                                         <div className="flex items-center gap-3">
@@ -97,7 +98,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                 <Calendar className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <CardTitle className="text-xl font-bold">Availability</CardTitle>
+                                                <CardTitle className="">Availability</CardTitle>
                                                 <p className="text-purple-100 text-sm">Manage your weekly schedule</p>
                                             </div>
                                         </div>
@@ -107,18 +108,18 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                 </CardHeader>
 
-                                <CardContent className="p-0">
-                                    <div className="divide-y divide-gray-100">
+                                <CardContent className="p-2 xl:p-4 dark:bg-border">
+                                    <div className="divide-y divide-white">
                                         {DAYS.map((day, index) => (
                                             <div
                                                 key={day.id}
-                                                className={`group relative overflow-hidden transition-all duration-300 hover:bg-gradient-to-r hover:from-gray-50 hover:to-purple-50 ${availability.includes(day.id) ? "bg-gradient-to-r from-green-50 to-emerald-50" : ""
+                                                className={`group rounded-lg my-1 relative overflow-hidden transition-all duration-300 hover:bg-gradient-to-r hover:from-secondary/5 dark:from-sidebar hover:to-secondary/15 dark:to-sidebar/20 ${availability.includes(day.id) ? "bg-gradient-to-r from-primary/30 to-primary/10" : ""
                                                     }`}
                                                 style={{
                                                     animationDelay: `${index * 100}ms`,
                                                 }}
                                             >
-                                                <div className="flex items-center justify-between p-6">
+                                                <div className="flex items-center justify-between p-2">
                                                     <div className="flex items-center gap-4">
                                                         <div
                                                             className={`w-12 h-12 rounded-xl bg-gradient-to-br ${day.color} flex items-center justify-center text-white font-bold text-sm shadow-lg transform transition-transform group-hover:scale-110`}
@@ -126,10 +127,10 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                             {day.short}
                                                         </div>
                                                         <div>
-                                                            <h3 className="font-semibold text-gray-900 text-lg">{day.name}</h3>
+                                                            <h3 className="font-semibold text-gray-900 dark:text-white text-lg">{day.name}</h3>
                                                             <div className="flex items-center gap-2 mt-1">
                                                                 <Clock className="w-4 h-4 text-gray-400" />
-                                                                <span className="text-sm text-gray-500">
+                                                                <span className="text-sm text-gray-500 dark:text-gray-300">
                                                                     {availability.includes(day.id) ? "Available" : "Not available"}
                                                                 </span>
                                                             </div>
@@ -141,7 +142,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                             className={`transition-all duration-300 ${availability.includes(day.id) ? "scale-100 opacity-100" : "scale-75 opacity-50"}`}
                                                         >
                                                             {availability.includes(day.id) ? (
-                                                                <CheckCircle2 className="w-6 h-6 text-green-500" />
+                                                                <CheckCircle2 className="w-5 h-5 text-primary" />
                                                             ) : (
                                                                 <XCircle className="w-6 h-6 text-gray-400" />
                                                             )}
@@ -149,21 +150,21 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                         <Switch
                                                             checked={availability.includes(day.id)}
                                                             onCheckedChange={(checked) => handleDayToggle(day.id, checked)}
-                                                            className="data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-green-500 data-[state=checked]:to-emerald-600 scale-110"
+                                                            className=""
                                                         />
                                                     </div>
                                                 </div>
 
-                                                {availability.includes(day.id) && (
+                                                {/* {availability.includes(day.id) && (
                                                     <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-green-400 to-emerald-500"></div>
-                                                )}
+                                                )} */}
                                             </div>
                                         ))}
                                     </div>
 
-                                    <div className="p-6 bg-gradient-to-r from-gray-50 to-purple-50 border-t">
+                                    <div className="p-4 bg-primary-foreground/15 rounded-lg">
                                         <div className="flex items-center justify-between mb-4">
-                                            <div className="text-sm text-gray-600">
+                                            <div className="text-sm text-gray-600 dark:text-gray-300">
                                                 <span className="font-medium">{availableDays} days selected</span>
                                                 <span className="mx-2">•</span>
                                                 <span>{7 - availableDays} days off</span>
@@ -172,7 +173,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                 {DAYS.map((day) => (
                                                     <div
                                                         key={day.id}
-                                                        className={`w-2 h-2 rounded-full transition-all duration-300 ${availability.includes(day.id) ? "bg-green-500 scale-125" : "bg-gray-300"
+                                                        className={`w-2 h-2 rounded-full transition-all duration-300 ${availability.includes(day.id) ? "bg-primary scale-125" : "bg-primary-foreground/50"
                                                             }`}
                                                     />
                                                 ))}
@@ -181,8 +182,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
 
                                         <Button
                                             onClick={handleSave}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
-                                            size="lg"
+                                            className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
                                             disabled={btnLoading}
                                         >
                                             {btnLoading ? <Loader /> : "Save Availability"}
