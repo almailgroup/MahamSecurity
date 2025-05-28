@@ -116,6 +116,9 @@ const ADMIN_API_URL = {
   leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
   createLeaveSetting: path(BASE_URL, "/leave-setting/add-leave-setting"),
 
+  // leave
+  leaveList: path(BASE_URL, "/leave/leave-list"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };
