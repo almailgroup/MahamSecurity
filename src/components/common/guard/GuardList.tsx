@@ -11,13 +11,13 @@ import CompanyModal from "@/models/CompanyModal"
 import Swal from "sweetalert2"
 import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
-import { t } from "i18next"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import moment from "moment"
 import { useRouter } from "next/navigation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { handleApiError } from "@/lib/validation"
 
 
 
@@ -31,7 +31,7 @@ type Guard = {
     guardType: string
 }
 
-const GuardList = () => {
+const GuardList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -69,6 +69,9 @@ const GuardList = () => {
                 isActive: statusFilter,
             };
             const response = await getGuardList(params);
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
             setTotal(response.meta.total);
             return response.data;
         },
@@ -329,15 +332,6 @@ const GuardList = () => {
                 }
 
             />
-
-            {companyModal && (
-                <CompanyModal
-                    open={companyModal}
-                    close={handleModalClose}
-                    editDeviceData={editDeviceData}
-                />
-            )}
-
             {imagePreviewModal && (
                 <ImagePreviewModal
                     modalOpen={imagePreviewModal}

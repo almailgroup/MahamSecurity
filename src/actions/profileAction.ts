@@ -151,3 +151,37 @@ export async function getAvailabilitySetting() {
     }
 }
 
+export async function getLeaveSetting() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveSetting)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export interface CreateLeaveSettingsPayload {
+    annualPaidLeave: number;
+    annualCompOffsLeave: number;
+    annualFloaterLeave: number;
+}
+
+export async function createLeaveSettings(payload: CreateLeaveSettingsPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.createLeaveSetting, payload)
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+

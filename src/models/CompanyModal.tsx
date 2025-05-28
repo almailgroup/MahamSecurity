@@ -17,35 +17,47 @@ import { Calendar, ChevronRight, Loader, Mail, X } from "lucide-react";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
-import { t } from "i18next";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
-
 import { companyValidationSchema } from "@/validation/validations";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-
 import { createZodValidator, handleApiError } from "@/lib/validation";
 
 
-interface CompanyModalProps {
-    open: boolean;
-    close: () => void;
-    editDeviceData?: any;
+interface CompanyData {
+    _id: string;
+    name?: string;
+    email: string;
+    password?: string;
+    mobile?: string;
+    package?: string;
+    packageId?: {
+        _id: string;
+        name?: string; // Optional: if you are also using package name
+    };
+    expiryDate?: string;
 }
 
 
-const CompanyModal: FC<CompanyModalProps> = ({
+interface Props {
+    open: boolean;
+    close: () => void;
+    editDeviceData: CompanyData | null;
+    t: (key: string) => string
+}
+
+
+const CompanyModal: FC<Props> = ({
     open,
     close,
-    editDeviceData,
+    editDeviceData, t
 
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
-    const { lng } = useParams();
-    const { t } = useTranslation(lng, "validations");
+
     const companySchema = companyValidationSchema(t);
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
@@ -63,8 +75,11 @@ const CompanyModal: FC<CompanyModalProps> = ({
     const { data: packageData, isFetching: isLoading, refetch } = useQuery(
         useMemo(() => ["packageList", currentPage, limit, searchText], [currentPage, limit, searchText]),
         async () => {
-            const res = await getPackageApi();
-            return res.data.packages;
+            const response = await getPackageApi();
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            return response.data.packages;
         },
         {
             enabled: true,
@@ -304,7 +319,6 @@ const CompanyModal: FC<CompanyModalProps> = ({
                                         <Select
                                             value={values.packageId}
                                             onValueChange={(value) => {
-                                                console.log({ value });
                                                 setFieldValue("packageId", value);
                                             }}
                                         >

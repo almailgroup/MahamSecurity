@@ -94,7 +94,9 @@
     "address": "Address",
     "enter_address": "Enter address",
     "holiday_setting": "Holiday Settings",
-    "availability_setting": "Availability Settings"
+    "availability_setting": "Availability Settings",
+    "leave_setting": "Leave Settings"
+
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -223,8 +225,8 @@
     "full_address": "Full Address",
     "enter_full_address": "Enter a Full Address",
     "name_required": "Name is required",
-    "name_min": "Guard Type must be at least 2 characters long",
-    "name_max": "Guard Type must be at most 50 characters long",
+    "name_min": "Name must be at least 2 characters long",
+    "name_max": "Name must be at most 50 characters long",
     "email_required": "Email is required",
     "email_invalid": "Email must be a valid email address",
     "password_required": "Password is required",
@@ -357,5 +359,22 @@
     "id":"Id",
     "actions":"Actions"
 
+  },
+  "visitor":{
+    "visitor":"Visitor",
+    "visitor_list":"Visitor List",
+    "visitor_name":"Visitor Name",
+    "visitor_mobile":"Visitor Mobile",
+    "vehicle_no":"Vehicle No",
+    "visitor_list_name":"Visitor List",
+    "purpose":"Purpose",
+    "check_in":"Check In",
+    "check_out":"Check Out",
+    "notes":"Notes",
+    "actions":"Actions",
+    "paid_leave":"Paid Leave",
+    "unpaid_leave":"Unpaid Leave",
+    "floater_leave":"Floater Leave",
+    "compoff_leave":"CompOff Leave"
   }
 }
