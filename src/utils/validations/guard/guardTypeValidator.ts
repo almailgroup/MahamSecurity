@@ -136,9 +136,9 @@ const guardValidator = (req: Request) =>
       }, {
         message: req.t("validation.dateOfBirth_must_be_past"),
       })
-      .refine((val) => validateMinimumAge(val), {
-        message: req.t("validation.dateOfBirth_must_be_18"),
-      })
+      // .refine((val) => validateMinimumAge(val), {
+      //   message: req.t("validation.dateOfBirth_must_be_18"),
+      // })
       .transform((val) => new Date(val)),
 
     height: z.string().optional(),
@@ -155,13 +155,13 @@ const guardValidator = (req: Request) =>
     //   )
     //   .optional(),
 
-    language: z
-      .string({
-        required_error: req.t("validation.language_required"),
-        invalid_type_error: req.t("validation.language_string"),
-      })
-      .min(2, req.t("validation.language_min"))
-      .max(50, req.t("validation.language_max")),
+    // language: z
+    //   .string({
+    //     required_error: req.t("validation.language_required"),
+    //     invalid_type_error: req.t("validation.language_string"),
+    //   })
+    //   .min(2, req.t("validation.language_min"))
+    //   .max(50, req.t("validation.language_max")),
 
     guardType: objectIdValidator(req, "guardType").superRefine(
       async (guardType, ctx: any) => {
@@ -404,13 +404,13 @@ const guardupdateValidator = (req: Request) =>
       //   .optional(),
       removeDocument: z.array(z.string()).optional(),
 
-      language: z
-        .string({
-          invalid_type_error: req.t("validation.language_string"),
-        })
-        .min(2, req.t("validation.language_min"))
-        .max(50, req.t("validation.language_max"))
-        .optional(),
+      // language: z
+      //   .string({
+      //     invalid_type_error: req.t("validation.language_string"),
+      //   })
+      //   .min(2, req.t("validation.language_min"))
+      //   .max(50, req.t("validation.language_max"))
+      //   .optional(),
 
       countryId: objectIdValidator(req, "countryId", true).optional(),
       stateId: objectIdValidator(req, "stateId", true).optional(),
