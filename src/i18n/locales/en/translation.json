@@ -225,8 +225,8 @@
     "full_address": "Full Address",
     "enter_full_address": "Enter a Full Address",
     "name_required": "Name is required",
-    "name_min": "Guard Type must be at least 2 characters long",
-    "name_max": "Guard Type must be at most 50 characters long",
+    "name_min": "Name must be at least 2 characters long",
+    "name_max": "Name must be at most 50 characters long",
     "email_required": "Email is required",
     "email_invalid": "Email must be a valid email address",
     "password_required": "Password is required",
@@ -357,7 +357,10 @@
     "leave_policy_list":"Leave Policy",
     "leaveType": "Leave Type",
     "id":"Id",
-    "actions":"Actions"
-
+    "actions":"Actions",
+    "paid_leave":"Paid Leave",
+    "unpaid_leave":"Unpaid Leave",
+    "floater_leave":"Floater Leave",
+    "compoff_leave":"CompOff Leave"
   }
 }

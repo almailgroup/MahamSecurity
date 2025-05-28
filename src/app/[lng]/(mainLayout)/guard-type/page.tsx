@@ -15,23 +15,16 @@
 import { Metadata } from "next";
 import GuardTypeList from "@/components/common/guard-type/GuardTypeList";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { authStore } from "@/context/AuthProvider";
-import { useRouter } from "next/navigation";
-
-import { useEffect } from "react";
+import { useTranslation } from "@/i18n/client"
+import { useParams, useRouter } from "next/navigation"
 
 export default function GuardTypePage() {
-  const { adminData } = authStore();
-  const router = useRouter();
-
- if (adminData?.userType !== 3 && adminData?.userType !== 4) {
-        router.replace("/dashboard");
-    }
-
+  const { lng } = useParams()
+  const { t } = useTranslation(lng, "validations")
 
   return (
-    <ContentLayout title="Guard Type List">
-      <GuardTypeList />
+    <ContentLayout title={t("guard_type_module.guard_type_list")}>
+      <GuardTypeList t={t} />
     </ContentLayout>
   );
 }
