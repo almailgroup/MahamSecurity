@@ -28,8 +28,6 @@ const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 
 
-
-
 type Permission = {
     _id: string;
     showName: string;
@@ -124,6 +122,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
             const response = await getGuardByIdApi(guardId);
+             if (response?.status == 2) {
+                handleApiError(response)
+            }
             return response?.data
         },
         {
@@ -191,7 +192,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validate: createZodValidator(updateGuardSchema),
         onSubmit: async (values) => {
             try {
-                console.log("values", values);
                 setBtnLoading(true);
 
                 let uploadedFileObjects: any = [];

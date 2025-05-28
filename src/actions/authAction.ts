@@ -289,6 +289,8 @@ export async function getCompany(params: any) {
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
+        console.log(error, "error");
+        
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2,
@@ -348,12 +350,13 @@ export async function editCompanyApi(payload: editCompanyPayload) {
 }
 
 export interface DeleteCompanyPayload {
-    userId: string;
+    _id: string;
+    name : string;
 }
 
 export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
     try {
-        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteCompany}?userId=${payload.userId}`,
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteCompany}?userId=${payload._id}`,
             {}
         );
         const responseDataObject: DataResponse = response.data
@@ -367,14 +370,16 @@ export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
     }
 }
 
-interface UpdateCompanyStatusPayload {
-    userId: string;
+export interface UpdateCompanyStatusPayload {
+    _id: string;
+    isActive: number;
+    name : string;
 }
 
 export async function updateCompanyStatusApi(payload: UpdateCompanyStatusPayload) {
     try {
         const response = await createAxiosPrivate().patch(
-            `${ADMIN_API_URL.updateCompanyStatus}?userId=${payload.userId}`,
+            `${ADMIN_API_URL.updateCompanyStatus}?userId=${payload._id}`,
             {} // empty body
         );
         return response.data;

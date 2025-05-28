@@ -7,7 +7,7 @@ import "react-quill/dist/quill.snow.css";
 import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-// import { PrivacyPolicyValidationSchema } from "@/validation/validations";
+import { LeavePolicyValidationSchema } from "@/validation/validations";
 import Loading from "../../loader";
 import { Loader } from "lucide-react";
 import { listLeavePolicy, addUpdateLeavePolicy, } from "@/actions/leavePolicy";
@@ -18,17 +18,21 @@ import CompOffLeaveContainer from "../../leave-policy/CompOffLeave";
 
 import permissionProvider from "@/context/PermissionProvider";
 
-const PaidPolicyContainer = ({ title }: any) => {
+interface Props {
+  t: (key: string) => string;
+  title: string;
+}
+
+const PaidLeaveContainer = ({ t, title }: Props) => {
     const { admin, permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
-    const queryKey = useMemo(() => ["privacyPolicyApi"], []);
 
     const {
         data: paidLeaveData,
         refetch,
         isFetching: isLoadingPrivacy,
     } = useQuery(
-        queryKey,
+        useMemo(() => ["get-leave-policy"], []),
         async () => {
             const response = await listLeavePolicy(1);
             return response?.data;
@@ -68,17 +72,17 @@ const PaidPolicyContainer = ({ title }: any) => {
             leaveType: 1,
         },
         enableReinitialize: true,
-        // validate: async (values) => {
-        //   try {
-        //     PrivacyPolicyValidationSchema.parse(values);
-        //     return {};
-        //   } catch (error: any) {
-        //     return error.errors.reduce((acc: any, curr: any) => {
-        //       acc[curr.path[0]] = curr.message;
-        //       return acc;
-        //     }, {});
-        //   }
-        // },
+        validate: async (values) => {
+          try {
+            LeavePolicyValidationSchema.parse(values);
+            return {};
+          } catch (error: any) {
+            return error.errors.reduce((acc: any, curr: any) => {
+              acc[curr.path[0]] = curr.message;
+              return acc;
+            }, {});
+          }
+        },
         onSubmit: async (values) => {
             setBtnLoading(true);
             await updatePaidLeave(values);
@@ -102,25 +106,25 @@ const PaidPolicyContainer = ({ title }: any) => {
                                     className="relative w-max justify-center px-0 sm:px-2 after:absolute after:-right-2 after:w-[1px] after:h-[80%] after:bg-primary/50 !pe-0"
                                     value="paid-leave"
                                 >
-                                    <span className="me-2">Paid Leave</span>
+                                    <span className="me-2">{t("leavePolicy.paid_leave")}</span>
                                 </TabsTrigger>
                                 <TabsTrigger
                                     className="relative w-max justify-center px-0 sm:px-2 after:absolute after:-right-2 after:w-[1px] after:h-[80%] after:bg-primary/50 !pe-0"
                                     value="unpaid-leave"
                                 >
-                                    <span className="me-2">Unpaid Leave</span>
+                                    <span className="me-2">{t("leavePolicy.unpaid_leave")}</span>
                                 </TabsTrigger>
                                 <TabsTrigger
                                     className="w-max justify-center px-0 sm:px-2 !pe-0"
                                     value="compoff-leave"
                                 >
-                                    <span className="me-2">CompOff Leave</span>
+                                    <span className="me-2">{t("leavePolicy.floater_leave")}</span>
                                 </TabsTrigger>
                                 <TabsTrigger
                                     className="w-max justify-center px-0 sm:px-2 !pe-0"
                                     value="floater-leave"
                                 >
-                                    <span className="me-2">Floater Leave</span>
+                                    <span className="me-2">{t("leavePolicy.compoff_leave")}</span>
                                 </TabsTrigger>
                             </TabsList>
                             <TabsContent value="paid-leave">
@@ -165,13 +169,13 @@ const PaidPolicyContainer = ({ title }: any) => {
                                 </FormikProvider>
                             </TabsContent>
                             <TabsContent value="unpaid-leave">
-                                <UnpaidLeaveContainer />
+                                <UnpaidLeaveContainer t={t} title={t("leavePolicy.unpaid_leave")} />
                             </TabsContent>
                             <TabsContent value="floater-leave">
-                                <FloaterLeaveContainer />
+                                <FloaterLeaveContainer t={t} title={t("leavePolicy.floater_leave")} />
                             </TabsContent>
                             <TabsContent value="compoff-leave">
-                                <CompOffLeaveContainer />
+                                <CompOffLeaveContainer t={t} title={t("leavePolicy.compoff_leave")}/>
                             </TabsContent>
                         </Tabs>
                     </div>
@@ -181,4 +185,4 @@ const PaidPolicyContainer = ({ title }: any) => {
     );
 };
 
-export default PaidPolicyContainer;
+export default PaidLeaveContainer;

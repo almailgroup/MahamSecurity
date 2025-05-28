@@ -87,5 +87,19 @@
     "guard_required": "Guard is required",
     "from_date_required": "From date is required",
     "to_date_required": "To date is required"
+  }, 
+  "leavesetting": {
+    "annualpaidleave_required": "Annual paid leave is required",
+    "annualpaidleave_min": "Annual paid leave must be at least 1 day",
+    "annualpaidleave_max": "Annual paid leave must be at most 365 days",
+    "annualpaidleave_number_required": "Annual paid leave must be a number",
+    "annualcompoffsleave_required": "Annual comp off leave is required",
+    "annualcompoffsleave_min": "Annual comp off leave must be at least 1 day",
+    "annualcompoffsleave_max": "Annual comp off leave must be at most 365 days",
+    "annualcompoffsleave_number_required": "Annual comp off leave must be a number",
+    "annualfloaterleave_required": "Annual floater leave is required",
+    "annualfloaterleave_min": "Annual floater leave must be at least 1 day",
+    "annualfloaterleave_max": "Annual floater leave must be at most 365 days",
+    "annualfloaterleave_number_required": "Annual floater leave must be a number"
   }
 }

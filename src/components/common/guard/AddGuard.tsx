@@ -8,7 +8,6 @@ import { toast } from "react-toastify";
 import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
 // import { roleValidationSchema } from "@/validation/validations";
 import { useRouter } from "next/navigation";
-import { t } from "i18next";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { countriesList, stateList, citiesList, addGuardApi, getGuardTypeList, AddGuardPayload } from "@/actions/authAction";
@@ -166,8 +165,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validate: createZodValidator(addGuardSchema),
         onSubmit: async (values) => {
             try {
-                console.log("values>>>>>>>>>>", values);
-
                 setBtnLoading(true);
                 let uploadedFileObjects: {
                     name: string;
@@ -176,7 +173,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     path: string;
                     thumbnail: null;
                 }[] = [];
-
 
                 const filesToUpload = values.guardDocument.map((item: any) => item.file); // Use actual File objects
                 if (filesToUpload.length > 0) {

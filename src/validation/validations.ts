@@ -989,3 +989,42 @@ export const schedulingEditValidationSchema = (t: any) =>
       .array(z.string().trim())
       .optional()
   });
+
+export const leaveSettingValidationSchema = (t: any) =>
+  z.object({
+    annualPaidLeave: z
+      .number()
+      .min(0, { message: t("leavesetting.annualpaidleave_min") })
+      .max(365, { message: t("leavesetting.annualpaidleave_max") })
+      .refine((val) => !isNaN(val), {
+        message: t("leavesetting.annualpaidleave_required"),
+      }),
+    annualCompOffsLeave: z
+      .number()
+      .min(0, { message: t("leavesetting.annualcompoffsleave_min") })
+      .max(365, { message: t("leavesetting.annualcompoffsleave_max") })
+      .refine((val) => !isNaN(val), {
+        message: t("leavesetting.annualcompoffsleave_required"),
+      }),
+    annualFloaterLeave: z
+      .number()
+      .min(0, { message: t("leavesetting.annualfloaterleave_min") })
+      .max(365, { message: t("leavesetting.annualfloaterleave_max") })
+      .refine((val) => !isNaN(val), {
+        message: t("leavesetting.annualfloaterleave_required"),
+      })
+  });
+
+
+  export const LeavePolicyValidationSchema = z.object({
+  description: z
+    .string()
+    .nonempty({ message: "Description is required." })
+    .refine(
+      (value) => {
+        const cleanValue = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+        return cleanValue.length > 0;
+      },
+      { message: "Description is required." }
+    ),
+});
