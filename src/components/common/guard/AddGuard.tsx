@@ -140,7 +140,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             dateOfBirth: null,
             height: "",
             weight: "",
-            language: "",
+            // language: "",
             guard: "",
             guardType: "",
             joinDate: null,
@@ -399,6 +399,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         formik.setFieldValue("guardDocument", updatedImages);
     };
 
+    const preventPlusMinus = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "+" || e.key === "-") {
+            e.preventDefault();
+        }
+    };
+
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
     return (
@@ -420,14 +426,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-sm">{t("guard_module.name")}</label>
+                                    <label htmlFor="name" className="block text-md">{t("guard_module.name")}</label>
                                     <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
                                     <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Email */}
                                 <div>
-                                    <label htmlFor="email" className="block text-sm">{t("guard_module.email")}</label>
+                                    <label htmlFor="email" className="block text-md">{t("guard_module.email")}</label>
                                     <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
                                     <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
@@ -440,7 +446,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div> */}
 
                                 <div>
-                                    <label htmlFor="number" className="block text-sm font-medium">
+                                    <label htmlFor="number" className="block text-md">
                                         {t("guard_module.mobile")}
                                     </label>
                                     <PhoneInput
@@ -460,13 +466,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label htmlFor="password" className="block text-sm">{t("guard_module.password")}</label>
+                                    <label htmlFor="password" className="block text-md">{t("guard_module.password")}</label>
                                     <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 <div>
-                                    <label htmlFor="gender" className="block text-sm font-medium">
+                                    <label htmlFor="gender" className="block text-md">
                                         {t("guard_module.gender")}
                                     </label>
 
@@ -476,7 +482,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("gender", value);
                                         }}
                                     >
-                                        <SelectTrigger className="input-class text-muted">
+                                        <SelectTrigger className="input-class text-md">
                                             <SelectValue placeholder={t("guard_module.select_gender")} />
                                         </SelectTrigger>
 
@@ -512,7 +518,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         prefixIcon={<Calendar className="text-primary" />}
                                         labelText={t("guard_module.date_of_birth")}
                                         placeholder="Enter the date"
-                                        className="w-full"
+                                        className="w-full text-md"
                                     />
 
                                     <ErrorMessage
@@ -524,27 +530,27 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Height */}
                                 <div>
-                                    <label htmlFor="height" className="block text-sm">{t("guard_module.height")}</label>
-                                    <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} />
+                                    <label htmlFor="height" className="block text-md">{t("guard_module.height")}</label>
+                                    <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} onKeyDown={preventPlusMinus} />
                                     <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Weight */}
                                 <div>
-                                    <label htmlFor="weight" className="block text-sm">{t("guard_module.weight")}</label>
-                                    <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
+                                    <label htmlFor="weight" className="block text-md">{t("guard_module.weight")}</label>
+                                    <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} onKeyDown={preventPlusMinus} />
                                     <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* Language */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
+                                </div> */}
 
                                 <div>
-                                    <label htmlFor="package" className="block text-sm font-medium">
+                                    <label htmlFor="package" className="block text-md">
                                         {t("guard_module.select_guard_type")}
                                     </label>
                                     <Select
@@ -602,7 +608,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
                                 <div>
-                                    <label className="block text-md font-medium mb-2">Location</label>
+                                    <label className="block text-md mb-2">Location</label>
                                     <div className="relative">
                                         <Input
                                             id="address"
@@ -624,11 +630,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Country */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                    <label className="block text-md mb-2">{t("site.country")}</label>
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
                                             setFieldValue("countryId", value)
+                                            setFieldTouched("countryId", false);
                                             setFieldValue("country", getCountryName(value)) // Set country name
                                             setCountryId(value)
                                             setFieldValue("stateId", "")
@@ -636,6 +643,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", "")
                                             setFieldValue("city", "") // Clear city name
                                             setStateId(undefined)
+                                            formik.validateField("countryId");
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
@@ -654,7 +662,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* State */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                                    <label className="block text-md mb-2">{t("site.state")}</label>
                                     <Select
                                         value={getFieldProps("stateId").value}
                                         onValueChange={(value) => {
@@ -681,7 +689,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* City */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                                    <label className="block text-md mb-2">{t("site.city")}</label>
                                     <Select
                                         value={getFieldProps("cityId").value}
                                         onValueChange={(value) => {
@@ -747,8 +755,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             </div>
 
                             {/* Submit Button */}
-                            <div className="border-t border-border pt-4">
-                                <Button type="submit" disabled={btnLoading} className="w-full">
+                            <div className="p-0 xl:p-0 flex items-center justify-end">
+                                <Button type="submit" disabled={btnLoading} className="min-w-28">
                                     {btnLoading ? <Loader /> : "Submit"}
                                 </Button>
                             </div>

@@ -96,7 +96,6 @@
     "holiday_setting": "Holiday Settings",
     "availability_setting": "Availability Settings",
     "leave_setting": "Leave Settings"
-
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -327,54 +326,51 @@
     "select_instruction": "Select Instruction",
     "instruction_required": "Instruction is required",
     "scheduling_id_required": "Scheduling ID is required"
-
   },
   "instruction": {
     "instruction_list": "Instruction List",
     "instruction": "Instruction",
     "id": "Id",
     "title": "Title",
-    "status":"Status",
-    "edit":"Edit",
-    "delete":"Delete",
-    "actions" : "Actions",
-    "add_instruction":"Add Instruction",
-    "edit_instruction":"Edit Instruction",
+    "status": "Status",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actions": "Actions",
+    "add_instruction": "Add Instruction",
+    "edit_instruction": "Edit Instruction",
     "enter_title": "Enter a Title",
-    "site":"Site",
-    "select_site":"Select Site",
+    "site": "Site",
+    "select_site": "Select Site",
     "description": "Description",
-    "instruction_site_required":"Site required",
-    "instruction_name_min" :"Instruction must be at least 2 characters long",
+    "instruction_site_required": "Site required",
+    "instruction_name_min": "Instruction must be at least 2 characters long",
     "instruction_name_max": "Instruction must be at most 100 characters long",
     "instruction_name_required": "Title required",
-    "description_max" : "Description must be at most 500 characters long",
-    "enter_description" : "Enter description"
+    "description_max": "Description must be at most 500 characters long",
+    "enter_description": "Enter description"
   },
-
   "leavePolicy": {
     "leave_policy": "Leave-Policy",
-    "leave_policy_list":"Leave Policy",
+    "leave_policy_list": "Leave Policy",
     "leaveType": "Leave Type",
-    "id":"Id",
-    "actions":"Actions"
-
+    "id": "Id",
+    "actions": "Actions",
+    "paid_leave": "Paid Leave",
+    "unpaid_leave": "Unpaid Leave",
+    "floater_leave": "Floater Leave",
+    "compoff_leave": "CompOff Leave"
   },
-  "visitor":{
-    "visitor":"Visitor",
-    "visitor_list":"Visitor List",
-    "visitor_name":"Visitor Name",
-    "visitor_mobile":"Visitor Mobile",
-    "vehicle_no":"Vehicle No",
-    "visitor_list_name":"Visitor List",
-    "purpose":"Purpose",
-    "check_in":"Check In",
-    "check_out":"Check Out",
-    "notes":"Notes",
-    "actions":"Actions",
-    "paid_leave":"Paid Leave",
-    "unpaid_leave":"Unpaid Leave",
-    "floater_leave":"Floater Leave",
-    "compoff_leave":"CompOff Leave"
+  "visitor": {
+    "visitor": "Visitor",
+    "visitor_list": "Visitor List",
+    "visitor_name": "Visitor Name",
+    "visitor_mobile": "Visitor Mobile",
+    "vehicle_no": "Vehicle No",
+    "visitor_list_name": "Visitor List",
+    "purpose": "Purpose",
+    "check_in": "Check In",
+    "check_out": "Check Out",
+    "notes": "Notes",
+    "actions": "Actions"
   }
 }

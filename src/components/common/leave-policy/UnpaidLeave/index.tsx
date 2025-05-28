@@ -19,6 +19,8 @@ interface Props {
 }
 
 const UnpaidLeaveContainer = ({ t, title }: Props) => {
+    console.log({title});
+    
     const { admin, permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const [unPaidLeaveDataNew, setUnpaidLeaveDataNew] = useState<any>();

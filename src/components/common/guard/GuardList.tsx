@@ -135,22 +135,29 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await updateGuardStatusApi(data._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `${data.name} ${data.isActive == 1 ? "inactive" : "active"
+                            } successfully`,
+                            "success"
+                        );
+                        refetch();
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
         });
-
-        if (confirmed.isConfirmed) {
-            try {
-                await updateGuardStatusApi(data._id);
-                Swal.fire(
-                    "Success",
-                    `${data.name} ${data.isActive === 1 ? "inactive" : "active"
-                    } successfully`,
-                    "success"
-                );
-                refetch()
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to update status", "error");
-            }
-        }
     };
 
     // Handle delete company
@@ -313,7 +320,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
+                            <SelectValue placeholder="Select Status"/>
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>

@@ -125,23 +125,29 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await updateInstructionStatusApi(data._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `${data.title} ${data.isActive == 1 ? "inactive" : "active"
+                            } successfully`,
+                            "success"
+                        );
+                        refetch();
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
         });
-
-        if (confirmed.isConfirmed) {
-            try {
-                await updateInstructionStatusApi(data._id);
-
-                Swal.fire(
-                    "Success",
-                    `${data.title} ${data.isActive == 1 ? "inactive" : "active"
-                    } successfully`,
-                    "success"
-                );
-                refetch()
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to update status", "error");
-            }
-        }
     };
 
     const handleDelete = async (data: any) => {
@@ -206,7 +212,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary"  onClick={() => handleEditData(row.original)}>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
                                         <Edit size={20} />
                                     </Button>
                                 </TooltipTrigger>
@@ -238,7 +244,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 // title={t("instruction.guard_type_list")}
                 columns={columns}
                 data={instructionData?.data || []}
-                searchKey="title"
+                searchKey="title, site"
                 searchPlaceholder="Search"
                 onSearch={handleSearch}
                 totalCount={total}

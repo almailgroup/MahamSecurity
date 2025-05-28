@@ -289,13 +289,14 @@ export const addGuardValidationSchema = (t: any) =>
         invalid_type_error: t("guard_module.dateOfBirth_invalid"),
       }).refine((val) => val < new Date(), {
         message: t("guard_module.dateOfBirth_must_be_past"),
-      }).refine((val) => {
-        const now = new Date();
-        const age = now.getFullYear() - val.getFullYear();
-        return age >= 18;
-      }, {
-        message: t("guard_module.dateOfBirth_must_be_18"),
       })
+      // .refine((val) => {
+      //   const now = new Date();
+      //   const age = now.getFullYear() - val.getFullYear();
+      //   return age >= 18;
+      // }, {
+      //   message: t("guard_module.dateOfBirth_must_be_18"),
+      // })
     ),
 
 
@@ -348,14 +349,14 @@ export const addGuardValidationSchema = (t: any) =>
     // ),
 
 
-    language: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.language_required"),
-      })
-        .min(2, { message: t("guard_module.language_min") })
-        .max(50, { message: t("guard_module.language_max") })
-    ),
+    // language: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.language_required"),
+    //   })
+    //     .min(2, { message: t("guard_module.language_min") })
+    //     .max(50, { message: t("guard_module.language_max") })
+    // ),
 
 
     guardType: z.preprocess(
@@ -469,13 +470,14 @@ export const updateGuardValidationSchema = (t: any) =>
         invalid_type_error: t("guard_module.dateOfBirth_invalid"),
       }).refine((val) => val < new Date(), {
         message: t("guard_module.dateOfBirth_must_be_past"),
-      }).refine((val) => {
-        const now = new Date();
-        const age = now.getFullYear() - val.getFullYear();
-        return age >= 18;
-      }, {
-        message: t("guard_module.dateOfBirth_must_be_18"),
       })
+      // .refine((val) => {
+      //   const now = new Date();
+      //   const age = now.getFullYear() - val.getFullYear();
+      //   return age >= 18;
+      // }, {
+      //   message: t("guard_module.dateOfBirth_must_be_18"),
+      // })
     ),
 
     address: z.preprocess(
@@ -525,14 +527,14 @@ export const updateGuardValidationSchema = (t: any) =>
     // ),
 
 
-    language: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.language_required"),
-      })
-        .min(2, { message: t("guard_module.language_min") })
-        .max(50, { message: t("guard_module.language_max") })
-    ),
+    // language: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.language_required"),
+    //   })
+    //     .min(2, { message: t("guard_module.language_min") })
+    //     .max(50, { message: t("guard_module.language_max") })
+    // ),
 
     guardType: z.preprocess(
       (val) => val === "" ? undefined : val,

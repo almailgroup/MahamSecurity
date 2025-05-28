@@ -26,6 +26,9 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
+import Loading from "../loader";
+
+
 
 
 type Permission = {
@@ -168,7 +171,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 : "",
             height: guardData?.guard?.height ?? "",
             weight: guardData?.guard?.weight ?? "",
-            language: guardData?.guard?.language ?? "",
+            // language: guardData?.guard?.language ?? "",
             guard: guardData?.guard ?? "", // <-- might not be needed, check your use case
             guardType: guardData?.guardType?._id ?? "",
             joinDate: guardData?.guard?.joinDate
@@ -535,6 +538,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
 
     return (
+        <>
+        {countryFetching || isGuardDetailLoading ? (
+                        <Loading />
+                    ) : (
         <Card className="mb-6">
             <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                 {/* <CardTitle>{t("guard_module.edit_guard")}</CardTitle> */}
@@ -664,11 +671,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Language */}
-                                <div>
+                                {/* <div>
                                     <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                </div> */}
 
                                 <div>
                                     <label htmlFor="guardType" className="block text-sm font-medium">
@@ -879,9 +886,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                             </div>
 
                             {/* Submit Button */}
-                            <div className="border-t border-border pt-4">
-                                <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader /> : "Submit"}
+                            <div className="p-0 xl:p-0 flex items-center justify-end">
+                                <Button type="submit" disabled={btnLoading} className="min-w-28">
+                                    {btnLoading ? <Loader /> : "Update"}
                                 </Button>
                             </div>
                         </form>
@@ -898,6 +905,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 isDisable={false}
             /> */}
         </Card >
+         )}
+        </>
     );
 };
 
