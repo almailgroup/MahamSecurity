@@ -11,6 +11,9 @@ import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import Loading2 from "../../loader2";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import H3 from "@/components/ui/h3";
+import H4 from "@/components/ui/h4";
+import H2 from "@/components/ui/h2";
 
 interface SelectedDate {
     date: string
@@ -150,10 +153,10 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                     key={day}
                     onClick={() => handleDateClick(day)}
                     className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${isSelected
-                        ? "bg-orange-500 text-white border-orange-500 shadow-lg"
+                        ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
                         : todayClass
                             ? "bg-teal-500 text-white border-teal-500 shadow-md"
-                            : "bg-white text-gray-700 border-gray-200 hover:border-orange-300 hover:bg-orange-50"
+                            : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">
@@ -274,135 +277,136 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             <Card>
                 {isFetching ? <Loading2 /> :
                     <CardContent>
-                        <div className="min-h-screen bg-gray-50 p-6">
+                        <div className="">
                             <div className="max-w-6xl mx-auto">
-                                <div className="text-center mb-10">
-                                    <h1 className="text-4xl font-bold text-gray-900 mb-3">Holidays Calendar</h1>
+                                <div className="text-center mb-4">
+                                    <H2 className="">Holidays Calendar</H2>
                                     <p className="text-gray-600 text-lg">Manage your holidays dates</p>
                                 </div>
 
-                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                                    <div className="lg:col-span-2">
-                                        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                                            <div className="bg-gray-900 text-white p-6">
+                                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                                    <div className="lg:col-span-3">
+                                        <div className="bg-white dark:bg-opacity-10 rounded-2xl shadow-sm border border-gray-200 overflow-hidden max-w-lg">
+                                            <div className="bg-gray-900 dark:bg-primary/30 text-white p-4">
                                                 <div className="flex items-center justify-between">
-
-                                                    <div className="flex items-center space-x-6">
+                                                    <div className="flex space-x-6">
                                                         <div>
-                                                            <h2 className="text-2xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                                                            <H4 className="text-white">
                                                                 {MONTHS[currentMonth - 1]} {currentYear}
-                                                            </h2>
+                                                            </H4>
                                                             <p className="text-gray-300 mt-1">Select dates to mark as holiday</p>
                                                         </div>
-                                                        <div className="flex items-center space-x-3">
-                                                            <div className="relative">
-                                                                <Select value={currentMonth.toString()} onValueChange={handleMonthChange}>
-                                                                    <SelectTrigger className="w-32 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
-                                                                        <div className="flex items-center space-x-2">
-                                                                            <CalendarIcon className="h-4 w-4 text-orange-400" />
-                                                                            <SelectValue />
-                                                                        </div>
-                                                                    </SelectTrigger>
-                                                                    <SelectContent className="bg-white/95 backdrop-blur-md border-gray-200 rounded-xl shadow-xl">
-                                                                        {MONTHS.map((month, index) => (
-                                                                            <SelectItem
-                                                                                key={month}
-                                                                                value={(index + 1).toString()}
-                                                                                className="hover:bg-orange-50 focus:bg-orange-100 rounded-lg mx-1 my-0.5"
-                                                                            >
-                                                                                <div className="flex items-center space-x-2">
-                                                                                    <span className="font-medium">{month}</span>
-                                                                                </div>
-                                                                            </SelectItem>
-                                                                        ))}
-                                                                    </SelectContent>
-                                                                </Select>
+                                                        <div className="flex flex-col items-end gap-2">
+                                                            <div className="flex items-center space-x-3">
+                                                                <div className="relative">
+                                                                    <Select value={currentMonth.toString()} onValueChange={handleMonthChange}>
+                                                                        <SelectTrigger className="w-32 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
+                                                                            <div className="flex items-center space-x-2">
+                                                                                <CalendarIcon className="h-4 w-4 text-orange-400" />
+                                                                                <SelectValue />
+                                                                            </div>
+                                                                        </SelectTrigger>
+                                                                        <SelectContent className="backdrop-blur-md rounded-xl shadow-xl">
+                                                                            {MONTHS.map((month, index) => (
+                                                                                <SelectItem
+                                                                                    key={month}
+                                                                                    value={(index + 1).toString()}
+                                                                                    className="rounded-lg mx-1 my-0.5"
+                                                                                >
+                                                                                    <div className="flex items-center space-x-2">
+                                                                                        <span className="font-medium">{month}</span>
+                                                                                    </div>
+                                                                                </SelectItem>
+                                                                            ))}
+                                                                        </SelectContent>
+                                                                    </Select>
+                                                                </div>
+                                                                <div className="relative">
+                                                                    <Select value={currentYear.toString()} onValueChange={handleYearChange}>
+                                                                        <SelectTrigger className="w-24 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
+                                                                            <div className="flex items-center justify-center">
+                                                                                <SelectValue />
+                                                                            </div>
+                                                                        </SelectTrigger>
+                                                                        <SelectContent className="backdrop-blur-md rounded-xl shadow-xl">
+                                                                            {generateYearOptions().map((year) => (
+                                                                                <SelectItem
+                                                                                    key={year}
+                                                                                    value={year.toString()}
+                                                                                    className="rounded-lg mx-1 my-0.5"
+                                                                                >
+                                                                                    <span className="font-medium">{year}</span>
+                                                                                </SelectItem>
+                                                                            ))}
+                                                                        </SelectContent>
+                                                                    </Select>
+                                                                </div>
                                                             </div>
-                                                            <div className="relative">
-                                                                <Select value={currentYear.toString()} onValueChange={handleYearChange}>
-                                                                    <SelectTrigger className="w-24 h-10 bg-white/10 backdrop-blur-sm border-white/20 text-white text-sm hover:bg-white/20 transition-all duration-200 rounded-xl shadow-lg">
-                                                                        <div className="flex items-center justify-center">
-                                                                            <SelectValue />
-                                                                        </div>
-                                                                    </SelectTrigger>
-                                                                    <SelectContent className="bg-white/95 backdrop-blur-md border-gray-200 rounded-xl shadow-xl">
-                                                                        {generateYearOptions().map((year) => (
-                                                                            <SelectItem
-                                                                                key={year}
-                                                                                value={year.toString()}
-                                                                                className="hover:bg-orange-50 focus:bg-orange-100 rounded-lg mx-1 my-0.5"
-                                                                            >
-                                                                                <span className="font-medium">{year}</span>
-                                                                            </SelectItem>
-                                                                        ))}
-                                                                    </SelectContent>
-                                                                </Select>
+                                                            <div className="flex items-center space-x-2">
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => navigateMonth("prev")}
+                                                                    className="size-8 p-0 text-white hover:bg-gray-800 rounded-lg"
+                                                                >
+                                                                    <ChevronLeft className="h-5 w-5" />
+                                                                </Button>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => navigateMonth("next")}
+                                                                    className="size-8 p-0 text-white hover:bg-gray-800 rounded-lg"
+                                                                >
+                                                                    <ChevronRight className="h-5 w-5" />
+                                                                </Button>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            onClick={() => navigateMonth("prev")}
-                                                            className="h-10 w-10 p-0 text-white hover:bg-gray-800 rounded-lg"
-                                                        >
-                                                            <ChevronLeft className="h-5 w-5" />
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            onClick={() => navigateMonth("next")}
-                                                            className="h-10 w-10 p-0 text-white hover:bg-gray-800 rounded-lg"
-                                                        >
-                                                            <ChevronRight className="h-5 w-5" />
-                                                        </Button>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div className="p-6">
-                                                <div className="grid grid-cols-7 gap-2 mb-4">
+                                            <div className="p-4">
+                                                <div className="grid grid-cols-7 gap-2">
                                                     {DAYS.map((day) => (
                                                         <div
                                                             key={day}
-                                                            className="text-center py-3 text-sm font-semibold text-gray-500 uppercase tracking-wide"
+                                                            className="text-center py-3 text-sm font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wide"
                                                         >
                                                             {day}
                                                         </div>
                                                     ))}
                                                 </div>
                                                 <div className="grid grid-cols-7 gap-2">{renderCalendar()}</div>
-                                                <div className="flex items-center justify-center space-x-6 mt-6 pt-6 border-t border-gray-200">
+                                                <div className="flex items-center justify-center space-x-6 mt-4 pt-4 border-t border-gray-200">
                                                     <div className="flex items-center space-x-2">
                                                         <div className="w-4 h-4 bg-teal-500 rounded"></div>
-                                                        <span className="text-sm text-gray-600">Today</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">Today</span>
                                                     </div>
                                                     <div className="flex items-center space-x-2">
-                                                        <div className="w-4 h-4 bg-orange-500 rounded"></div>
-                                                        <span className="text-sm text-gray-600">Unavailable</span>
+                                                        <div className="w-4 h-4 bg-primary rounded"></div>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">Unavailable</span>
                                                     </div>
                                                     <div className="flex items-center space-x-2">
                                                         <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
-                                                        <span className="text-sm text-gray-600">Available</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">Available</span>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="lg:col-span-1 space-y-6">
-                                        <div className="bg-white rounded-2xl shadow-sm border border-gray-200">
-                                            <div className="p-6 border-b border-gray-200">
+                                    <div className="lg:col-span-2 space-y-6">
+                                        <div className="bg-white dark:bg-white/5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-500">
+                                            <div className="p-4 border-b border-gray-200">
                                                 <div className="flex items-center justify-between">
-                                                    <h3 className="text-lg font-semibold text-gray-900">Selected Dates</h3>
+                                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white/80">Selected Dates</h3>
                                                     <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
                                                         {selectedDates.length}
                                                     </span>
                                                 </div>
                                             </div>
 
-                                            <div className="p-6">
+                                            <div className="p-4">
                                                 {selectedDates.length === 0 ? (
                                                     <div className="text-center py-8">
                                                         <CalendarIcon className="w-12 h-12 text-gray-300 mx-auto mb-3" />
@@ -434,7 +438,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                 )}
                                             </div>
                                         </div>
-                                        <Button disabled={btnLoading} className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
+                                        <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
                                             {btnLoading ? <Loader /> : "Save Changes"}
                                         </Button>
                                     </div>
