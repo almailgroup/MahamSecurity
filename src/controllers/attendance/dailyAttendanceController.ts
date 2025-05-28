@@ -133,7 +133,8 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
               $project: {
                 _id: 1,
                 fromDate: 1,
-                toDate: 1
+                toDate: 1,
+                siteId: 1
               }
             }
           ],
@@ -323,7 +324,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
 
 const getGuardDailyAttendance = async (req: Request, res: Response) => {
   try {
-    const { guardId } = req.params;
+    const guardId = req.user._id.toString();
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -418,6 +419,36 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           as: "site",
         },
       },
+            {
+        $lookup: {
+          from: "attendances",
+          let: { attendanceIds: "$attendanceIds" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $isArray: "$$attendanceIds" },
+                    { $in: ["$_id", "$$attendanceIds"] }
+                  ]
+                }
+              }
+            },
+            {
+              $project: {
+                _id: 1,
+                checkIn: 1,
+                checkOut: 1,
+                checkInLocation: 1,
+                checkOutLocation: 1,
+                manualCheckIn: 1,
+                manualCheckOut: 1
+              }
+            }
+          ],
+          as: "attendances",
+        },
+      },
       {
         $project: {
           _id: 1,
@@ -430,6 +461,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           holiday: { $arrayElemAt: ["$holiday", 0] },
           schedule: { $arrayElemAt: ["$schedule", 0] },
           site: { $arrayElemAt: ["$site", 0] },
+          attendances: 1
         },
       },
       { $sort: { date: -1 } },
