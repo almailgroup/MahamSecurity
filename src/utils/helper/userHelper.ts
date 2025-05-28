@@ -383,27 +383,24 @@ export async function someCheckHolidayTitleExists(
 
 export async function validateUniqueTitle({
   title,
-  site,
   userId,
-  instructionId,
+  _id,
 }: {
   title: string;
   site: string;
   userId: string | ObjectId;
-  instructionId?: string;
+  _id?: string;
 }) {
   const titleRegex = { $regex: `^${title.trim()}$`, $options: "i" };
   const query: any = {
+    _id: { $ne: new mongoose.Types.ObjectId(_id) },
     title: titleRegex,
-    site,
     company: typeof userId === "string" ? userId : userId.toString(),
     isDeleted: 0,
   };
-
-  if (instructionId) {
-    query._id = { $ne: new mongoose.Types.ObjectId(instructionId) };
+  if (_id) {
+    query._id = { $ne: new mongoose.Types.ObjectId(_id) };
   }
-  console.log(query);
   const existing = await Instruction.findOne(query);
   return existing;
 }

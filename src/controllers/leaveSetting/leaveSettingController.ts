@@ -51,7 +51,7 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
     const leaveSetting = await LeaveSetting.findOne({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
 
     if (!leaveSetting) {
-      return throwError("leaveSetting.Leave_setting_not_found", StatusCodes.NOT_FOUND);
+      return await prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_not_found", {});
     }
 
     // GUARD user: show both allowed & remaining

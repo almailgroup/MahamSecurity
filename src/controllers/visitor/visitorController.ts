@@ -6,7 +6,7 @@ import { UserPayload } from "../../utils/interface/user";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { findUserByType } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -79,17 +79,33 @@ export const createVisitor = async (req: Request, res: Response) => {
 
 export const getVisitor = async (req: Request, res: Response) => {
   try {
-    // Parse query params with defaults
-    const page: number = parseInt(req.query.page as string) || 1;
-    const limit: number = parseInt(req.query.limit as string) || 10;
-    const skip: number = (page - 1) * limit;
-    const search: string = (req.query.search as string)?.trim();
+    const page = parseInt(req.query.page as string)
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
+    const search = (req.query.search as string)?.trim();
 
-    // Build filter
-    const filter: Record<string, any> = { isDeleted: 0 };
+    // Optional filters by guard or site (if needed)
+    const guardId = req.query.guardId as string;
+    const siteId = req.query.siteId as string;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+    const match: any = { isDeleted: 0 };
+
+     if (guardId && Types.ObjectId.isValid(guardId)) {
+      match.guard = new Types.ObjectId(guardId);
+    }
+    if (siteId && Types.ObjectId.isValid(siteId)) {
+      match.site = new Types.ObjectId(siteId);
+    }
+
+    if (fromDate || toDate) {
+      match.checkIn = {};
+      if (fromDate) match.checkIn.$gte = new Date(fromDate);
+      if (toDate) match.checkIn.$lte = new Date(toDate);
+    }
 
     if (search) {
-      filter.$or = [
+      match.$or = [
         { name: { $regex: search, $options: "i" } },
         { mobile: { $regex: search, $options: "i" } },
         { vehicleNo: { $regex: search, $options: "i" } },
@@ -97,26 +113,82 @@ export const getVisitor = async (req: Request, res: Response) => {
       ];
     }
 
-    // Get total count
-    const total = await Visitor.countDocuments(filter);
+    const pipeline: any[] = [
+      { $match: match },
 
-    // Get paginated visitors
-    const visitors = await Visitor.find(filter)
-      .select("-createdAt -updatedAt -__v -isDeleted")
-      .sort({ createdAt: -1 }) // Change based on your preferred sort field
-      .skip(skip)
-      .limit(limit)
-      .collation({ locale: "en", strength: 2 });
+      // Populate guard details
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1,
+              },
+            },
+          ],
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
 
-    // Return paginated response
-    return await preparePaginationResponse(StatusCodes.OK, req, res, visitors, {
+      // Populate site details
+      {
+        $lookup: {
+          from: "users",
+          localField: "site",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1,
+              },
+            },
+          ],
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+
+      // Pagination and count facet
+      {
+        $facet: {
+          data: [
+            { $sort: { createdAt: -1 } },
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+            {
+              $project: {
+                // Exclude fields if necessary or include all fields
+                createdAt: 0,
+                updatedAt: 0,
+                __v: 0,
+                isDeleted: 0,
+              },
+            },
+          ],
+          totalCount: [{ $count: "count" }],
+        },
+      },
+    ];
+
+    const result = await Visitor.aggregate(pipeline);
+    const data = result[0]?.data || [];
+    const total = result[0]?.totalCount[0]?.count || 0;
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
       total,
-      page,
-      limit,
+      page: page || 1,
+      limit : limit || total,
     });
-
   } catch (error: any) {
-    // Handle and return error
     return await prepareErrorResponse(
       req,
       res,
