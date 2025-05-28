@@ -87,14 +87,21 @@ export const getVisitor = async (req: Request, res: Response) => {
     // Optional filters by guard or site (if needed)
     const guardId = req.query.guardId as string;
     const siteId = req.query.siteId as string;
-
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
     const match: any = { isDeleted: 0 };
 
-    if (guardId && Types.ObjectId.isValid(guardId)) {
+     if (guardId && Types.ObjectId.isValid(guardId)) {
       match.guard = new Types.ObjectId(guardId);
     }
     if (siteId && Types.ObjectId.isValid(siteId)) {
       match.site = new Types.ObjectId(siteId);
+    }
+
+    if (fromDate || toDate) {
+      match.checkIn = {};
+      if (fromDate) match.checkIn.$gte = new Date(fromDate);
+      if (toDate) match.checkIn.$lte = new Date(toDate);
     }
 
     if (search) {
