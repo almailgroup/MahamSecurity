@@ -189,7 +189,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("general_module.holiday_setting"),
               active: pathname.includes("settings/holiday-setting"),
             },
-             {
+            {
               href: "/settings/leave-setting",
               label: t("general_module.leave_setting"),
               active: pathname.includes("settings/leave-setting"),
@@ -199,17 +199,29 @@ export function useMenuList(pathname: string): Group[] {
       ]
     },
     {
-          groupLabel: "",
-          menus: [
-            {
-              href: "visitor",
-              label: t("visitor.visitor"),
-              active: pathname.includes("visitor"),
-              icon: User,
-              submenus: []
-            }
-          ]
-        },
+      groupLabel: "",
+      menus: [
+        {
+          href: "visitor",
+          label: t("visitor.visitor"),
+          active: pathname.includes("visitor"),
+          icon: User,
+          submenus: []
+        }
+      ]
+    },
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "attendance",
+          label: t("attendance.attendance"),
+          active: pathname.includes("attendance"),
+          icon: User,
+          submenus: []
+        }
+      ]
+    },
 
 
     // ...(payoutPermissions

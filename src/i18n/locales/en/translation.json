@@ -376,5 +376,8 @@
     "unpaid_leave":"Unpaid Leave",
     "floater_leave":"Floater Leave",
     "compoff_leave":"CompOff Leave"
+  },
+  "attendance":{
+    "attendance":"Attendance"
   }
 }
