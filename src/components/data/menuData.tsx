@@ -224,6 +224,18 @@ export function useMenuList(pathname: string): Group[] {
         }
       ]
     },
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "attendance",
+          label: t("attendance.attendance"),
+          active: pathname.includes("attendance"),
+          icon: User,
+          submenus: []
+        }
+      ]
+    },
 
 
     // ...(payoutPermissions

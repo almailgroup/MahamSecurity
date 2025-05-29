@@ -61,7 +61,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
             annualFloaterLeave: leaveSettingData?.annualFloaterLeave ?? "",
         },
         validateOnBlur: false,
-        validate: createZodValidator(schema),  
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             await createLeaveSettingsApi(values);
         },
@@ -82,7 +82,9 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                     </label>
                                     <Input
                                         id="annualPaidLeave"
-                                        type="number"
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="\d*"
                                         placeholder="Enter annual paid leave days"
                                         {...getFieldProps("annualPaidLeave")}
                                         onChange={(e) => {
@@ -98,12 +100,14 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
                                 <div>
                                     <label htmlFor="annualCompOffsLeave" className="block text-sm font-medium mb-2">
-                                        Annual Comp-off Leave Days
+                                        Annual Compensatory Off Leave Days
                                     </label>
                                     <Input
                                         id="annualCompOffsLeave"
-                                        type="number"
-                                        placeholder="Enter annual comp-off leave days"
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="\d*"
+                                        placeholder="Enter annual compensatory off leave days"
                                         {...getFieldProps("annualCompOffsLeave")}
                                         onChange={(e) => {
                                             const value = e.target.value;
@@ -122,7 +126,9 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                     </label>
                                     <Input
                                         id="annualFloaterLeave"
-                                        type="number"
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="\d*"
                                         placeholder="Enter annual floater leave days"
                                         {...getFieldProps("annualFloaterLeave")}
                                         onChange={(e) => {

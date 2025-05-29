@@ -1,3 +1,5 @@
+import { get } from "http";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function path(root: any, sublink: any) {
@@ -124,6 +126,7 @@ const ADMIN_API_URL = {
   // leave
   leaveList: path(BASE_URL, "/leave/leave-list"),
   approvedRejectLeave: path(BASE_URL, "/leave/update-leave-status"),
+  getLeaveById: path(BASE_URL, "/leave/leave-details"),
 
 };
 

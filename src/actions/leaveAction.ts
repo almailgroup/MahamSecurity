@@ -11,8 +11,24 @@ export interface DataResponse {
     status: 1
 }
 
+export interface LeavePayload {
+    _id: string;
+    userId: string;
+    leaveType: number;
+    startDate: Date | string;
+    endDate: Date | string;
+    totalDays: number;
+    durationType: number;
+    reason: string;
+    status: string;
+    approvedBy?: string;
+    approvedAt?: Date | string;
+    rejectionReason?: string;
+    attachments?: string[];
 
-interface leaveListPayload {
+}
+
+export interface leaveListPayload {
     page?: number;
     limit?: number;
     search?: string;
@@ -35,75 +51,35 @@ export async function leaveList(params: leaveListPayload) {
     }
 }
 
-// export async function updateShiftingStatus(id: string) {
-//     try {
-//         const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateShiftingStatus}?shiftingId=${id}`);
-//         const responseDataObject: DataResponse = response.data
-//         return responseDataObject
-//     } catch (error: any) {
-//         return JSON.parse(JSON.stringify({
-//             error: error.response?.data,
-//             status: 2,
-//             errorCode: error.response?.status
-//         }));
-//     }
-// }
+export interface approveRejectLeavePayload {
+    leaveId: string;
+    rejectionReason?: string;
+}
 
-// export async function deleteShifting(id: string) {
-//     try {
-//         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteShifting}?shiftingId=${id}`);
-//         const responseDataObject: DataResponse = response.data
-//         return responseDataObject
-//     } catch (error: any) {
-//         return JSON.parse(JSON.stringify({
-//             error: error.response?.data,
-//             status: 2,
-//             errorCode: error.response?.status
-//         }));
-//     }
-// }
+export async function approveRejectLeave(payload: approveRejectLeavePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.approvedRejectLeave, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
 
-// interface addShiftPayload {
-//     siteId: string;
-//     shiftName: string;
-//     startTime: string;
-//     endTime: string;
-//     description?: string;
-// }
-
-// export async function addShifting(payload: addShiftPayload) {
-//     try {
-//         const response = await createAxiosPrivate().post(ADMIN_API_URL.addShifting, payload);
-//         const responseDataObject: DataResponse = response.data
-//         return responseDataObject
-//     } catch (error: any) {
-//         return JSON.parse(JSON.stringify({
-//             error: error.response?.data,
-//             status: 2,
-//             errorCode: error.response?.status
-//         }));
-//     }
-// }
-
-// interface editShiftPayload {
-//     shiftingId: string;
-//     siteId?: string;
-//     shiftName: string;
-//     startTime: string;
-//     endTime: string;
-//     description?: string;
-// }
-
-// export async function editShifting(payload: editShiftPayload) {
-//     try {
-//         const response = await createAxiosPrivate().put(ADMIN_API_URL.editShifting, payload);
-//         const responseDataObject: DataResponse = response.data
-//         return responseDataObject
-//     } catch (error: any) {
-//         return JSON.parse(JSON.stringify({
-//             error: error.response?.data,
-//             status: 2,
-//             errorCode: error.response?.status
-//         }));
-//     }
-// }
+export async function getLeaveDetails(id: string) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getLeaveById}/${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
