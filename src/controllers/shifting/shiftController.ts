@@ -375,7 +375,7 @@ async function hasShiftConflict({
 }) {
   const query: any = {
     siteId,
-    isActive: 1,
+    // isActive: 1,
     isDeleted: 0,
     startTime,
     endTime,
