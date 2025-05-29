@@ -624,14 +624,33 @@ async function cancelScheduling(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
 
-    // Check if scheduling is already cancelled
-    if (scheduling.isCancel === 2)
+    //Check if scheduling is in the past
+    const currentDate = new Date();
+    if (new Date(scheduling.toDate) < currentDate) {
       return throwError(
-        "validation.scheduling_already_cancelled",
-        StatusCodes.NOT_FOUND
+        "scheduling.Cannot_cancel_past_scheduling",
+        StatusCodes.BAD_REQUEST
       );
+    }
 
-    scheduling.isCancel = 2;
+    // Toggle isCancel status
+    const newIsCancelStatus = scheduling.isCancel === 1 ? 2 : 1;
+    if (newIsCancelStatus === 1) {
+      const hasConflict = await checkGuardShiftConflict({
+        guardId: scheduling.guardId,
+        fromDate: scheduling.fromDate,
+        toDate: scheduling.toDate,
+        schedulingId: scheduling._id.toString(),
+      });
+      if (hasConflict)
+        return throwError(
+          "scheduling.Conflict_guard_shift",
+          StatusCodes.NOT_FOUND
+        );
+    }
+
+
+    scheduling.isCancel = newIsCancelStatus;
     await scheduling.save();
 
     // Update daily attendance records for cancelled schedule
@@ -640,14 +659,16 @@ async function cancelScheduling(req: Request, res: Response) {
       scheduling._id.toString(),
       scheduling.fromDate,
       scheduling.toDate,
-      true // isCancelled = true
+      newIsCancelStatus === 2 // isCancelled = true
     );
 
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      "scheduling.Scheduling_cancelled_successfully"
+      newIsCancelStatus === 2 
+      ? "scheduling.Scheduling_cancelled_successfully"
+      : "scheduling.Scheduling_activated_successfully"
     );
   } catch (error: any) {
     return prepareErrorResponse(

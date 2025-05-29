@@ -17,7 +17,7 @@ import moment from "moment";
 const generateDailyAttendanceRecords = async () => {
   try {
     // Get current date in UTC
-    const today = moment().utc().startOf('day').toDate();
+    const today = moment().utc().startOf("day").toDate();
     console.log("Generating attendance for UTC date:", today);
 
     // Get all active companies
@@ -157,8 +157,15 @@ const determineAttendanceStatus = (
 // Initialize cron job to run at UTC midnight
 export const initializeDailyAttendanceCron = () => {
   // Run at 00:00 UTC
-  cron.schedule("0 0 * * *", () => {
-    generateDailyAttendanceRecords();
-  });
+  cron.schedule(
+    "0 0 * * *",
+    () => {
+      generateDailyAttendanceRecords();
+    },
+    {
+      scheduled: true,
+      timezone: "UTC", // Explicitly set to UTC
+    }
+  );
   console.log("Daily attendance cron job initialized to run at UTC midnight");
 };
