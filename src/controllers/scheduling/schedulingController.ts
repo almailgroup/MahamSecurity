@@ -14,10 +14,11 @@ import {
 } from "../../utils/handler/responseHandler";
 import { CheckConflictOptions } from "../../utils/interface/scheduling";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType} from "../../utils/enum";
+import { UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
 import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
+import moment from "moment";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -227,20 +228,20 @@ async function getAllScheduling(req: Request, res: Response) {
       // Add search filter if search term exists
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "guard.name": { $regex: search, $options: "i" } },
-                  { "guard.email": { $regex: search, $options: "i" } },
-                  { "guard.mobile": { $regex: search, $options: "i" } },
-                  { "site.name": { $regex: search, $options: "i" } },
-                  { "site.email": { $regex: search, $options: "i" } },
-                  { "site.mobile": { $regex: search, $options: "i" } },
-                  { "shift.shiftName": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "guard.name": { $regex: search, $options: "i" } },
+                { "guard.email": { $regex: search, $options: "i" } },
+                { "guard.mobile": { $regex: search, $options: "i" } },
+                { "site.name": { $regex: search, $options: "i" } },
+                { "site.email": { $regex: search, $options: "i" } },
+                { "site.mobile": { $regex: search, $options: "i" } },
+                { "shift.shiftName": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
 
       // Pagination and count
@@ -416,16 +417,16 @@ async function getSchedules(req: Request, res: Response) {
       // Add search filter if search term exists
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "site.name": { $regex: search, $options: "i" } },
-                  { "guard.name": { $regex: search, $options: "i" } },
-                  { "shift.shiftName": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "site.name": { $regex: search, $options: "i" } },
+                { "guard.name": { $regex: search, $options: "i" } },
+                { "shift.shiftName": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
 
       // Pagination and count
@@ -804,6 +805,152 @@ async function validateInstructions(
   }
 }
 
+async function getRunningScheduleDetails(req: Request, res: Response) {
+  try {
+    const userId = req.user._id;
+    const now = moment().utc();
+    const startOfDay = now.clone().startOf('day').toDate();
+    const endOfDay = now.clone().endOf('day').toDate();
+
+    const pipeline: any[] = [
+      {
+        $match: {
+          guardId: new Types.ObjectId(userId),
+          isDeleted: 0,
+          isCancel: 1,
+          $or: [
+            // For multi-day schedules
+            {
+              fromDate: { $lte: endOfDay },
+              toDate: { $gte: startOfDay }
+            },
+            // For single-day schedules
+            {
+              fromDate: startOfDay,
+              toDate: startOfDay
+            }
+          ]
+        }
+      },
+      // Populate site
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                mobile: 1,
+                profileImage: 1,
+                address: 1
+              },
+            },
+          ],
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+
+      // Populate shift
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "shiftId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+              },
+            },
+          ],
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+
+      // Populate instructions
+      {
+        $lookup: {
+          from: "instructions",
+          localField: "instructions",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                title: 1,
+                description: 1,
+              },
+            },
+          ],
+          as: "instructions",
+        },
+      },
+
+      // Project only required fields
+      {
+        $project: {
+          _id: 1,
+          fromDate: 1,
+          toDate: 1,
+          site: {
+            _id: "$site._id",
+            name: "$site.name",
+            email: "$site.email",
+            mobile: "$site.mobile",
+            profileImage: "$site.profileImage",
+            address: "$site.address"
+          },
+          shift: {
+            _id: "$shift._id",
+            shiftName: "$shift.shiftName",
+            startTime: "$shift.startTime",
+            endTime: "$shift.endTime"
+          },
+          instructions: {
+            _id: 1,
+            title: 1,
+            description: 1
+          }
+        }
+      }
+    ];
+
+    const result = await Scheduling.aggregate(pipeline);
+    const runningSchedule = result[0] || null;
+
+    if (!runningSchedule) {
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "scheduling.No_running_schedule",
+        null
+      );
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "scheduling.Running_schedule_fetched",
+      runningSchedule
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 // async function checkGuardShiftConflict({
 //   guardId,
 //   shiftId,
@@ -859,4 +1006,5 @@ export default {
   updateScheduling,
   cancelScheduling,
   deleteScheduling,
+  getRunningScheduleDetails
 };

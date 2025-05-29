@@ -6,7 +6,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import { findUserByCompany, getCompanyId, checkSiteActiveSchedules } from "../../utils/helper/userHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -228,6 +228,12 @@ async function deleteSite(req: Request, res: Response) {
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         if (site.isDeleted === 1) return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
 
+        // Check for existing schedules using helper function
+        const existingSchedule = await checkSiteActiveSchedules(siteId as string);
+        if (existingSchedule) {
+            return throwError("site.Cannot_delete_site_with_active_schedules", StatusCodes.BAD_REQUEST);
+        }
+
         site.isDeleted = 1;
         await site.save();
 
@@ -255,6 +261,14 @@ async function updateSiteStatus(req: Request, res: Response) {
 
         if (!site)
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+
+        // If trying to deactivate, check for existing schedules using helper function
+        if (site.isActive === 1) {
+            const existingSchedule = await checkSiteActiveSchedules(siteId);
+            if (existingSchedule) {
+                return throwError("site.Cannot_deactivate_site_with_active_schedules", StatusCodes.BAD_REQUEST);
+            }
+        }
 
         // Toggle isActive
         const newStatus = site.isActive === 1 ? 2 : 1;
