@@ -162,7 +162,7 @@ export const deleteGuardType = async (req: Request, res: Response) => {
         const guardsUsingType = await Guard.findOne({ guardType: _id });
         if (guardsUsingType) {
             return throwError(
-                "guardType.GuardType_in_use_by_guard",
+                "guardType.Can_not_delete_GuardType",
                 StatusCodes.BAD_REQUEST
             );
         }
@@ -210,7 +210,7 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
             const guardsUsingType = await Guard.findOne({ guardType: guardTypeId });
             if (guardsUsingType) {
                 return throwError(
-                    "guardType.GuardType_in_use_by_guard",
+                    "guardType.Can_not_deactivate_GuardType",
                     StatusCodes.BAD_REQUEST
                 );
             }

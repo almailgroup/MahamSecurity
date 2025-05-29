@@ -402,7 +402,8 @@
     "Already_activated": "Guard type is already activated.",
     "GuardType_activated": "Guard type activated successfully.",
     "GuardType_deactivated": "Guard type deactivated successfully.",
-    "GuardType_in_use_by_guard": "Cannot delete guard type because it is assigned to a guard.",
+    "Can_not_delete_GuardType": "Cannot delete guard type because it is assigned to a guard.",
+    "Can_not_deactivate_GuardType": "Cannot deactivate guard type because it is assigned to a guard.",
     "type_already_exists": "Type already exists.",
     "GuardType_not_found_or_deleted": "Guard type not found or deleted.",
     "GuardType_already_exists":"Guard type already exists."
