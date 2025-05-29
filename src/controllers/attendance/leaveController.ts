@@ -14,6 +14,7 @@ import { updateDailyAttendanceForLeave } from "../../utils/helper/dailyAttendanc
 import { UserDocumentType } from "../../models/documentModel";
 import { Document as UserDocument } from "../../models/documentModel";
 import { Document as DocumentModel } from "../../models/documentModel";
+import { Scheduling } from "../../models/schedulingModel";
 
 export const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -218,8 +219,8 @@ export const applyLeave = async (req: Request, res: Response) => {
     const message = isUpdate
       ? req.t("leave.Leave_updated")
       : leaveType === LeaveType.UNPAID
-      ? req.t("leave.Unpaid_leave_applied", { totalDays })
-      : req.t("leave.Leave_applied");
+        ? req.t("leave.Unpaid_leave_applied", { totalDays })
+        : req.t("leave.Leave_applied");
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
@@ -336,8 +337,9 @@ export const getLeaveList = async (req: Request, res: Response) => {
 export const handleLeaveApproval = async (req: Request, res: Response) => {
   try {
     const { leaveId, status, rejectionReason } = req.body;
-    const companyId: any = await getCompanyId(req);
-    const approvedBy = companyId;
+    const approvedBy = req.user._id;
+    // const companyId: any = await getCompanyId(req);
+    // const approvedBy = companyId;
 
     // Validate leave
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 }).populate('userId', "companyId");
@@ -403,15 +405,41 @@ export const handleLeaveApproval = async (req: Request, res: Response) => {
 export const getLeaveDetails = async (req: Request, res: Response) => {
   try {
     const { leaveId } = req.params;
+    const userId = req.user._id;
+    const userType = (req.user as UserPayload).userType;
+    const companyId: any = await getCompanyId(req);
 
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 })
-      .populate('userId', 'name email')
+      .populate('userId', 'name email companyId')
       .populate('approvedBy', 'name email')
       .select('-isDeleted -__v -updatedAt');
-
     if (!leave) {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
+
+    if ([UserType.GUARD].includes(userType)) {
+      if (String(userId) != String(leave.userId._id)) {
+        return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+      }
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      if (String(companyId) != String((leave.userId as any).companyId)) {
+        return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+      }
+    } else if ([UserType.SITES].includes(userType)) {
+      console.log(leave.startDate);
+      const schedulingData = await Scheduling.find({
+        siteId: userId,
+        guardId: leave.userId,
+        fromDate: { $lte: leave.startDate },
+        toDate: { $gte: leave.startDate }
+      });
+      if (!schedulingData.length) {
+        return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+      }
+    } else {
+      return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+    }
+
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_details", leave);
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -482,7 +510,7 @@ async function createDocuments(docs: any[], userId: Types.ObjectId): Promise<str
   const documentPromises = docs.map((doc) =>
     UserDocument.create({
       name: doc.name,
-      fileUrl: doc.fileUrl, 
+      fileUrl: doc.fileUrl,
       fileType: doc.fileType,
       fileSize: doc.fileSize,
       thumbnail: doc.thumbnail,
