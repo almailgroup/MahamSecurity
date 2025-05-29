@@ -108,14 +108,14 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       },
       {
         $lookup: {
-          from: "holidays",
+          from: "holidaysettings",
           localField: "holidayId",
           foreignField: "_id",
           pipeline: [
             {
               $project: {
                 _id: 1,
-                name: 1,
+                title: 1,
                 date: 1,
               },
             },
@@ -351,14 +351,14 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
       },
       {
         $lookup: {
-          from: "holidays",
+          from: "holidaysettings",
           localField: "holidayId",
           foreignField: "_id",
           pipeline: [
             {
               $project: {
                 _id: 1,
-                name: 1,
+                title: 1,
                 date: 1,
               },
             },
@@ -540,14 +540,14 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       },
       {
         $lookup: {
-          from: "holidays",
+          from: "holidaysettings",
           localField: "holidayId",
           foreignField: "_id",
           pipeline: [
             {
               $project: {
                 _id: 1,
-                name: 1,
+                title: 1,
                 date: 1,
               },
             },
