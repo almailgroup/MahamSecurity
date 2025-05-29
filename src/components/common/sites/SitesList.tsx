@@ -103,13 +103,18 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await updateSiteStatus(data?._id);
-                    Swal.fire(
-                        "Success",
-                        `This site has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
-                        "success"
-                    );
-                    return true;
+                    const response = await updateSiteStatus(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This site has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
+                            "success"
+                        );
+                        return true;
+                    }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to update status", "error");
                     return false;
@@ -137,9 +142,18 @@ const SitesList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteSite(data._id)
-                    Swal.fire("Success", `This site has been deleted successfully`, "success")
-                    return true
+                    const response = await deleteSite(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
+                        return false
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This ${data.title} site deleted successfully`,
+                            "success"
+                        );
+                        return true
+                    }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to delete site", "error")
                     return false
