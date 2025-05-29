@@ -243,15 +243,21 @@ const ShiftingModal: FC<Props> = ({
                                                     value={getFieldProps("siteId").value}
                                                     onValueChange={(value) => setFieldValue("siteId", value)}
                                                 >
-                                                    <SelectTrigger className="input-class h-10 text-md">
+                                                    <SelectTrigger className="input-class h-10 text-sm">
                                                         <SelectValue placeholder={t("shifting.select_site")} />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        {siteData?.map((site: any) => (
-                                                            <SelectItem key={site._id} value={site._id} className="text-md">
-                                                                {site.name}
-                                                            </SelectItem>
-                                                        ))}
+                                                        {siteData && siteData.length > 0 ? (
+                                                            siteData.map((site: any) => (
+                                                                <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                                    {site.name}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_sites_found")}
+                                                            </div>
+                                                        )}
                                                     </SelectContent>
                                                 </Select>
                                                 // <Select

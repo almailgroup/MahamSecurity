@@ -218,8 +218,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
     // Helper functions to handle date changes
     const handleFromDateChange = (date: Date | undefined) => {
-        const dateString = date ? date.toISOString().split("T")[0] : ""
-        setFieldValue("fromDate", dateString)
+        // const dateString = date ? date.toISOString().split("T")[0] : ""
+        setFieldValue("fromDate", date)
         setFieldError("fromDate", "") // Clear error when date is selected
 
         // Clear toDate if fromDate is changed and toDate exists
@@ -237,7 +237,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
     const handleToDateChange = (date: Date | undefined) => {
         const dateString = date ? date.toISOString().split("T")[0] : ""
-        setFieldValue("toDate", dateString)
+        setFieldValue("toDate", date)
         setFieldError("toDate", "") // Clear error when date is selected
     }
 
