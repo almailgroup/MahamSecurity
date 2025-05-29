@@ -6,7 +6,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import moment from "moment";
 
 const AttendanceListItem = () => {
-  const date = "2024-05-29"; 
+  const date = "2024-05-27"; 
   const arriveTime = "09:15:00";
   const effectiveHours = "07h 30m 00s";
   const grossHours = "08h 45m 00s";
@@ -57,7 +57,7 @@ const AttendanceListItem = () => {
       </div>
       {isWeeklyOff ? (
         <>
-          <div className="w-[80%] flex items-center py-3" style={{ gridColumn: "span 6 / span 6" }}>
+          <div className="w-[80%] flex items-center justify-center py-3" style={{ gridColumn: "span 6 / span 6" }}>
             <span className="text-[#6C6C80] font-semibold">Full Day {weeklyOffType} Weekly Off</span>
           </div>
         </>
