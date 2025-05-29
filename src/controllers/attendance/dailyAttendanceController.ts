@@ -163,6 +163,15 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           as: "site",
         },
       },
+      ...(siteId && Types.ObjectId.isValid(siteId)
+        ? [
+            {
+              $match: {
+                "schedule.siteId": new Types.ObjectId(siteId),
+              },
+            },
+          ]
+        : []),
       {
         $lookup: {
           from: "attendances",

@@ -26,14 +26,14 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/manual/update",
     handler: attendanceController.manualAttendance,
     validation: validation("manualAttendanceUpdateValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
   },
   {
     method: "post",
     path: "/manual/create",
     handler: attendanceController.createManualAttendance,
     validation: validation("manualAttendanceCreateValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
   },
 ];
 
