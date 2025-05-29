@@ -98,7 +98,10 @@
     "leave_setting": "Leave Settings",
     "approved": "Approve",
     "rejected": "Reject",
-    "view": "View"
+    "view": "View",
+    "no_guards_found": "No guards found",
+    "no_sites_found": "No sites found",
+    "no_shifts_found": "No shifts found"
   },
   "authenticator": {
     "title": "Google Authenticator",

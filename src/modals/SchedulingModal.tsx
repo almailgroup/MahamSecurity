@@ -239,22 +239,6 @@ const ShiftingModal: FC<Props> = ({
                                                 {t("scheduling.guard")}
                                             </label>
 
-                                            {/* <Select
-                                                value={getFieldProps("guardId").value}
-                                                onValueChange={(value) => setFieldValue("guardId", value)}
-                                                disabled={shouldDisableFields}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-sm">
-                                                    <SelectValue placeholder={t("scheduling.select_guard")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {guardData?.map((guard: any) => (
-                                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                            {guard.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select> */}
                                             <Select
                                                 value={getFieldProps("guardId").value}
                                                 onValueChange={(value) => setFieldValue("guardId", value)}
@@ -272,7 +256,7 @@ const ShiftingModal: FC<Props> = ({
                                                         ))
                                                     ) : (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {guardFetching ? t("common.loading") : t("common.no_guards_found")}
+                                                            {t("general_module.no_guards_found")}
                                                         </div>
                                                     )}
                                                 </SelectContent>
@@ -284,23 +268,6 @@ const ShiftingModal: FC<Props> = ({
                                             <label htmlFor="siteId" className="block text-sm font-medium mb-1">
                                                 {t("shifting.site")}
                                             </label>
-
-                                            {/* <Select
-                                                value={getFieldProps("siteId").value}
-                                                onValueChange={handleSiteChange}
-                                                disabled={shouldDisableFields}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-sm">
-                                                    <SelectValue placeholder={t("shifting.select_site")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {siteData?.map((site: any) => (
-                                                        <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                            {site.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select> */}
                                             <Select
                                                 value={getFieldProps("siteId").value}
                                                 onValueChange={handleSiteChange}
@@ -318,7 +285,7 @@ const ShiftingModal: FC<Props> = ({
                                                         ))
                                                     ) : (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {isFetching ? t("common.loading") : t("common.no_sites_found")}
+                                                            {t("general_module.no_sites_found")}
                                                         </div>
                                                     )}
                                                 </SelectContent>
@@ -330,28 +297,6 @@ const ShiftingModal: FC<Props> = ({
                                             <label htmlFor="shiftId" className="block text-sm font-medium mb-1">
                                                 {t("shifting.shifting")}
                                             </label>
-
-                                            {/* <Select
-                                                value={getFieldProps("shiftId").value}
-                                                onValueChange={(value) => setFieldValue("shiftId", value)}
-                                                disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-sm">
-                                                    <SelectValue placeholder={t("scheduling.select_shift")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {shiftingData?.map((shift: any) => {
-                                                        const start = moment(shift.startTime, "HH:mm").format("hh:mm A");
-                                                        const end = moment(shift.endTime, "HH:mm").format("hh:mm A");
-
-                                                        return (
-                                                            <SelectItem key={shift._id} value={shift._id}>
-                                                                {shift.shiftName} ({start} - {end})
-                                                            </SelectItem>
-                                                        );
-                                                    })}
-                                                </SelectContent>
-                                            </Select> */}
                                             <Select
                                                 value={getFieldProps("shiftId").value}
                                                 onValueChange={(value) => setFieldValue("shiftId", value)}
@@ -378,7 +323,7 @@ const ShiftingModal: FC<Props> = ({
                                                         })
                                                     ) : (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {shiftIsFetching ? t("common.loading") : t("common.no_shifts_found")}
+                                                            {t("general_module.no_shifts_found")}
                                                         </div>
                                                     )}
                                                 </SelectContent>
@@ -395,11 +340,7 @@ const ShiftingModal: FC<Props> = ({
                                                 options={instructionsData || []}
                                                 value={getFieldProps("instructions").value || []}
                                                 onChange={(value) => setFieldValue("instructions", value)}
-                                                // placeholder={t("scheduling.select_instruction")}
-                                                placeholder={!selectedSiteId ? t("common.select_site_first") :
-                                                    instructionFetching ? t("common.loading") :
-                                                        (!instructionsData || instructionsData.length === 0) ? t("common.no_instructions_found") :
-                                                            t("scheduling.select_instruction")}
+                                                placeholder={t("scheduling.select_instruction")}
                                                 disabled={!selectedSiteId || instructionFetching}
                                                 className="input-class"
                                             />
