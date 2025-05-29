@@ -644,7 +644,8 @@
     "Invalid_status_value": "Invalid status value.",
     "Leave_closed": "Leave cancelled successfully.",
     "Leave_already_cancelled":"Leave already cancelled successfully.",
-    "Invalid_leave_id":"Invalid leave id."
+    "Invalid_leave_id":"Invalid leave id.",
+    "Only_pending_can_be_updated":"Only pending leave can be updated."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

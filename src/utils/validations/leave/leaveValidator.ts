@@ -72,7 +72,7 @@ export const leaveValidator = (req: Request) =>
   });
 
 
-  export const approveLeaveValidator = (req: Request) =>
+export const approveLeaveValidator = (req: Request) =>
   z.object({
     leaveId: z.string({
       required_error: req.t("validation.leaveId_required"),
@@ -91,12 +91,25 @@ export const leaveValidator = (req: Request) =>
         })
     ),
 
-      rejectionReason: z.string({
-      required_error: req.t("validation.rejectionReason_required"),
-      invalid_type_error: req.t("validation.rejectionReason_invalid")
-    }).min(2, req.t("validation.rejectionReason_too_short"))
-
+    rejectionReason: z.string().optional()
+  }).superRefine((data, ctx) => {
+    if (data.status === 3) { // 3 = REJECTED
+      if (!data.rejectionReason || data.rejectionReason.trim().length === 0) {
+        ctx.addIssue({
+          path: ["rejectionReason"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.rejectionReason_required")
+        });
+      } else if (data.rejectionReason.trim().length < 2) {
+        ctx.addIssue({
+          path: ["rejectionReason"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.rejectionReason_too_short")
+        });
+      }
+    }
   });
+
 
 export default {
     leaveValidator,
