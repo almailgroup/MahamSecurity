@@ -1,376 +1,342 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Check, Cross, Edit, EyeIcon, Plus, Trash2, X } from "lucide-react"
-import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import { useEffect, useMemo, useState } from "react"
+import { useQuery } from "react-query"
 import Loading from "../loader"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import Swal from "sweetalert2"
-import type { ColumnDef } from "@tanstack/react-table"
-import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload } from "@/actions/schedulingAction"
 import moment from "moment"
-import { sitesList } from "@/actions/siteAction"
-import { getGuardList } from "@/actions/authAction"
-import DatePickerRange from "@/components/ui/DatePicker"
-import { leaveList } from "@/actions/leaveAction"
+import Error404Container from "@/components/Other/Error/Error404"
+import { getLeaveDetails } from "@/actions/leaveAction"
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { ArrowLeft, Calendar, Clock, User, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react"
+import Image from "next/image"
+import IconPdf from "@/components/icons/IconPdf"
+import ImagePreviewModal from "../ImagePreviewModal"
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+// Enums
+export enum LeaveType {
+    PAID = 1,
+    UNPAID = 2,
+    COMP_OFFS = 3,
+    FLOATER = 4
+}
+
+export enum LeaveStatus {
+    PENDING = 1,
+    APPROVED = 2,
+    REJECTED = 3
+}
+
+export enum LeaveDurationType {
+    FIRST_HALF = 1,
+    SECOND_HALF = 2,
+    FULL_DAY = 3,
+}
 
 const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [openModal, setOpenModal] = useState(false)
-    const [editData, setEditData] = useState<SchedulingPayload | null>(null);
-    const [filterOption, setFilterOption] = useState("");
-    const [siteId, setSiteId] = useState<string>("");
-    const [guardId, setGuardId] = useState<string>("");
-    const [startDate, setStartDate] = useState<Date | null>(null);
-    const [endDate, setEndDate] = useState<Date | null>(null);
-    const router = useRouter();
+    const router = useRouter()
+    const searchParams = useSearchParams()
+    const leaveId: any = searchParams.get("id")
+    const [showError404, setShowError404] = useState(false)
+    const [imagePreviewModal, setImagePreviewModal] = useState(false);
+    const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
 
-    const { data: guardData } = useQuery(
-        useMemo(() => ["guard-list"], []),
+    useEffect(() => {
+        if (!leaveId) {
+            router.push('/leave');
+        }
+    }, [leaveId, router]);
+
+    // Helper functions
+    const getLeaveTypeLabel = (type: number) => {
+        switch (type) {
+            case LeaveType.PAID: return 'Paid Leave'
+            case LeaveType.UNPAID: return 'Unpaid Leave'
+            case LeaveType.COMP_OFFS: return 'Comp Offs'
+            case LeaveType.FLOATER: return 'Floater'
+            default: return 'Unknown'
+        }
+    }
+
+    const getLeaveStatusLabel = (status: number) => {
+        switch (status) {
+            case LeaveStatus.PENDING: return 'Pending'
+            case LeaveStatus.APPROVED: return 'Approved'
+            case LeaveStatus.REJECTED: return 'Rejected'
+            default: return 'Unknown'
+        }
+    }
+
+    const getLeaveStatusColor = (status: number) => {
+        switch (status) {
+            case LeaveStatus.PENDING: return 'bg-yellow-100 text-yellow-800 border-yellow-200'
+            case LeaveStatus.APPROVED: return 'bg-green-100 text-green-800 border-green-200'
+            case LeaveStatus.REJECTED: return 'bg-red-100 text-red-800 border-red-200'
+            default: return 'bg-gray-100 text-gray-800 border-gray-200'
+        }
+    }
+
+    const getLeaveStatusIcon = (status: number) => {
+        switch (status) {
+            case LeaveStatus.PENDING: return <AlertCircle className="w-4 h-4" />
+            case LeaveStatus.APPROVED: return <CheckCircle className="w-4 h-4" />
+            case LeaveStatus.REJECTED: return <XCircle className="w-4 h-4" />
+            default: return <AlertCircle className="w-4 h-4" />
+        }
+    }
+
+    const getDurationTypeLabel = (durationType: number) => {
+        switch (durationType) {
+            case LeaveDurationType.FIRST_HALF: return 'First Half'
+            case LeaveDurationType.SECOND_HALF: return 'Second Half'
+            case LeaveDurationType.FULL_DAY: return 'Full Day'
+            default: return 'Unknown'
+        }
+    }
+
+    // Get leave details
+    const { data: leaveData, isFetching: leaveFetching } = useQuery(
+        useMemo(() => ["get-leave-details", leaveId], [leaveId]),
         async () => {
-            const response = await getGuardList({})
-            return response?.data
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-        },
-    )
-
-    const { data: listData, isFetching, refetch } = useQuery(
-        // useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, guardId, endDate], [currentPage, limit, searchText, filterOption, guardId, endDate]),
-        useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
-        async () => {
-            const response = await leaveList({
-                search: searchText,
-                page: currentPage,
-                limit: limit,
-                status: filterOption,
-                // guardId: guardId,
-                // fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                // toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
-            })
-            console.log("Leave List Response:", response);
-
+            const response = await getLeaveDetails(leaveId)
             if (response?.status == 2) {
                 handleApiError(response)
             }
-            setTotal(response.meta.total)
-            return response.data
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-        }
-    );
-
-    // Handle search input
-    const handleSearch = (value: string) => {
-        setSearchText(value)
-        setCurrentPage(1) // Reset to first page when searching
-    }
-
-    // Handle page change
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
-
-    // Handle rows per page change
-    const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
-
-    const handleEditData = (data: SchedulingPayload) => {
-        setEditData(data)
-        setOpenModal(true)
-    }
-    const handleViewData = (data: any) => {
-        router.push(`leave/details?id=${data?._id}`);
-    }
-
-    // Handle modal close
-    const handleModalClose = () => {
-        setOpenModal(false)
-        setEditData(null)
-    }
-    // update status
-    const { mutateAsync: updateStatusApi } = useMutation(
-        async (data: SchedulingPayload) => {
-            return await cancelScheduling(data?._id);
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error('Delete role error:', error);
+            if (response?.errorCode == 400 || response?.errorCode == 404) {
+                setShowError404(true)
             }
-        }
-    );
 
-    const handleChangeStatus = async (data: SchedulingPayload) => {
-        const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isCancel === 1 ? "cancelled" : "no cancel"} this scheduling?`,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    await updateStatusApi(data);
-                    Swal.fire(
-                        "Success",
-                        `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "no cancel"} successfully`,
-                        "success"
-                    );
-                    return true;
-                } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to update status", "error");
-                    return false;
-                }
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        });
-
-        if (confirmed.isConfirmed) {
-            refetch();
-        }
+            return response?.data
+        },
+        {
+            enabled: !!leaveId,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        },
+    )
+    const handleClickImage = (imageUrl: string) => {
+        setImagePreviewLink(imageUrl);
+        setImagePreviewModal(true);
     };
 
-    // Handle delete 
-    const { mutateAsync: deleteSchedulingApi } = useMutation(
-        async (data: SchedulingPayload) => {
-            return await deleteScheduling(data?._id);
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error('Delete role error:', error);
-            }
-        }
-    );
+    const handleImageModalClose = () => {
+        setImagePreviewLink("");
+        setImagePreviewModal(false);
+    };
 
-    const handleDelete = async (data: SchedulingPayload) => {
-        await Swal.fire({
-            title: "Are you sure?",
-            text: `You want to delete this scheduling?`,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    await deleteSchedulingApi(data);
-                    Swal.fire("Success", `This scheduling has been deleted successfully`, "success")
-                    return true
-                } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete shift", "error")
-                    return false
-                }
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        })
+    if (showError404 || (!leaveId && !leaveFetching)) {
+        return <Error404Container />
     }
 
-    // Define table columns
-    const columns: ColumnDef<SchedulingPayload>[] = [
-        {
-            accessorKey: "id",
-            header: t("general_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
-        },
-        {
-            accessorKey: "userId.name",
-            header: t("leave.user_name"),
-        },
-        {
-            accessorKey: "leaveType",
-            header: t("leave.leave_type"),
-        },
-        {
-            accessorKey: "totalDays",
-            header: t("leave.total_days"),
-        },
-        {
-            accessorKey: "startDate",
-            header: t("leave.start_date"),
-            cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
-            },
-        },
-        {
-            accessorKey: "endDate",
-            header: t("leave.end_date"),
-            cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
-            },
-        },
-        {
-            accessorKey: "status",
-            header: t("general_module.status"),
-            cell: ({ row }) => {
-                const data: any = row.original;
-                const variants: any = { 1: "lightWarning", 2: "lightSuccess", 3: "lightDanger" };
-                const labels: any = { 1: t("leave.pending"), 2: t("leave.approved"), 3: t("leave.rejected") };
+    const isImage = (filename: string) =>
+        [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename.toLowerCase().endsWith(ext));
 
-                return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={variants[data?.status]}>
-                            {labels[data?.status] || "-"}
-                        </Badge>
-                    </button>
-                );
-            },
-        },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.view")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSuccess" onClick={() => handleEditData(row.original)}>
-                                        <Check size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.approved")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleEditData(row.original)}>
-                                        <X size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.rejected")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
-    ]
+    const handleIconClick = (pdf: any) => {
+        const pdfUrl = BASE_URL + `/${pdf}`;
+        window.open(pdfUrl, "_blank");
+    };
 
     return (
-        <>
-            <DataTable
-                columns={columns}
-                data={listData || []}
-                searchKey="guard.name site.name shift.shiftName"
-                searchPlaceholder={t("general_module.search")}
-                onSearch={handleSearch}
-                totalCount={total}
-                currentPage={currentPage}
-                limit={limit}
-                totalPages={Math.ceil(total / limit)}
-                onPageChange={handlePageChange}
-                handleLimitChange={handleLimitChange}
-                showCheckbox={false}
-                showPagination={true}
-                isLoading={isFetching}
-                loadingComponent={<Loading />}
-                headerFilters={
-                    <>
-                        <Select
-                            value={filterOption}
-                            onValueChange={(value) => {
-                                setFilterOption(value.trim());
-                                setCurrentPage(1);
-                            }}
+        leaveFetching ? (
+            <Loading />
+        ) : (
+            <>
+                <div className="container mx-auto px-4 py-6 max-w-6xl">
+                    <div className="mb-6 flex items-center justify-between">
+                        <Button
+                            variant="lightPrimary"
+                            size="sm"
+                            onClick={() => router.back()}
+                            className="flex items-center gap-2"
                         >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder="Select Status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="1">Pending</SelectItem>
-                                    <SelectItem value="2">Approved</SelectItem>
-                                    <SelectItem value="3">Rejected</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
-                        <Select
-                            value={guardId}
-                            onValueChange={(value: string) => {
-                                setGuardId(value === "all" ? "" : value);
-                                setCurrentPage(1);
-                            }}
+                            <ArrowLeft className="w-4 h-4" />
+                            Back
+                        </Button>
+                        <Badge
+                            className={`flex items-center gap-1 ${getLeaveStatusColor(leaveData?.status)}`}
                         >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder={t("scheduling.select_guard")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">All</SelectItem>{" "}
-                                    {guardData?.map((guard: any) => (
-                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                            {guard.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                            {getLeaveStatusIcon(leaveData?.status)}
+                            {getLeaveStatusLabel(leaveData?.status)}
+                        </Badge>
+                    </div>
 
-                        {/* <DatePickerRange
-                            noMaxDate={true}
-                            startDate={startDate}
-                            endDate={endDate}
-                            setStartDate={setStartDate}
-                            setEndDate={setEndDate}
-                        /> */}
-                    </>
-                }
-            />
-        </>
+                    <div className="grid gap-6">
+
+                        {/* User Information */}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center gap-2">
+                                    <User className="w-5 h-5 text-primary" />
+                                    <h2 className="text-lg font-semibold">User Information</h2>
+                                </div>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">User Name:</p>
+                                        <p className="text-sm">{leaveData?.userId?.name || '-'}</p>
+                                    </div>
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">User Email:</p>
+                                        <p className="text-sm">{leaveData?.userId?.email || '-'}</p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Leave Information */}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center gap-2">
+                                    <Calendar className="w-5 h-5 text-primary" />
+                                    <h2 className="text-lg font-semibold">Leave Information</h2>
+                                </div>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="grid xl:grid-cols-3 sm:grid-cols-2 grid-cols-1 gap-4">
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Leave Type:</p>
+                                        <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
+                                            {getLeaveTypeLabel(leaveData?.leaveType)}
+                                        </Badge>
+                                    </div>
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Duration Type:</p>
+                                        <Badge className="bg-purple-100 text-purple-800 border-purple-200 text-sm">
+                                            {getDurationTypeLabel(leaveData?.durationType)}
+                                        </Badge>
+                                    </div>
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Total Days:</p>
+                                        <p className="text-sm text-green-700">{leaveData?.totalDays || 0} day</p>
+                                    </div>
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Start Date:</p>
+                                        <p className="text-sm">{leaveData?.startDate ? moment(leaveData.startDate).format('DD MMM YYYY') : '-'}</p>
+                                    </div>
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">End Date:</p>
+                                        <p className="text-sm">{leaveData?.endDate ? moment(leaveData.endDate).format('DD MMM YYYY') : '-'}</p>
+                                    </div>
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Applied On:</p>
+                                        <p className="text-sm">{leaveData?.createdAt ? moment(leaveData.createdAt).format('DD MMM YYYY') : '-'}</p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Reason */}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center gap-2">
+                                    <FileText className="w-5 h-5 text-primary" />
+                                    <h2 className="text-lg font-semibold">Leave Reason</h2>
+                                </div>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="bg-background border border-border p-4 rounded-lg">
+                                    <p className="leading-relaxed text-sm">
+                                        {leaveData?.reason ?? "-"}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Approval Information */}
+                        {(leaveData?.status === LeaveStatus.APPROVED || leaveData?.status === LeaveStatus.REJECTED) && (
+                            <Card>
+                                <CardHeader>
+                                    <div className="flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-primary" />
+                                        <h2 className="text-lg font-semibold">
+                                            {leaveData.status === LeaveStatus.APPROVED ? 'Approval' : 'Rejection'} Information
+                                        </h2>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
+                                        <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                            <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">
+                                                {leaveData.status === LeaveStatus.APPROVED ? 'Approved By:' : 'Rejected By:'}
+                                            </p>
+                                            <p className="text-sm">{leaveData?.approvedBy?.name || '-'}</p>
+                                        </div>
+                                        <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                            <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">
+                                                {leaveData.status === LeaveStatus.APPROVED ? 'Approved On:' : 'Rejected On:'}
+                                            </p>
+                                            <p className="text-sm">{leaveData?.approvedAt ? moment(leaveData.approvedAt).format('DD MMM YYYY, hh:mm A') : '-'}</p>
+                                        </div>
+                                    </div>
+                                    {leaveData?.rejectionReason && (
+                                        <div className="mt-4">
+                                            <p className="text-primary text-sm mb-3 mt-5">Rejection Reason:</p>
+                                            <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                                <p className="text-sm">{leaveData.rejectionReason}</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Attachments */}
+                        {leaveData?.attachments && leaveData.attachments.length > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <div className="flex items-center gap-2">
+                                        <FileText className="w-5 h-5 text-primary" />
+                                        <h2 className="text-lg font-semibold">Attachments</h2>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                        {leaveData.attachments
+                                            .map((attachment: any, idx: number) => {
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        className="border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center"
+                                                    >
+                                                        {isImage(attachment) ? (
+                                                            <Image
+                                                                onClick={() => handleClickImage(`${BASE_URL}/${attachment}`)}
+                                                                src={`${BASE_URL}/${attachment}`}
+                                                                alt="media"
+                                                                height={180}
+                                                                width={200}
+                                                                className="object-cover cursor-pointer"
+                                                            />
+                                                        ) : <div
+                                                            className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
+                                                            onClick={() => handleIconClick(attachment)}
+                                                        >
+                                                            <IconPdf className="w-[40%]" />
+                                                        </div>
+                                                        }
+                                                    </div>
+                                                );
+                                            })}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {imagePreviewModal && (
+                            <ImagePreviewModal
+                                modalOpen={imagePreviewModal}
+                                modelClose={handleImageModalClose}
+                                imagePreview={imagePreviewLink}
+                            />
+                        )}
+                    </div>
+                </div>
+            </>
+        )
     )
 }
 

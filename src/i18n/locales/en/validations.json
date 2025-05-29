@@ -93,13 +93,18 @@
     "annualpaidleave_min": "Annual paid leave must be at least 1 day",
     "annualpaidleave_max": "Annual paid leave must be at most 365 days",
     "annualpaidleave_number_required": "Annual paid leave must be a number",
-    "annualcompoffsleave_required": "Annual comp off leave is required",
-    "annualcompoffsleave_min": "Annual comp off leave must be at least 1 day",
-    "annualcompoffsleave_max": "Annual comp off leave must be at most 365 days",
-    "annualcompoffsleave_number_required": "Annual comp off leave must be a number",
+    "annualcompoffsleave_required": "Annual compensatory off leave is required",
+    "annualcompoffsleave_min": "Annual compensatory off leave must be at least 1 day",
+    "annualcompoffsleave_max": "Annual compensatory off leave must be at most 365 days",
+    "annualcompoffsleave_number_required": "Annual compensatory off leave must be a number",
     "annualfloaterleave_required": "Annual floater leave is required",
     "annualfloaterleave_min": "Annual floater leave must be at least 1 day",
     "annualfloaterleave_max": "Annual floater leave must be at most 365 days",
     "annualfloaterleave_number_required": "Annual floater leave must be a number"
+  },
+  "leave": {
+    "rejectionReason_required": "Reason is required",
+    "rejectionReason_min": "Reason must be at least 5 characters",
+    "rejectionReason_max": "Reason must be at most 500 characters"
   }
 }

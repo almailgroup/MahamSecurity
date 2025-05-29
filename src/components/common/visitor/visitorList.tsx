@@ -20,6 +20,7 @@ import DatePickerRange from "@/components/ui/DatePicker"
 import { deleteVisitor, listvisitor, visitor, visitorPayload } from "@/actions/visitorAction"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Eye } from "lucide-react"
+import VisitorModel from "@/modals/visitorModel"
 
 const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
@@ -31,8 +32,10 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [startDate, setStartDate] = useState<Date | null>(null)
   const [endDate, setEndDate] = useState<Date | null>(null)
   const router = useRouter()
+  const [openModal, setOpenModal] = useState(false)
 
-  
+
+
 
   // Load sites for filter dropdown
   const { data: siteData } = useQuery(
@@ -92,6 +95,16 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
     setCurrentPage(1)
   }
 
+  const handleEditData = (data: visitor) => {
+    setOpenModal(true)
+  }
+
+  // Handle modal close
+  const handleModalClose = () => {
+    setOpenModal(false)
+  }
+
+
   // Delete visitor log mutation
   const { mutateAsync: deleteVisitorApi } = useMutation(
     async (data: visitor) => {
@@ -107,13 +120,13 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         }
       },
       onError: (error: any) => {
-                console.error('Delete role error:', error);
+        console.error('Delete role error:', error);
       }
     }
   )
 
   const handleDelete = async (data: visitor) => {
-   await Swal.fire({
+    await Swal.fire({
       title: "Are you sure?",
       text: "You want to delete this visitor log?",
       icon: "warning",
@@ -121,8 +134,8 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes",
-     cancelButtonText: "Cancel",
-     showLoaderOnConfirm: true,
+      cancelButtonText: "Cancel",
+      showLoaderOnConfirm: true,
       preConfirm: async () => {
         try {
           await deleteVisitorApi(data);
@@ -132,10 +145,18 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
           Swal.fire("Error", error.message || "Failed to delete visitor log", "error")
           return false
         }
-     },
+      },
       allowOutsideClick: () => !Swal.isLoading(),
     })
   }
+
+  const handleView = (data: any) => {
+    console.log(data);
+
+    router.push(`visitor/details?id=${data?._id}`);
+  }
+
+
 
   // Define table columns for visitor log
   const columns: ColumnDef<any>[] = [
@@ -144,7 +165,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       header: t("general_module.id"),
       cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
     },
-     {
+    {
       accessorKey: "guard.name",
       header: t("guard_module.guard_name") || "Guard",
       cell: ({ row }) => row.original.guard?.name || "-",
@@ -204,49 +225,51 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
     //   cell: ({ getValue }) => getValue() || "-",
     // },
     {
-  id: "actions",
-  header: t("general_module.action") || "Actions",
-  cell: ({ row }) => (
-    <TooltipProvider>
-      <div className="flex items-center gap-2">
-        {/* View button */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => {
-                // Handle view logic here — e.g., route to detail page
-                router.push(`/visitor/view/${row.original._id}`)
-              }}
-            >
-              <Eye size={20} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>{t("general_module.view") || "View"}</p>
-          </TooltipContent>
-        </Tooltip>
+      id: "actions",
+      header: t("general_module.action") || "Actions",
+      cell: ({ row }) => (
+        <TooltipProvider>
+          <div className="flex items-center gap-2">
+            {/* View button */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  
 
-        {/* Delete button */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon-sm"
-              variant="lightDanger"
-              onClick={() => handleDelete(row.original)}
-            >
-              <Trash2 size={20} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>{t("general_module.delete") || "Delete"}</p>
-          </TooltipContent>
-        </Tooltip>
-      </div>
-    </TooltipProvider>
-  ),
-}
+                // onClick={() => {
+                //   // Handle view logic here — e.g., route to detail page
+                //   router.push(`/visitor/${row.original._id}`)
+                // }}
+                >
+                  <Eye size={20} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{t("general_module.view") || "View"}</p>
+              </TooltipContent>
+            </Tooltip>
+
+            {/* Delete button */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="lightDanger"
+                  onClick={() => handleDelete(row.original)}
+                >
+                  <Trash2 size={20} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{t("general_module.delete") || "Delete"}</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
+      ),
+    }
   ]
 
   return (
@@ -329,9 +352,22 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         //     {t("visitor.add_visitor") || "Add Visitor"}
         //   </Button>
         // }
+        headerActions={
+          <Button type="button" onClick={() => setOpenModal(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            {t("visitor.visitor_details") || "Visitor details"}
+          </Button>
+        }
       />
+      {openModal && (
+        <VisitorModel
+          close={handleModalClose}
+          t={t}
+        />
+      )}
     </>
   )
 }
+
 
 export default VisitorList
