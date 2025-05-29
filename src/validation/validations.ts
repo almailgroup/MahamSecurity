@@ -958,7 +958,8 @@ export const schedulingValidationSchema = (t: any) =>
       .min(1, { message: t("scheduling.to_date_required") }),
     instructions: z
       .array(z.string().trim())
-      .min(1, { message: t("scheduling.instruction_required") })
+      .optional()
+      // .min(1, { message: t("scheduling.instruction_required") })
   });
 
 export const schedulingEditValidationSchema = (t: any) =>

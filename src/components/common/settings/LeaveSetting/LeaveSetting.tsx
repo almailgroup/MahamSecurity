@@ -12,6 +12,7 @@ import { Loader } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
+import Loading2 from "../../loader2";
 
 const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
@@ -71,86 +72,88 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <div className="flex justify-start">
-            <Card className="w-full max-w-md">
-                <CardContent>
-                    <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="">
-                            <div className="space-y-4">
-                                <div>
-                                    <label htmlFor="annualPaidLeave" className="block text-sm font-medium mb-2">
-                                        Annual Paid Leave Days
-                                    </label>
-                                    <Input
-                                        id="annualPaidLeave"
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="\d*"
-                                        placeholder="Enter annual paid leave days"
-                                        {...getFieldProps("annualPaidLeave")}
-                                        onChange={(e) => {
-                                            const value = e.target.value;
-                                            // Only allow integers (no decimal points)
-                                            if (/^\d*$/.test(value)) {
-                                                setFieldValue("annualPaidLeave", value === "" ? "" : parseInt(value));
-                                            }
-                                        }}
-                                    />
-                                    <ErrorMessage name="annualPaidLeave" component="span" className="text-red-600 text-sm" />
+            {isFetching ? <Loading2 /> :
+                <Card className="w-full max-w-md">
+                    <CardContent>
+                        <FormikProvider value={formik}>
+                            <form onSubmit={handleSubmit} className="">
+                                <div className="space-y-4">
+                                    <div>
+                                        <label htmlFor="annualPaidLeave" className="block text-sm font-medium mb-2">
+                                            Annual Paid Leave Days
+                                        </label>
+                                        <Input
+                                            id="annualPaidLeave"
+                                            type="text"
+                                            inputMode="numeric"
+                                            pattern="\d*"
+                                            placeholder="Enter annual paid leave days"
+                                            {...getFieldProps("annualPaidLeave")}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                // Only allow integers (no decimal points)
+                                                if (/^\d*$/.test(value)) {
+                                                    setFieldValue("annualPaidLeave", value === "" ? "" : parseInt(value));
+                                                }
+                                            }}
+                                        />
+                                        <ErrorMessage name="annualPaidLeave" component="span" className="text-red-600 text-sm" />
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="annualCompOffsLeave" className="block text-sm font-medium mb-2">
+                                            Annual Compensatory Off Leave Days
+                                        </label>
+                                        <Input
+                                            id="annualCompOffsLeave"
+                                            type="text"
+                                            inputMode="numeric"
+                                            pattern="\d*"
+                                            placeholder="Enter annual compensatory off leave days"
+                                            {...getFieldProps("annualCompOffsLeave")}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                // Only allow integers (no decimal points)
+                                                if (/^\d*$/.test(value)) {
+                                                    setFieldValue("annualCompOffsLeave", value === "" ? "" : parseInt(value));
+                                                }
+                                            }}
+                                        />
+                                        <ErrorMessage name="annualCompOffsLeave" component="span" className="text-red-600 text-sm" />
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="annualFloaterLeave" className="block text-sm font-medium mb-2">
+                                            Annual Floater Leave Days
+                                        </label>
+                                        <Input
+                                            id="annualFloaterLeave"
+                                            type="text"
+                                            inputMode="numeric"
+                                            pattern="\d*"
+                                            placeholder="Enter annual floater leave days"
+                                            {...getFieldProps("annualFloaterLeave")}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                // Only allow integers (no decimal points)
+                                                if (/^\d*$/.test(value)) {
+                                                    setFieldValue("annualFloaterLeave", value === "" ? "" : parseInt(value));
+                                                }
+                                            }}
+                                        />
+                                        <ErrorMessage name="annualFloaterLeave" component="span" className="text-red-600 text-sm" />
+                                    </div>
+
+                                    <Button type="submit" disabled={btnLoading} className="w-full">
+                                        {btnLoading ? <Loader /> : "Save"}
+                                    </Button>
+
                                 </div>
-
-                                <div>
-                                    <label htmlFor="annualCompOffsLeave" className="block text-sm font-medium mb-2">
-                                        Annual Compensatory Off Leave Days
-                                    </label>
-                                    <Input
-                                        id="annualCompOffsLeave"
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="\d*"
-                                        placeholder="Enter annual compensatory off leave days"
-                                        {...getFieldProps("annualCompOffsLeave")}
-                                        onChange={(e) => {
-                                            const value = e.target.value;
-                                            // Only allow integers (no decimal points)
-                                            if (/^\d*$/.test(value)) {
-                                                setFieldValue("annualCompOffsLeave", value === "" ? "" : parseInt(value));
-                                            }
-                                        }}
-                                    />
-                                    <ErrorMessage name="annualCompOffsLeave" component="span" className="text-red-600 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="annualFloaterLeave" className="block text-sm font-medium mb-2">
-                                        Annual Floater Leave Days
-                                    </label>
-                                    <Input
-                                        id="annualFloaterLeave"
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="\d*"
-                                        placeholder="Enter annual floater leave days"
-                                        {...getFieldProps("annualFloaterLeave")}
-                                        onChange={(e) => {
-                                            const value = e.target.value;
-                                            // Only allow integers (no decimal points)
-                                            if (/^\d*$/.test(value)) {
-                                                setFieldValue("annualFloaterLeave", value === "" ? "" : parseInt(value));
-                                            }
-                                        }}
-                                    />
-                                    <ErrorMessage name="annualFloaterLeave" component="span" className="text-red-600 text-sm" />
-                                </div>
-
-                                <Button type="submit" disabled={btnLoading} className="w-full">
-                                    {btnLoading ? <Loader /> : "Save"}
-                                </Button>
-
-                            </div>
-                        </form>
-                    </FormikProvider>
-                </CardContent>
-            </Card>
+                            </form>
+                        </FormikProvider>
+                    </CardContent>
+                </Card>
+            }
         </div>
     )
 }

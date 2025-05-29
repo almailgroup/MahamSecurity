@@ -87,24 +87,6 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     }
 
     // approve leave
-    const { mutateAsync: approveLeaveApi } = useMutation(
-        async (data: LeavePayload) => {
-            return await approveRejectLeave({ leaveId: data?._id });
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error(error);
-            }
-        }
-    );
-
     const handleLeaveApprovedData = async (data: LeavePayload) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
@@ -118,16 +100,21 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await approveLeaveApi(data);
-                    Swal.fire(
-                        "Success",
-                        `This leave has been approved successfully`,
-                        "success"
-                    );
-                    return true;
+                    const response = await approveRejectLeave({ leaveId: data?._id });
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
+                        return false
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This leave has been approved successfully`,
+                            "success"
+                        );
+                        return true
+                    }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to update status", "error");
-                    return false;
+                    Swal.fire("Error", error.message || "Failed to approve leave", "error")
+                    return false
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -137,7 +124,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             refetch();
         }
     };
-    
+
     // Define table columns
     const columns: ColumnDef<LeavePayload>[] = [
         {

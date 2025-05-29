@@ -8,12 +8,15 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import moment from "moment"
 import Error404Container from "@/components/Other/Error/Error404"
-import { getLeaveDetails } from "@/actions/leaveAction"
+import { approveRejectLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction"
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ArrowLeft, Calendar, Clock, User, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react"
 import Image from "next/image"
 import IconPdf from "@/components/icons/IconPdf"
 import ImagePreviewModal from "../ImagePreviewModal"
+import Loading2 from "../loader2"
+import Swal from "sweetalert2"
+import LeaveRejectedModal from "@/modals/LeaveRejectModal"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -43,6 +46,8 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
     const [showError404, setShowError404] = useState(false)
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
+    const [openModal, setOpenModal] = useState(false)
+    const [editData, setEditData] = useState<LeavePayload | null>(null);
 
     useEffect(() => {
         if (!leaveId) {
@@ -63,30 +68,30 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
 
     const getLeaveStatusLabel = (status: number) => {
         switch (status) {
-            case LeaveStatus.PENDING: return 'Pending'
-            case LeaveStatus.APPROVED: return 'Approved'
-            case LeaveStatus.REJECTED: return 'Rejected'
-            default: return 'Unknown'
+            case LeaveStatus.PENDING:
+                return 'Pending';
+            case LeaveStatus.APPROVED:
+                return 'Approved';
+            case LeaveStatus.REJECTED:
+                return 'Rejected';
+            default:
+                return 'Unknown';
         }
-    }
+    };
 
-    const getLeaveStatusColor = (status: number) => {
+    const getBadgeClass = (status: number) => {
         switch (status) {
-            case LeaveStatus.PENDING: return 'bg-yellow-100 text-yellow-800 border-yellow-200'
-            case LeaveStatus.APPROVED: return 'bg-green-100 text-green-800 border-green-200'
-            case LeaveStatus.REJECTED: return 'bg-red-100 text-red-800 border-red-200'
-            default: return 'bg-gray-100 text-gray-800 border-gray-200'
+            case LeaveStatus.PENDING:
+                return 'bg-yellow-100 text-yellow-800 border-yellow-200'; // lightWarning
+            case LeaveStatus.APPROVED:
+                return 'bg-green-100 text-green-800 border-green-200'; // lightSuccess
+            case LeaveStatus.REJECTED:
+                return 'bg-red-100 text-red-800 border-red-200'; // lightCancel
+            default:
+                return 'bg-gray-100 text-gray-800 border-gray-200';
         }
-    }
+    };
 
-    const getLeaveStatusIcon = (status: number) => {
-        switch (status) {
-            case LeaveStatus.PENDING: return <AlertCircle className="w-4 h-4" />
-            case LeaveStatus.APPROVED: return <CheckCircle className="w-4 h-4" />
-            case LeaveStatus.REJECTED: return <XCircle className="w-4 h-4" />
-            default: return <AlertCircle className="w-4 h-4" />
-        }
-    }
 
     const getDurationTypeLabel = (durationType: number) => {
         switch (durationType) {
@@ -98,7 +103,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Get leave details
-    const { data: leaveData, isFetching: leaveFetching } = useQuery(
+    const { data: leaveData, isFetching: leaveFetching, refetch } = useQuery(
         useMemo(() => ["get-leave-details", leaveId], [leaveId]),
         async () => {
             const response = await getLeaveDetails(leaveId)
@@ -117,6 +122,56 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
             keepPreviousData: true,
         },
     )
+
+    // approve leave
+    const handleLeaveApprovedData = async (data: LeavePayload) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want approve this leave?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await approveRejectLeave({ leaveId: data?._id });
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
+                        return false
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This leave has been approved successfully`,
+                            "success"
+                        );
+                        return true
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to approve leave", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
+    const handleRejectData = (data: LeavePayload) => {
+        setEditData(data)
+        setOpenModal(true)
+    }
+    // Handle modal close
+    const handleModalClose = () => {
+        setOpenModal(false)
+        setEditData(null)
+    }
+
     const handleClickImage = (imageUrl: string) => {
         setImagePreviewLink(imageUrl);
         setImagePreviewModal(true);
@@ -141,11 +196,12 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
 
     return (
         leaveFetching ? (
-            <Loading />
+            <Loading2 />
         ) : (
             <>
                 <div className="container mx-auto px-4 py-6 max-w-6xl">
                     <div className="mb-6 flex items-center justify-between">
+                        {/* Left side - Back button */}
                         <Button
                             variant="lightPrimary"
                             size="sm"
@@ -155,16 +211,29 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             <ArrowLeft className="w-4 h-4" />
                             Back
                         </Button>
-                        <Badge
-                            className={`flex items-center gap-1 ${getLeaveStatusColor(leaveData?.status)}`}
-                        >
-                            {getLeaveStatusIcon(leaveData?.status)}
-                            {getLeaveStatusLabel(leaveData?.status)}
-                        </Badge>
+
+                        {/* Right side - Approve & Reject */}
+                        {leaveData?.status === LeaveStatus.PENDING && (
+                            <div className="flex gap-3">
+                                <Button
+                                    size="sm"
+                                    variant="lightSuccess"
+                                    onClick={() => handleLeaveApprovedData(leaveData)}
+                                >
+                                    Approve
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="lightDanger"
+                                    onClick={() => handleRejectData(leaveData)}
+                                >
+                                    Reject
+                                </Button>
+                            </div>
+                        )}
                     </div>
 
                     <div className="grid gap-6">
-
                         {/* User Information */}
                         <Card>
                             <CardHeader>
@@ -197,6 +266,12 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             </CardHeader>
                             <CardContent>
                                 <div className="grid xl:grid-cols-3 sm:grid-cols-2 grid-cols-1 gap-4">
+                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Leave Status:</p>
+                                        <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
+                                            {getLeaveStatusLabel(leaveData?.status)}
+                                        </Badge>
+                                    </div>
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Leave Type:</p>
                                         <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
@@ -333,8 +408,16 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                 imagePreview={imagePreviewLink}
                             />
                         )}
+                        {openModal && (
+                            <LeaveRejectedModal
+                                open={openModal}
+                                close={handleModalClose}
+                                editData={editData}
+                                t={t}
+                            />
+                        )}
                     </div>
-                </div>
+                </div >
             </>
         )
     )

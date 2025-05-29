@@ -114,24 +114,6 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
         setEditData(null)
     }
     // update status
-    const { mutateAsync: updateStatusApi } = useMutation(
-        async (data: SchedulingPayload) => {
-            return await cancelScheduling(data?._id);
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error('Delete role error:', error);
-            }
-        }
-    );
-
     const handleChangeStatus = async (data: SchedulingPayload) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
@@ -145,13 +127,18 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await updateStatusApi(data);
-                    Swal.fire(
-                        "Success",
-                        `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "no cancel"} successfully`,
-                        "success"
-                    );
-                    return true;
+                    const response = await cancelScheduling(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "no cancel"} successfully`,
+                            "success"
+                        );
+                        return true;
+                    }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to update status", "error");
                     return false;
@@ -166,24 +153,6 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
     };
 
     // Handle delete 
-    const { mutateAsync: deleteSchedulingApi } = useMutation(
-        async (data: SchedulingPayload) => {
-            return await deleteScheduling(data?._id);
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error('Delete role error:', error);
-            }
-        }
-    );
-
     const handleDelete = async (data: SchedulingPayload) => {
         await Swal.fire({
             title: "Are you sure?",
@@ -197,11 +166,20 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteSchedulingApi(data);
-                    Swal.fire("Success", `This scheduling has been deleted successfully`, "success")
-                    return true
+                    const response = await deleteScheduling(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to delete scheduling", "error");
+                        return false
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This scheduling has been deleted successfully`,
+                            "success"
+                        );
+                        return true
+                    }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete shift", "error")
+                    Swal.fire("Error", error.message || "Failed to delete site", "error")
                     return false
                 }
             },

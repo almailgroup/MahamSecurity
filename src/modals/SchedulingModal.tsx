@@ -167,7 +167,7 @@ const ShiftingModal: FC<Props> = ({
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             console.log("Submitting values:", values);
-            
+
             setBtnLoading(true);
             if (editData) {
                 await editSchedulingApi(values)
@@ -291,7 +291,7 @@ const ShiftingModal: FC<Props> = ({
                                             <Select
                                                 value={getFieldProps("shiftId").value}
                                                 onValueChange={(value) => setFieldValue("shiftId", value)}
-                                                 disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
+                                                disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_shift")} />
@@ -332,6 +332,7 @@ const ShiftingModal: FC<Props> = ({
                                                 {...getFieldProps("fromDate")}
                                                 className="input-class h-10 text-sm"
                                                 min={todayDate}
+                                                disabled={shouldDisableFields}
                                                 prefixIcon={<Calendar className="text-primary" />}
                                             />
                                             <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
@@ -346,6 +347,7 @@ const ShiftingModal: FC<Props> = ({
                                                 {...getFieldProps("toDate")}
                                                 className="input-class h-10 text-sm"
                                                 min={todayDate}
+                                                disabled={shouldDisableFields}
                                                 prefixIcon={<Calendar className="text-primary" />}
                                             />
                                             <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />

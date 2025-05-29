@@ -100,24 +100,6 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // update status
-    const { mutateAsync: updateStatusApi } = useMutation(
-        async (data: Shift) => {
-            return await updateShiftingStatus(data?._id);
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error('Delete role error:', error);
-            }
-        }
-    );
-
     const handleChangeStatus = async (data: Shift) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
@@ -131,13 +113,18 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await updateStatusApi(data);
-                    Swal.fire(
-                        "Success",
-                        `This shift has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
-                        "success"
-                    );
-                    return true;
+                    const response = await updateShiftingStatus(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This shift has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
+                            "success"
+                        );
+                        return true;
+                    }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to update status", "error");
                     return false;
@@ -150,25 +137,6 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
             refetch();
         }
     };
-
-    // Handle delete 
-    const { mutateAsync: deleteShiftApi } = useMutation(
-        async (data: Shift) => {
-            return await deleteShifting(data?._id);
-        },
-        {
-            onSuccess: (data: { status: number; error?: string }) => {
-                if (data.status === 2) {
-                    handleApiError(data.error);
-                } else {
-                    refetch();
-                }
-            },
-            onError: (error: any) => {
-                console.error('Delete role error:', error);
-            }
-        }
-    );
 
     const handleDelete = async (data: Shift) => {
         await Swal.fire({
@@ -183,11 +151,20 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteShiftApi(data);
-                    Swal.fire("Success", `This shift has been deleted successfully`, "success")
-                    return true
+                    const response = await deleteShifting(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to delete shifting", "error");
+                        return false
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `This ${data.shiftName} shift has been deleted successfully`,
+                            "success"
+                        );
+                        return true
+                    }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete shift", "error")
+                    Swal.fire("Error", error.message || "Failed to delete site", "error")
                     return false
                 }
             },
