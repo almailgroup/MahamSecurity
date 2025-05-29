@@ -403,7 +403,8 @@
     "Already_activated": "Guard type is already activated.",
     "GuardType_activated": "Guard type activated successfully.",
     "GuardType_deactivated": "Guard type deactivated successfully.",
-    "GuardType_in_use_by_guard": "Cannot delete guard type because it is assigned to a guard.",
+    "Can_not_delete_GuardType": "Cannot delete guard type because it is assigned to a guard.",
+    "Can_not_deactivate_GuardType": "Cannot deactivate guard type because it is assigned to a guard.",
     "type_already_exists": "Type already exists.",
     "GuardType_not_found_or_deleted": "Guard type not found or deleted.",
     "GuardType_already_exists":"Guard type already exists."
@@ -420,7 +421,9 @@
     "Already_deactivated" :"Gaurd is already deactivated.",
     "Activated_successfully": "Guard activated successfully.",
     "Deactivated_successfully": "Guard deactivated successfully.",
-    "GuardId_invalid": "Invalid Gaurd ID."
+    "GuardId_invalid": "Invalid Gaurd ID.",
+    "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate guard with active schedules. Cancel schedules first.",
+    "Cannot_delete_guard_with_active_schedules": "Cannot delete guard with active schedules. Cancel schedules first."
   },
   "company":{
       "Company_email_already_exists":"This Email already exists.",
@@ -503,7 +506,9 @@
     "Already_activated": "Site is already activated.",
     "Already_deactivated": "Site is already deactivated.",
     "Site_activated_successfully": "Site activated successfully.",
-    "Site_deactivated_successfully": "Site deactivated successfully."
+    "Site_deactivated_successfully": "Site deactivated successfully.",
+    "Cannot_deactivate_site_with_active_schedules": "Cannot deactivate site with active schedules. Cancel schedules first.",
+    "Cannot_delete_site_with_active_schedules": "Cannot delete site with active schedules. Cancel schedules first."
   },
    "package":{
     "Package_title_already_exists": "Package title already exists.",
@@ -548,8 +553,8 @@
     "Shift_deactivated_successfully": "Shift deactivated successfully.",
     "Shift_already_deleted": "Shift already deleted.",
     "Shift_deleted_successfully": "Shift deleted successfully.",
-    "Cannot_deactivate_shift_with_schedules": "Cannot deactivate shift with active guard schedules. Cancel schedules first.",
-    "Cannot_delete_shift_with_schedules": "Cannot delete shift with active guard schedules. Cancel schedules first."
+    "Cannot_deactivate_shift_with_active_schedules": "Cannot deactivate shift with active guard schedules. Cancel schedules first.",
+    "Cannot_delete_shift_with_active_schedules": "Cannot delete shift with active guard schedules. Cancel schedules first."
   },
   "scheduling": {
     "Scheduling_Not_found": "Scheduling not found.",
@@ -561,7 +566,9 @@
     "Cannot_cancel_past_scheduling": "Cannot cancel scheduling that has already started or completed.",
     "Scheduling_cancelled_successfully": "Scheduling cancelled successfully.",
     "Deleted_successfully": "Scheduling deleted successfully.",
-    "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date."
+    "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
+    "No_running_schedule": "No running schedule found.",
+    "Running_schedule_fetched": "Running schedule fetched successfully."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",
@@ -610,7 +617,9 @@
     "Already_checked_in": "You have already checked in.",
     "Guard_already_checked_in": "Guard has already checked in.",
     "Manual_check_in_successful": "Manual check-in successfully.",
-    "Manual_check_out_successful": "Manual check-out successfully."
+    "Manual_check_out_successful": "Manual check-out successfully.",
+    "Record_not_found": "Attendance record not found.",
+    "Record_found": "Attendance record fetched successfully."
   },
   "holidaySetting":{
     "Duplicate_in_request": "Duplicate holidays in request.",

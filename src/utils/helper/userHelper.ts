@@ -11,6 +11,7 @@ import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
+import moment from "moment";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -440,3 +441,43 @@ export async function getSuperAdminId(req: Request) {
   }
   return _id;
 }
+
+// Check for active schedules for a site
+export const checkSiteActiveSchedules = async (siteId: string) => {
+    const today = moment().utc().startOf('day').toDate();
+    const existingSchedule = await Scheduling.findOne({
+        siteId: siteId,
+        isDeleted: 0,
+        isCancel: 1,
+        toDate: { $gte: today } // Check for future schedules
+    });
+    return existingSchedule;
+};
+
+// Check for active schedules for a shift
+export const checkShiftActiveSchedules = async (shiftId: string) => {
+    const today = moment().utc().startOf('day').toDate();
+    
+    const existingSchedule = await Scheduling.findOne({
+        shiftId: shiftId,
+        isDeleted: 0,
+        isCancel: 1,
+        toDate: { $gte: today } // Check for future schedules
+    });
+
+    return existingSchedule;
+};
+
+// Check for active schedules for a guard
+export const checkGuardActiveSchedules = async (guardId: string) => {
+    const today = moment().utc().startOf('day').toDate();
+    
+    const existingSchedule = await Scheduling.findOne({
+        guardId: guardId,
+        isDeleted: 0,
+        isCancel: 1,
+        toDate: { $gte: today } // Check for future schedules
+    });
+
+    return existingSchedule;
+};

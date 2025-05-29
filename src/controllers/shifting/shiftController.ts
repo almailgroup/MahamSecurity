@@ -5,6 +5,7 @@ import {
   findShiftByCompany,
   findUserByCompany,
   getCompanyId,
+  checkShiftActiveSchedules,
 } from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import {
@@ -272,12 +273,12 @@ async function updateShiftingStatus(req: Request, res: Response) {
       if (conflict)
         return throwError("shifting.Shift_conflict", StatusCodes.CONFLICT);
     }
-    // Check if shift has schedules
+    // Check if shift has active schedules when deactivating
     else {
-      const existingSchedules = await checkExistingScheduling(shiftingId);
-      if (existingSchedules) {
+      const existingSchedule = await checkShiftActiveSchedules(shiftingId);
+      if (existingSchedule) {
         return throwError(
-          "shifting.Cannot_deactivate_shift_with_schedules",
+          "shifting.Cannot_deactivate_shift_with_active_schedules",
           StatusCodes.BAD_REQUEST
         );
       }
@@ -325,11 +326,11 @@ async function deleteShifting(req: Request, res: Response) {
         StatusCodes.BAD_REQUEST
       );
 
-    // Check if shift has schedules
-    const existingSchedules = await checkExistingScheduling(shiftingId);
-    if (existingSchedules) {
+    // Check if shift has active schedules
+    const existingSchedule = await checkShiftActiveSchedules(shiftingId);
+    if (existingSchedule) {
       return throwError(
-        "shifting.Cannot_delete_shift_with_schedules",
+        "shifting.Cannot_delete_shift_with_active_schedules",
         StatusCodes.BAD_REQUEST
       );
     }
@@ -374,7 +375,7 @@ async function hasShiftConflict({
 }) {
   const query: any = {
     siteId,
-    isActive: 1,
+    // isActive: 1,
     isDeleted: 0,
     startTime,
     endTime,
