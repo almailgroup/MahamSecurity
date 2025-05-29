@@ -15,7 +15,7 @@ import { Scheduling } from "../../models/schedulingModel";
 export const createVisitor = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
-        const { site, name, mobile, checkIn, checkOut, vehicleNo, purpose, notes } = req.body;
+        const { site, name, mobile, vehicleNo, purpose, notes } = req.body;
 
         const findSite = await findUserByType(site, UserType.SITES);
         if (!findSite) {
@@ -26,8 +26,8 @@ export const createVisitor = async (req: Request, res: Response) => {
         const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
         const rangeEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2, 23, 59, 59, 999));
 
-        const checkInDate = new Date(checkIn);
-        const checkOutDate = new Date(checkOut);
+        const checkInDate = new Date();
+        const checkOutDate = new Date();
 
         if (checkInDate < todayStart) {
             return throwError("visitor.Check-in_date_cannot_be_in_the_past", StatusCodes.BAD_REQUEST);
@@ -50,20 +50,20 @@ export const createVisitor = async (req: Request, res: Response) => {
             ]
         });
 
-        if (overlappingVisitor) {
-            return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
-        }
-        const overlappingSchedule = await Scheduling.findOne({
-            siteId: site,
-            fromDate: { $lte: checkOutDate },
-            toDate: { $gte: checkInDate }
-        });
+        // if (overlappingVisitor) {
+        //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
+        // }
+        // const overlappingSchedule = await Scheduling.findOne({
+        //     siteId: site,
+        //     fromDate: { $lte: checkOutDate },
+        //     toDate: { $gte: checkInDate }
+        // });
 
-        if (overlappingSchedule) {
-            return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
-        }
+        // if (overlappingSchedule) {
+        //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
+        // }
 
-        const visitor = await Visitor.create({ name, mobile, checkIn, checkOut, vehicleNo, purpose, notes, guard: userId, site });
+        const visitor = await Visitor.create({ name, mobile, checkIn: checkInDate, checkOut: checkOutDate, vehicleNo, purpose, notes, guard: userId, site });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", { visitor });
 
@@ -218,9 +218,9 @@ export const updateVisitor = async (req: Request, res: Response) => {
         const checkInDate = new Date(updatedCheckIn);
         const checkOutDate = new Date(updatedCheckOut);
 
-        if (checkInDate < todayStart) {
-            return throwError("visitor.Check-in_date_cannot_be_in_the_past", StatusCodes.BAD_REQUEST);
-        }
+        // if (checkInDate < todayStart) {
+        //     return throwError("visitor.Check-in_date_cannot_be_in_the_past", StatusCodes.BAD_REQUEST);
+        // }
 
         if (checkInDate > checkOutDate) {
             return throwError("visitor.Check-in_must_be_before_or_equal_to_check-out", StatusCodes.BAD_REQUEST);
@@ -239,19 +239,19 @@ export const updateVisitor = async (req: Request, res: Response) => {
             ]
         });
 
-        if (overlappingVisitor) {
-            return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
-        }
+        // if (overlappingVisitor) {
+        //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
+        // }
 
-        // Scheduling conflict check 
-        const overlappingSchedule = await Scheduling.findOne({
-            fromDate: { $lte: checkOutDate },
-            toDate: { $gte: checkInDate }
-        });
+        // // Scheduling conflict check 
+        // const overlappingSchedule = await Scheduling.findOne({
+        //     fromDate: { $lte: checkOutDate },
+        //     toDate: { $gte: checkInDate }
+        // });
 
-        if (overlappingSchedule) {
-            return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
-        }
+        // if (overlappingSchedule) {
+        //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
+        // }
 
         // Update fields  
         if (name !== undefined) visitor.name = name;
