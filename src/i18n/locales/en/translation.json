@@ -400,5 +400,8 @@
     "check_out": "Check Out",
     "notes": "Notes",
     "actions": "Actions"
+  },
+  "attendance": {
+    "attendance": "Attendance"
   }
 }
