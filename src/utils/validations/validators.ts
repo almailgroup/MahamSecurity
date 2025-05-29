@@ -15,7 +15,7 @@ import leaveValidator from "./leave/leaveValidator";
 import attendanceValidator from "./attendance/attendanceValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
-import dailyAttendanceValidator from "./attendance/dailyAttendanceValidator";
+// import payrollSettingValidator from "./payroll/payrollSettingValidator";
 
 export default {
   // User auth validator
@@ -78,10 +78,12 @@ export default {
   leaveValidator: leaveValidator.leaveValidator,
   approveLeaveValidator: leaveValidator.approveLeaveValidator,
   rejectLeaveValidator: leaveValidator.rejectLeaveValidator,
+
   //attendance validator
   checkInValidator: attendanceValidator.checkInValidator,
   checkOutValidator: attendanceValidator.checkOutValidator,
-  manualAttendanceValidator: attendanceValidator.manualAttendanceValidator,
+  manualAttendanceUpdateValidator: attendanceValidator.manualAttendanceUpdateValidator,
+  manualAttendanceCreateValidator: attendanceValidator.manualAttendanceCreateValidator,
 
   //holiday validator
   holidaySettingValidator: holidaySettingValidator.holidaySettingValidator,
@@ -89,6 +91,6 @@ export default {
   //availability setting validator
   availabilitySettingValidator: availabilitySettingValidator.availabilitySettingValidator,
 
-  //daily attendance validator
-  updateDailyAttendanceStatus: dailyAttendanceValidator.updateDailyAttendanceStatus,
+  //payroll setting validator
+  // createPayrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
 };

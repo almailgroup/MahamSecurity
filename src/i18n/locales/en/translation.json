@@ -369,9 +369,13 @@
     "leaveId_invalid": "Leave ID must be a valid string.",
     "approvedBy_required": "Approver ID is required.",
     "approvedBy_invalid": "Approver ID must be a valid string.",
+
     "attendanceId_required": "Attendance ID is required.",
     "attendanceId_string": "Attendance ID must be a string.",
     "attendanceId_invalid": "Invalid Attendance ID.",
+    "checkInTime_required": "Check in time is required.",
+    "checkout_after_checkin": "Checkout time must be after checkin time.",
+
     "rejectionReason_required": "Rejection reason is required.",
     "rejectionReason_invalid":"Rejection reason must be a string.",
     "rejectionReason_too_short":"Rejection reason must be at least 2 characters.",
@@ -390,6 +394,39 @@
     "days_invalid_range": "Each day must be between 0 (Sunday) and 6 (Saturday).",
     "days_not_unique": "Days must be unique.",
     "invalid_input_array": "Invalid input array.",
+
+    "account_number_required": "Account number is required",
+    "account_holder_name_required": "Account holder name is required",
+    "bank_name_required": "Bank name is required",
+    "swift_code_required": "Swift code is required",
+    "basic_wage_required": "Basic wage is required",
+    "basic_wage_must_be_number": "Basic wage must be a number",
+    "basic_wage_must_be_positive": "Basic wage must be a positive number",
+    "gross_wage_required": "Gross wage is required",
+    "gross_wage_must_be_number": "Gross wage must be a number",
+    "gross_wage_must_be_positive": "Gross wage must be a positive number",
+    "gross_wage_must_be_greater_than_basic": "Gross wage must be greater than basic wage",
+    "net_wage_required": "Net wage is required",
+    "net_wage_must_be_number": "Net wage must be a number",
+    "net_wage_must_be_positive": "Net wage must be a positive number",
+    "hourly_wage_required": "Hourly wage is required",
+    "hourly_wage_must_be_number": "Hourly wage must be a number",
+    "hourly_wage_must_be_positive": "Hourly wage must be a positive number",
+    "overtime_wage_required": "Overtime wage is required",
+    "overtime_wage_must_be_number": "Overtime wage must be a number",
+    "overtime_wage_must_be_at_least_one": "Overtime wage must be at least 1",
+    "bonus_must_be_number": "Bonus must be a number",
+    "bonus_must_be_positive": "Bonus must be a positive number",
+    "tax_deductions_required": "Tax deductions is required",
+    "tax_deductions_must_be_number": "Tax deductions must be a number",
+    "tax_deductions_must_be_positive": "Tax deductions must be a positive number",
+    "tax_deductions_type_required": "Tax deductions type is required",
+    "tax_deductions_type_invalid": "Tax deductions type must be either 1 (flat) or 2 (percentage)",
+    "pf_contribution_required": "PF contribution is required",
+    "pf_contribution_must_be_number": "PF contribution must be a number",
+    "pf_contribution_must_be_positive": "PF contribution must be a positive number",
+    "pf_contribution_type_required": "PF contribution type is required",
+    "pf_contribution_type_invalid": "PF contribution type must be either 1 (flat) or 2 (percentage)",
     "status_invalid": "Invalid status provided."
   },
   "guardType": {
@@ -618,8 +655,10 @@
     "Guard_already_checked_in": "Guard has already checked in.",
     "Manual_check_in_successful": "Manual check-in successfully.",
     "Manual_check_out_successful": "Manual check-out successfully.",
-    "Record_not_found": "Attendance record not found.",
-    "Record_found": "Attendance record fetched successfully."
+    "Record_not_found": "Attendance not found.",
+    "Record_found": "Attendance fetched successfully.",
+    "Manual_attendance_created_successfully": "Manual attendance created successfully.",
+    "Time_conflict_exists": "Already check-in for this guard at this time."
   },
   "holidaySetting":{
     "Duplicate_in_request": "Duplicate holidays in request.",
@@ -636,5 +675,13 @@
     "Availability_setting_already_updated": "Availability setting already updated successfully.",
     "Availability_setting_fetched": "Availability setting fetched successfully.",
     "Availability_setting_not_found": "Availability setting not found."
+  },
+  "payroll": {
+    "Payroll_setting_created": "Payroll setting created successfully",
+    "Payroll_setting_fetched": "Payroll setting fetched successfully",
+    "Payroll_setting_updated": "Payroll setting updated successfully",
+    "Payroll_setting_deleted": "Payroll setting deleted successfully",
+    "Invalid_payroll_setting_id": "Invalid payroll setting ID",
+    "Payroll_setting_not_found": "Payroll setting not found"
   }
 }

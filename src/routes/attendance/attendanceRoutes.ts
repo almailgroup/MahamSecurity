@@ -23,29 +23,18 @@ const attendanceRoutesArray: RouteProps[] = [
   },
   {
     method: "post",
-    path: "/manual",
+    path: "/manual/update",
     handler: attendanceController.manualAttendance,
-    validation: validation("manualAttendanceValidator"),
+    validation: validation("manualAttendanceUpdateValidator"),
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
-    method: "get",
-    path: "/attendance-list",
-    handler: attendanceController.getAttendanceList,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    method: "post",
+    path: "/manual/create",
+    handler: attendanceController.createManualAttendance,
+    validation: validation("manualAttendanceCreateValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
-  {
-    method: "get",
-    path: "/gaurd/attendance-list",
-    handler: attendanceController.getGuardAttendanceList,
-    middleware: [JwtAuth([UserType.GUARD])],
-  },
-  // {
-  //   method: "get",
-  //   path: "/summary",
-  //   handler: attendanceController.getAttendanceSummary,
-  //   middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
-  // },
 ];
 
 const router = Router();
