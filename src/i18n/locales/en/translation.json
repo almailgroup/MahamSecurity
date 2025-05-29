@@ -399,7 +399,8 @@
     "check_in": "Check In",
     "check_out": "Check Out",
     "notes": "Notes",
-    "actions": "Actions"
+    "actions": "Actions",
+    "visitor_details": "Visitor Details"
   },
   "attendance": {
     "attendance": "Attendance"
