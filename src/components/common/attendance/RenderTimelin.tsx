@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 type Segment = {
   type: "work" | "break";
-  start: number; // percent (0-100)
-  end: number;   // percent (0-100)
+  start: number; 
+  end: number;   
   fillTime?: string;
 };
 

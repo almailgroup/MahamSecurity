@@ -54,9 +54,6 @@ const AttendanceList = () => {
   const [loader, setLoader] = useState(false)
   const [attendanceData, setAttendanceData] = useState([]);
 
-
-  // const yearList = generateYearList(currentYear - 2, currentYear);
-
   const datesForSelectedMonth = getDatesForMonth(selectYear, selectedMonth);
 
   const sortedDates = datesForSelectedMonth.sort((a, b) =>
@@ -164,7 +161,6 @@ const AttendanceList = () => {
                   <div className="w-[5%]">Log</div>
                 </div>
                 <div className="h-full flex-grow overflow-y-auto">
-                  {/* Static attendance rows */}
                   <AttendanceListItem />
                   <AttendanceListItem />
                   <AttendanceListItem />
