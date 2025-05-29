@@ -25,6 +25,7 @@ const leaveRoutesArray: RouteProps[] = [
         method: "post",
         path: "/update-leave-status",
         handler: leaveController.handleLeaveApproval,
+        validation: validation("approveLeaveValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
     },
     {
@@ -32,6 +33,12 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/leave-details/:leaveId",
         handler: leaveController.getLeaveDetails,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])]
+    },
+    {
+        method: "post",
+        path: "/close-leave",
+        handler: leaveController.leaveClose,
+        middleware: [JwtAuth([UserType.GUARD])],
     }
 ];
 

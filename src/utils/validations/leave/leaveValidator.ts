@@ -21,14 +21,14 @@ export const leaveValidator = (req: Request) =>
       }).refine((val) => !isNaN(Date.parse(val)), {
         message: req.t("validation.startDate_invalid")
       })
-      .refine((val) => {
-    const start = new Date(val);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // normalize to midnight
-    return start >= today;
-  }, {
-    message: req.t("validation.startDate_past_not_allowed") // Add this key in your translation files
-  })
+  //     .refine((val) => {
+  //   const start = new Date(val);
+  //   const today = new Date();
+  //   today.setHours(0, 0, 0, 0); // normalize to midnight
+  //   return start >= today;
+  // }, {
+  //   message: req.t("validation.startDate_past_not_allowed") // Add this key in your translation files
+  // })
     ),
 
     endDate: z.preprocess(
@@ -79,33 +79,26 @@ export const leaveValidator = (req: Request) =>
       invalid_type_error: req.t("validation.leaveId_invalid")
     }).min(1, req.t("validation.leaveId_required")),
 
-    approvedBy: z.string({
-      required_error: req.t("validation.approvedBy_required"),
-      invalid_type_error: req.t("validation.approvedBy_invalid")
-    }).min(1, req.t("validation.approvedBy_required"))
-  });
+    status: z.preprocess(
+      val => val === "" ? undefined : Number(val),
+      z.number({
+        required_error: req.t("validation.status_required"),
+        invalid_type_error: req.t("validation.status_invalid")
+      })
+        .int(req.t("validation.status_invalid"))
+        .refine(val => [1, 2, 3].includes(val), {
+          message: req.t("validation.status_invalid")
+        })
+    ),
 
-  export const rejectLeaveValidator = (req: Request) =>
-  z.object({
-    leaveId: z.string({
-      required_error: req.t("validation.leaveId_required"),
-      invalid_type_error: req.t("validation.leaveId_invalid")
-    }).min(1, req.t("validation.leaveId_required")),
-
-    approvedBy: z.string({
-      required_error: req.t("validation.approvedBy_required"),
-      invalid_type_error: req.t("validation.approvedBy_invalid")
-    }).min(1, req.t("validation.approvedBy_required")),
-
-    rejectionReason: z.string({
+      rejectionReason: z.string({
       required_error: req.t("validation.rejectionReason_required"),
       invalid_type_error: req.t("validation.rejectionReason_invalid")
     }).min(2, req.t("validation.rejectionReason_too_short"))
-  });
 
+  });
 
 export default {
     leaveValidator,
-    approveLeaveValidator,
-    rejectLeaveValidator
+    approveLeaveValidator
 };

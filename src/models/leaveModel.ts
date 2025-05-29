@@ -66,7 +66,6 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
         },
         attachments: [{
             type: String,
-            default: [],
         }],
         isDeleted: {
             type: Number,
