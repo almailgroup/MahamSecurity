@@ -1,51 +1,59 @@
-"use client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo, useEffect, useRef } from "react";
-import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useMutation, useQuery, useQueryClient } from "react-query";
-import { toast } from "react-toastify";
-import { Loader, X, Search, Calendar } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { createZodValidator, handleApiError } from "@/lib/validation";
-import { sitesList } from "@/actions/siteAction";
-import 'react-time-picker/dist/TimePicker.css';
-import { shiftingList } from "@/actions/shiftingAction";
-import { schedulingEditValidationSchema, schedulingValidationSchema, shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
-import { addScheduling, AddSchedulingPayload, editScheduling, EditSchedulingPayload, SchedulingPayload } from "@/actions/schedulingAction";
-import { getGuardList } from "@/actions/authAction";
-import { getInstructionList } from "@/actions/instruction";
-import { MultiSelect } from "@/components/ui/multi-select";
-import { InputIcon } from "@/components/ui/input-icon";
-import moment from "moment";
-const todayDate = new Date().toISOString().split("T")[0];
+"use client"
+import { Button } from "@/components/ui/button"
+import { type FC, useState, useMemo, useEffect } from "react"
+import { useFormik, FormikProvider, ErrorMessage } from "formik"
+import { useMutation, useQuery, useQueryClient } from "react-query"
+import { toast } from "react-toastify"
+import { Loader, X } from "lucide-react"
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { createZodValidator, handleApiError } from "@/lib/validation"
+import { sitesList } from "@/actions/siteAction"
+import "react-time-picker/dist/TimePicker.css"
+import { shiftingList } from "@/actions/shiftingAction"
+import { schedulingEditValidationSchema, schedulingValidationSchema } from "@/validation/validations"
+import {
+    addScheduling,
+    type AddSchedulingPayload,
+    editScheduling,
+    type EditSchedulingPayload,
+    type SchedulingPayload,
+} from "@/actions/schedulingAction"
+import { getGuardList } from "@/actions/authAction"
+import { getInstructionList } from "@/actions/instruction"
+import { MultiSelect } from "@/components/ui/multi-select"
+import moment from "moment"
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+
+const todayDate = new Date().toISOString().split("T")[0]
+
 interface Props {
-    open: boolean;
-    close: () => void;
-    editData: SchedulingPayload | null;
+    open: boolean
+    close: () => void
+    editData: SchedulingPayload | null
     t: (key: string) => string
 }
 
-const ShiftingModal: FC<Props> = ({
-    open,
-    close,
-    editData, t
-}) => {
-    const queryClient = useQueryClient();
-    const [btnLoading, setBtnLoading] = useState(false);
-    const [listSiteData, setListSiteData] = useState<any>([]);
-    const [selectedSiteId, setSelectedSiteId] = useState<string>("");
+const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
+    const queryClient = useQueryClient()
+    const [btnLoading, setBtnLoading] = useState(false)
+    const [listSiteData, setListSiteData] = useState<any>([])
+    const [selectedSiteId, setSelectedSiteId] = useState<string>("")
 
     // Check if fields should be disabled (when editing and fromDate is less than current date)
     const shouldDisableFields = useMemo(() => {
-        if (!editData?.fromDate) return false;
-        const fromDate = new Date(editData.fromDate).toISOString().split("T")[0];
-        return fromDate < todayDate;
-    }, [editData?.fromDate]);
+        if (!editData?.fromDate) return false
+        const fromDate = new Date(editData.fromDate).toISOString().split("T")[0]
+        return fromDate < todayDate
+    }, [editData?.fromDate])
 
-    const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t);
-    const { data: siteData, refetch: listSiteIsFetching, isFetching } = useQuery(
+    const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t)
+
+    const {
+        data: siteData,
+        refetch: listSiteIsFetching,
+        isFetching,
+    } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
             const response = await sitesList({ isActive: "1" })
@@ -68,7 +76,7 @@ const ShiftingModal: FC<Props> = ({
                 const response = await shiftingList({ siteId: selectedSiteId, isActive: "1" })
                 return response?.data
             }
-            return null;
+            return null
         },
         {
             enabled: !!selectedSiteId,
@@ -96,7 +104,7 @@ const ShiftingModal: FC<Props> = ({
                 const response = await getInstructionList({ siteId: selectedSiteId })
                 return response?.data
             }
-            return null;
+            return null
         },
         {
             enabled: !!selectedSiteId,
@@ -106,49 +114,49 @@ const ShiftingModal: FC<Props> = ({
 
     const { mutateAsync: addSchedulingApi } = useMutation(
         async (data: AddSchedulingPayload) => {
-            return await addScheduling(data);
+            return await addScheduling(data)
         },
         {
             onSuccess: (data) => {
-                const errorStatus = data?.status;
+                const errorStatus = data?.status
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    handleApiError(data?.error, setFieldError)
                 } else {
-                    const message = data?.message;
-                    toast.success(message);
-                    handleClose();
-                    queryClient.invalidateQueries(['scheduling-list']);
+                    const message = data?.message
+                    toast.success(message)
+                    handleClose()
+                    queryClient.invalidateQueries(["scheduling-list"])
                 }
-                setBtnLoading(false);
+                setBtnLoading(false)
             },
             onError: (error) => {
-                setBtnLoading(false);
+                setBtnLoading(false)
             },
-        }
-    );
+        },
+    )
 
     const { mutateAsync: editSchedulingApi } = useMutation(
         async (data: EditSchedulingPayload) => {
-            return await editScheduling(data);
+            return await editScheduling(data)
         },
         {
             onSuccess: (data) => {
-                const errorStatus = data?.status;
+                const errorStatus = data?.status
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    handleApiError(data?.error, setFieldError)
                 } else {
-                    const message = data?.message;
-                    toast.success(message);
-                    handleClose();
-                    queryClient.invalidateQueries(['scheduling-list']);
+                    const message = data?.message
+                    toast.success(message)
+                    handleClose()
+                    queryClient.invalidateQueries(["scheduling-list"])
                 }
-                setBtnLoading(false);
+                setBtnLoading(false)
             },
             onError: (error) => {
-                setBtnLoading(false);
+                setBtnLoading(false)
             },
-        }
-    );
+        },
+    )
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -159,58 +167,81 @@ const ShiftingModal: FC<Props> = ({
             shiftId: editData?.shift?._id ?? "",
             fromDate: editData?.fromDate ? new Date(editData.fromDate).toISOString().split("T")[0] : "",
             toDate: editData?.toDate ? new Date(editData.toDate).toISOString().split("T")[0] : "",
-            instructions: Array.isArray(editData?.instructions) ?
-                editData.instructions.map((instruction: any) =>
+            instructions: Array.isArray(editData?.instructions)
+                ? editData.instructions.map((instruction: any) =>
                     typeof instruction === "string" ? instruction : instruction._id,
-                ) : []
+                )
+                : [],
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true);
+            setBtnLoading(true)
             if (editData) {
                 await editSchedulingApi(values)
                 setBtnLoading(false)
             } else {
-                await addSchedulingApi(values);
+                await addSchedulingApi(values)
             }
         },
-    });
+    })
 
     // Set initial selected site ID when editing or when form initializes
     useEffect(() => {
         if (editData?.site?._id) {
-            setSelectedSiteId(editData.site._id);
+            setSelectedSiteId(editData.site._id)
         }
-    }, [editData]);
+    }, [editData])
 
     const handleClose = () => {
-        close();
-        resetForm();
-        setBtnLoading(false);
-        setListSiteData([]);
-        setSelectedSiteId(""); // Reset selected site
-    };
+        close()
+        resetForm()
+        setBtnLoading(false)
+        setListSiteData([])
+        setSelectedSiteId("") // Reset selected site
+    }
 
     // Handle site selection change
     const handleSiteChange = (siteId: string) => {
-        setFieldValue("siteId", siteId);
-        setSelectedSiteId(siteId);
-
+        setFieldValue("siteId", siteId)
+        setSelectedSiteId(siteId)
         // Clear the siteId error and reset touched state
-        setFieldError("siteId", "");
-        setFieldTouched("siteId", false);
-
+        setFieldError("siteId", "")
+        setFieldTouched("siteId", false)
         // Reset shift and instructions selection when site changes
-        setFieldValue("shiftId", "");
-        setFieldValue("instructions", []);
-
+        setFieldValue("shiftId", "")
+        setFieldValue("instructions", [])
         // Also clear errors for dependent fields since they're being reset
-        setFieldError("shiftId", "");
-        setFieldError("instructions", "");
-    };
+        setFieldError("shiftId", "")
+        setFieldError("instructions", "")
+    }
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
+    // Helper functions to handle date changes
+    const handleFromDateChange = (date: Date | undefined) => {
+        const dateString = date ? date.toISOString().split("T")[0] : ""
+        setFieldValue("fromDate", dateString)
+        setFieldError("fromDate", "") // Clear error when date is selected
+
+        // Clear toDate if fromDate is changed and toDate exists
+        if (values.toDate && date) {
+            const toDate = new Date(values.toDate)
+            const fromDate = new Date(date)
+
+            // If fromDate is after toDate, clear toDate
+            if (fromDate > toDate) {
+                setFieldValue("toDate", "")
+                setFieldError("toDate", "")
+            }
+        }
+    }
+
+    const handleToDateChange = (date: Date | undefined) => {
+        const dateString = date ? date.toISOString().split("T")[0] : ""
+        setFieldValue("toDate", dateString)
+        setFieldError("toDate", "") // Clear error when date is selected
+    }
+
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik
 
     return (
         <>
@@ -226,8 +257,11 @@ const ShiftingModal: FC<Props> = ({
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
                                     {editData ? t("scheduling.edit_scheduling") : t("scheduling.add_scheduling")}
                                 </DialogTitle>
-
-                                <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                                <Button
+                                    onClick={close}
+                                    variant={"outline"}
+                                    className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                                >
                                     <X className="h-3 w-3" />
                                 </Button>
                             </div>
@@ -238,7 +272,6 @@ const ShiftingModal: FC<Props> = ({
                                             <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.guard")}
                                             </label>
-
                                             <Select
                                                 value={getFieldProps("guardId").value}
                                                 onValueChange={(value) => setFieldValue("guardId", value)}
@@ -312,14 +345,13 @@ const ShiftingModal: FC<Props> = ({
                                                         </div>
                                                     ) : shiftingData && shiftingData.length > 0 ? (
                                                         shiftingData.map((shift: any) => {
-                                                            const start = moment(shift.startTime, "HH:mm").format("hh:mm A");
-                                                            const end = moment(shift.endTime, "HH:mm").format("hh:mm A");
-
+                                                            const start = moment(shift.startTime, "HH:mm").format("hh:mm A")
+                                                            const end = moment(shift.endTime, "HH:mm").format("hh:mm A")
                                                             return (
                                                                 <SelectItem key={shift._id} value={shift._id}>
                                                                     {shift.shiftName} ({start} - {end})
                                                                 </SelectItem>
-                                                            );
+                                                            )
                                                         })
                                                     ) : (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
@@ -335,7 +367,6 @@ const ShiftingModal: FC<Props> = ({
                                             <label htmlFor="instructions" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.instructions")}
                                             </label>
-
                                             <MultiSelect
                                                 options={instructionsData || []}
                                                 value={getFieldProps("instructions").value || []}
@@ -351,13 +382,12 @@ const ShiftingModal: FC<Props> = ({
                                             <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.from_date")}
                                             </label>
-                                            <InputIcon
-                                                type="date"
-                                                {...getFieldProps("fromDate")}
-                                                className="input-class h-10 text-sm"
-                                                min={todayDate}
+                                            <SingleDatePicker
+                                                date={values.fromDate ? new Date(values.fromDate) : undefined}
+                                                onDateChange={handleFromDateChange}
+                                                placeholder="dd/mm/yyyy"
                                                 disabled={shouldDisableFields}
-                                                prefixIcon={<Calendar className="text-primary" />}
+                                                minDate={new Date(todayDate)}
                                             />
                                             <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
@@ -366,13 +396,12 @@ const ShiftingModal: FC<Props> = ({
                                             <label htmlFor="toDate" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.to_date")}
                                             </label>
-                                            <InputIcon
-                                                type="date"
-                                                {...getFieldProps("toDate")}
-                                                className="input-class h-10 text-sm"
-                                                min={todayDate}
-                                                disabled={shouldDisableFields}
-                                                prefixIcon={<Calendar className="text-primary" />}
+                                            <SingleDatePicker
+                                                date={values.toDate ? new Date(values.toDate) : undefined}
+                                                onDateChange={handleToDateChange}
+                                                placeholder="dd/mm/yyyy"
+                                                // disabled={shouldDisableFields}
+                                                minDate={values.fromDate ? new Date(values.fromDate) : new Date(todayDate)}
                                             />
                                             <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
@@ -387,9 +416,10 @@ const ShiftingModal: FC<Props> = ({
                             </div>
                         </DialogPanel>
                     </div>
-                </div >
-            </Dialog >
+                </div>
+            </Dialog>
         </>
-    );
-};
-export default ShiftingModal;
+    )
+}
+
+export default ShiftingModal

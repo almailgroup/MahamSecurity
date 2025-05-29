@@ -59,6 +59,7 @@
     "react-circular-progressbar": "^2.2.0",
     "react-cookie": "^8.0.1",
     "react-datepicker": "^7.6.0",
+    "react-day-picker": "^9.7.0",
     "react-dom": "^18",
     "react-dropzone": "^14.3.5",
     "react-h5-audio-player": "^3.10.0-rc.1",
