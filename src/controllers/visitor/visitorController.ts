@@ -309,9 +309,45 @@ export const deleteVisitor = async (req: Request, res: Response) => {
     }
 };
 
+export const getVisitorDetails = async (req: Request, res: Response) => {
+  try {
+    const { _id } = req.query;
+
+    if (!mongoose.Types.ObjectId.isValid(_id as string)) {
+      return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
+    const visitor = await Visitor.findOne({ _id: _id, isDeleted: 0 })
+      .populate({
+        path: "guard",
+        select: "name email mobile profileImage"
+      })
+      .populate({
+        path: "site",
+        select: "name email mobile profileImage"
+      });
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_details", { visitor });
+
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+
 export default {
     createVisitor,
     getVisitor,
     updateVisitor,
-    deleteVisitor
+  deleteVisitor,
+    getVisitorDetails
 }

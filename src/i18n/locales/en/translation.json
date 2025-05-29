@@ -530,7 +530,8 @@
     "Overlapping_visitor_entry_exists":"Overlapping visitor entry exists.",
     "Overlapping_site_scheduling_exists":"Overlapping site scheduling exists.",
     "Check-in_date_cannot_be_in_the_past":"Check-in date cannot be in the past.",
-    "Check-in_must_be_before_or_equal_to_check-out":"Check-in must be before or equal to check-out."
+    "Check-in_must_be_before_or_equal_to_check-out":"Check-in must be before or equal to check-out.",
+    "visitor_details":"Visitor details"
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",
@@ -562,7 +563,6 @@
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date."
   },
   "leavePolicy": {
-    "Missing_required_fields": "Leave type is required.",
     "Leave_policy_created": "Leave policy has been successfully added.",
     "Leave_policy_updated": "Leave policy has been successfully changed.",
     "Leave_policy_already_updated": "This leave policy has already been updated once and cannot be changed again.",

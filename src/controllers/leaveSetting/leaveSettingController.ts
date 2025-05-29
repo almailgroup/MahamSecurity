@@ -15,10 +15,6 @@ export const createLeaveSetting = async (req: Request, res: Response) => {
         const companyId = await getCompanyId(req);
         const { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave } = req.body;
 
-        if (!annualPaidLeave || !annualCompOffsLeave || !annualFloaterLeave) {
-            return throwError("leaveSetting.Missing_required_fields", StatusCodes.BAD_REQUEST);
-        }
-
         const leaveData = { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave };
         const existing = await LeaveSetting.findOneAndUpdate(
             { user: companyId },
