@@ -419,7 +419,9 @@
     "Already_deactivated" :"Gaurd is already deactivated.",
     "Activated_successfully": "Guard activated successfully.",
     "Deactivated_successfully": "Guard deactivated successfully.",
-    "GuardId_invalid": "Invalid Gaurd ID."
+    "GuardId_invalid": "Invalid Gaurd ID.",
+    "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate guard with active schedules. Cancel schedules first.",
+    "Cannot_delete_guard_with_active_schedules": "Cannot delete guard with active schedules. Cancel schedules first."
   },
   "company":{
       "Company_email_already_exists":"This Email already exists.",

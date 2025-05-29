@@ -42,56 +42,56 @@ export const createGuardType = async (req: Request, res: Response) => {
 
 // READ all GuardTypes (not deleted) with Pagination
 export const getGuardTypes = async (req: Request, res: Response) => {
-  try {
-    const page = parseInt(req.query.page as string);
-    const limit = parseInt(req.query.limit as string);
-    const skip = page && limit ? (page - 1) * limit : 0;
-    const search = req.query.search as string;
-    const isActive = req.query.isActive as string;
+    try {
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = req.query.search as string;
+        const isActive = req.query.isActive as string;
 
-    const companyId: any = await getCompanyId(req);
+        const companyId: any = await getCompanyId(req);
 
 
-    const query: any = {
-      isDeleted: 0,
-      company: companyId
-    };
+        const query: any = {
+            isDeleted: 0,
+            company: companyId
+        };
 
-    if (search) {
-      query.title = { $regex: search, $options: "i" };
+        if (search) {
+            query.title = { $regex: search, $options: "i" };
+        }
+
+        if (isActive === "1" || isActive === "2") {
+            query.isActive = Number(isActive);
+        }
+
+        const projection = "title isActive";
+
+        const [guardTypes, total] = await Promise.all([
+            GuardType.find(query)
+                .select(projection)
+                .skip(skip)
+                .limit(limit)
+                .sort({ title: 1 })
+                .collation({ locale: "en", strength: 2 }),
+            GuardType.countDocuments(query),
+        ]);
+
+        const meta = {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        };
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, meta);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    if (isActive === "1" || isActive === "2") {
-      query.isActive = Number(isActive); 
-    }
-
-    const projection = "title isActive";
-
-    const [guardTypes, total] = await Promise.all([
-      GuardType.find(query)
-        .select(projection)
-        .skip(skip)
-        .limit(limit)
-        .sort({ title: 1 })
-        .collation({ locale: "en", strength: 2 }),
-      GuardType.countDocuments(query),
-    ]);
-
-    const meta = {
-      total,
-      page: page || 1,
-      limit: limit || total,
-    };
-
-    return await preparePaginationResponse(StatusCodes.OK, req, res, guardTypes, meta);
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
 };
 
 
@@ -159,7 +159,7 @@ export const deleteGuardType = async (req: Request, res: Response) => {
         if (guardType.isDeleted === 1) {
             return throwError("guardType.GuardType_already_deleted", StatusCodes.BAD_REQUEST);
         }
-        const guardsUsingType = await Guard.findOne({guardType: _id});
+        const guardsUsingType = await Guard.findOne({ guardType: _id });
         if (guardsUsingType) {
             return throwError(
                 "guardType.GuardType_in_use_by_guard",
@@ -204,6 +204,17 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
 
         // Toggle active status
         const newStatus = guardType.isActive === 1 ? 2 : 1;
+
+        // Check if the guard type is in use by any guard
+        if (newStatus === 2) {
+            const guardsUsingType = await Guard.findOne({ guardType: guardTypeId });
+            if (guardsUsingType) {
+                return throwError(
+                    "guardType.GuardType_in_use_by_guard",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+        }
 
         // Update and save
         guardType.isActive = newStatus;

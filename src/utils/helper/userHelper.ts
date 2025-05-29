@@ -443,3 +443,17 @@ export const checkShiftActiveSchedules = async (shiftId: string) => {
 
     return existingSchedule;
 };
+
+// Check for active schedules for a guard
+export const checkGuardActiveSchedules = async (guardId: string) => {
+    const today = moment().utc().startOf('day').toDate();
+    
+    const existingSchedule = await Scheduling.findOne({
+        guardId: guardId,
+        isDeleted: 0,
+        isCancel: 1,
+        toDate: { $gte: today } // Check for future schedules
+    });
+
+    return existingSchedule;
+};

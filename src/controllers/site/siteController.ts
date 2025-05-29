@@ -262,16 +262,17 @@ async function updateSiteStatus(req: Request, res: Response) {
         if (!site)
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
+        // Toggle isActive
+        const newStatus = site.isActive === 1 ? 2 : 1;
+
         // If trying to deactivate, check for existing schedules using helper function
-        if (site.isActive === 1) {
+        if (newStatus === 2) {
             const existingSchedule = await checkSiteActiveSchedules(siteId);
             if (existingSchedule) {
                 return throwError("site.Cannot_deactivate_site_with_active_schedules", StatusCodes.BAD_REQUEST);
             }
         }
 
-        // Toggle isActive
-        const newStatus = site.isActive === 1 ? 2 : 1;
         site.isActive = newStatus;
         await site.save();
 
