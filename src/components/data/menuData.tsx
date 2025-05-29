@@ -1,8 +1,18 @@
-import { BadgeDollarSign, Bell, BellRing, Bolt, Calendar, CreditCard, EarthLock, HandCoins, Info, LayoutGrid, List, LucideIcon, MessageCircleMore, MessageSquareMore, Package2, ReceiptText, Settings, SettingsIcon, ShoppingCart, SquarePen, Tag, ToggleRight, Users, Contact, Headphones, Store, Wallet2, Wallet, MessageSquare, Server, Cpu, CpuIcon, User, Settings2, Ban } from "lucide-react";
-import permissionProvider from "@/context/PermissionProvider";
-import { useParams } from "next/navigation";
-import { useTranslation } from "@/i18n/client";
 import { authStore } from "@/context/AuthProvider";
+import permissionProvider from "@/context/PermissionProvider";
+import { useTranslation } from "@/i18n/client";
+import { useParams } from "next/navigation";
+import DashboardIcon from "../icons/sidebar/DashboardIcon";
+import GuardTypeIcon from "../icons/sidebar/GuardTypeIcon";
+import GuardIcon from "../icons/sidebar/GuardIcon";
+import SitesIcon from "../icons/sidebar/SitesIcon";
+import ShiftingIcon from "../icons/sidebar/ShiftingIcon";
+import InstructionIcon from "../icons/sidebar/InstructionIcon";
+import SchedulingIcon from "../icons/sidebar/SchedulingIcon";
+import LeavePolicyIcon from "../icons/sidebar/LeavePolicyIcon";
+import SettingsIcon from "../icons/sidebar/SettingsIcon";
+import VisitorsIcon from "../icons/sidebar/VisitorsIcon";
+import AttendanceIcon from "../icons/sidebar/AttendanceIcon";
 
 type Submenu = {
   href: string;
@@ -54,7 +64,7 @@ export function useMenuList(pathname: string): Group[] {
           href: "dashboard",
           label: t("general_module.dashboard"),
           active: pathname.includes("dashboard"),
-          icon: LayoutGrid,
+          icon: <DashboardIcon className="size-5" />,
           submenus: []
         }
       ]
@@ -68,7 +78,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "company",
               label: t("company_module.company"),
               active: pathname.includes("company"),
-              icon: LayoutGrid,
+              icon: <DashboardIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -85,7 +95,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "guard-type",
               label: t("guard_type_module.guard_type"),
               active: pathname.includes("guard-type"),
-              icon: LayoutGrid,
+              icon: <GuardTypeIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -97,7 +107,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "guard/list",
               label: t("guard_module.guard"),
               active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
-              icon: LayoutGrid,
+              icon: <GuardIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -110,7 +120,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "site/list",
               label: t("site.sites"),
               active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit"),
-              icon: User,
+              icon: <SitesIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -123,7 +133,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "shifting",
               label: t("shifting.shifting"),
               active: pathname.includes("shifting"),
-              icon: User,
+              icon: <ShiftingIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -136,7 +146,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "instruction",
               label: t("instruction.instruction"),
               active: pathname.includes("instruction"),
-              icon: User,
+              icon: <InstructionIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -149,7 +159,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "scheduling",
               label: t("scheduling.scheduling"),
               active: pathname.includes("scheduling"),
-              icon: User,
+              icon: <SchedulingIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -162,7 +172,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "leave-policy",
               label: t("leavePolicy.leave_policy"),
               active: pathname.includes("/leave-policy"),
-              icon: User,
+              icon: <LeavePolicyIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -174,7 +184,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "leave",
               label: t("leave.leave"),
               active: pathname.includes("/leave") && !pathname.includes("/leave-policy") && !pathname.includes("/leave-setting"),
-              icon: Ban,
+              icon: <DashboardIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -187,7 +197,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "",
               label: t("general_module.settings"),
               active: pathname.includes("settings/holiday-setting") || pathname.includes("settings/availability-setting") || pathname.includes("settings/leave-setting"),
-              icon: Settings2,
+              icon: <SettingsIcon className="size-5" />,
               submenus: [
                 {
                   href: "/settings/availability-setting",
@@ -219,7 +229,7 @@ export function useMenuList(pathname: string): Group[] {
           href: "visitor",
           label: t("visitor.visitor"),
           active: pathname.includes("visitor"),
-          icon: User,
+          icon: <VisitorsIcon className="size-5" />,
           submenus: []
         }
       ]
@@ -231,7 +241,7 @@ export function useMenuList(pathname: string): Group[] {
           href: "attendance",
           label: t("attendance.attendance"),
           active: pathname.includes("attendance"),
-          icon: User,
+          icon: <AttendanceIcon className="size-5" />,
           submenus: []
         }
       ]
