@@ -324,7 +324,7 @@ export const getLeaveDetails = async (req: Request, res: Response) => {
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 })
       .populate('userId', 'name email')
       .populate('approvedBy', 'name email')
-      .select('-isDeleted -__v -createdAt -updatedAt');
+      .select('-isDeleted -__v -updatedAt');
 
     if (!leave) {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
