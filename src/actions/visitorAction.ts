@@ -71,3 +71,17 @@ export async function deleteVisitor(id: string) {
         }));
     }
 }
+
+export const visitorDetails = async (id: string) => {
+  try {
+    const response = await createAxiosPrivate().get(`${ADMIN_API_URL.visitorDetails}/${id}`);
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status,
+    }));
+  }
+};
