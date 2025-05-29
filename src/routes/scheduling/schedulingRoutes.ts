@@ -27,6 +27,12 @@ const schedulingRoutesArray: RouteProps[] = [
   middleware: [JwtAuth([UserType.GUARD, UserType.SITES])]
 },
 {
+  method: "get",
+  path: "/running-schedule",
+  handler: schedulingController.getRunningScheduleDetails,
+  middleware: [JwtAuth([UserType.GUARD])]
+},
+{
   method: "put",
   path: "/update-scheduling",
   handler: schedulingController.updateScheduling,

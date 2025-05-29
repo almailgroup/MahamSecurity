@@ -11,7 +11,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId, checkGuardActiveSchedules } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import fs from "fs";
@@ -506,6 +506,16 @@ async function deleteGuard(req: Request, res: Response) {
     if (guard.isDeleted === 1) {
       return throwError("guard.Guard_already_deleted", StatusCodes.BAD_REQUEST);
     }
+
+    // Check if guard has active schedules
+    const existingSchedule = await checkGuardActiveSchedules(guardId);
+    if (existingSchedule) {
+      return throwError(
+        "guard.Cannot_delete_guard_with_active_schedules",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     guard.isDeleted = 1;
     await guard.save();
 
@@ -545,6 +555,17 @@ async function updateGaurdStatus(req: Request, res: Response) {
 
     // Toggle active status
     const newStatus = guard.isActive === 1 ? 2 : 1;
+
+    // If deactivating, check for active schedules
+    if (newStatus === 2) {
+      const existingSchedule = await checkGuardActiveSchedules(guardId);
+      if (existingSchedule) {
+        return throwError(
+          "guard.Cannot_deactivate_guard_with_active_schedules",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
 
     // Update status
     guard.isActive = newStatus;

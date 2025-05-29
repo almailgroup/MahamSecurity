@@ -22,7 +22,7 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
   },
   {
     method: "get",
-    path: "/:attendanceId",
+    path: "/get-one",
     handler: dailyAttendanceController.getDailyAttendanceDetails,
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])],
   },
