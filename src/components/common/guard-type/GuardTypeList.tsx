@@ -132,10 +132,9 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
             preConfirm: async () => {
                 try {
                     const response = await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
-
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
-
+                        return false;
                     } else {
                         Swal.fire(
                             "Success",
@@ -143,7 +142,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
                             } successfully`,
                             "success"
                         );
-                        refetch();
+                        return true;
                     }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to delete guard", "error")
@@ -152,6 +151,9 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
             },
             allowOutsideClick: () => !Swal.isLoading(),
         });
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
     };
 
     const handleDelete = async (data: DeleteGuardTypePayload) => {
@@ -168,9 +170,9 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
             preConfirm: async () => {
                 try {
                     const response = await deleteGuardTypeApi(data);
-
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
+                        return false
                     } else {
                         Swal.fire(
                             "Success",
@@ -189,7 +191,6 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
 
         if (confirmed.isConfirmed) {
             refetch();
-            // No further logic needed here as it's handled in preConfirm
         }
     };
 
