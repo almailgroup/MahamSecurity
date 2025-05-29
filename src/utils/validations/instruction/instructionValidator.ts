@@ -70,6 +70,7 @@ export const updateInstructionValidator = (req: Request) =>
           title: data.title,
           site: req.body.site,
           userId: req.user._id.toString(),
+          _id: data._id,
         });
         
 
