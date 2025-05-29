@@ -384,7 +384,9 @@
     "approved": "Approved",
     "rejected": "Rejected",
     "user_name": "User Name",
-    "leave_details": "Leave Details"
+    "leave_details": "Leave Details",
+    "reject_reason": "Reject Reason",
+    "enter_reason": "Enter reason"
   },
   "visitor": {
     "visitor": "Visitor",

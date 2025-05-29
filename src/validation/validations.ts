@@ -1030,3 +1030,16 @@ export const LeavePolicyValidationSchema = z.object({
       { message: "Description is required." }
     ),
 });
+
+export const leaveRejectValidationSchema = (t: any) => {
+  return z.object({
+    rejectionReason: z
+      .string()
+      .trim()
+      .min(5, { message: t("leave.rejectionReason_min") })
+      .max(500, { message: t("leave.rejectionReason_max") })
+      .refine((val) => val !== "", {
+        message: t("leave.rejectionReason_required"),
+      }),
+  });
+};

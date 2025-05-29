@@ -1,17 +1,15 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo, useEffect, useRef } from "react";
+import { FC, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, Search, Calendar } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { MultiSelect } from "@/components/ui/multi-select";
-import { InputIcon } from "@/components/ui/input-icon";
 import { approveRejectLeave, approveRejectLeavePayload, LeavePayload } from "@/actions/leaveAction";
+import { leaveRejectValidationSchema } from "@/validation/validations";
 
 interface Props {
     open: boolean;
@@ -27,6 +25,7 @@ const LeaveRejectedModal: FC<Props> = ({
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+    const schema = leaveRejectValidationSchema(t);
 
     const { mutateAsync: rejectLeaveApi } = useMutation(
         async (data: approveRejectLeavePayload) => {
@@ -58,7 +57,7 @@ const LeaveRejectedModal: FC<Props> = ({
             rejectionReason: ""
         },
         validateOnBlur: false,
-        // validate: createZodValidator(schema),
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
@@ -89,7 +88,7 @@ const LeaveRejectedModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                    Reject Reason
+                                    {t("leave.reject_reason")}
                                 </DialogTitle>
 
                                 <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
@@ -103,8 +102,7 @@ const LeaveRejectedModal: FC<Props> = ({
                                             <Input
                                                 id="rejectionReason"
                                                 type="text"
-                                                // placeholder={t("shifting.enter_shift_name")}
-                                                // labelText={t("shifting.shift_name")}
+                                                placeholder={t("leave.enter_reason")}
                                                 {...getFieldProps("rejectionReason")}
                                             />
                                             <ErrorMessage

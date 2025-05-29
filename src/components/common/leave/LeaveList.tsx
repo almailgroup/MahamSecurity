@@ -137,8 +137,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             refetch();
         }
     };
-
-
+    
     // Define table columns
     const columns: ColumnDef<LeavePayload>[] = [
         {
@@ -209,37 +208,37 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                            {/* {listData?.status == 1 || listData?.status == 3 && ( */}
+                            {String(row?.original?.status) === "1" && (
+                                <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
+                                                <Check size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.approved")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
-                                        <Check size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.approved")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                            {/* )}
-                            {listData?.status == 1 || listData?.status == 2 && ( */}
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleRejectData(row.original)}>
-                                        <X size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.rejected")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                            {/* )} */}
-
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleRejectData(row.original)}>
+                                                <X size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.rejected")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </>
+                            )}
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
-        },
+        }
+
     ]
 
     return (
