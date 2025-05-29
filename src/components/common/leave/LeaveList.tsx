@@ -1,0 +1,307 @@
+"use client"
+import { Button } from "@/components/ui/button"
+import { Check, EyeIcon, Plus, Trash2, X } from "lucide-react"
+import { useMemo, useState } from "react"
+import { useMutation, useQuery } from "react-query"
+import Loading from "../loader"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import Swal from "sweetalert2"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "../tables/DataTable"
+import { Badge } from "@/components/ui/badge"
+import { useRouter } from "next/navigation"
+import { handleApiError } from "@/lib/validation"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import moment from "moment"
+import LeaveRejectModal from "@/modals/LeaveRejectModal"
+import { getGuardList } from "@/actions/authAction"
+import DatePickerRange from "@/components/ui/DatePicker"
+import { approveRejectLeave, leaveList, LeavePayload } from "@/actions/leaveAction"
+
+const leaveListPage = ({ t }: { t: (key: string) => string }) => {
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0)
+    const [openModal, setOpenModal] = useState(false)
+    const [editData, setEditData] = useState<LeavePayload | null>(null);
+    const [filterOption, setFilterOption] = useState("");
+    const [guardId, setGuardId] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+    const router = useRouter();
+
+    const { data: listData, isFetching, refetch } = useQuery(
+        useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, endDate], [currentPage, limit, searchText, filterOption, endDate]),
+        async () => {
+            const response = await leaveList({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                status: filterOption,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+            })
+
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    // Handle search input
+    const handleSearch = (value: string) => {
+        setSearchText(value)
+        setCurrentPage(1) // Reset to first page when searching
+    }
+
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page)
+    }
+
+    // Handle rows per page change
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit)
+        setCurrentPage(1) // Reset to first page when changing limit
+    }
+
+    const handleRejectData = (data: LeavePayload) => {
+        setEditData(data)
+        setOpenModal(true)
+    }
+    const handleViewData = (data: LeavePayload) => {
+        router.push(`leave/details?id=${data?._id}`);
+    }
+    // Handle modal close
+    const handleModalClose = () => {
+        setOpenModal(false)
+        setEditData(null)
+    }
+
+    // approve leave
+    const { mutateAsync: approveLeaveApi } = useMutation(
+        async (data: LeavePayload) => {
+            return await approveRejectLeave({ leaveId: data?._id });
+        },
+        {
+            onSuccess: (data: { status: number; error?: string }) => {
+                if (data.status === 2) {
+                    handleApiError(data.error);
+                } else {
+                    refetch();
+                }
+            },
+            onError: (error: any) => {
+                console.error(error);
+            }
+        }
+    );
+
+    const handleLeaveApprovedData = async (data: LeavePayload) => {
+        const confirmed = await Swal.fire({
+            title: "Are you sure?",
+            text: `Are you sure, you want approve this leave?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    await approveLeaveApi(data);
+                    Swal.fire(
+                        "Success",
+                        `This leave has been approved successfully`,
+                        "success"
+                    );
+                    return true;
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
+
+    // Define table columns
+    const columns: ColumnDef<LeavePayload>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "userId.name",
+            header: t("leave.user_name"),
+        },
+        {
+            accessorKey: "leaveType",
+            header: t("leave.leave_type"),
+        },
+        {
+            accessorKey: "totalDays",
+            header: t("leave.total_days"),
+        },
+        {
+            accessorKey: "startDate",
+            header: t("leave.start_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
+            },
+        },
+        {
+            accessorKey: "endDate",
+            header: t("leave.end_date"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value).format("DD-MM-YYYY") : "-";
+            },
+        },
+        {
+            accessorKey: "status",
+            header: t("general_module.status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const variants: any = { 1: "lightWarning", 2: "lightSuccess", 3: "lightDanger" };
+                const labels: any = { 1: t("leave.pending"), 2: t("leave.approved"), 3: t("leave.rejected") };
+
+                return (
+                    <button className="btn btn-link">
+                        <Badge variant={variants[data?.status]}>
+                            {labels[data?.status] || "-"}
+                        </Badge>
+                    </button>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            {/* {listData?.status == 1 || listData?.status == 3 && ( */}
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
+                                        <Check size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.approved")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            {/* )}
+                            {listData?.status == 1 || listData?.status == 2 && ( */}
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleRejectData(row.original)}>
+                                        <X size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.rejected")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            {/* )} */}
+
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        },
+    ]
+
+    return (
+        <>
+            <DataTable
+                columns={columns}
+                data={listData || []}
+                searchKey="guard.name site.name shift.shiftName"
+                searchPlaceholder={t("general_module.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit)}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                headerFilters={
+                    <>
+                        <Select
+                            value={filterOption}
+                            onValueChange={(value) => {
+                                setFilterOption(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder="Select Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">All</SelectItem>
+                                    <SelectItem value="1">Pending</SelectItem>
+                                    <SelectItem value="2">Approved</SelectItem>
+                                    <SelectItem value="3">Rejected</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <DatePickerRange
+                            noMaxDate={true}
+                            startDate={startDate}
+                            endDate={endDate}
+                            setStartDate={setStartDate}
+                            setEndDate={setEndDate}
+                        />
+                    </>
+                }
+            />
+            {openModal && (
+                <LeaveRejectModal
+                    open={openModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    t={t}
+                />
+            )}
+        </>
+    )
+}
+
+export default leaveListPage

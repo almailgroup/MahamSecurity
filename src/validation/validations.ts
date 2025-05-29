@@ -289,13 +289,14 @@ export const addGuardValidationSchema = (t: any) =>
         invalid_type_error: t("guard_module.dateOfBirth_invalid"),
       }).refine((val) => val < new Date(), {
         message: t("guard_module.dateOfBirth_must_be_past"),
-      }).refine((val) => {
-        const now = new Date();
-        const age = now.getFullYear() - val.getFullYear();
-        return age >= 18;
-      }, {
-        message: t("guard_module.dateOfBirth_must_be_18"),
       })
+      // .refine((val) => {
+      //   const now = new Date();
+      //   const age = now.getFullYear() - val.getFullYear();
+      //   return age >= 18;
+      // }, {
+      //   message: t("guard_module.dateOfBirth_must_be_18"),
+      // })
     ),
 
 
@@ -348,14 +349,14 @@ export const addGuardValidationSchema = (t: any) =>
     // ),
 
 
-    language: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.language_required"),
-      })
-        .min(2, { message: t("guard_module.language_min") })
-        .max(50, { message: t("guard_module.language_max") })
-    ),
+    // language: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.language_required"),
+    //   })
+    //     .min(2, { message: t("guard_module.language_min") })
+    //     .max(50, { message: t("guard_module.language_max") })
+    // ),
 
 
     guardType: z.preprocess(
@@ -469,13 +470,14 @@ export const updateGuardValidationSchema = (t: any) =>
         invalid_type_error: t("guard_module.dateOfBirth_invalid"),
       }).refine((val) => val < new Date(), {
         message: t("guard_module.dateOfBirth_must_be_past"),
-      }).refine((val) => {
-        const now = new Date();
-        const age = now.getFullYear() - val.getFullYear();
-        return age >= 18;
-      }, {
-        message: t("guard_module.dateOfBirth_must_be_18"),
       })
+      // .refine((val) => {
+      //   const now = new Date();
+      //   const age = now.getFullYear() - val.getFullYear();
+      //   return age >= 18;
+      // }, {
+      //   message: t("guard_module.dateOfBirth_must_be_18"),
+      // })
     ),
 
     address: z.preprocess(
@@ -525,14 +527,14 @@ export const updateGuardValidationSchema = (t: any) =>
     // ),
 
 
-    language: z.preprocess(
-      (val) => val === "" ? undefined : val,
-      z.string({
-        required_error: t("guard_module.language_required"),
-      })
-        .min(2, { message: t("guard_module.language_min") })
-        .max(50, { message: t("guard_module.language_max") })
-    ),
+    // language: z.preprocess(
+    //   (val) => val === "" ? undefined : val,
+    //   z.string({
+    //     required_error: t("guard_module.language_required"),
+    //   })
+    //     .min(2, { message: t("guard_module.language_min") })
+    //     .max(50, { message: t("guard_module.language_max") })
+    // ),
 
     guardType: z.preprocess(
       (val) => val === "" ? undefined : val,
@@ -993,30 +995,30 @@ export const schedulingEditValidationSchema = (t: any) =>
 export const leaveSettingValidationSchema = (t: any) =>
   z.object({
     annualPaidLeave: z
-      .number()
+      .number({
+        required_error: t("leavesetting.annualpaidleave_required"),
+        invalid_type_error: t("leavesetting.annualpaidleave_required"),
+      })
       .min(0, { message: t("leavesetting.annualpaidleave_min") })
-      .max(365, { message: t("leavesetting.annualpaidleave_max") })
-      .refine((val) => !isNaN(val), {
-        message: t("leavesetting.annualpaidleave_required"),
-      }),
+      .max(365, { message: t("leavesetting.annualpaidleave_max") }),
     annualCompOffsLeave: z
-      .number()
+      .number({
+        required_error: t("leavesetting.annualcompoffsleave_required"),
+        invalid_type_error: t("leavesetting.annualcompoffsleave_required"),
+      })
       .min(0, { message: t("leavesetting.annualcompoffsleave_min") })
-      .max(365, { message: t("leavesetting.annualcompoffsleave_max") })
-      .refine((val) => !isNaN(val), {
-        message: t("leavesetting.annualcompoffsleave_required"),
-      }),
+      .max(365, { message: t("leavesetting.annualcompoffsleave_max") }),
     annualFloaterLeave: z
-      .number()
+      .number({
+        required_error: t("leavesetting.annualfloaterleave_required"),
+        invalid_type_error: t("leavesetting.annualfloaterleave_required"),
+      })
       .min(0, { message: t("leavesetting.annualfloaterleave_min") })
       .max(365, { message: t("leavesetting.annualfloaterleave_max") })
-      .refine((val) => !isNaN(val), {
-        message: t("leavesetting.annualfloaterleave_required"),
-      })
   });
 
 
-  export const LeavePolicyValidationSchema = z.object({
+export const LeavePolicyValidationSchema = z.object({
   description: z
     .string()
     .nonempty({ message: "Description is required." })

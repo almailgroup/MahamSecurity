@@ -95,8 +95,10 @@
     "enter_address": "Enter address",
     "holiday_setting": "Holiday Settings",
     "availability_setting": "Availability Settings",
-    "leave_setting": "Leave Settings"
-
+    "leave_setting": "Leave Settings",
+    "approved": "Approve",
+    "rejected": "Reject",
+    "view": "View"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -327,57 +329,77 @@
     "select_instruction": "Select Instruction",
     "instruction_required": "Instruction is required",
     "scheduling_id_required": "Scheduling ID is required"
-
   },
   "instruction": {
     "instruction_list": "Instruction List",
     "instruction": "Instruction",
     "id": "Id",
     "title": "Title",
-    "status":"Status",
-    "edit":"Edit",
-    "delete":"Delete",
-    "actions" : "Actions",
-    "add_instruction":"Add Instruction",
-    "edit_instruction":"Edit Instruction",
+    "status": "Status",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actions": "Actions",
+    "add_instruction": "Add Instruction",
+    "edit_instruction": "Edit Instruction",
     "enter_title": "Enter a Title",
-    "site":"Site",
-    "select_site":"Select Site",
+    "site": "Site",
+    "select_site": "Select Site",
     "description": "Description",
-    "instruction_site_required":"Site required",
-    "instruction_name_min" :"Instruction must be at least 2 characters long",
+    "instruction_site_required": "Site required",
+    "instruction_name_min": "Instruction must be at least 2 characters long",
     "instruction_name_max": "Instruction must be at most 100 characters long",
     "instruction_name_required": "Title required",
-    "description_max" : "Description must be at most 500 characters long",
-    "enter_description" : "Enter description"
+    "description_max": "Description must be at most 500 characters long",
+    "enter_description": "Enter description"
   },
-
   "leavePolicy": {
     "leave_policy": "Leave-Policy",
-    "leave_policy_list":"Leave Policy",
+    "leave_policy_list": "Leave Policy",
     "leaveType": "Leave Type",
-    "id":"Id",
-    "actions":"Actions"
-
+    "id": "Id",
+    "actions": "Actions",
+    "paid_leave": "Paid Leave",
+    "unpaid_leave": "Unpaid Leave",
+    "floater_leave": "Floater Leave",
+    "compoff_leave": "CompOff Leave"
   },
-  "visitor":{
-    "visitor":"Visitor",
-    "visitor_list":"Visitor List",
-    "visitor_name":"Visitor Name",
-    "visitor_mobile":"Visitor Mobile",
-    "vehicle_no":"Vehicle No",
-    "visitor_list_name":"Visitor List",
-    "purpose":"Purpose",
-    "check_in":"Check In",
-    "check_out":"Check Out",
-    "notes":"Notes",
-    "actions":"Actions",
-    "paid_leave":"Paid Leave",
-    "unpaid_leave":"Unpaid Leave",
-    "floater_leave":"Floater Leave",
-    "compoff_leave":"CompOff Leave"
+  "leaveSettings": {
+    "annualPaidLeave": "Annual Paid Leave Days",
+    "annualPaidLeavePlaceholder": "Enter annual paid leave days",
+    "annualCompOffsLeave": "Annual Comp-off Leave Days",
+    "annualCompOffsLeavePlaceholder": "Enter annual comp-off leave days",
+    "annualFloaterLeave": "Annual Floater Leave Days",
+    "annualFloaterLeavePlaceholder": "Enter annual floater leave days"
   },
-  "attendance":{
-    "attendance":"Attendance"
+  "leave": {
+    "leave": "Leave",
+    "leave_list": "Leave List",
+    "add_leave": "Add Leave",
+    "edit_leave": "Edit Leave",
+    "leave_type": "Leave Type",
+    "total_days": "Total Days",
+    "start_date": "Start Date",
+    "end_date": "End Date",
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "user_name": "User Name",
+    "leave_details": "Leave Details"
+  },
+  "visitor": {
+    "visitor": "Visitor",
+    "visitor_list": "Visitor List",
+    "visitor_name": "Visitor Name",
+    "visitor_mobile": "Visitor Mobile",
+    "vehicle_no": "Vehicle No",
+    "visitor_list_name": "Visitor List",
+    "purpose": "Purpose",
+    "check_in": "Check In",
+    "check_out": "Check Out",
+    "notes": "Notes",
+    "actions": "Actions"
+  },
+  "attendance": {
+    "attendance": "Attendance"
   }
 }

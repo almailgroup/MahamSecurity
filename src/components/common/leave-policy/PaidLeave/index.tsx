@@ -19,8 +19,8 @@ import CompOffLeaveContainer from "../../leave-policy/CompOffLeave";
 import permissionProvider from "@/context/PermissionProvider";
 
 interface Props {
-  t: (key: string) => string;
-  title: string;
+    t: (key: string) => string;
+    title: string;
 }
 
 const PaidLeaveContainer = ({ t, title }: Props) => {
@@ -32,7 +32,7 @@ const PaidLeaveContainer = ({ t, title }: Props) => {
         refetch,
         isFetching: isLoadingPrivacy,
     } = useQuery(
-        useMemo(() => ["get-leave-policy"], []),
+        useMemo(() => ["get-leave-policy", 1], []),
         async () => {
             const response = await listLeavePolicy(1);
             return response?.data;
@@ -73,15 +73,15 @@ const PaidLeaveContainer = ({ t, title }: Props) => {
         },
         enableReinitialize: true,
         validate: async (values) => {
-          try {
-            LeavePolicyValidationSchema.parse(values);
-            return {};
-          } catch (error: any) {
-            return error.errors.reduce((acc: any, curr: any) => {
-              acc[curr.path[0]] = curr.message;
-              return acc;
-            }, {});
-          }
+            try {
+                LeavePolicyValidationSchema.parse(values);
+                return {};
+            } catch (error: any) {
+                return error.errors.reduce((acc: any, curr: any) => {
+                    acc[curr.path[0]] = curr.message;
+                    return acc;
+                }, {});
+            }
         },
         onSubmit: async (values) => {
             setBtnLoading(true);
@@ -102,28 +102,16 @@ const PaidLeaveContainer = ({ t, title }: Props) => {
                     <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
                         <Tabs defaultValue="paid-leave" className="">
                             <TabsList className="h-[unset] flex w-max gap-3 p-2">
-                                <TabsTrigger
-                                    className="relative w-max justify-center px-0 sm:px-2 after:absolute after:-right-2 after:w-[1px] after:h-[80%] after:bg-primary/50 !pe-0"
-                                    value="paid-leave"
-                                >
+                                <TabsTrigger value="paid-leave">
                                     <span className="me-2">{t("leavePolicy.paid_leave")}</span>
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    className="relative w-max justify-center px-0 sm:px-2 after:absolute after:-right-2 after:w-[1px] after:h-[80%] after:bg-primary/50 !pe-0"
-                                    value="unpaid-leave"
-                                >
+                                <TabsTrigger value="unpaid-leave">
                                     <span className="me-2">{t("leavePolicy.unpaid_leave")}</span>
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    className="w-max justify-center px-0 sm:px-2 !pe-0"
-                                    value="compoff-leave"
-                                >
+                                <TabsTrigger value="floater-leave">
                                     <span className="me-2">{t("leavePolicy.floater_leave")}</span>
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    className="w-max justify-center px-0 sm:px-2 !pe-0"
-                                    value="floater-leave"
-                                >
+                                <TabsTrigger value="compoff-leave">
                                     <span className="me-2">{t("leavePolicy.compoff_leave")}</span>
                                 </TabsTrigger>
                             </TabsList>
@@ -175,7 +163,7 @@ const PaidLeaveContainer = ({ t, title }: Props) => {
                                 <FloaterLeaveContainer t={t} title={t("leavePolicy.floater_leave")} />
                             </TabsContent>
                             <TabsContent value="compoff-leave">
-                                <CompOffLeaveContainer t={t} title={t("leavePolicy.compoff_leave")}/>
+                                <CompOffLeaveContainer t={t} title={t("leavePolicy.compoff_leave")} />
                             </TabsContent>
                         </Tabs>
                     </div>

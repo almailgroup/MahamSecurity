@@ -57,17 +57,17 @@ export async function listvisitor(params: visitorPayload) {
     }
 }
 
-// export async function deleteVisitor(id: string) {
-//   try {
-//     const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteVisitor}?visitorId=${id}`);
+export async function deleteVisitor(id: string) {
+  try {
+    const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteVisitor}?visitorId=${id}`);
 
-//     const responseDataObject: DataResponse = response.data
-//     return responseDataObject
-//   } catch (error: any) {
-//         return JSON.parse(JSON.stringify({
-//             error: error.response?.data,
-//             status: 2,
-//             errorCode: error.response?.status
-//         }));
-//     }
-// }
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}

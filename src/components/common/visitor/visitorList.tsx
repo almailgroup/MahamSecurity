@@ -17,8 +17,9 @@ import moment from "moment"
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
-import { listvisitor, visitor, visitorPayload } from "@/actions/visitorAction"
+import { deleteVisitor, listvisitor, visitor, visitorPayload } from "@/actions/visitorAction"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Eye } from "lucide-react"
 
 const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
@@ -92,49 +93,49 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   }
 
   // Delete visitor log mutation
-  // const { mutateAsync: deleteVisitorApi } = useMutation(
-  //   async (data: visitor) => {
-  //     const res = await deleteVisitor(data?._id);
-  //     return res;
-  //   },
-  //   {
-  //     onSuccess: (data: { status: number; error?: string }) => {
-  //       if (data.status === 2) {
-  //         handleApiError(data.error);
-  //       } else {
-  //         refetch();
-  //       }
-  //     },
-  //     onError: (error: any) => {
-  //               console.error('Delete role error:', error);
-  //     }
-  //   }
-  // )
+  const { mutateAsync: deleteVisitorApi } = useMutation(
+    async (data: visitor) => {
+      const res = await deleteVisitor(data?._id);
+      return res;
+    },
+    {
+      onSuccess: (data: { status: number; error?: string }) => {
+        if (data.status === 2) {
+          handleApiError(data.error);
+        } else {
+          refetch();
+        }
+      },
+      onError: (error: any) => {
+                console.error('Delete role error:', error);
+      }
+    }
+  )
 
-  // const handleDelete = async (data: visitor) => {
-  //  await Swal.fire({
-  //     title: "Are you sure?",
-  //     text: "You want to delete this visitor log?",
-  //     icon: "warning",
-  //     showCancelButton: true,
-  //     confirmButtonColor: "#3085d6",
-  //     cancelButtonColor: "#d33",
-  //     confirmButtonText: "Yes",
-  //    cancelButtonText: "Cancel",
-  //    showLoaderOnConfirm: true,
-  //     preConfirm: async () => {
-  //       try {
-  //         await deleteVisitorApi(data);
-  //         Swal.fire("Success", `This visitor log has been deleted successfully`, "success")
-  //         return true
-  //       } catch (error: any) {
-  //         Swal.fire("Error", error.message || "Failed to delete visitor log", "error")
-  //         return false
-  //       }
-  //    },
-  //     allowOutsideClick: () => !Swal.isLoading(),
-  //   })
-  // }
+  const handleDelete = async (data: visitor) => {
+   await Swal.fire({
+      title: "Are you sure?",
+      text: "You want to delete this visitor log?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes",
+     cancelButtonText: "Cancel",
+     showLoaderOnConfirm: true,
+      preConfirm: async () => {
+        try {
+          await deleteVisitorApi(data);
+          Swal.fire("Success", `This visitor log has been deleted successfully`, "success")
+          return true
+        } catch (error: any) {
+          Swal.fire("Error", error.message || "Failed to delete visitor log", "error")
+          return false
+        }
+     },
+      allowOutsideClick: () => !Swal.isLoading(),
+    })
+  }
 
   // Define table columns for visitor log
   const columns: ColumnDef<any>[] = [
@@ -143,19 +144,29 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       header: t("general_module.id"),
       cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
     },
+     {
+      accessorKey: "guard.name",
+      header: t("guard_module.guard_name") || "Guard",
+      cell: ({ row }) => row.original.guard?.name || "-",
+    },
+    {
+      accessorKey: "site.name",
+      header: t("site.site_name") || "Site",
+      cell: ({ row }) => row.original.site?.name || "-",
+    },
     {
       accessorKey: "name",
       header: t("visitor.visitor_name") || "Name",
     },
-    {
-      accessorKey: "mobile",
-      header: t("visitor.visitor_mobile") || "Mobile",
-    },
-    {
-      accessorKey: "vehicleNo",
-      header: t("visitor.vehicle_no") || "Vehicle No",
-      cell: ({ getValue }) => getValue() || "-",
-    },
+    // {
+    //   accessorKey: "mobile",
+    //   header: t("visitor.visitor_mobile") || "Mobile",
+    // },
+    // {
+    //   accessorKey: "vehicleNo",
+    //   header: t("visitor.vehicle_no") || "Vehicle No",
+    //   cell: ({ getValue }) => getValue() || "-",
+    // },
     {
       accessorKey: "purpose",
       header: t("visitor.purpose") || "Purpose",
@@ -187,47 +198,55 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         return value ? moment(value).format("DD-MM-YYYY HH:mm") : "-"
       },
     },
-    {
-      accessorKey: "notes",
-      header: t("visitor.notes") || "Notes",
-      cell: ({ getValue }) => getValue() || "-",
-    },
-    {
-      accessorKey: "guard.name",
-      header: t("guard_module.guard_name") || "Guard",
-      cell: ({ row }) => row.original.guard?.name || "-",
-    },
-    {
-      accessorKey: "site.name",
-      header: t("site.site_name") || "Site",
-      cell: ({ row }) => row.original.site?.name || "-",
-    },
     // {
-    //   id: "actions",
-    //   header: t("general_module.action") || "Actions",
-    //   cell: ({ row }) => (
-    //     <TooltipProvider>
-    //       <div className="flex items-center gap-2">
-    //         {/* If edit is needed, add edit button */}
-    //         {/* Delete button */}
-    //         <Tooltip>
-    //           <TooltipTrigger asChild>
-    //             <Button
-    //               size="icon-sm"
-    //               variant="lightDanger"
-    //               onClick={() => handleDelete(row.original)}
-    //             >
-    //               <Trash2 size={20} />
-    //             </Button>
-    //           </TooltipTrigger>
-    //           <TooltipContent>
-    //             <p>{t("general_module.delete") || "Delete"}</p>
-    //           </TooltipContent>
-    //         </Tooltip>
-    //       </div>
-    //     </TooltipProvider>
-    //   ),
+    //   accessorKey: "notes",
+    //   header: t("visitor.notes") || "Notes",
+    //   cell: ({ getValue }) => getValue() || "-",
     // },
+    {
+  id: "actions",
+  header: t("general_module.action") || "Actions",
+  cell: ({ row }) => (
+    <TooltipProvider>
+      <div className="flex items-center gap-2">
+        {/* View button */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={() => {
+                // Handle view logic here — e.g., route to detail page
+                router.push(`/visitor/view/${row.original._id}`)
+              }}
+            >
+              <Eye size={20} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{t("general_module.view") || "View"}</p>
+          </TooltipContent>
+        </Tooltip>
+
+        {/* Delete button */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="lightDanger"
+              onClick={() => handleDelete(row.original)}
+            >
+              <Trash2 size={20} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{t("general_module.delete") || "Delete"}</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
+  ),
+}
   ]
 
   return (
