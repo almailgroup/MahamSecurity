@@ -207,6 +207,21 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
             header: t("shifting.shift_name"),
         },
         {
+            header: t("shifting.shift_time"),
+            accessorFn: (row) => `${row.shift?.startTime} - ${row.shift?.endTime}`, 
+            cell: ({ row }) => {
+                const start = row.original.shift?.startTime;
+                const end = row.original.shift?.endTime;
+
+                if (!start || !end) return "-";
+
+                const formattedStart = moment(start, "HH:mm").format("hh:mm A");
+                const formattedEnd = moment(end, "HH:mm").format("hh:mm A");
+
+                return `${formattedStart} - ${formattedEnd}`;
+            },
+        },
+        {
             accessorKey: "fromDate",
             header: t("scheduling.from_date"),
             cell: ({ getValue }) => {

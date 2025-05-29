@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
+import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery } from "react-query"
 import Loading from "../loader"
@@ -33,102 +33,91 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [endDate, setEndDate] = useState<Date | null>(null)
   const router = useRouter()
   const [openModal, setOpenModal] = useState(false)
+  const [editData, setEditData] = useState<visitor | null>(null);
 
-
-
-
-  // Load sites for filter dropdown
   const { data: siteData } = useQuery(
-    ["sites"],
+    useMemo(() => ["siteList",], []),
     async () => {
       const response = await sitesList({})
-      if (response?.status == 2) handleApiError(response)
+      if (response?.status == 2) {
+        handleApiError(response)
+      }
       return response?.data
     },
-    { enabled: true, refetchOnWindowFocus: false }
+    {
+      enabled: true,
+      refetchOnWindowFocus: false,
+    },
   )
 
-  // Load guards for filter dropdown
   const { data: guardData } = useQuery(
-    ["guards"],
+    useMemo(() => ["guard-list"], []),
     async () => {
       const response = await getGuardList({})
       return response?.data
     },
-    { enabled: true, refetchOnWindowFocus: false }
-  )
-
-  // Fetch visitor logs with filters
-  const queryKey = useMemo(
-    () => ["visitor-list", currentPage, limit, searchText, siteId, guardId, startDate, endDate],
-    [currentPage, limit, searchText, siteId, guardId, startDate, endDate]
+    {
+      enabled: true,
+      refetchOnWindowFocus: false,
+    },
   )
 
   const { data: listData, isFetching, refetch } = useQuery(
-    queryKey,
+    useMemo(() => ["visitor-list", currentPage, limit, searchText, siteId, guardId, endDate], [currentPage, limit, searchText, siteId, guardId, endDate]),
     async () => {
-      const params: visitorPayload = {
+      const response = await listvisitor({
+        search: searchText,
         page: currentPage,
         limit: limit,
-        search: searchText,
-        siteId: siteId || undefined,
-        guardId: guardId || undefined,
+        siteId: siteId,
+        guardId: guardId,
         fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-        toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+        toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+      })
+      if (response?.status == 2) {
+        handleApiError(response)
       }
-      const response = await listvisitor(params)
-      if (response?.status == 2) handleApiError(response)
-      setTotal(response.meta?.total || 0)
-      return response.data || []
+      setTotal(response.meta.total)
+      return response.data
     },
-    { enabled: true, refetchOnWindowFocus: false }
-  )
+    {
+      enabled: true,
+      refetchOnWindowFocus: false,
+    }
+  );
 
+  // Handle search input
   const handleSearch = (value: string) => {
     setSearchText(value)
-    setCurrentPage(1)
+    setCurrentPage(1) // Reset to first page when searching
   }
 
-  const handlePageChange = (page: number) => setCurrentPage(page)
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+  }
+
+  // Handle rows per page change
   const handleLimitChange = (newLimit: number) => {
     setLimit(newLimit)
-    setCurrentPage(1)
+    setCurrentPage(1) // Reset to first page when changing limit
   }
 
-  const handleEditData = (data: visitor) => {
+  const handleViewData = (data: visitor) => {
+    setEditData(data)
     setOpenModal(true)
   }
 
   // Handle modal close
   const handleModalClose = () => {
     setOpenModal(false)
+    setEditData(null)
   }
-
-
-  // Delete visitor log mutation
-  const { mutateAsync: deleteVisitorApi } = useMutation(
-    async (data: visitor) => {
-      const res = await deleteVisitor(data?._id);
-      return res;
-    },
-    {
-      onSuccess: (data: { status: number; error?: string }) => {
-        if (data.status === 2) {
-          handleApiError(data.error);
-        } else {
-          refetch();
-        }
-      },
-      onError: (error: any) => {
-        console.error('Delete role error:', error);
-      }
-    }
-  )
 
   const handleDelete = async (data: visitor) => {
     await Swal.fire({
       title: "Are you sure?",
-      text: "You want to delete this visitor log?",
+      text: `You want to delete this visitor log?`,
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
@@ -138,9 +127,18 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       showLoaderOnConfirm: true,
       preConfirm: async () => {
         try {
-          await deleteVisitorApi(data);
-          Swal.fire("Success", `This visitor log has been deleted successfully`, "success")
-          return true
+          const response = await deleteVisitor(data?._id);
+          if (response.status == 2) {
+            Swal.fire("Error", `${response.error.error}` || "Failed to delete visitor log", "error");
+            return false
+          } else {
+            Swal.fire(
+              "Success",
+              `This visitor log has been deleted successfully`,
+              "success"
+            );
+            return true
+          }
         } catch (error: any) {
           Swal.fire("Error", error.message || "Failed to delete visitor log", "error")
           return false
@@ -149,14 +147,6 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       allowOutsideClick: () => !Swal.isLoading(),
     })
   }
-
-  const handleView = (data: any) => {
-    console.log(data);
-
-    router.push(`visitor/details?id=${data?._id}`);
-  }
-
-
 
   // Define table columns for visitor log
   const columns: ColumnDef<any>[] = [
@@ -179,15 +169,6 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       accessorKey: "name",
       header: t("visitor.visitor_name") || "Name",
     },
-    // {
-    //   accessorKey: "mobile",
-    //   header: t("visitor.visitor_mobile") || "Mobile",
-    // },
-    // {
-    //   accessorKey: "vehicleNo",
-    //   header: t("visitor.vehicle_no") || "Vehicle No",
-    //   cell: ({ getValue }) => getValue() || "-",
-    // },
     {
       accessorKey: "purpose",
       header: t("visitor.purpose") || "Purpose",
@@ -207,23 +188,18 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       accessorKey: "checkIn",
       header: t("visitor.check_in") || "Check In",
       cell: ({ getValue }) => {
-        const value = getValue() as string | number | Date | undefined
-        return value ? moment(value).format("DD-MM-YYYY HH:mm") : "-"
+        const value = getValue();
+        return value ? moment(value).format("DD-MM-YYYY HH:mm A") : "-";
       },
     },
     {
       accessorKey: "checkOut",
       header: t("visitor.check_out") || "Check Out",
       cell: ({ getValue }) => {
-        const value = getValue() as string | number | Date | undefined
-        return value ? moment(value).format("DD-MM-YYYY HH:mm") : "-"
+        const value = getValue();
+        return value ? moment(value).format("DD-MM-YYYY HH:mm A") : "-";
       },
     },
-    // {
-    //   accessorKey: "notes",
-    //   header: t("visitor.notes") || "Notes",
-    //   cell: ({ getValue }) => getValue() || "-",
-    // },
     {
       id: "actions",
       header: t("general_module.action") || "Actions",
@@ -232,38 +208,24 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
           <div className="flex items-center gap-2">
             {/* View button */}
             <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  
 
-                // onClick={() => {
-                //   // Handle view logic here — e.g., route to detail page
-                //   router.push(`/visitor/${row.original._id}`)
-                // }}
-                >
-                  <Eye size={20} />
+              <TooltipTrigger asChild>
+                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                  <EyeIcon size={20} />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{t("general_module.view") || "View"}</p>
+                <p>{t("general_module.view")}</p>
               </TooltipContent>
             </Tooltip>
-
-            {/* Delete button */}
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="lightDanger"
-                  onClick={() => handleDelete(row.original)}
-                >
+                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
                   <Trash2 size={20} />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{t("general_module.delete") || "Delete"}</p>
+                <p>{t("general_module.delete")}</p>
               </TooltipContent>
             </Tooltip>
           </div>
@@ -345,23 +307,12 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
             />
           </>
         }
-        // headerActions={
-        //   <Button type="button" disabled>
-        //     {/* Add visitor creation button if you implement */}
-        //     <Plus className="mr-2 h-4 w-4" />
-        //     {t("visitor.add_visitor") || "Add Visitor"}
-        //   </Button>
-        // }
-        headerActions={
-          <Button type="button" onClick={() => setOpenModal(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t("visitor.visitor_details") || "Visitor details"}
-          </Button>
-        }
       />
       {openModal && (
         <VisitorModel
+          open={openModal}
           close={handleModalClose}
+          editData={editData}
           t={t}
         />
       )}

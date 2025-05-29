@@ -139,6 +139,15 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "leaveType",
             header: t("leave.leave_type"),
+            cell: ({ getValue }) => {
+                const purposeMap: Record<number, string> = {
+                    1: "Paid Leave",
+                    2: "Unpaid Leave",
+                    3: "Compensatory Off",
+                    4: "Floater Leave",
+                }
+                return purposeMap[getValue() as number] || "-"
+            },
         },
         {
             accessorKey: "totalDays",

@@ -15,6 +15,7 @@ import { handleApiError } from "@/lib/validation"
 import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction"
 import ShiftingModal from "@/modals/ShiftingModal"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import moment from "moment"
 
 interface Shift {
     _id: string;
@@ -190,10 +191,18 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "startTime",
             header: t("shifting.start_time"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value, "HH:mm").format("hh:mm A") : "-";
+            },
         },
         {
             accessorKey: "endTime",
             header: t("shifting.end_time"),
+            cell: ({ getValue }) => {
+                const value = getValue();
+                return value ? moment(value, "HH:mm").format("hh:mm A") : "-";
+            },
         },
         {
             accessorKey: "isActive",
