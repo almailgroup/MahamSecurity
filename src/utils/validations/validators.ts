@@ -77,7 +77,6 @@ export default {
   //leave validator
   leaveValidator: leaveValidator.leaveValidator,
   approveLeaveValidator: leaveValidator.approveLeaveValidator,
-  rejectLeaveValidator: leaveValidator.rejectLeaveValidator,
 
   //attendance validator
   checkInValidator: attendanceValidator.checkInValidator,

@@ -17,14 +17,14 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     method: "patch",
     path: "/:attendanceId/status",
     handler: dailyAttendanceController.updateDailyAttendanceStatus,
-    validation: validation("updateDailyAttendanceStatus"),
+    // validation: validation("updateDailyAttendanceStatus"),
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
     method: "get",
     path: "/get-one",
     handler: dailyAttendanceController.getDailyAttendanceDetails,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, , UserType.SITES, UserType.GUARD])],
   },
   {
     method: "get",
