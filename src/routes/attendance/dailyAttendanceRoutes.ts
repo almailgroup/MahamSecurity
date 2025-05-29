@@ -9,7 +9,7 @@ import dailyAttendanceController from "../../controllers/attendance/dailyAttenda
 const dailyAttendanceRoutesArray: RouteProps[] = [
   {
     method: "get",
-    path: "/attendance-list",
+    path: "/list",
     handler: dailyAttendanceController.getDailyAttendanceSummary,
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
   },
@@ -28,9 +28,9 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
   },
   {
     method: "get",
-    path: "/guard/:guardId",
+    path: "/guard/list",
     handler: dailyAttendanceController.getGuardDailyAttendance,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])],
+    middleware: [JwtAuth([UserType.GUARD])],
   },
 ];
 
