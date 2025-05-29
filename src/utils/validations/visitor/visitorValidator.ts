@@ -36,25 +36,25 @@ export const visitorValidator = (req: Request) =>
         });
       }
     }),
-    checkIn: z.preprocess(
-      (val) => {
-        const processed = preprocessEmptyToUndefined(val);
-        return processed ? new Date(processed as string) : undefined;
-      },
-      z.date({
-        required_error: req.t("validation.checkIn_required"),
-        invalid_type_error: req.t("validation.checkIn_invalid"),
-      })
-    ),
-    checkOut: z.preprocess(
-      (val) => {
-        const processed = preprocessEmptyToUndefined(val);
-        return processed ? new Date(processed as string) : undefined;
-      },
-      z.date({
-        invalid_type_error: req.t("validation.checkOut_invalid"),
-      }).optional()
-    ),
+    // checkIn: z.preprocess(
+    //   (val) => {
+    //     const processed = preprocessEmptyToUndefined(val);
+    //     return processed ? new Date(processed as string) : undefined;
+    //   },
+    //   z.date({
+    //     required_error: req.t("validation.checkIn_required"),
+    //     invalid_type_error: req.t("validation.checkIn_invalid"),
+    //   })
+    // ),
+    // checkOut: z.preprocess(
+    //   (val) => {
+    //     const processed = preprocessEmptyToUndefined(val);
+    //     return processed ? new Date(processed as string) : undefined;
+    //   },
+    //   z.date({
+    //     invalid_type_error: req.t("validation.checkOut_invalid"),
+    //   }).optional()
+    // ),
     purpose: z.preprocess(
       preprocessEmptyToUndefined,
       z.nativeEnum(Purpose, {
