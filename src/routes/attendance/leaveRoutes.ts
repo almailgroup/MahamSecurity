@@ -35,7 +35,7 @@ const leaveRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])]
     },
     {
-        method: "post",
+        method: "patch",
         path: "/close-leave",
         handler: leaveController.leaveClose,
         middleware: [JwtAuth([UserType.GUARD])],
