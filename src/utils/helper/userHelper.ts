@@ -405,6 +405,30 @@ export async function validateUniqueTitle({
   return existing;
 }
 
+export async function validateUniqueDescription({
+  description,
+  userId,
+  _id,
+}: {
+    description: string;
+  site: string;
+  userId: string | ObjectId;
+  _id?: string;
+}) {
+  const descriptionRegex = { $regex: `^${description.trim()}$`, $options: "i" };
+  const query: any = {
+    _id: { $ne: new mongoose.Types.ObjectId(_id) },
+    description: descriptionRegex,
+    company: typeof userId === "string" ? userId : userId.toString(),
+    isDeleted: 0,
+  };
+  if (_id) {
+    query._id = { $ne: new mongoose.Types.ObjectId(_id) };
+  }
+  const existing = await Instruction.findOne(query);
+  return existing;
+}
+
 export async function getSuperAdminId(req: Request) {
   const { _id, userType } = req.user;
   if (userType === UserType.SUB_ADMIN) {

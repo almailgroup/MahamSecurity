@@ -389,7 +389,8 @@
     "days_max": "You can select a maximum of 7 days.",
     "days_invalid_range": "Each day must be between 0 (Sunday) and 6 (Saturday).",
     "days_not_unique": "Days must be unique.",
-    "invalid_input_array": "Invalid input array."
+    "invalid_input_array": "Invalid input array.",
+    "status_invalid": "Invalid status provided."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -593,7 +594,13 @@
     "Leave_already_updated":"Leave has already been updated.",
     "Leave_details":"Leave details.",
     "Leave_already_applied_for_date_range":"Leave has already been applied for this date range.",
-    "Approving_user_not_found":"Approving user not found."
+    "Approving_user_not_found":"Approving user not found.",
+    "Unpaid_leave_applied": "You are requesting {{totalDays}} day(s) of unpaid leave.",
+    "Exceeds_limit": "You are requesting {{totalDays}} day(s) of leave, but only {{remaining}} day(s) are available.",
+    "Invalid_status_value": "Invalid status value.",
+    "Leave_closed": "Leave cancelled successfully.",
+    "Leave_already_cancelled":"Leave already cancelled successfully.",
+    "Invalid_leave_id":"Invalid leave id."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",
