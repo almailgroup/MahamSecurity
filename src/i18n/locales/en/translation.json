@@ -601,6 +601,7 @@
     "Scheduling_updated": "Scheduling updated successfully.",
     "FromDate_must_be_less_than_ToDate": "From date must be less than to date.",
     "Cannot_cancel_past_scheduling": "Cannot cancel scheduling that has already completed.",
+    "Cannot_active_past_scheduling": "Cannot activate scheduling that has already completed.",
     "Cannot_delete_past_scheduling": "Cannot delete scheduling that has already completed.",
     "Scheduling_cancelled_successfully": "Scheduling cancelled successfully.",
     "Scheduling_activated_successfully": "Scheduling activated successfully.",

@@ -228,20 +228,20 @@ async function getAllScheduling(req: Request, res: Response) {
       // Add search filter if search term exists
       ...(search
         ? [
-          {
-            $match: {
-              $or: [
-                { "guard.name": { $regex: search, $options: "i" } },
-                { "guard.email": { $regex: search, $options: "i" } },
-                { "guard.mobile": { $regex: search, $options: "i" } },
-                { "site.name": { $regex: search, $options: "i" } },
-                { "site.email": { $regex: search, $options: "i" } },
-                { "site.mobile": { $regex: search, $options: "i" } },
-                { "shift.shiftName": { $regex: search, $options: "i" } },
-              ],
+            {
+              $match: {
+                $or: [
+                  { "guard.name": { $regex: search, $options: "i" } },
+                  { "guard.email": { $regex: search, $options: "i" } },
+                  { "guard.mobile": { $regex: search, $options: "i" } },
+                  { "site.name": { $regex: search, $options: "i" } },
+                  { "site.email": { $regex: search, $options: "i" } },
+                  { "site.mobile": { $regex: search, $options: "i" } },
+                  { "shift.shiftName": { $regex: search, $options: "i" } },
+                ],
+              },
             },
-          },
-        ]
+          ]
         : []),
 
       // Pagination and count
@@ -417,16 +417,16 @@ async function getSchedules(req: Request, res: Response) {
       // Add search filter if search term exists
       ...(search
         ? [
-          {
-            $match: {
-              $or: [
-                { "site.name": { $regex: search, $options: "i" } },
-                { "guard.name": { $regex: search, $options: "i" } },
-                { "shift.shiftName": { $regex: search, $options: "i" } },
-              ],
+            {
+              $match: {
+                $or: [
+                  { "site.name": { $regex: search, $options: "i" } },
+                  { "guard.name": { $regex: search, $options: "i" } },
+                  { "shift.shiftName": { $regex: search, $options: "i" } },
+                ],
+              },
             },
-          },
-        ]
+          ]
         : []),
 
       // Pagination and count
@@ -624,17 +624,19 @@ async function cancelScheduling(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
 
+    // Toggle isCancel status
+    const newIsCancelStatus = scheduling.isCancel === 1 ? 2 : 1;
+
     //Check if scheduling is in the past
     const currentDate = new Date();
     if (new Date(scheduling.toDate) < currentDate) {
       return throwError(
-        "scheduling.Cannot_cancel_past_scheduling",
+        newIsCancelStatus === 1
+          ? "scheduling.Cannot_active_past_scheduling"
+          : "scheduling.Cannot_cancel_past_scheduling",
         StatusCodes.BAD_REQUEST
       );
     }
-
-    // Toggle isCancel status
-    const newIsCancelStatus = scheduling.isCancel === 1 ? 2 : 1;
     if (newIsCancelStatus === 1) {
       const hasConflict = await checkGuardShiftConflict({
         guardId: scheduling.guardId,
@@ -649,7 +651,6 @@ async function cancelScheduling(req: Request, res: Response) {
         );
     }
 
-
     scheduling.isCancel = newIsCancelStatus;
     await scheduling.save();
 
@@ -661,14 +662,13 @@ async function cancelScheduling(req: Request, res: Response) {
       scheduling.toDate,
       newIsCancelStatus === 2 // isCancelled = true
     );
-
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      newIsCancelStatus === 2 
-      ? "scheduling.Scheduling_cancelled_successfully"
-      : "scheduling.Scheduling_activated_successfully"
+      newIsCancelStatus === 2
+        ? "scheduling.Scheduling_cancelled_successfully"
+        : "scheduling.Scheduling_activated_successfully"
     );
   } catch (error: any) {
     return prepareErrorResponse(
@@ -830,8 +830,8 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
   try {
     const userId = req.user._id;
     const now = moment().utc();
-    const startOfDay = now.clone().startOf('day').toDate();
-    const endOfDay = now.clone().endOf('day').toDate();
+    const startOfDay = now.clone().startOf("day").toDate();
+    const endOfDay = now.clone().endOf("day").toDate();
 
     const pipeline: any[] = [
       {
@@ -843,15 +843,15 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
             // For multi-day schedules
             {
               fromDate: { $lte: endOfDay },
-              toDate: { $gte: startOfDay }
+              toDate: { $gte: startOfDay },
             },
             // For single-day schedules
             {
               fromDate: startOfDay,
-              toDate: startOfDay
-            }
-          ]
-        }
+              toDate: startOfDay,
+            },
+          ],
+        },
       },
       // Populate site
       {
@@ -866,7 +866,7 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
-                address: 1
+                address: 1,
               },
             },
           ],
@@ -925,21 +925,21 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
             email: "$site.email",
             mobile: "$site.mobile",
             profileImage: "$site.profileImage",
-            address: "$site.address"
+            address: "$site.address",
           },
           shift: {
             _id: "$shift._id",
             shiftName: "$shift.shiftName",
             startTime: "$shift.startTime",
-            endTime: "$shift.endTime"
+            endTime: "$shift.endTime",
           },
           instructions: {
             _id: 1,
             title: 1,
-            description: 1
-          }
-        }
-      }
+            description: 1,
+          },
+        },
+      },
     ];
 
     const result = await Scheduling.aggregate(pipeline);
@@ -1027,5 +1027,5 @@ export default {
   updateScheduling,
   cancelScheduling,
   deleteScheduling,
-  getRunningScheduleDetails
+  getRunningScheduleDetails,
 };
