@@ -31,7 +31,7 @@ interface CollapseMenuButtonProps {
 }
 
 export function CollapseMenuButton({
-  icon: Icon,
+  icon,
   label,
   active,
   submenus,
@@ -55,7 +55,7 @@ export function CollapseMenuButton({
         <Button variant={active ? "white" : "ghost"} className={cn("w-full justify-start h-10 text-white/80 hover:text-white bg-opacity-30 hover:bg-primary/30", active ? "text-white bg-primary" : "")}>
           <div className="w-full items-center flex justify-between">
             <div className="flex items-center">
-              {Icon && <span className="me-4"><Icon size={18} /></span>}
+              {icon && <span className="me-4">{icon}</span>}
               <p className={cn("max-w-[150px] truncate", isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0")}>{label}</p>
             </div>
             <div className={cn("whitespace-nowrap", isOpen ? "translate-x-0 opacity-100" : "-translate-x-96 opacity-0")}>
@@ -105,7 +105,7 @@ export function CollapseMenuButton({
                 <div className="w-full items-center flex justify-between">
                   <div className="flex items-center">
                     <span className={cn(isOpen === false ? "" : "me-4")}>
-                      <Icon size={18} />
+                      {icon}
                     </span>
                     <p
                       className={cn(
