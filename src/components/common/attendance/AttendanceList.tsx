@@ -46,7 +46,7 @@ const yearList = [
   { id: 2024, name: "2024" },
 ];
 
-const AttendanceList = () => {
+const AttendanceList = ({ t }: { t: (key: string) => string }) => {
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth() + 1;
   const [selectYear, setSelectYear] = useState(currentYear.toString());
@@ -90,9 +90,9 @@ const AttendanceList = () => {
   return (
     <Card className="border-solid">
       <div className="flex flex-col h-full overflow-hidden">
-        <CardHeader className="py-2 xl:py-4 border-b">
+        {/* <CardHeader className="py-2 xl:py-4 border-b">
           <CardTitle>User Attandance</CardTitle>
-        </CardHeader>
+        </CardHeader> */}
         <CardContent className="px-2 xl:px-4">
           <div className="flex items-center justify-end sm:flex-row flex-col-reverse gap-2 pb-5">
             <div className="flex items-center gap-2 overflow-auto hidden-scrollbar">
@@ -161,10 +161,6 @@ const AttendanceList = () => {
                   <div className="w-[5%]">Log</div>
                 </div>
                 <div className="h-full flex-grow overflow-y-auto">
-                  <AttendanceListItem />
-                  <AttendanceListItem />
-                  <AttendanceListItem />
-                  <AttendanceListItem />
                   <AttendanceListItem />
                   <div className={`body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center`}>
                     <p className="text-xl font-bold text-gray-400 text-center mt-10 mb-10">No Attendance Found</p>

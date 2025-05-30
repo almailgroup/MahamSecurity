@@ -420,6 +420,7 @@
     "visitor_details": "Visitor Details"
   },
   "attendance": {
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "user_attendance": "User Attendance"
   }
 }

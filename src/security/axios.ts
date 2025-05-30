@@ -128,6 +128,9 @@ const ADMIN_API_URL = {
   approvedRejectLeave: path(BASE_URL, "/leave/update-leave-status"),
   getLeaveById: path(BASE_URL, "/leave/leave-details"),
 
+  // attendance
+  attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

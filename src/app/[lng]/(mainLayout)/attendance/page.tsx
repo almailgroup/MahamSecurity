@@ -1,14 +1,20 @@
+"use client";
 import AttendanceList from "@/components/common/attendance/AttendanceList";
-import { ContentLayout } from "@/components/layout/contentLayout";
-import { t } from "i18next";
+import { ContentLayout } from "@/components/layout/contentLayout"
+import { useTranslation } from "@/i18n/client"
+import { useParams } from "next/navigation"
 
-export default function Attendance() {
+type Props = {}
+
+export default function Attendance({ }: Props) {
+  const { lng } = useParams()
+  const { t } = useTranslation(lng, "validations")
+
   return (
-    <>
-      <ContentLayout title={t("guard_module.guard_list")}>
-        <AttendanceList />
-      </ContentLayout>
-    </>
-  );
+    <ContentLayout title={t("attendance.user_attendance")}>
+      <AttendanceList t={t} />
+    </ContentLayout>
+  )
 }
+
 
