@@ -13,7 +13,7 @@ export default function DashboardPage() {
   const { t } = useTranslation(lng, "validations")
 
   return (
-    <ContentLayout title={t("guard_type_module.company_list")}>
+    <ContentLayout title={t("company_module.company_list")}>
       <CompanyList t={t} />
     </ContentLayout>
   )

@@ -566,11 +566,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                 {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                {guardTypeData?.data?.map((pkg: any) => (
-                                                    <SelectItem key={pkg._id} value={pkg._id}>
-                                                        {`${pkg.title}`}
-                                                    </SelectItem>
-                                                ))}
+                                                {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
+                                                    guardTypeData?.data?.map((pkg: any) => (
+                                                        <SelectItem key={pkg._id} value={pkg._id}>
+                                                            {`${pkg.title}`}
+                                                        </SelectItem>
+                                                    ))
+                                                ) : (
+                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                        {t("general_module.no_guards_found")}
+                                                    </div>
+                                                )}
                                             </SelectGroup>
                                         </SelectContent>
                                     </Select>
@@ -649,11 +655,17 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder={t("site.select_country")} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {countriesData?.map((country: any) => (
-                                                <SelectItem key={country._id} value={country._id} className="text-md">
-                                                    {country.name}
-                                                </SelectItem>
-                                            ))}
+                                            {countriesData && countriesData.length > 0 ? (
+                                                countriesData.map((country: any) => (
+                                                    <SelectItem key={country._id} value={country._id} className="text-md">
+                                                        {country.name}
+                                                    </SelectItem>
+                                                ))
+                                            ) : (
+                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                    {t("general_module.no_guards_found")}
+                                                </div>
+                                            )}
                                         </SelectContent>
                                     </Select>
                                     <ErrorMessage name="countryId" component="p" className="text-red-600 text-sm mt-1" />
@@ -671,16 +683,24 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", "")
                                             setFieldValue("city", "") // Clear city name
                                         }}
+                                        disabled={!countryId || stateFetching}
+
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_state")} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {statesData?.map((state: any) => (
-                                                <SelectItem key={state._id} value={state._id} className="text-md">
-                                                    {state.name}
-                                                </SelectItem>
-                                            ))}
+                                            {statesData && statesData.length > 0 ? (
+                                                statesData?.map((state: any) => (
+                                                    <SelectItem key={state._id} value={state._id} className="text-md">
+                                                        {state.name}
+                                                    </SelectItem>
+                                                ))
+                                            ) : (
+                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                    {t("general_module.no_guards_found")}
+                                                </div>
+                                            )}
                                         </SelectContent>
                                     </Select>
                                     <ErrorMessage name="stateId" component="p" className="text-red-600 text-sm mt-1" />
@@ -695,16 +715,23 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", value)
                                             setFieldValue("city", getCityName(value)) // Set city name
                                         }}
+                                        disabled={!stateId || cityFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_city")} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {citiesData?.map((city: any) => (
-                                                <SelectItem key={city._id} value={city._id} className="text-md">
-                                                    {city.name}
-                                                </SelectItem>
-                                            ))}
+                                            {statesData && statesData.length > 0 ? (
+                                                citiesData?.map((city: any) => (
+                                                    <SelectItem key={city._id} value={city._id} className="text-md">
+                                                        {city.name}
+                                                    </SelectItem>
+                                                ))
+                                            ) : (
+                                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                    {t("general_module.no_guards_found")}
+                                                </div>
+                                            )}
                                         </SelectContent>
                                     </Select>
                                     <ErrorMessage name="cityId" component="p" className="text-red-600 text-sm mt-1" />
