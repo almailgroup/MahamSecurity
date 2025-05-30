@@ -165,12 +165,12 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       },
       ...(siteId && Types.ObjectId.isValid(siteId)
         ? [
-            {
-              $match: {
-                "schedule.siteId": new Types.ObjectId(siteId),
-              },
+          {
+            $match: {
+              "schedule.siteId": new Types.ObjectId(siteId),
             },
-          ]
+          },
+        ]
         : []),
       {
         $lookup: {
@@ -613,6 +613,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
                 checkOutLocation: 1,
                 manualCheckIn: 1,
                 manualCheckOut: 1,
+                autoCheckedOut: 1
               },
             },
           ],
