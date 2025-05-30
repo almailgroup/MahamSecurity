@@ -84,13 +84,14 @@ export const getVisitor = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
+    const guardCompanyId: any = await getCompanyId(req);
 
     // Optional filters by guard or site (if needed)
     const guardId = req.query.guardId as string;
     const siteId = req.query.siteId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
-    const match: any = { isDeleted: 0 };
+    const match: any = { isDeleted: 0, guard: guardCompanyId };
 
      if (guardId && Types.ObjectId.isValid(guardId)) {
       match.guard = new Types.ObjectId(guardId);
