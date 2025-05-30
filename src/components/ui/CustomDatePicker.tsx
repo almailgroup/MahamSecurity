@@ -17,6 +17,7 @@ type SingleDatePickerProps = {
     placeholder?: string
     disabled?: boolean
     minDate?: Date
+    disabledFuture?: boolean
 }
 
 export function SingleDatePicker({
@@ -25,6 +26,7 @@ export function SingleDatePicker({
     placeholder = "DD/MM/YYYY",
     disabled = false,
     minDate,
+    disabledFuture = false,
 }: SingleDatePickerProps) {
     const [inputValue, setInputValue] = useState("")
     const [isCalendarVisible, setIsCalendarVisible] = useState(false)
@@ -150,7 +152,12 @@ export function SingleDatePicker({
                             // Fix: Prevent automatic month navigation that might cause date changes
                             fromDate={minDate}
                             showOutsideDays={false}
-                            disabled={minDate ? { before: minDate } : undefined}
+                            // disabled={minDate ? { before: minDate } : undefined}
+                            disabled={[
+                                ...(minDate ? [{ before: minDate }] : []),
+                                ...(disabledFuture ? [{ after: new Date() }] : [])
+                            ]}
+
                             styles={{
                                 root: { width: "100%" },
                             }}
