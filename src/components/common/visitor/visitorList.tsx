@@ -115,7 +115,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   }
 
   const handleDelete = async (data: visitor) => {
-    await Swal.fire({
+    const confirmed = await Swal.fire({
       title: "Are you sure?",
       text: `You want to delete this visitor log?`,
       icon: "warning",
@@ -146,6 +146,9 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       },
       allowOutsideClick: () => !Swal.isLoading(),
     })
+    if (confirmed.isConfirmed) {
+      refetch()
+    }
   }
 
   // Define table columns for visitor log

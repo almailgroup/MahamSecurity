@@ -101,7 +101,16 @@
     "view": "View",
     "no_guards_found": "No guards found",
     "no_sites_found": "No sites found",
-    "no_shifts_found": "No shifts found"
+    "no_shifts_found": "No shifts found",
+    "support_ticket": "Support Ticket", 
+    "message": "Message",
+    "admin_support_ticket": "Admin Support Ticket",
+    "guard_support_ticket": "Guard Support Ticket",
+    "site_support_ticket": "Site Support Ticket",
+    "admin": "Admin",
+    "guard": "Guard",
+    "site": "Site",
+    "company": "Company"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -390,7 +399,8 @@
     "user_name": "User Name",
     "leave_details": "Leave Details",
     "reject_reason": "Reject Reason",
-    "enter_reason": "Enter reason"
+    "enter_reason": "Enter reason",
+    "cancelled": "Cancelled"
   },
   "visitor": {
     "visitor": "Visitor",

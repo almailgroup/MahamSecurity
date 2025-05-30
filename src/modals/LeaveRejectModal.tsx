@@ -54,6 +54,7 @@ const LeaveRejectedModal: FC<Props> = ({
         enableReinitialize: true,
         initialValues: {
             leaveId: editData?._id ?? "",
+            status: 3, // 3 for rejected
             rejectionReason: ""
         },
         validateOnBlur: false,
