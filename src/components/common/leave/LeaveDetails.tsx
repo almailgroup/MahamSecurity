@@ -30,7 +30,8 @@ export enum LeaveType {
 export enum LeaveStatus {
     PENDING = 1,
     APPROVED = 2,
-    REJECTED = 3
+    REJECTED = 3,
+    CANCELLED = 4
 }
 
 export enum LeaveDurationType {
@@ -74,6 +75,8 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                 return 'Approved';
             case LeaveStatus.REJECTED:
                 return 'Rejected';
+            case LeaveStatus.CANCELLED:
+                return 'Cancelled';
             default:
                 return 'Unknown';
         }
@@ -86,6 +89,8 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
             case LeaveStatus.APPROVED:
                 return 'bg-green-100 text-green-800 border-green-200'; // lightSuccess
             case LeaveStatus.REJECTED:
+                return 'bg-red-100 text-red-800 border-red-200'; // lightCancel
+            case LeaveStatus.CANCELLED:
                 return 'bg-red-100 text-red-800 border-red-200'; // lightCancel
             default:
                 return 'bg-gray-100 text-gray-800 border-gray-200';
@@ -137,7 +142,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await approveRejectLeave({ leaveId: data?._id });
+                    const response = await approveRejectLeave({ leaveId: data?._id, status:2 });
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
                         return false

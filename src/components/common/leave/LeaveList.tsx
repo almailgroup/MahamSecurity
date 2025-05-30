@@ -100,7 +100,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await approveRejectLeave({ leaveId: data?._id });
+                    const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
                         return false
@@ -174,8 +174,8 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const variants: any = { 1: "lightWarning", 2: "lightSuccess", 3: "lightDanger" };
-                const labels: any = { 1: t("leave.pending"), 2: t("leave.approved"), 3: t("leave.rejected") };
+                const variants: any = { 1: "lightWarning", 2: "lightSuccess", 3: "lightDanger", 4: "lightDanger" };
+                const labels: any = { 1: t("leave.pending"), 2: t("leave.approved"), 3: t("leave.rejected"), 4: t("leave.cancelled") };
 
                 return (
                     <button className="btn btn-link">
@@ -273,6 +273,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
                                     <SelectItem value="1">Pending</SelectItem>
                                     <SelectItem value="2">Approved</SelectItem>
                                     <SelectItem value="3">Rejected</SelectItem>
+                                    <SelectItem value="4">Cancelled</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

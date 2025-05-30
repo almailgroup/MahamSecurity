@@ -54,6 +54,7 @@ export async function leaveList(params: leaveListPayload) {
 export interface approveRejectLeavePayload {
     leaveId: string;
     rejectionReason?: string;
+    status: number; 
 }
 
 export async function approveRejectLeave(payload: approveRejectLeavePayload) {
