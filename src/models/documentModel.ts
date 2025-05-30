@@ -10,12 +10,14 @@ export interface IDocument extends MongooseDocument {
     thumbnail: string;
     type:number;
     user: mongoose.Types.ObjectId;
+    leave: mongoose.Types.ObjectId;
     isDeleted: number;
 }
 
 export enum UserDocumentType {
     ADD_GURD = 1,
     PAYROLL = 2,
+    LEAVE_DOC = 3
 }
 
 const documentSchema = new Schema<IDocument>(
@@ -53,6 +55,11 @@ const documentSchema = new Schema<IDocument>(
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: true
+        },
+        leave: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.LeaveModel,
+            required: false
         },
         isDeleted: {
             type: Number,

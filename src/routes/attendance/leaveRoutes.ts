@@ -39,6 +39,12 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/close-leave",
         handler: leaveController.leaveClose,
         middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "get",
+        path: "/get-site-leave-list",
+        handler: leaveController.getSiteLeaveList,
+        middleware: [JwtAuth([UserType.SITES])],
     }
 ];
 
