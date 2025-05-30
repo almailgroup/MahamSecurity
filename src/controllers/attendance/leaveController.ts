@@ -268,8 +268,12 @@ const getLeaveList = async (req: Request, res: Response) => {
     }
 
     if (startDate && endDate) {
-      query.startDate = { $gte: new Date(startDate as string) };
-      query.endDate = { $lte: new Date(endDate as string) };
+      const queryStartDate = new Date(startDate as string);
+      const queryEndDate = new Date(endDate as string);
+      queryStartDate.setHours(0, 0, 0, 0);
+      queryEndDate.setHours(23, 59, 59, 999);
+      query.startDate = { $lte: queryEndDate };
+      query.endDate = { $gte: queryStartDate };
     }
 
     const userSearchFilter: any = {};

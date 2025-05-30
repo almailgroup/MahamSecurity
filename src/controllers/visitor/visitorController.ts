@@ -7,17 +7,18 @@ import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import mongoose, { Types } from "mongoose";
-import { findUserByType } from "../../utils/helper/userHelper";
+import { findUserByCompany, findUserByType, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 
 
 export const createVisitor = async (req: Request, res: Response) => {
     try {
-        const userId = (req.user as UserPayload)._id;
+        const guardCompanyId : any = await getCompanyId(req);
         const { site, name, mobile, vehicleNo, purpose, notes } = req.body;
 
-        const findSite = await findUserByType(site, UserType.SITES);
+      const findSite = await findUserByCompany(site, guardCompanyId, UserType.SITES);
+      
         if (!findSite) {
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         }
@@ -63,7 +64,7 @@ export const createVisitor = async (req: Request, res: Response) => {
         //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
         // }
 
-        const visitor = await Visitor.create({ name, mobile, checkIn: checkInDate, checkOut: checkOutDate, vehicleNo, purpose, notes, guard: userId, site });
+        const visitor = await Visitor.create({ name, mobile, checkIn: checkInDate, checkOut: checkOutDate, vehicleNo, purpose, notes, guard: guardCompanyId, site });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", { visitor });
 
@@ -98,10 +99,12 @@ export const getVisitor = async (req: Request, res: Response) => {
       match.site = new Types.ObjectId(siteId);
     }
 
-    if (fromDate || toDate) {
-      match.checkIn = {};
-      if (fromDate) match.checkIn.$gte = new Date(fromDate);
-      if (toDate) match.checkIn.$lte = new Date(toDate);
+    if (fromDate && toDate) {
+      const queryStartDate = new Date(fromDate as string);
+      const queryEndDate = new Date(toDate as string);
+      queryStartDate.setHours(0, 0, 0, 0);
+      queryEndDate.setHours(23, 59, 59, 999);
+      match.checkIn = { $gte: queryStartDate, $lte: queryEndDate };
     }
 
     if (search) {
@@ -279,13 +282,14 @@ export const updateVisitor = async (req: Request, res: Response) => {
 export const deleteVisitor = async (req: Request, res: Response) => {
     try {
         const visitorId = req.query.visitorId as string;
-        const userId = (req.user as UserPayload)._id;
+        const guardCompanyId: any = await getCompanyId(req);
+
 
         if (!mongoose.Types.ObjectId.isValid(visitorId)) {
             return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
-        const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
+        const visitor = await Visitor.findOne({ _id: visitorId, guard: guardCompanyId });
 
 
         if (!visitor) {
