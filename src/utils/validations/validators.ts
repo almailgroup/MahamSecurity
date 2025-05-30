@@ -15,7 +15,7 @@ import leaveValidator from "./leave/leaveValidator";
 import attendanceValidator from "./attendance/attendanceValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
-// import payrollSettingValidator from "./payroll/payrollSettingValidator";
+import payrollSettingValidator from "./payroll/payrollSettingValidator";
 
 export default {
   // User auth validator
@@ -91,5 +91,6 @@ export default {
   availabilitySettingValidator: availabilitySettingValidator.availabilitySettingValidator,
 
   //payroll setting validator
-  // createPayrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
+  payrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
+  updatePayrollSettingValidator: payrollSettingValidator.updatePayrollSettingValidator,
 };

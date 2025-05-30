@@ -1370,6 +1370,103 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
   }
 };
 
+// Get running attendance (active check-in without check-out)
+const getRunningAttendance = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user._id.toString();
+
+    const pipeline: PipelineStage[] = [
+      // Match active attendance
+      {
+        $match: {
+          userId: new mongoose.Types.ObjectId(userId),
+          checkOut: null,
+          autoCheckedOut: false,
+          isDeleted: 0,
+        },
+      },
+      // Lookup scheduling details
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "schedulingId",
+          foreignField: "_id",
+          as: "scheduling",
+        },
+      },
+      { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: true } },
+      // Add shift lookup
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "scheduling.shiftId",
+          foreignField: "_id",
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+      // Add site lookup
+      {
+        $lookup: {
+          from: "users",
+          localField: "scheduling.siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+      // Project final output
+      {
+        $project: {
+          _id: 1,
+          checkIn: 1,
+          checkInLocation: 1,
+          deviceInfo: 1,
+          ipAddress: 1,
+          manualCheckIn: 1,
+          manualCheckInBy: 1,
+          scheduling: {
+            _id: "$scheduling._id",
+            fromDate: "$scheduling.fromDate",
+            toDate: "$scheduling.toDate",
+            shiftId: "$scheduling.shiftId",
+            siteId: "$scheduling.siteId",
+          },
+          shift: {
+            _id: "$shift._id",
+            shiftName: "$shift.shiftName",
+            startTime: "$shift.startTime",
+            endTime: "$shift.endTime",
+          },
+          site: {
+            _id: "$site._id",
+            name: "$site.name",
+            address: "$site.address",
+          },
+        },
+      },
+    ];
+
+    const [result] = await Attendance.aggregate(pipeline);
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Running_attendance_fetched_successfully",
+      result ? result : {}
+    );
+  } catch (error: any) {
+    console.error("Get running attendance error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   checkIn,
   checkOut,
@@ -1378,4 +1475,5 @@ export default {
   getAttendanceList,
   getGuardAttendanceList,
   getAttendanceSummary,
+  getRunningAttendance,
 };

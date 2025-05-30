@@ -35,6 +35,12 @@ const attendanceRoutesArray: RouteProps[] = [
     validation: validation("manualAttendanceCreateValidator"),
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
   },
+  {
+    method: "get",
+    path: "/running",
+    handler: attendanceController.getRunningAttendance,
+    middleware: [JwtAuth([UserType.GUARD])],
+  },
 ];
 
 const router = Router();
