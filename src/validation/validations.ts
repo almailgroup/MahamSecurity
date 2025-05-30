@@ -948,18 +948,12 @@ export const schedulingValidationSchema = (t: any) =>
       .string()
       .trim()
       .min(1, { message: t("scheduling.shift_required") }),
-    fromDate: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.from_date_required") }),
-    toDate: z
-      .string()
-      .trim()
-      .min(1, { message: t("scheduling.to_date_required") }),
+    fromDate: z.date({ required_error: t("scheduling.from_date_required") }),
+    toDate: z.date({ required_error: t("scheduling.to_date_required") }),
     instructions: z
       .array(z.string().trim())
       .optional()
-      // .min(1, { message: t("scheduling.instruction_required") })
+    // .min(1, { message: t("scheduling.instruction_required") })
   });
 
 export const schedulingEditValidationSchema = (t: any) =>

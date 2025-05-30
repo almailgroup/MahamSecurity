@@ -117,7 +117,7 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
     const handleChangeStatus = async (data: SchedulingPayload) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isCancel === 1 ? "cancelled" : "no cancel"} this scheduling?`,
+            text: `Are you sure, you want to ${data.isCancel === 1 ? "cancelled" : "active"} this scheduling?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -134,7 +134,7 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
                     } else {
                         Swal.fire(
                             "Success",
-                            `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "no cancel"} successfully`,
+                            `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "activated"} successfully`,
                             "success"
                         );
                         return true;
@@ -245,7 +245,7 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isCancel === 1 ? "No" : "Yes"}
+                            {data?.isCancel === 1 ? "Active" : "Cancelled"}
                         </Badge>
                     </button>
                 );
@@ -319,7 +319,7 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="1">No Cancel</SelectItem>
+                                    <SelectItem value="1">Active</SelectItem>
                                     <SelectItem value="2">Cancelled</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
