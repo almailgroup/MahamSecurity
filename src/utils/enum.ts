@@ -58,3 +58,17 @@ export enum DailyAttendanceType {
   AUTO = 1,
   MANUAL = 2,
 }
+
+export enum MessageType {
+  TEXT = 1,
+  IMAGE = 2,
+  VIDEO = 3,
+  PDF = 4,
+  ATTACHMENT = 4
+}
+
+export enum SupportTicketStatus {
+  CLOSE = 0,
+  OPEN = 1,
+  RESPONSE = 2,
+}
