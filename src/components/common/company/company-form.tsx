@@ -125,23 +125,30 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const newStatus = data.isActive === 1 ? 2 : 1;
+                    const response = await updateCompanyStatusApi(data);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `${data?.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
+                            "success"
+                        );
+                        refetch();
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to delete company", "error")
+                    return false
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
         });
-
-        if (confirmed.isConfirmed) {
-            try {
-                const newStatus = data.isActive === 1 ? 2 : 1;
-                await updateCompanyStatusApi(data);
-
-                Swal.fire(
-                    "Success",
-                    `${data?.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
-                    "success"
-                );
-                refetch();
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to update status", "error");
-            }
-        }
     };
 
 
@@ -159,9 +166,14 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteCompanyApi(data)
-                    Swal.fire("Success", `${data.name} company deleted successfully`, "success")
-                    return true
+                    const response = await deleteCompanyApi(data)
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire("Success", `${data.name} company deleted successfully`, "success")
+                        return true
+                    }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to delete company", "error")
                     return false
@@ -284,35 +296,30 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerFilters={
+                    <Select
+                        value={statusFilter}
+                        onValueChange={(value) => {
+                            setStatusFilter(value);
+                        }}
+                    >
+                        <SelectTrigger className="input-class text-muted w-[150px]">
+                            <SelectValue placeholder="Select Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value="all">All</SelectItem>
+                                <SelectItem value="active">Active</SelectItem>
+                                <SelectItem value="inactive">Inactive</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                }
                 headerActions={
-                    <div className="flex gap-4 items-center">
-                        {/* Status Filter Dropdown */}
-                        <Select
-                            value={statusFilter}
-                            onValueChange={(value) => {
-                                setStatusFilter(value);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[150px]">
-                                <SelectValue placeholder="Select Status" />
-                            </SelectTrigger>
-
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectLabel>Status</SelectLabel>
-                                    <SelectItem value="all">All</SelectItem>
-                                    <SelectItem value="active">Active</SelectItem>
-                                    <SelectItem value="inactive">Inactive</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
-                        {/* Add Company Button */}
-                        <Button type="button" onClick={() => setCompanyModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("company_module.add_company")}
-                        </Button>
-                    </div>
+                    <Button type="button" onClick={() => setCompanyModal(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                         {t("company_module.add_company")}
+                    </Button>
                 }
             />
 

@@ -803,6 +803,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", "")
                                             setFieldValue("city", "") // Clear city name
                                         }}
+                                        disabled={!countryId || stateFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_state")} />
@@ -827,6 +828,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", value)
                                             setFieldValue("city", getCityName(value)) // Set city name
                                         }}
+                                        disabled={!stateId || cityFetching}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
                                             <SelectValue placeholder={t("site.select_city")} />

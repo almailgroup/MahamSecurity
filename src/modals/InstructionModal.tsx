@@ -234,11 +234,17 @@ const InstructionModal: FC<Props> = ({
                                                     <SelectValue placeholder={t("instruction.select_site")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {siteData?.map((site: any) => (
-                                                        <SelectItem key={site._id} value={site._id} className="text-md">
-                                                            {site.name}
-                                                        </SelectItem>
-                                                    ))}
+                                                    {siteData && siteData.length > 0 ? (
+                                                        siteData?.map((site: any) => (
+                                                            <SelectItem key={site._id} value={site._id} className="text-md">
+                                                                {site.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("general_module.no_sites_found")}
+                                                        </div>
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="site" component="p" className="text-red-600 text-sm mt-1" />
@@ -270,7 +276,8 @@ const InstructionModal: FC<Props> = ({
                                                 value={values.description}
                                                 onChange={(value) => setFieldValue('description', value)}
                                                 placeholder={t("instruction.enter_description")}
-                                                className="border border-border rounded-md"
+                                                className="border-border rounded-md"
+                                                style={{ height: '200px' }}
                                             />
                                             <ErrorMessage
                                                 name="description"
@@ -279,7 +286,7 @@ const InstructionModal: FC<Props> = ({
                                             />
                                         </div>
 
-                                        <div className="border-t border-border pt-4">
+                                        <div className="border-border pt-9">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
                                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
                                             </Button>

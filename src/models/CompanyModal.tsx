@@ -326,15 +326,21 @@ const CompanyModal: FC<Props> = ({
                                                 <SelectValue placeholder="Select Package Type" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectLabel>Select Package</SelectLabel>
-                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                    {packageData?.map((pkg: any) => (
-                                                        <SelectItem key={pkg._id} value={pkg._id}>
-                                                            {`${pkg.title} - $${pkg.amount} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
+                                                {packageData && packageData.length > 0 ? (
+                                                    <SelectGroup>
+                                                        <SelectLabel>Select Package</SelectLabel>
+                                                        {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                        {packageData?.map((pkg: any) => (
+                                                            <SelectItem key={pkg._id} value={pkg._id}>
+                                                                {`${pkg.title} - $${pkg.amount} | Site: ${pkg.siteLimit} | Guards: ${pkg.guardLimit}`}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectGroup>
+                                                ) : (
+                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                        {t("general_module.no_guards_found")}
+                                                    </div>
+                                                )}
                                             </SelectContent>
                                         </Select>
 

@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
+import { Edit, Plus, EyeIcon, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction"
@@ -43,6 +43,8 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
+    const [viewData, setViewData] = useState<Guard | null>(null);
+
     const [statusFilter, setStatusFilter] = useState("");
 
 
@@ -104,6 +106,12 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const handleEditData = (data: Guard) => {
         setEditData(data)
         router.push(`edit?id=${data?._id}`);
+    }
+
+     // Handle edit Guard
+    const handleViewData = (data: Guard) => {
+        setViewData(data)
+        router.push(`view?id=${data?._id}`);
     }
 
     // Handle modal close
@@ -174,9 +182,14 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    await deleteGuardApi(data._id)
-                    Swal.fire("Success", `${data.name} guard deleted successfully`, "success")
-                    return true
+                    const response = await deleteGuardApi(data._id)
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire("Success", `${data.name} guard deleted successfully`, "success")
+                        return true
+                    }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to delete guard", "error")
                     return false
@@ -266,6 +279,16 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
                                         <Edit size={20} />
                                     </Button>
@@ -320,7 +343,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status"/>
+                            <SelectValue placeholder="Select Status" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
