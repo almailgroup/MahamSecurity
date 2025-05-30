@@ -67,16 +67,16 @@ const siteValidator = (req: Request) =>
       .string({
         invalid_type_error: req.t("validation.city_string"),
       })
-      .min(2, req.t("validation.city_min"))
-      .max(50, req.t("validation.city_max"))
+      // .min(2, req.t("validation.city_min"))
+      // .max(50, req.t("validation.city_max"))
       .optional(),
 
     state: z
       .string({
         invalid_type_error: req.t("validation.state_string"),
       })
-      .min(2, req.t("validation.state_min"))
-      .max(50, req.t("validation.state_max"))
+      // .min(2, req.t("validation.state_min"))
+      // .max(50, req.t("validation.state_max"))
       .optional(),
 
     country: z
