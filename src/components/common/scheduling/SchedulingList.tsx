@@ -154,7 +154,7 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
 
     // Handle delete 
     const handleDelete = async (data: SchedulingPayload) => {
-        await Swal.fire({
+        const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `You want to delete this scheduling?`,
             icon: "warning",
@@ -185,6 +185,9 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
             },
             allowOutsideClick: () => !Swal.isLoading(),
         })
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
     }
 
     // Define table columns
@@ -208,7 +211,7 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
         },
         {
             header: t("shifting.shift_time"),
-            accessorFn: (row) => `${row.shift?.startTime} - ${row.shift?.endTime}`, 
+            accessorFn: (row) => `${row.shift?.startTime} - ${row.shift?.endTime}`,
             cell: ({ row }) => {
                 const start = row.original.shift?.startTime;
                 const end = row.original.shift?.endTime;
