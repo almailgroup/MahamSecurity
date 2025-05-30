@@ -11,7 +11,10 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
-import { getCompanyId, checkGuardActiveSchedules } from "../../utils/helper/userHelper";
+import {
+  getCompanyId,
+  checkGuardActiveSchedules,
+} from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import fs from "fs";
@@ -314,6 +317,70 @@ async function getGuardById(req: Request, res: Response) {
         },
       },
 
+      // Lookup for country
+      {
+        $lookup: {
+          from: "countries",
+          localField: "countryId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                code: 1,
+                phoneCode: 1,
+              },
+            },
+          ],
+          as: "country",
+        },
+      },
+      { $unwind: { path: "$country", preserveNullAndEmptyArrays: true } },
+
+      // Lookup for state
+      {
+        $lookup: {
+          from: "states",
+          localField: "stateId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                countryId: 1,
+              },
+            },
+          ],
+          as: "state",
+        },
+      },
+      { $unwind: { path: "$state", preserveNullAndEmptyArrays: true } },
+
+      // Lookup for city
+      {
+        $lookup: {
+          from: "cities",
+          localField: "cityId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                stateCode: 1,
+                countryCode: 1,
+                latitude: 1,
+                longitude: 1,
+              },
+            },
+          ],
+          as: "city",
+        },
+      },
+      { $unwind: { path: "$city", preserveNullAndEmptyArrays: true } },
+
       // Project final fields
       {
         $project: {
@@ -330,6 +397,9 @@ async function getGuardById(req: Request, res: Response) {
           stateId: 1,
           cityId: 1,
           location: 1,
+          country: 1,
+          state: 1,
+          city: 1,
           // Guard-specific fields
           guard: {
             gender: "$guard.gender",
