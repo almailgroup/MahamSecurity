@@ -23,6 +23,8 @@ import { InputIcon } from "@/components/ui/input-icon";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+import moment from "moment"
 
 
 
@@ -64,6 +66,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [limit, setLimit] = useState(10);
     const addGuardSchema = addGuardValidationSchema(t);
 
+    // const shouldDisableFields = useMemo(() => {
+    //     if (!editData?.fromDate) return false
+    //     const fromDate = new Date(editData.fromDate).toISOString().split("T")[0]
+    //     return fromDate < todayDate
+    // }, [editData?.fromDate])
 
     type GuardDoc = {
         name: string;
@@ -281,6 +288,20 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     }
 
 
+    const handleFromDateChange = (date: Date | undefined) => {
+            // Fix: Handle undefined/cleared dates properly
+            const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+            setFieldValue("dateOfBirth", dateString)
+            setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
+        }
+
+        
+    const handleJoinDateChange = (date: Date | undefined) => {
+            // Fix: Handle undefined/cleared dates properly
+            const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+            setFieldValue("joinDate", dateString)
+            setFieldError("joinDate", "") // Clear error when date is selected or cleared
+        }
 
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
@@ -404,6 +425,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             e.preventDefault();
         }
     };
+    const today = new Date();
+
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
@@ -505,7 +528,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 <div>
-                                    <InputIcon
+                                    {/* <InputIcon
                                         name="dateOfBirth"
                                         type="date"
                                         value={formatDateForInput(values.dateOfBirth)} // format Date -> "YYYY-MM-DD"
@@ -519,8 +542,18 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         labelText={t("guard_module.date_of_birth")}
                                         placeholder="Enter the date"
                                         className="w-full text-md"
-                                    />
+                                    /> */}
 
+                                    <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
+                                        {t("guard_module.date_of_birth")}
+                                    </label>
+                                    <SingleDatePicker
+                                        date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
+                                        onDateChange={handleFromDateChange}
+                                        placeholder="dd/mm/yyyy"
+                                        // minDate={new Date(todayDate)}
+                                        disabledFuture={true}
+                                    />
                                     <ErrorMessage
                                         name="dateOfBirth"
                                         component="div"
@@ -589,7 +622,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 <div>
-                                    <InputIcon
+                                    {/* <InputIcon
                                         name="joinDate"
                                         type="date"
                                         value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
@@ -603,6 +636,16 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         labelText="Join Date"
                                         placeholder="Enter the date"
                                         className="w-full"
+                                    /> */}
+                                    <label htmlFor="package" className="block text-md">
+                                        {t("guard_module.join_date")}
+                                    </label>
+                                    <SingleDatePicker
+                                        date={values.joinDate ? new Date(values.joinDate) : undefined}
+                                        onDateChange={handleJoinDateChange}
+                                        placeholder="dd/mm/yyyy"
+                                        // disabled={shouldDisableFields}
+                                        minDate={new Date(todayDate)}
                                     />
 
                                     <ErrorMessage

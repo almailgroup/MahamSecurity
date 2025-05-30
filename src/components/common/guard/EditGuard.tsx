@@ -27,6 +27,9 @@ import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 import Loading from "../loader";
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+import moment from "moment"
+
 
 
 
@@ -125,7 +128,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
             const response = await getGuardByIdApi(guardId);
-             if (response?.status == 2) {
+            if (response?.status == 2) {
                 handleApiError(response)
             }
             return response?.data
@@ -154,6 +157,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardData])
 
+    const handleFromDateChange = (date: Date | undefined) => {
+        // Fix: Handle undefined/cleared dates properly
+        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+        setFieldValue("dateOfBirth", dateString)
+        setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
+    }
+
+
+    const handleJoinDateChange = (date: Date | undefined) => {
+        // Fix: Handle undefined/cleared dates properly
+        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+        setFieldValue("joinDate", dateString)
+        setFieldError("joinDate", "") // Clear error when date is selected or cleared
+    }
     // Separate effect for setting state when statesData loads
 
     const formik = useFormik({
@@ -539,101 +556,101 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-        {countryFetching || isGuardDetailLoading ? (
-                        <Loading />
-                    ) : (
-        <Card className="mb-6">
-            <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
-                {/* <CardTitle>{t("guard_module.edit_guard")}</CardTitle> */}
-                <div className="flex justify-end items-center gap-2">
-                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
-                        <ArrowLeft className="me-1" /> {t("general_module.back")}
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                <div className="dialog-body">
-                    <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+            {countryFetching || isGuardDetailLoading ? (
+                <Loading />
+            ) : (
+                <Card className="mb-6">
+                    <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
+                        {/* <CardTitle>{t("guard_module.edit_guard")}</CardTitle> */}
+                        <div className="flex justify-end items-center gap-2">
+                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                        <div className="dialog-body">
+                            <FormikProvider value={formik}>
+                                <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
 
-                            {/* Two fields per row */}
-                            <div className="grid grid-cols-2 gap-4">
-                                {/* Name */}
-                                <div>
-                                    <label htmlFor="name" className="block text-sm">{t("guard_module.name")}</label>
-                                    <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
-                                    <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                    {/* Two fields per row */}
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {/* Name */}
+                                        <div>
+                                            <label htmlFor="name" className="block text-sm">{t("guard_module.name")}</label>
+                                            <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
+                                            <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
+                                        </div>
 
-                                {/* Email */}
-                                <div>
-                                    <label htmlFor="email" className="block text-sm">{t("guard_module.email")}</label>
-                                    <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
-                                    <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                        {/* Email */}
+                                        <div>
+                                            <label htmlFor="email" className="block text-sm">{t("guard_module.email")}</label>
+                                            <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
+                                            <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
+                                        </div>
 
-                                {/* Mobile */}
-                                <div>
-                                    <label htmlFor="number" className="block text-sm font-medium">
-                                        {t("guard_module.mobile")}
-                                    </label>
-                                    <PhoneInput
-                                        field={{
-                                            name: "mobile",
-                                            value: formik.values.mobile,
-                                            onChange: (value: string) => setFieldValue("mobile", value),
-                                            onBlur: () => setFieldTouched("mobile", true),
-                                        }}
-                                    />
-                                    <ErrorMessage
-                                        name="mobile"
-                                        component="span"
-                                        className="pt-1 text-red-600 text-sm"
-                                    />
-                                </div>
+                                        {/* Mobile */}
+                                        <div>
+                                            <label htmlFor="number" className="block text-sm font-medium">
+                                                {t("guard_module.mobile")}
+                                            </label>
+                                            <PhoneInput
+                                                field={{
+                                                    name: "mobile",
+                                                    value: formik.values.mobile,
+                                                    onChange: (value: string) => setFieldValue("mobile", value),
+                                                    onBlur: () => setFieldTouched("mobile", true),
+                                                }}
+                                            />
+                                            <ErrorMessage
+                                                name="mobile"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
 
-                                {/* Password */}
-                                {/* <div>
+                                        {/* Password */}
+                                        {/* <div>
                                     <label htmlFor="password" className="block text-sm">{t("guard_module.password")}</label>
                                     <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
-                                <div>
-                                    <label htmlFor="gender" className="block text-sm font-medium">
-                                        {t("guard_module.gender")}
-                                    </label>
+                                        <div>
+                                            <label htmlFor="gender" className="block text-sm font-medium">
+                                                {t("guard_module.gender")}
+                                            </label>
 
-                                    <Select
-                                        value={values.gender}
-                                        onValueChange={(value) => {
-                                            setFieldValue("gender", value);
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted">
-                                            <SelectValue placeholder={t("guard_module.select_gender")} />
-                                        </SelectTrigger>
+                                            <Select
+                                                value={values.gender}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("gender", value);
+                                                }}
+                                            >
+                                                <SelectTrigger className="input-class text-muted">
+                                                    <SelectValue placeholder={t("guard_module.select_gender")} />
+                                                </SelectTrigger>
 
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
 
-                                                <SelectItem value="male">Male</SelectItem>
-                                                <SelectItem value="female">Female</SelectItem>
-                                                <SelectItem value="other">Other</SelectItem>
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                                        <SelectItem value="male">Male</SelectItem>
+                                                        <SelectItem value="female">Female</SelectItem>
+                                                        <SelectItem value="other">Other</SelectItem>
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
 
-                                    <ErrorMessage
-                                        name="gender"
-                                        component="span"
-                                        className="text-red-600 text-sm"
-                                    />
-                                </div>
+                                            <ErrorMessage
+                                                name="gender"
+                                                component="span"
+                                                className="text-red-600 text-sm"
+                                            />
+                                        </div>
 
-                                <div>
-                                    <InputIcon
+                                        <div>
+                                            {/* <InputIcon
                                         name="dateOfBirth"
                                         type="date"
                                         value={formatDateForInput(values.dateOfBirth)} // format Date -> "YYYY-MM-DD"
@@ -647,268 +664,289 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         labelText={t("guard_module.date_of_birth")}
                                         placeholder="Enter the date"
                                         className="w-full"
-                                    />
+                                    /> */}
 
-                                    <ErrorMessage
-                                        name="dateOfBirth"
-                                        component="div"
-                                        className="text-red-500 text-sm mt-1"
-                                    />
-                                </div>
+                                            <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
+                                                {t("guard_module.date_of_birth")}
+                                            </label>
+                                            <SingleDatePicker
+                                                date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
+                                                onDateChange={handleFromDateChange}
+                                                placeholder="dd/mm/yyyy"
+                                                // minDate={new Date(todayDate)}
+                                                disabledFuture={true}
+                                            />
+                                            <ErrorMessage
+                                                name="dateOfBirth"
+                                                component="div"
+                                                className="text-red-500 text-sm mt-1"
+                                            />
+                                        </div>
 
-                                {/* Height */}
-                                <div>
-                                    <label htmlFor="height" className="block text-sm">{t("guard_module.height")}</label>
-                                    <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} />
-                                    <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                        {/* Height */}
+                                        <div>
+                                            <label htmlFor="height" className="block text-sm">{t("guard_module.height")}</label>
+                                            <Input id="height" type="number" placeholder={t("guard_module.enter_height")} {...getFieldProps("height")} onChange={(e) => setFieldValue("height", e.target.value)} />
+                                            <ErrorMessage name="height" component="span" className="pt-1 text-red-500 text-md" />
+                                        </div>
 
-                                {/* Weight */}
-                                <div>
-                                    <label htmlFor="weight" className="block text-sm">{t("guard_module.weight")}</label>
-                                    <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
-                                    <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                        {/* Weight */}
+                                        <div>
+                                            <label htmlFor="weight" className="block text-sm">{t("guard_module.weight")}</label>
+                                            <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
+                                            <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
+                                        </div>
 
-                                {/* Language */}
-                                {/* <div>
+                                        {/* Language */}
+                                        {/* <div>
                                     <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
                                     <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
                                     <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
-                                <div>
-                                    <label htmlFor="guardType" className="block text-sm font-medium">
-                                        {t("guard_module.select_guard_type")}
-                                    </label>
-                                    <Select
-                                        value={values.guardType}
-                                        onValueChange={(value) => setFieldValue("guardType", value)}
-                                    >
-                                        <SelectTrigger className="input-class text-muted">
-                                            <SelectValue placeholder="Select Guard Type">
-                                                {Array.isArray(guardTypeData)
-                                                    ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
-                                                    : "Select Guard Type"}
-                                            </SelectValue>
-                                        </SelectTrigger>
+                                        <div>
+                                            <label htmlFor="guardType" className="block text-sm font-medium">
+                                                {t("guard_module.select_guard_type")}
+                                            </label>
+                                            <Select
+                                                value={values.guardType}
+                                                onValueChange={(value) => setFieldValue("guardType", value)}
+                                            >
+                                                <SelectTrigger className="input-class text-muted">
+                                                    <SelectValue placeholder="Select Guard Type">
+                                                        {Array.isArray(guardTypeData)
+                                                            ? guardTypeData.find((g: any) => g._id === values.guardType)?.title
+                                                            : "Select Guard Type"}
+                                                    </SelectValue>
+                                                </SelectTrigger>
 
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
 
-                                                {isGuardTypeLoading && (
-                                                    <SelectItem value="loading">Loading...</SelectItem>
-                                                )}
+                                                        {isGuardTypeLoading && (
+                                                            <SelectItem value="loading">Loading...</SelectItem>
+                                                        )}
 
-                                                {Array.isArray(guardTypeData) &&
-                                                    guardTypeData.map((pkg: any) => (
-                                                        <SelectItem key={pkg._id} value={pkg._id}>
-                                                            {pkg.title}
-                                                        </SelectItem>
-                                                    ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                                        {Array.isArray(guardTypeData) &&
+                                                            guardTypeData.map((pkg: any) => (
+                                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                                    {pkg.title}
+                                                                </SelectItem>
+                                                            ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
 
-                                </div>
+                                        </div>
 
-                                <div>
-                                    <InputIcon
-                                        name="joinDate"
-                                        type="date"
-                                        value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
-                                        onChange={(e) => {
-                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
-                                            setFieldValue("joinDate", dateValue); // save as Date object
-                                        }}
-                                        onBlur={() => setFieldTouched("joinDate", true)}
-                                        min={todayDate}
-                                        prefixIcon={<Calendar className="text-primary" />}
-                                        labelText="Join Date"
-                                        placeholder="Enter the date"
-                                        className="w-full"
-                                    />
+                                        <div>
+                                            {/* <InputIcon
+                                                name="joinDate"
+                                                type="date"
+                                                value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
+                                                onChange={(e) => {
+                                                    const dateValue = e.target.value ? new Date(e.target.value) : null;
+                                                    setFieldValue("joinDate", dateValue); // save as Date object
+                                                }}
+                                                onBlur={() => setFieldTouched("joinDate", true)}
+                                                min={todayDate}
+                                                prefixIcon={<Calendar className="text-primary" />}
+                                                labelText="Join Date"
+                                                placeholder="Enter the date"
+                                                className="w-full"
+                                            /> */}
 
-                                    <ErrorMessage
-                                        name="joinDate"
-                                        component="div"
-                                        className="text-red-500 text-sm mt-1"
-                                    />
-                                </div>
+                                            <label htmlFor="package" className="block text-md">
+                                                {t("guard_module.join_date")}
+                                            </label>
+                                            <SingleDatePicker
+                                                date={values.joinDate ? new Date(values.joinDate) : undefined}
+                                                onDateChange={handleJoinDateChange}
+                                                placeholder="dd/mm/yyyy"
+                                                // disabled={shouldDisableFields}
+                                                minDate={new Date(todayDate)}
+                                            />
+
+                                            <ErrorMessage
+                                                name="joinDate"
+                                                component="div"
+                                                className="text-red-500 text-sm mt-1"
+                                            />
+                                        </div>
 
 
-                                {/* Location */}
-                                <div>
-                                    <label className="block text-md font-medium mb-2">Location</label>
-                                    <div className="relative">
-                                        <InputIcon
-                                            id="address"
-                                            type="text"
-                                            placeholder="Enter Area and Number"
-                                            {...getFieldProps("address")}
-                                        // disabled={locationFiledDisable}
-                                        />
-                                        {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
+                                        {/* Location */}
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">Location</label>
+                                            <div className="relative">
+                                                <InputIcon
+                                                    id="address"
+                                                    type="text"
+                                                    placeholder="Enter Area and Number"
+                                                    {...getFieldProps("address")}
+                                                // disabled={locationFiledDisable}
+                                                />
+                                                {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
                                             <LocateFixed
                                                 className="w-6 h-6 text-primary cursor-pointer"
                                                 onClick={handleFindLocation}
                                             />
                                         </span> */}
-                                    </div>
-                                    <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
-                                </div>
+                                            </div>
+                                            <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
 
 
-                                {/* Country */}
-                                <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.country")}</label>
-                                    <Select
-                                        value={getFieldProps("countryId").value}
-                                        onValueChange={(value) => {
-                                            setFieldValue("countryId", value)
-                                            setFieldTouched("countryId", false);
-                                            setFieldValue("country", getCountryName(value)) // Set country name
-                                            setCountryId(value)
-                                            setFieldValue("stateId", "")
-                                            setFieldValue("state", "") // Clear state name
-                                            setFieldValue("cityId", "")
-                                            setFieldValue("city", "") // Clear city name
-                                            setStateId(undefined)
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder={t("site.select_country")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {countriesData?.map((country: any) => (
-                                                <SelectItem key={country._id} value={country._id} className="text-md">
-                                                    {country.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
-                                </div>
+                                        {/* Country */}
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                            <Select
+                                                value={getFieldProps("countryId").value}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("countryId", value)
+                                                    setFieldTouched("countryId", false);
+                                                    setFieldValue("country", getCountryName(value)) // Set country name
+                                                    setCountryId(value)
+                                                    setFieldValue("stateId", "")
+                                                    setFieldValue("state", "") // Clear state name
+                                                    setFieldValue("cityId", "")
+                                                    setFieldValue("city", "") // Clear city name
+                                                    setStateId(undefined)
+                                                }}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-md">
+                                                    <SelectValue placeholder={t("site.select_country")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {countriesData?.map((country: any) => (
+                                                        <SelectItem key={country._id} value={country._id} className="text-md">
+                                                            {country.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
 
-                                {/* State */}
-                                <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                                    <Select
-                                        value={getFieldProps("stateId").value}
-                                        onValueChange={(value) => {
-                                            setFieldValue("stateId", value)
-                                            setFieldValue("state", getStateName(value)) // Set state name
-                                            setStateId(value)
-                                            setFieldValue("cityId", "")
-                                            setFieldValue("city", "") // Clear city name
-                                        }}
-                                        disabled={!countryId || stateFetching}
-                                    >
-                                        <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder={t("site.select_state")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {statesData?.map((state: any) => (
-                                                <SelectItem key={state._id} value={state._id} className="text-md">
-                                                    {state.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
-                                </div>
+                                        {/* State */}
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                                            <Select
+                                                value={getFieldProps("stateId").value}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("stateId", value)
+                                                    setFieldValue("state", getStateName(value)) // Set state name
+                                                    setStateId(value)
+                                                    setFieldValue("cityId", "")
+                                                    setFieldValue("city", "") // Clear city name
+                                                }}
+                                                disabled={!countryId || stateFetching}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-md">
+                                                    <SelectValue placeholder={t("site.select_state")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {statesData?.map((state: any) => (
+                                                        <SelectItem key={state._id} value={state._id} className="text-md">
+                                                            {state.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
 
-                                {/* City */}
-                                <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                                    <Select
-                                        value={getFieldProps("cityId").value}
-                                        onValueChange={(value) => {
-                                            setFieldValue("cityId", value)
-                                            setFieldValue("city", getCityName(value)) // Set city name
-                                        }}
-                                        disabled={!stateId || cityFetching}
-                                    >
-                                        <SelectTrigger className="input-class h-10 text-md">
-                                            <SelectValue placeholder={t("site.select_city")} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {citiesData?.map((city: any) => (
-                                                <SelectItem key={city._id} value={city._id} className="text-md">
-                                                    {city.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
-                                </div>
+                                        {/* City */}
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                                            <Select
+                                                value={getFieldProps("cityId").value}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("cityId", value)
+                                                    setFieldValue("city", getCityName(value)) // Set city name
+                                                }}
+                                                disabled={!stateId || cityFetching}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-md">
+                                                    <SelectValue placeholder={t("site.select_city")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {citiesData?.map((city: any) => (
+                                                        <SelectItem key={city._id} value={city._id} className="text-md">
+                                                            {city.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                        </div>
 
-                                {/* Zipcode */}
-                                {/* <div>
+                                        {/* Zipcode */}
+                                        {/* <div>
                                     <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
                                     <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
                                     <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
                                 </div> */}
 
-                                {/* Notes */}
-                                <div>
-                                    <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
-                                    <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
-                                    <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
-                                </div>
+                                        {/* Notes */}
+                                        <div>
+                                            <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
+                                            <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
+                                            <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
+                                        </div>
 
-                                {/* File Upload */}
-                                <div className="mt-4">
-                                    <label className="block text-sm">Upload Images</label>
-                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+                                        {/* File Upload */}
+                                        <div className="mt-4">
+                                            <label className="block text-sm">Upload Images</label>
+                                            <input type="file" accept="image/*" multiple onChange={handleFileChange} />
 
-                                    <div className="flex flex-wrap mt-2 gap-2">
-                                        {formik.values.guardDocument.map((file: any, idx: any) => (
-                                            <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
-                                                <Image
-                                                    src={file.path}
-                                                    alt={`preview-${idx}`}
-                                                    className="object-cover"
-                                                    fill
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveImage(idx)}
-                                                    className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
-                                                >
-                                                    <X className="w-4 h-4 text-red-600" />
-                                                </button>
+                                            <div className="flex flex-wrap mt-2 gap-2">
+                                                {formik.values.guardDocument.map((file: any, idx: any) => (
+                                                    <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                        <Image
+                                                            src={file.path}
+                                                            alt={`preview-${idx}`}
+                                                            className="object-cover"
+                                                            fill
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveImage(idx)}
+                                                            className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                        >
+                                                            <X className="w-4 h-4 text-red-600" />
+                                                        </button>
+                                                    </div>
+                                                ))}
                                             </div>
-                                        ))}
+
+
+                                        </div>
+
                                     </div>
 
+                                    {/* Submit Button */}
+                                    <div className="p-0 xl:p-0 flex items-center justify-end">
+                                        <Button type="submit" disabled={btnLoading} className="min-w-28">
+                                            {btnLoading ? <Loader /> : "Update"}
+                                        </Button>
+                                    </div>
+                                </form>
 
-                                </div>
+                            </FormikProvider>
+                        </div>
 
-                            </div>
-
-                            {/* Submit Button */}
-                            <div className="p-0 xl:p-0 flex items-center justify-end">
-                                <Button type="submit" disabled={btnLoading} className="min-w-28">
-                                    {btnLoading ? <Loader /> : "Update"}
-                                </Button>
-                            </div>
-                        </form>
-
-                    </FormikProvider>
-                </div>
-
-            </CardContent>
-            {/* <GoogleMapModal
+                    </CardContent>
+                    {/* <GoogleMapModal
                 open={isModalOpen}
                 close={() => setIsModalOpen(false)}
                 handleClickLocationData={handleClickLocationData}
                 locationData={allLocationData}
                 isDisable={false}
             /> */}
-        </Card >
-         )}
+                </Card >
+            )}
         </>
     );
 };
