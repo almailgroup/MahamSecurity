@@ -15,6 +15,8 @@ import { UserDocumentType } from "../../models/documentModel";
 import { Document as UserDocument } from "../../models/documentModel";
 import { Document as DocumentModel } from "../../models/documentModel";
 import { Scheduling } from "../../models/schedulingModel";
+import path from "path";
+import fs from "fs";
 
 export const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -26,7 +28,8 @@ export const applyLeave = async (req: Request, res: Response) => {
       endDate,
       durationType,
       reason,
-      attachments = [], // default empty array
+      attachments = [],
+      removeAttachments = [], 
     } = req.body;
 
     const start = new Date(startDate);
@@ -138,6 +141,10 @@ export const applyLeave = async (req: Request, res: Response) => {
       savedAttachments = await createDocuments(attachments, userId);
     }
 
+    if (removeAttachments && Array.isArray(removeAttachments) && removeAttachments.length > 0) {
+      await removeDocuments(removeAttachments, userId.toString());
+    }
+
     let leave;
     let isUpdate = false;
 
@@ -183,7 +190,7 @@ export const applyLeave = async (req: Request, res: Response) => {
           totalDays,
           durationType,
           reason,
-          attachments: savedAttachments,
+          $push: { attachments: { $each: savedAttachments } },
           status: LeaveStatus.PENDING,
         },
         { new: true }
@@ -521,6 +528,24 @@ async function createDocuments(docs: any[], userId: Types.ObjectId): Promise<str
   const createdDocuments = await Promise.all(documentPromises);
   return createdDocuments.map((doc) => doc._id.toString());
 }
+
+async function removeDocuments(docIds: string[], userId: string) {
+  const documents = await DocumentModel.find({
+    _id: { $in: docIds },
+    user: userId,
+    type: UserDocumentType.ADD_GURD,
+    isDeleted: 0,
+  });
+  for (const doc of documents) {
+    const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  }
+  await DocumentModel.updateMany(
+    { _id: { $in: docIds } },
+    { $set: { isDeleted: 1 } }
+  );
+}
+
 
 
 export default {
