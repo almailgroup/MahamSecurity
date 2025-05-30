@@ -6,6 +6,7 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { DayPicker } from "react-day-picker"
 import "react-day-picker/dist/style.css"
+import classNames from "react-day-picker/style.module.css";
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -112,7 +113,7 @@ export function SingleDatePicker({
                     ref={inputRef}
                     placeholder={placeholder}
                     disabled={disabled}
-                    className="w-full border border-gray-200 rounded-md px-2 py-2 focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full rounded-md px-2 py-2 focus:outline-none focus:ring-1 focus:ring-gray-200 bg-white text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
                     onClick={(e) => {
                         if (!isEditingInput && !disabled) {
                             toggleCalendar()
@@ -131,7 +132,7 @@ export function SingleDatePicker({
             </div>
 
             {isCalendarVisible && !disabled && (
-                <div className="absolute z-50 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 w-auto">
+                <div className="absolute z-50 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700">
                     <div className="p-4">
                         <DayPicker
                             mode="single"
@@ -157,26 +158,27 @@ export function SingleDatePicker({
                                 selected: "bg-teal-500 text-white hover:bg-teal-600",
                                 today: "bg-purple-300",
                             }}
-                            classNames={{
-                                months: "flex flex-col space-y-4",
-                                month_caption: "text-center",
-                                caption: "flex justify-between items-center",
-                                caption_label: "text-base font-medium",
-                                day: "h-10 w-10 p-0 font-normal aria-selected:opacity-100 hover:bg-teal-50",
-                                nav: "flex flex-rows items-start justify-between",
-                                button_previous: "absolute left-1",
-                                button_next: "absolute right-1",
-                                chevron: "size-5",
-                            }}
+                            classNames={classNames}
+                            // classNames={{
+                            //     months: "flex flex-col space-y-4",
+                            //     month_caption: "text-center",
+                            //     caption: "flex justify-between items-center",
+                            //     caption_label: "text-base font-medium",
+                            //     day: "h-10 w-10 p-0 font-normal aria-selected:opacity-100 hover:bg-teal-50",
+                            //     nav: "flex flex-rows items-start justify-between",
+                            //     button_previous: "absolute left-1",
+                            //     button_next: "absolute right-1",
+                            //     chevron: "size-5 color-gray-500 dark:color-white-300",
+                            // }}
                             weekStartsOn={1} // Start week on Monday
                             footer={
                                 <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
                                     <Button
                                         type="button"
-                                        variant="outline"
+                                        variant="lightPrimary"
                                         size="sm"
                                         onClick={handleClearDate}
-                                        className="text-gray-600 hover:text-gray-800 border-gray-300 hover:border-gray-400"
+                                        className="text-primary border-gray-300 hover:border-gray-400"
                                     >
                                         Clear
                                     </Button>

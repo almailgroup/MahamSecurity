@@ -213,3 +213,10 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 .react-datepicker__year-text--keyboard-selected{
   @apply dark:!bg-primary
 }
+
+.rdp-root {
+  --rdp-accent-color: blue; /* Use blue as the accent color. */
+}
+[data-theme="dark"] .rdp-root {
+  --rdp-accent-color: yellow; /* Use yellow as the accent color in dark mode. */
+}
