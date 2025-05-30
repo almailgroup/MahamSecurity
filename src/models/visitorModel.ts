@@ -27,7 +27,7 @@ const VisitorSchema = new Schema<visitorModelDoc>(
     {
         guard: {
             type: Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.GuardModel,
+            ref: AppStatic.modelConstants.UserModel,
             required: true
         },
         site: {
