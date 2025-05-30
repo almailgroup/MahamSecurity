@@ -29,7 +29,9 @@ const modelConstants = {
   LeavePolicyModal: "LeavePolicy",
   AttendanceModel: "Attendance",
   LeaveModel: "Leave",
-  DailyAttendance: "DailyAttendance"
+  DailyAttendance: "DailyAttendance",
+  SupportTicketModel: "SupportTicket",
+  SupportChatModel: "SupportChat"
 };
 
 export default { modelConstants };
