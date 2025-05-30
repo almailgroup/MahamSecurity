@@ -138,11 +138,16 @@ export function SingleDatePicker({
                             selected={date}
                             onSelect={(newDate) => {
                                 if (newDate) {
-                                    onDateChange(newDate)
+                                    // Fix: Ensure we preserve the exact date without timezone issues
+                                    const correctedDate = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
+                                    onDateChange(correctedDate)
                                     setIsCalendarVisible(false)
                                 }
                             }}
+                            // Fix: Use current date or selected date for default month, but handle month transitions properly
                             defaultMonth={date ?? new Date()}
+                            // Fix: Prevent automatic month navigation that might cause date changes
+                            fromDate={minDate}
                             showOutsideDays={false}
                             disabled={minDate ? { before: minDate } : undefined}
                             styles={{
