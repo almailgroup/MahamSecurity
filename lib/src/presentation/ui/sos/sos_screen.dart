@@ -1,15 +1,13 @@
+import 'dart:async';
+
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
-import 'package:security_saas/src/presentation/components/common_input_field.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/sos/widgets/widgets.dart';
 import 'logic/sos_bloc.dart';
 import 'logic/sos_event.dart';
 import 'logic/sos_state.dart';
@@ -32,6 +30,7 @@ class _SosScreen extends StatefulWidget {
 
 class _SosScreenState extends State<_SosScreen> {
   late final TextEditingController _emergencyController;
+  Timer? _timer;
 
   @override
   void initState() {
@@ -40,36 +39,25 @@ class _SosScreenState extends State<_SosScreen> {
   }
 
   @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final l10n = context.localizations;
     return Scaffold(
-      bottomNavigationBar: BottomButtonView(
-        child: Column(
-          children: [
-            Text(
-              'Note: By sending an SOS alert, your live location will be shared with the emergency contacts immediately.',
-              style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.error),
-            ),
-            const Gap(Spacing.normal),
-            BlocSelector<SosBloc, SosState, bool>(
-              selector: (state) => state.isSos,
-              builder: (context, isSos) {
-                return ElevatedButton(
-                  onPressed: () {
-                    sosDialog(context, () {
-                      context.read<SosBloc>().add(IsSos(true));
-                      context.pop();
-                      showSuccessMessage(context: context, content: 'SOS alert sent successfully.');
-                    });
-                  },
-                  style: ElevatedButtonPrimaryStyle(context, buttonColor: context.colorScheme.error),
-                  child: const Text('Send SOS'),
-                );
-              },
-            ),
-          ],
-        ),
+      appBar: const CustomAppBar(
+        title: 'Emergency',
+        action: [
+          FloatingTooltip(
+            message:
+                'Press SOS Button in case of an EMERGENCY. On pressing button an sos message along with the link of your CURRENT LOCATION on google map will be sent as a SMS and notification.',
+            child: Padding(padding: EdgeInsets.only(right: Spacing.large), child: SvgIcon(SvgIcons.icnInfo)),
+          ),
+        ],
       ),
-      appBar: const CustomAppBar(title: 'Emergency'),
       body: SingleChildScrollView(
         padding: PaddingValue.large,
         child: BlocSelector<SosBloc, SosState, bool>(
@@ -87,19 +75,42 @@ class _SosScreenState extends State<_SosScreen> {
                     alignment: Alignment.center,
                     width: context.width,
                   ),
+                  const Gap(Spacing.large),
+                  ElevatedButton(
+                    onPressed: () {
+                      _timer?.cancel();
+                      context.read<SosBloc>().add(IsSos(false));
+                    },
+                    style: ElevatedButtonSecondaryStyle(context, expanded: false),
+                    child: Text(l10n.cancel),
+                  ),
+                  const Gap(Spacing.xxxLarge),
                 ] else ...[
                   const Gap(Spacing.xxxLarge + Spacing.medium),
-                  Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.error),
-                    height: 200,
-                    width: 200,
-                    child: Text(
-                      'SOS',
-                      style: context.textTheme.displayLarge?.copyWith(
-                        fontSize: 56,
-                        color: context.colorScheme.onPrimary,
-                        fontWeight: FontWeight.w500,
+                  InkWell(
+                    onTap: () {
+                      context.read<SosBloc>().add(IsSos(true));
+                      _timer?.cancel();
+                      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+                        if (timer.tick == 10) {
+                          _timer?.cancel();
+                          context.read<SosBloc>().add(IsSos(false));
+                          showSuccessMessage(context: context, content: 'SOS alert sent successfully.');
+                        }
+                      });
+                    },
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.error),
+                      height: 200,
+                      width: 200,
+                      child: Text(
+                        'SOS',
+                        style: context.textTheme.displayLarge?.copyWith(
+                          fontSize: 56,
+                          color: context.colorScheme.onPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),

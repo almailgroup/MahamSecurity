@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 abstract interface class AppConstants {
   static final emailPatternRegExp = RegExp(r'^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.(com|co|in)$', caseSensitive: false);
   static final namePatternRegExp = RegExp(r'^[a-zA-Z.]+( [a-zA-Z.]+)*$');
+  static final numbersOnlyRegExp = RegExp(r'^\d+$');
+  static final dayLeaveRegex = RegExp(r'^\d+(\.[05])?$');
 
   static final passwordPatternRegExp = RegExp(
     r'^.*(?=.{8,255})((?=.*[!@#$%^&*_,.?’:;"]))(?=.*\d)((?=.*[A-Z]))((?=.*[a-z])).*$',

@@ -1,16 +1,16 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/common_drop_down.dart';
-import 'package:security_saas/src/presentation/components/common_input_field.dart';
-import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/logic/visitor_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/logic/visitor_entry_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class VisitorEntryForm extends StatefulWidget {
   const VisitorEntryForm({super.key});
@@ -21,57 +21,80 @@ class VisitorEntryForm extends StatefulWidget {
 
 class _VisitorEntryFormState extends State<VisitorEntryForm> {
   late final TextEditingController _firstNameController;
-  late final TextEditingController _lastNameController;
+  late final TextEditingController _checkInController;
+  late final TextEditingController _checkOutController;
   late final MobileNumberController _mobileNumberController;
   late final TextEditingController _purposeController;
   late final TextEditingController _vehicleNumberController;
+  late final TextEditingController _notesController;
 
   late final FocusNode _firstNameFocusNode;
-  late final FocusNode _lastNameFocusNode;
+  late final FocusNode _checkInFocusNode;
+  late final FocusNode _checkOutFocusNode;
   late final FocusNode _mobileFocusNode;
   late final FocusNode _purposeFocusNode;
-  late final FocusNode _vehicleTypeFocusNode;
   late final FocusNode _vehicleNumberFocusNode;
+  late final FocusNode _notesFocusNode;
 
   @override
   void initState() {
     super.initState();
     final state = context.read<VisitorEntryCubit>().state;
-    _firstNameController = TextEditingController(text: state.firstName.value);
-    _lastNameController = TextEditingController(text: state.lastName.value);
-    _mobileNumberController = MobileNumberController(text: state.mobile.value);
-    _purposeController = TextEditingController(text: state.purpose.value);
-    _vehicleNumberController = TextEditingController(text: state.vehicleNumber.value);
+    final isAdd = state.args?.moduleType == VisitorType.add.value;
+    _firstNameController = TextEditingController(text: isAdd ? '' : state.firstName.value);
+    _checkInController = TextEditingController(text: isAdd ? '' : state.checkInDate.value);
+    _checkOutController = TextEditingController(text: isAdd ? '' : state.checkOutDate.value);
+    _purposeController = TextEditingController(text: isAdd ? '' : state.purpose.value);
+    _vehicleNumberController = TextEditingController(text: isAdd ? '' : state.vehicleNumber.value);
+    _notesController = TextEditingController(text: isAdd ? '' : state.notes.value);
+    String? countryCode;
+    String? mobileNumber;
+    final phoneNumber = state.args?.mobile;
+    int spaceIndex = phoneNumber?.indexOf(' ') ?? 0;
 
+    if (spaceIndex != -1) {
+      countryCode = phoneNumber?.substring(1, spaceIndex);
+      mobileNumber = phoneNumber?.substring(spaceIndex + 1);
+    }
+
+    final country = CountryPickerHelper.getCountryByPhoneCode(countryCode ?? '');
+
+    _mobileNumberController = MobileNumberController(
+      text: !isAdd ? mobileNumber : state.mobile.value,
+      isoCode: country?.iso3Code ?? '',
+    );
     _firstNameFocusNode = FocusNode();
-    _lastNameFocusNode = FocusNode();
+    _checkInFocusNode = FocusNode();
+    _checkOutFocusNode = FocusNode();
     _mobileFocusNode = FocusNode();
     _purposeFocusNode = FocusNode();
-    _vehicleTypeFocusNode = FocusNode();
     _vehicleNumberFocusNode = FocusNode();
+    _notesFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
     _firstNameController.dispose();
-    _lastNameController.dispose();
+    _checkInController.dispose();
+    _checkOutController.dispose();
     _mobileNumberController.dispose();
     _purposeController.dispose();
     _vehicleNumberController.dispose();
+    _notesController.dispose();
 
     _firstNameFocusNode.dispose();
-    _lastNameFocusNode.dispose();
+    _checkInFocusNode.dispose();
+    _checkOutFocusNode.dispose();
     _mobileFocusNode.dispose();
     _purposeFocusNode.dispose();
-    _vehicleTypeFocusNode.dispose();
     _vehicleNumberFocusNode.dispose();
+    _notesFocusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
-    List<String> vehicleList = ['Car', 'Bike', 'Tempo', 'Truck', 'None'];
     return AutofillGroup(
       child: Column(
         spacing: Spacing.xLarge,
@@ -81,7 +104,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
             spacing: Spacing.normal,
             children: [
               InputFieldDecoration(
-                labelText: localizations.firstName,
+                labelText: localizations.name,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, UserNameInput>(
                   selector: (state) => state.firstName,
                   builder: (context, userName) {
@@ -91,23 +114,6 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       hintText: localizations.enterFirstName,
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onFirstNameChanged(value),
-                      onEditingComplete: () => _lastNameFocusNode.requestFocus(),
-                      errorText: userName.displayError?.getErrorMessage(context),
-                    );
-                  },
-                ),
-              ),
-              InputFieldDecoration(
-                labelText: localizations.lastName,
-                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, UserNameInput>(
-                  selector: (state) => state.lastName,
-                  builder: (context, userName) {
-                    return CommonTextField(
-                      controller: _lastNameController,
-                      focusNode: _lastNameFocusNode,
-                      hintText: localizations.enterLastName,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<VisitorEntryCubit>().onLastNameChanged(value),
                       onEditingComplete: () => _mobileFocusNode.requestFocus(),
                       errorText: userName.displayError?.getErrorMessage(context),
                     );
@@ -125,8 +131,8 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       mobileFocus: _mobileFocusNode,
                       keyboardType: TextInputType.number,
                       hintText: localizations.enterMobileNumber,
-                      onEditingComplete: () => _purposeFocusNode.requestFocus(),
-                      onFieldSubmitted: (_) => _purposeFocusNode.requestFocus(),
+                      onEditingComplete: () => _checkInFocusNode.requestFocus(),
+                      onFieldSubmitted: (_) => _checkInFocusNode.requestFocus(),
                       onChanged:
                           (value) => context.read<VisitorEntryCubit>().onMobileChanged(
                             value,
@@ -138,37 +144,69 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
+              if (context.read<VisitorEntryCubit>().state.args?.moduleType == VisitorType.edit.value) ...[
+                BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
+                  selector: (state) => state.checkInDate,
+                  builder: (context, checkInDate) {
+                    return CommonTextField(
+                      controller: _checkInController,
+                      focusNode: _checkInFocusNode,
+                      inputFieldLabel: localizations.checkIn,
+                      hintText: localizations.selectCheckinDate,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (value) => context.read<VisitorEntryCubit>().onCheckInDateChanged(value),
+                      onEditingComplete: () => _checkOutFocusNode.requestFocus(),
+                      errorText: checkInDate.displayError?.getErrorMessage(context),
+                      suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                      readOnly: true,
+                      onTap: () {
+                        onCheckInDateTimePick(_checkInController, context);
+                        _checkOutController.clear();
+                      },
+                    );
+                  },
+                ),
+                BlocSelector<VisitorEntryCubit, VisitorEntryState, ({ExtraInput checkOutDate, ExtraInput checkInDate})>(
+                  selector: (state) => (checkInDate: state.checkInDate, checkOutDate: state.checkOutDate),
+                  builder: (context, state) {
+                    return CommonTextField(
+                      controller: _checkOutController,
+                      focusNode: _checkOutFocusNode,
+                      inputFieldLabel: localizations.checkOut,
+                      hintText: localizations.selectCheckoutDate,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (value) => context.read<VisitorEntryCubit>().onCheckOutDateChanged(value),
+                      onEditingComplete: () => _purposeFocusNode.requestFocus(),
+                      errorText: state.checkOutDate.displayError?.getErrorMessage(context),
+                      suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                      readOnly: true,
+                      onTap: () {
+                        if (state.checkInDate.value.isEmpty) {
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(const SnackBar(content: Text('Please first select check in date.')));
+                        } else {
+                          onCheckOutDateTimePick(_checkOutController, context);
+                        }
+                      },
+                    );
+                  },
+                ),
+              ],
               InputFieldDecoration(
                 labelText: localizations.purposeOfVisit,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
                   selector: (state) => state.purpose,
                   builder: (context, purposeInput) {
-                    return CommonTextField(
-                      controller: _purposeController,
-                      focusNode: _purposeFocusNode,
-                      hintText: localizations.enterPurpose,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<VisitorEntryCubit>().onPurposeChanged(value),
-                      onEditingComplete: () => _vehicleNumberFocusNode.requestFocus(),
-                      errorText: purposeInput.displayError?.getErrorMessage(context),
-                    );
-                  },
-                ),
-              ),
-              InputFieldDecoration(
-                labelText: localizations.vehicleType,
-                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
-                  selector: (state) => state.vehicleType,
-                  builder: (context, vehicleType) {
                     return CustomDropDown(
-                      items: vehicleList,
-                      focus: _vehicleTypeFocusNode,
-                      value: vehicleType.value,
+                      items: VisitOfPurpose.values.map((e) => e.value ?? '').toList(),
+                      focus: _purposeFocusNode,
+                      value: purposeInput.value,
                       onChanged: (value) {
-                        context.read<VisitorEntryCubit>().onVehicleTypeChanged(value ?? '');
+                        context.read<VisitorEntryCubit>().onPurposeChanged(value ?? '');
                         _vehicleNumberFocusNode.requestFocus();
                       },
-                      hintText: localizations.pleaseSelectVehicleType,
+                      hintText: localizations.pleaseSelectPurpose,
                     );
                   },
                 ),
@@ -182,8 +220,25 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       controller: _vehicleNumberController,
                       focusNode: _vehicleNumberFocusNode,
                       hintText: localizations.egMh12ab1234,
-                      textInputAction: TextInputAction.done,
+                      textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
+                      onEditingComplete: () => _notesFocusNode.requestFocus(),
+                    );
+                  },
+                ),
+              ),
+              InputFieldDecoration(
+                labelText: localizations.notes,
+                child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
+                  selector: (state) => state.notes,
+                  builder: (context, vehicleNumber) {
+                    return CommonTextField(
+                      maxLines: 3,
+                      focusNode: _notesFocusNode,
+                      controller: _notesController,
+                      hintText: localizations.pleaseEnterNotes,
+                      textInputAction: TextInputAction.done,
+                      onChanged: (value) => context.read<VisitorEntryCubit>().onNotesChanged(value),
                     );
                   },
                 ),
@@ -194,4 +249,70 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
       ),
     );
   }
+}
+
+enum VisitOfPurpose {
+  visitor('Visitor', 1),
+  meeting('Meeting', 2),
+  delivery('Delivery', 3),
+  interview('Interview', 4),
+  maintenance('Maintenance', 5),
+  other('Other', 6);
+
+  final String? value;
+  final int? type;
+
+  const VisitOfPurpose(this.value, this.type);
+}
+
+Future<String> onCheckInDateTimePick(TextEditingController dateController, BuildContext context) async {
+  final currentDateTime = DateTime.now();
+  await showDatePicker(
+    context: context,
+    initialDate: currentDateTime,
+    firstDate: currentDateTime,
+    lastDate: currentDateTime.add(const Duration(days: 60)),
+    initialDatePickerMode: DatePickerMode.day,
+  ).then((value) {
+    if (value != null) {
+      dateController.text = value.toLocalString('yyyy-MM-dd');
+      if (context.mounted) {
+        context.read<VisitorEntryCubit>().onCheckInDateChanged(dateController.text);
+        context.read<VisitorEntryCubit>().onCheckOutDateChanged('');
+      }
+    }
+    return '';
+  });
+  return '';
+}
+
+Future<String> onCheckOutDateTimePick(TextEditingController dateController, BuildContext context) async {
+  final currentDateTime = DateTime.now();
+  final selectedDate = await showDatePicker(
+    context: context,
+    initialDate: currentDateTime,
+    firstDate: currentDateTime,
+    lastDate: currentDateTime.add(const Duration(days: 60)),
+    initialDatePickerMode: DatePickerMode.day,
+  );
+
+  if (selectedDate != null && context.mounted) {
+    final checkInDateString = context.read<VisitorEntryCubit>().state.checkInDate.value;
+
+    if (checkInDateString.isNotEmpty) {
+      final checkInDate = DateTime.tryParse(checkInDateString);
+
+      if (checkInDate != null && selectedDate.isBefore(checkInDate)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Check-Out date cannot be earlier than Check-In date.')));
+        return '';
+      }
+    }
+    dateController.text = selectedDate.toLocalString('yyyy-MM-dd');
+    if (context.mounted) {
+      context.read<VisitorEntryCubit>().onCheckOutDateChanged(dateController.text);
+    }
+  }
+  return '';
 }

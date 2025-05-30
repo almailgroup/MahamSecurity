@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 
 class EditProfileState extends Equatable with FormzMixin {
   final String selectedImage;

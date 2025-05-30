@@ -5,7 +5,6 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/repository/user_repository.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 import 'package:security_saas/src/utils/log.dart';
 
 import 'edit_profile_state.dart';

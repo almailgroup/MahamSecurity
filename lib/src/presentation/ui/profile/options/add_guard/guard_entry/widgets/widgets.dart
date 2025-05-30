@@ -1,22 +1,17 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
-
-enum GuardActionType {
-  add('Add'),
-  edit('Edit');
-
-  final String? value;
-
-  const GuardActionType(this.value);
-}
 
 class BuildFileGrid extends StatelessWidget {
   final VoidCallback onAddMoreDocuments;
@@ -25,27 +20,31 @@ class BuildFileGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<GuardEntryCubit, GuardEntryState, List<dynamic>>(
-      selector: (state) => state.filePathList,
-      builder: (context, filePathList) {
+    return BlocSelector<
+      GuardEntryCubit,
+      GuardEntryState,
+      ({List<dynamic> selectImageList, List<GuardDocument> guardDocuments})
+    >(
+      selector: (state) => (selectImageList: state.selectImageList, guardDocuments: state.guardDocuments),
+      builder: (context, stateData) {
+        final selectImageList = stateData.selectImageList;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: filePathList.length >= 10 ? 10 : filePathList.length + 1,
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 150,
+          itemCount: selectImageList.length >= 6 ? 6 : selectImageList.length + 1,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
             childAspectRatio: 1,
           ),
           itemBuilder: (context, index) {
-            if (index == filePathList.length && filePathList.length < 10) {
+            if (index == selectImageList.length && selectImageList.length < 6) {
               return AddMoreFileButton(onSubmitPressed: onAddMoreDocuments);
             }
-
-            final filePath = filePathList[index].path;
+            final filePath =
+                selectImageList[index].runtimeType == String ? selectImageList[index] : selectImageList[index].path;
             bool hasImage = (filePath as String).isImage;
-
             return Material(
               borderRadius: ShapeBorderRadius.normal,
               child: Stack(
@@ -53,12 +52,23 @@ class BuildFileGrid extends StatelessWidget {
                   if (hasImage)
                     ClipRRect(
                       borderRadius: ShapeBorderRadius.normal,
-                      child: Image.file(
-                        File(filePath),
-                        width: context.width,
-                        height: context.height,
-                        fit: BoxFit.cover,
-                      ),
+                      child:
+                          selectImageList[index].runtimeType == String
+                              ? CachedNetworkImage(
+                                imageUrl: '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/$filePath',
+                                fit: BoxFit.cover,
+                                height: context.height,
+                                width: context.width,
+                                placeholder:
+                                    (context, url) =>
+                                        const Center(child: SvgImageFromAsset.square(SvgIcons.placeholder, size: 40)),
+                              )
+                              : Image.file(
+                                File(filePath),
+                                width: context.width,
+                                height: context.height,
+                                fit: BoxFit.cover,
+                              ),
                     )
                   else
                     PickedPdfView(filePath: filePath),
@@ -71,7 +81,7 @@ class BuildFileGrid extends StatelessWidget {
                         context.read<GuardEntryCubit>().removeFile(index);
                       },
                       child: Container(
-                        padding: const EdgeInsets.all(2),
+                        padding: PaddingValue.xSmall,
                         decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.onPrimary),
                         child: Icon(Icons.clear, size: 16, color: context.colorScheme.onSurface),
                       ),
@@ -113,7 +123,7 @@ class AddMoreFileButton extends StatelessWidget {
               color: context.colorScheme.primary,
             ),
             const Gap(Spacing.small),
-            const Text('Upload File', maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(AppLocalizations.of(context).uploadFileText, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),

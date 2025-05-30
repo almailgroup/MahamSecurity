@@ -6,12 +6,10 @@ import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 
 final class AddSiteState extends Equatable with FormzMixin {
   final AddSiteArgs? args;
-  final UserNameInput name;
+  final ExtraTextInput name;
   final EmailAddressInput email;
   final MobileInput mobile;
   final PasswordInput password;
@@ -23,7 +21,8 @@ final class AddSiteState extends Equatable with FormzMixin {
   final List<CountryModel> countryList;
   final List<StateModel> stateList;
   final List<CityModel> cityList;
-  final ProgressStatus<bool> addSiteStatus;
+  final String? selectedCountryId;
+  final String? selectedStateId;
 
   @override
   List<Object?> get props => [
@@ -35,12 +34,13 @@ final class AddSiteState extends Equatable with FormzMixin {
     address,
     status,
     countryList,
-    addSiteStatus,
     country,
     state,
     city,
     stateList,
     cityList,
+    selectedCountryId,
+    selectedStateId,
   ];
 
   @override
@@ -48,7 +48,7 @@ final class AddSiteState extends Equatable with FormzMixin {
 
   const AddSiteState({
     this.args,
-    this.name = const UserNameInput.pure(),
+    this.name = const ExtraTextInput.pure(),
     this.email = const EmailAddressInput.pure(),
     this.mobile = const MobileInput.pure(),
     this.password = const PasswordInput.pure(),
@@ -57,15 +57,16 @@ final class AddSiteState extends Equatable with FormzMixin {
     this.state = const ExtraInput.pure(),
     this.city = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
-    this.addSiteStatus = const ProgressStatus.initial(),
     this.countryList = const [],
     this.stateList = const [],
     this.cityList = const [],
+    this.selectedCountryId = '',
+    this.selectedStateId = '',
   });
 
   AddSiteState copyWith({
     AddSiteArgs? args,
-    UserNameInput? name,
+    ExtraTextInput? name,
     EmailAddressInput? email,
     MobileInput? mobile,
     PasswordInput? password,
@@ -77,7 +78,8 @@ final class AddSiteState extends Equatable with FormzMixin {
     List<CountryModel>? countryList,
     List<StateModel>? stateList,
     List<CityModel>? cityList,
-    ProgressStatus<bool>? addSiteStatus,
+    String? selectedCountryId,
+    String? selectedStateId,
   }) {
     return AddSiteState(
       args: args ?? this.args,
@@ -86,13 +88,15 @@ final class AddSiteState extends Equatable with FormzMixin {
       mobile: mobile ?? this.mobile,
       password: password ?? this.password,
       address: address ?? this.address,
-      countryList: countryList ?? this.countryList,
-      stateList: stateList ?? this.stateList,
-      cityList: cityList ?? this.cityList,
-      addSiteStatus: addSiteStatus ?? this.addSiteStatus,
       country: country ?? this.country,
       state: state ?? this.state,
       city: city ?? this.city,
+      status: status ?? this.status,
+      countryList: countryList ?? this.countryList,
+      stateList: stateList ?? this.stateList,
+      cityList: cityList ?? this.cityList,
+      selectedCountryId: selectedCountryId ?? this.selectedCountryId,
+      selectedStateId: selectedStateId ?? this.selectedStateId,
     );
   }
 }

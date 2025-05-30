@@ -1,24 +1,14 @@
-import 'package:flutter/foundation.dart';
+import 'package:security_saas/src/core/logic/pagination_list.dart';
 
-@immutable
-sealed class GuardListEvent {
-  const GuardListEvent();
+class DeleteGuardList extends PaginationListEvent {
+  const DeleteGuardList(this.id);
+
+  final String id;
 }
 
-class FetchGuardList extends GuardListEvent {
-  const FetchGuardList();
-}
+class ActiveDeActiveGuardList extends PaginationListEvent {
+  const ActiveDeActiveGuardList(this.id, this.index);
 
-class LoadMoreGuardList extends GuardListEvent {
-  const LoadMoreGuardList();
-}
-
-class RefreshGuardList extends GuardListEvent {
-  const RefreshGuardList();
-}
-
-class MarkGuardAsRead extends GuardListEvent {
-  final String notificationId;
-
-  const MarkGuardAsRead(this.notificationId);
+  final String id;
+  final int index;
 }

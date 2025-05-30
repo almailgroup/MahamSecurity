@@ -7,14 +7,14 @@ part of 'country_list_model.dart';
 // **************************************************************************
 
 CountryModel _$CountryModelFromJson(Map<String, dynamic> json) => CountryModel(
-  id: json['_id'] as String?,
-  code: json['code'] as String?,
-  name: json['name'] as String?,
-  phonecode: (json['phonecode'] as num?)?.toInt(),
-  isActive: (json['isActive'] as num?)?.toInt(),
-  shippingCharge: (json['shippingCharge'] as num?)?.toDouble(),
-  deliveryDays: (json['deliveryDays'] as num?)?.toInt(),
-);
+      id: json['_id'] as String?,
+      code: json['code'] as String?,
+      name: json['name'] as String?,
+      phonecode: (json['phonecode'] as num?)?.toInt(),
+      isActive: (json['isActive'] as num?)?.toInt(),
+      shippingCharge: (json['shippingCharge'] as num?)?.toDouble(),
+      deliveryDays: (json['deliveryDays'] as num?)?.toInt(),
+    );
 
 Map<String, dynamic> _$CountryModelToJson(CountryModel instance) =>
     <String, dynamic>{

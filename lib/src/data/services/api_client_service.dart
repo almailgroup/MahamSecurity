@@ -6,12 +6,23 @@ import 'package:flutter/foundation.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
-import 'package:security_saas/src/data/model/guard_model.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/request/company.dart';
+import 'package:security_saas/src/data/services/network/request/holiday.dart';
+import 'package:security_saas/src/data/services/network/request/leave_setting.dart';
+import 'package:security_saas/src/data/services/network/request/scheduling.dart';
+import 'package:security_saas/src/data/services/network/response/guard_model.dart';
+import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/leave_setting.dart';
+import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/visitor.dart';
 import 'package:security_saas/src/utils/log.dart';
+
+import '../model/shifting_model.dart';
 import '../model/site_list_model.dart';
+import 'network/request/guard.dart';
 import 'network/request/user.dart';
 
 List<T> _parseList<T>(dynamic value, T Function(Map<String, dynamic> json) parser) {
@@ -91,35 +102,6 @@ class ApiClientService {
     await _dioClient.post<dynamic>('/user/auth/reset-password', data: request.toJson());
   }
 
-  Future<void> createSite(AddSiteRequest request) async {
-    await _dioClient.post<dynamic>(
-      '/site/add-site',
-      data: request.toJson(),
-      options: Options(headers: {'env': 'test'}),
-    );
-  }
-
-  Future<void> updateSite(AddSiteRequest request) async {
-    await _dioClient.put<dynamic>(
-      '/site/update-site',
-      data: request.toJson(),
-      options: Options(headers: {'env': 'test'}),
-    );
-  }
-
-  Future<List<SiteData>> getSitesList(PaginationRequest paginationRequest) async {
-    final response = await _dioClient.get<dynamic>('/site/site-list', queryParameters: paginationRequest.toJson());
-    return _parseResponseData(response, (responseData) => _parseList(responseData, SiteData.fromJson));
-  }
-
-  Future<void> deleteSite(DeleteSite request) async {
-    await _dioClient.delete<dynamic>('/site/delete-site', queryParameters: request.toJson());
-  }
-
-  Future<void> activeInactiveSite(DeleteSite request) async {
-    await _dioClient.patch<dynamic>('/site/site-status', queryParameters: request.toJson());
-  }
-
   //endregion ---------------------------------------- Auth ----------------------------------------
 
   //region ---------------------------------------- User ----------------------------------------
@@ -151,6 +133,10 @@ class ApiClientService {
     await _dioClient.post<dynamic>('/gaurd/add-guard', data: request.toJson());
   }
 
+  Future<void> addGuardType(Map<String, dynamic> request) async {
+    await _dioClient.post<dynamic>('/gaurd/add-guard-type', data: request);
+  }
+
   Future<List<GuardResponseData>> getGuardsList(PaginationRequest paginationRequest) async {
     final response = await _dioClient.get<dynamic>('/gaurd/guard-list', queryParameters: paginationRequest.toJson());
     return _parseResponseData(response, (responseData) => _parseList(responseData, GuardResponseData.fromJson));
@@ -168,15 +154,188 @@ class ApiClientService {
     await _dioClient.put<dynamic>('/gaurd/update-guard', data: request.toJson());
   }
 
+  Future<void> updateGuardType(GuardType request) async {
+    await _dioClient.put<dynamic>('/gaurd/update-guard-type', data: request.toJson());
+  }
+
   Future<void> deleteGuard(DeleteGuard request) async {
     await _dioClient.delete<dynamic>('/gaurd/delete-guard', queryParameters: request.toJson());
   }
 
+  Future<dynamic> deleteGuardType(String id) async {
+    await _dioClient.delete<dynamic>('/gaurd/delete-guard-type', data: {'_id': id});
+  }
+
   Future<void> activeInactiveGuard(DeleteGuard request) async {
-    await _dioClient.patch<dynamic>('/site/site-status', queryParameters: request.toJson());
+    await _dioClient.patch<dynamic>('/gaurd/guard-status', queryParameters: request.toJson());
+  }
+
+  Future<void> activeInactiveGuardType(String id) async {
+    await _dioClient.patch<dynamic>('/gaurd/active-guard-types', queryParameters: {'guardTypeId': id});
   }
 
   //endregion ---------------------------------------- Guard ----------------------------------------
+  // region ---------------------------------------- Visitor ----------------------------------------
+
+  Future<List<VisitorData>> getVisitorList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/visitor/get-visitors',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, VisitorData.fromJson));
+  }
+
+  Future<void> addVisitor(VisitorRequest request) async {
+    await _dioClient.post<dynamic>('/visitor/add-visitor', data: request.toJson());
+  }
+
+  Future<void> updateVisitor(VisitorRequest request) async {
+    await _dioClient.put<dynamic>('/visitor/update-visitor', data: request.toJson());
+  }
+
+  Future<VisitorRunningScheduleData> getRunningSchedule() async {
+    final response = await _dioClient.get<dynamic>('/scheduling/running-schedule');
+    return _parseResponseData(
+      response,
+      (responseData) => VisitorRunningScheduleData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<void> deleteVisitor(DeleteVisitorRequest request) async {
+    await _dioClient.delete<dynamic>('/visitor/delete-visitor', queryParameters: request.toJson());
+  }
+
+  //endregion ---------------------------------------- Visitor ----------------------------------------
+
+  // region ---------------------------------------- Sites ----------------------------------------
+
+  Future<void> createSite(AddSiteRequest request) async {
+    await _dioClient.post<dynamic>('/site/add-site', data: request.toJson());
+  }
+
+  Future<void> updateSite(AddSiteRequest request) async {
+    await _dioClient.put<dynamic>('/site/update-site', data: request.toJson());
+  }
+
+  Future<List<SiteData>> getSitesList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/site/site-list',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, SiteData.fromJson));
+  }
+
+  Future<void> deleteSite(DeleteSiteRequest request) async {
+    await _dioClient.delete<dynamic>('/site/delete-site', queryParameters: request.toJson());
+  }
+
+  Future<void> activeInactiveSite(DeleteSiteRequest request) async {
+    await _dioClient.patch<dynamic>('/site/site-status', queryParameters: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Sites ----------------------------------------
+
+  // region ---------------------------------------- Scheduling ----------------------------------------
+
+  Future<void> addSchedule(SchedulingRequest request) async {
+    await _dioClient.post<dynamic>('/scheduling/add-scheduling', data: request.toJson());
+  }
+
+  Future<void> updateSchedule(SchedulingRequest request) async {
+    await _dioClient.put<dynamic>('/scheduling/update-scheduling', data: request.toJson());
+  }
+  Future<dynamic> deleteSchedule(SchedulingRequest request) async {
+    await _dioClient.delete<dynamic>('/scheduling/delete-scheduling', queryParameters: request.toJson());
+  }
+
+  Future<List<ScheduleResponseData>> getScheduleList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/scheduling/scheduling-list',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, ScheduleResponseData.fromJson));
+  }
+
+  // endregion ---------------------------------------- Scheduling ----------------------------------------
+
+  // region ---------------------------------------- Shifting ----------------------------------------
+
+  Future<List<ShiftingModel>> getShiftingList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/shifting/shift-list', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, ShiftingModel.fromJson));
+  }
+
+  Future<void> deleteShifting(DeleteShiftingRequest request) async {
+    await _dioClient.delete<dynamic>('/shifting/delete-shifting', queryParameters: request.toJson());
+  }
+
+  Future<void> addShifting(ShiftingRequest request) async {
+    await _dioClient.post<dynamic>('/shifting/add-shifting', data: request.toJson());
+  }
+
+  Future<void> updateShifting(ShiftingRequest request) async {
+    await _dioClient.put<dynamic>('/shifting/update-shifting', data: request.toJson());
+  }
+
+  Future<void> activeInactiveShifting(DeleteShiftingRequest request) async {
+    await _dioClient.patch<dynamic>('/shifting/shifting-status', queryParameters: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Shifting ----------------------------------------
+
+  // region ---------------------------------------- Instruction ----------------------------------------
+
+  Future<List<InstructionResponse>> getInstruction(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/instruction/get-instruction',
+      queryParameters: paginationRequest.toJson(),
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, InstructionResponse.fromJson));
+  }
+
+  Future<void> createInstruction(InstructionRequest request) async {
+    await _dioClient.post<dynamic>('/instruction/create-instruction', data: request.toJson());
+  }
+
+  Future<void> deleteInstruction(DeleteInstructionRequest request) async {
+    await _dioClient.delete<dynamic>('/instruction/delete-instruction', queryParameters: request.toJson());
+  }
+
+  Future<void> updateInstruction(InstructionRequest request) async {
+    await _dioClient.put<dynamic>('/instruction/update-instruction', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Instruction ----------------------------------------
+
+  // region ---------------------------------------- Setting ----------------------------------------
+
+  Future<void> leaveSetting(LeaveSettingRequest request) async {
+    await _dioClient.post<dynamic>('/leave-setting/add-leave-setting', data: request.toJson());
+  }
+
+  Future<LeaveData> getLeaveSetting() async {
+    final response = await _dioClient.get<dynamic>('/leave-setting/get-leave-setting');
+
+    return _parseResponseData(response, (responseData) => LeaveData.fromJson(responseData as Map<String, dynamic>));
+  }
+
+  // endregion ---------------------------------------- Setting ----------------------------------------
+
+  // region ---------------------------------------- Holiday Setting ----------------------------------------
+
+  Future<List<HolidayResponseData>> getHoliday(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/holiday-setting/get-holiday-setting',
+      queryParameters: paginationRequest.toJson(),
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, HolidayResponseData.fromJson));
+  }
+
+  Future<void> createHoliday(HolidayRequest request) async {
+    await _dioClient.post<dynamic>('/holiday-setting/add-holiday-setting', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Holiday Setting ----------------------------------------
 
   // region ---------------------------------------- Common ----------------------------------------
 
@@ -203,5 +362,27 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => _parseList(responseData, CityModel.fromJson));
   }
 
+  Future<void> removeFile(String path) async {
+    await _dioClient.delete<dynamic>('/remove-file', data: path);
+  }
+
   //endregion ---------------------------------------- Common ----------------------------------------
+
+  ///region ---------------------------------------- availability day ----------------------------------------
+
+  Future<List<int>> getAvailabilityDays(List<int> request) async {
+    final response = await _dioClient.get<dynamic>('/availability-setting/get-availability-setting');
+
+    Log.info('availabilityDays --> $response');
+    return _parseResponseData(response, (responseData) {
+      final days = (responseData['days'] as List<dynamic>).cast<int>();
+      return days;
+    });
+  }
+
+  Future<void> senUpdateAvailabilityDays({required List<int> days}) async {
+    await _dioClient.post<dynamic>('/availability-setting/set-availability-setting', data: {'days': days});
+  }
+
+  ///endregion---------------------------------------- availability day ----------------------------------------
 }

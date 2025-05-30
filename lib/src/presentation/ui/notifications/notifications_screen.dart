@@ -5,8 +5,6 @@ import 'package:gap/gap.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -40,7 +38,7 @@ class _NotificationListView extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: CustomAppBar(title: localizations.notificationScreenTitle, showLeading: false),
+      appBar: CustomAppBar(title: localizations.notificationScreenTitle),
       body:
           showPlaceholders
               ? EmptyStateView<NotificationListBloc>(
@@ -54,52 +52,54 @@ class _NotificationListView extends StatelessWidget {
                   ),
                 ),
               )
-              : Scrollbar(
-                child: RefreshIndicator(
-                  displacement: mediaQueryPadding.top + Spacing.small,
-                  onRefresh: () {
-                    context.read<NotificationListBloc>().add(const RefreshNotificationList());
-                    return Future.value();
-                  },
-                  child: LoadMoreListener(
-                    onScrollToEnd: () => context.read<NotificationListBloc>().add(const LoadMoreNotificationList()),
-                    child: Builder(
-                      builder: (context) {
-                        final notifications = context.select<NotificationListBloc, List<NotificationData>>(
-                          (value) => value.state.data,
-                        );
+              : SafeArea(
+                child: Scrollbar(
+                  child: RefreshIndicator(
+                    displacement: mediaQueryPadding.top + Spacing.small,
+                    onRefresh: () {
+                      context.read<NotificationListBloc>().add(const RefreshNotificationList());
+                      return Future.value();
+                    },
+                    child: LoadMoreListener(
+                      onScrollToEnd: () => context.read<NotificationListBloc>().add(const LoadMoreNotificationList()),
+                      child: Builder(
+                        builder: (context) {
+                          final notifications = context.select<NotificationListBloc, List<NotificationData>>(
+                            (value) => value.state.data,
+                          );
 
-                        return CustomScrollView(
-                          slivers: [
-                            const SliverGap(Spacing.normal),
-                            _SliverNotificationList(
-                              itemCount: notifications.length,
-                              itemBuilder: (context, index) => _NotificationItemView(data: notifications[index]),
-                            ),
-                            Builder(
-                              builder: (context) {
-                                final loading = context.select<NotificationListBloc, bool>(
-                                  (value) => value.state.loading,
-                                );
+                          return CustomScrollView(
+                            slivers: [
+                              const SliverGap(Spacing.normal),
+                              _SliverNotificationList(
+                                itemCount: notifications.length,
+                                itemBuilder: (context, index) => _NotificationItemView(data: notifications[index]),
+                              ),
+                              Builder(
+                                builder: (context) {
+                                  final loading = context.select<NotificationListBloc, bool>(
+                                    (value) => value.state.loading,
+                                  );
 
-                                return SliverVisibility(
-                                  visible: loading,
-                                  sliver: SliverMainAxisGroup(
-                                    slivers: <Widget>[
-                                      if (notifications.isNotEmpty) const SliverGap(Spacing.normal),
-                                      _SliverNotificationList(
-                                        itemCount: 10,
-                                        itemBuilder: (context, index) => const _NotificationItemShimmer(),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                            SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                          ],
-                        );
-                      },
+                                  return SliverVisibility(
+                                    visible: loading,
+                                    sliver: SliverMainAxisGroup(
+                                      slivers: <Widget>[
+                                        if (notifications.isNotEmpty) const SliverGap(Spacing.normal),
+                                        _SliverNotificationList(
+                                          itemCount: 10,
+                                          itemBuilder: (context, index) => const _NotificationItemShimmer(),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),

@@ -1,8 +1,14 @@
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/request/company.dart';
+import 'package:security_saas/src/data/services/network/request/holiday.dart';
+import 'package:security_saas/src/data/services/network/request/scheduling.dart';
+import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/schedule.dart';
 import 'package:security_saas/src/utils/constants.dart';
 
+import '../model/shifting_model.dart';
 import '../model/site_list_model.dart';
 
 final class CompanyRepository extends BaseRepository {
@@ -50,13 +56,12 @@ final class CompanyRepository extends BaseRepository {
     required String siteId,
     required String name,
     required String email,
-    required String password,
     required String mobile,
-    required String cityId,
-    required String city,
-    required String state,
+    String? cityId,
+    String? city,
+    String? state,
     required String country,
-    required String stateId,
+    String? stateId,
     required String countryId,
     required String address,
   }) async {
@@ -66,7 +71,6 @@ final class CompanyRepository extends BaseRepository {
           siteId: siteId,
           name: name,
           email: email,
-          password: password,
           mobile: mobile,
           cityId: cityId,
           city: city,
@@ -85,7 +89,16 @@ final class CompanyRepository extends BaseRepository {
 
   Future<void> deleteSites({required String siteId}) async {
     try {
-      await _apiClientService.deleteSite(DeleteSite(siteId: siteId));
+      await _apiClientService.deleteSite(DeleteSiteRequest(siteId: siteId));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> deleteShifting({required String shiftingId}) async {
+    try {
+      await _apiClientService.deleteShifting(DeleteShiftingRequest(shiftingId: shiftingId));
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -100,9 +113,185 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
+  Future<List<ShiftingModel>> getShiftingList({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getShiftingList(PaginationRequest(page: page, limit: limit));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<bool> activeInactiveSite({String siteId = ''}) async {
     try {
-      await _apiClientService.activeInactiveSite(DeleteSite(siteId: siteId));
+      await _apiClientService.activeInactiveSite(DeleteSiteRequest(siteId: siteId));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> activeInactiveShifting({String shiftingId = ''}) async {
+    try {
+      await _apiClientService.activeInactiveShifting(DeleteShiftingRequest(shiftingId: shiftingId));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> addSchedule({
+    required String siteId,
+    required String shiftId,
+    required String guardId,
+    required String fromDate,
+    required String toDate,
+    required List<String>? instructions,
+  }) async {
+    try {
+      await _apiClientService.addSchedule(
+        SchedulingRequest(
+          guardId: guardId,
+          fromDate: fromDate,
+          toDate: toDate,
+          shiftId: shiftId,
+          siteId: siteId,
+          instructions: instructions,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateSchedule({
+    required String schedulingId,
+    required String siteId,
+    required String shiftId,
+    required String guardId,
+    required String fromDate,
+    required String toDate,
+    required List<String>? instructions,
+  }) async {
+    try {
+      await _apiClientService.updateSchedule(
+        SchedulingRequest(
+          schedulingId: schedulingId,
+          guardId: guardId,
+          fromDate: fromDate,
+          toDate: toDate,
+          shiftId: shiftId,
+          siteId: siteId,
+          instructions: instructions,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<GuardType>> getGuardType({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getGuardType(PaginationRequest(page: page, limit: limit));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> createGuardType({required String guardType}) async {
+    try {
+      await _apiClientService.addGuardType({'title': guardType});
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateGuardType({required GuardType guardType}) async {
+    try {
+      await _apiClientService.updateGuardType(guardType);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<dynamic> deleteGuardType({required String id}) async {
+    try {
+      await _apiClientService.deleteGuardType(id);
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> activeInactiveGuardType({required String id}) async {
+    try {
+      await _apiClientService.activeInactiveGuardType(id);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<ScheduleResponseData>> getScheduleList({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getScheduleList(PaginationRequest(page: page, limit: limit));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<dynamic> deleteSchedule({required String id}) async {
+    try {
+      await _apiClientService.deleteSchedule(SchedulingRequest(schedulingId: id));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<HolidayResponseData>> getHolidayList({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getHoliday(PaginationRequest(page: page, limit: limit));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> addHoliday({required List<HolidayRequest> holidaysList}) async {
+    try {
+      await _apiClientService.createHoliday(HolidayRequest(holidays: holidaysList));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> deleteHoliday({required String removeHolidays}) async {
+    try {
+      await _apiClientService.createHoliday(HolidayRequest(removeHolidays: [removeHolidays], holidays: []));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<int>> getAvailabilityDays(List<int> request) async {
+    try {
+      final response = await _apiClientService.getAvailabilityDays(request);
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateAvailabilityDays({required List<int> days}) async {
+    try {
+      await _apiClientService.senUpdateAvailabilityDays(days: days);
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

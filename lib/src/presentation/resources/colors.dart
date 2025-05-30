@@ -7,4 +7,7 @@ abstract interface class AppColors {
   static const rating = Colors.orangeAccent;
   static const greyColor = Color(0xFFC2BAC8);
   static const dividerColor = Color(0xFFEAEAEA);
+  static const offWhiteColor = Color(0xffE5E7EB);
+  static const lightBlueColor = Color(0XFFDBEAFE);
+  static const lightDarkBlueColor = Color(0XFF2563EB);
 }

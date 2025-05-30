@@ -93,13 +93,8 @@ class AppBlocObserver extends BlocObserver {
         break;
       case InvalidResponseException(errors: Map<String, dynamic>? errors, message: String? message):
         if (errors != null && errors.isNotEmpty) {
-          /*String error = errors.entries.fold('', (previousValue, element) => '$previousValue• ${element.value}\n');
-          showErrorDialog(
-            context: context,
-            title: l10n.errorTitle,
-            content: error,
-            button: ModalButton(label: l10n.okayButtonLabel, onPressed: null),
-          );*/
+          String error = errors.entries.fold('', (previousValue, element) => '$previousValue• ${element.value}\n');
+          showErrorMessage(context: overlayContext, content: error.trim());
         } else if (message != null && message.isNotEmpty) {
           showErrorMessage(context: overlayContext, content: message);
         } else {

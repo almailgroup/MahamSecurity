@@ -9,8 +9,6 @@ import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/marquee_list.dart';
@@ -102,6 +100,11 @@ class _HomeViewState extends State<_HomeView> {
         action: [
           const Gap(Spacing.small),
           GestureDetector(
+            onTap: () => context.push('${context.currentPath}/notification-screen'),
+            child: const CommonCircularIcon(icon: SvgIcons.icnNotification, iconSize: 26),
+          ),
+          const Gap(Spacing.small),
+          GestureDetector(
             onTap: () => context.push('${context.currentPath}/sos-screen'),
             child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 32),
           ),
@@ -110,7 +113,7 @@ class _HomeViewState extends State<_HomeView> {
       ),
       body: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
-          if(userType==UserType.company){
+          if (userType == UserType.company) {
             return Container();
           }
           return SingleChildScrollView(
@@ -277,7 +280,11 @@ class _HomeViewState extends State<_HomeView> {
                         AppLocalizations.of(context).todaySchedule,
                         style: textTheme.bodyLarge?.copyWith(color: colorScheme.onPrimaryContainer),
                       ),
-                      const _ScheduleItem(icon: Icons.access_time, title: 'Morning Shift', subtitle: '8:00 AM to 10:00 AM'),
+                      const _ScheduleItem(
+                        icon: Icons.access_time,
+                        title: 'Morning Shift',
+                        subtitle: '8:00 AM to 10:00 AM',
+                      ),
                       const _ScheduleItem(
                         icon: Icons.location_on_outlined,
                         title: 'Work Location',

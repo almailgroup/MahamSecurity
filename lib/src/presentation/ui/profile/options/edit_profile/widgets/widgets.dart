@@ -7,17 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/common_alert_dialog.dart';
-import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
-import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
 
 Widget addBtn(BuildContext context) {
@@ -304,6 +300,7 @@ class UserDetailsView extends StatelessWidget {
             ],
           ),
         ),
+        const Gap(Spacing.large),
       ],
     );
   }

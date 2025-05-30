@@ -1,0 +1,127 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/logic/holiday_list_bloc.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/logic/holiday_list_event.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/logic/holiday_list_state.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/widgets/widgets.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+class HolidayListView extends StatelessWidget {
+  const HolidayListView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create:
+          (context) => HolidayListBloc(
+            const HolidayListState(),
+            companyRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
+      child: const _HolidayListView(),
+    );
+  }
+}
+
+class _HolidayListView extends StatefulWidget {
+  const _HolidayListView();
+
+  @override
+  State<_HolidayListView> createState() => _HolidayListViewState();
+}
+
+class _HolidayListViewState extends State<_HolidayListView> {
+  @override
+  Widget build(BuildContext context) {
+    final list = context.select<HolidayListBloc, List<HolidayResponseData>>((value) => value.state.data);
+    final mediaQueryPadding = context.mediaQueryPadding;
+    final localizations = context.localizations;
+    final state = context.read<HolidayListBloc>().state;
+
+    return Scaffold(
+      appBar: CustomAppBar(title: AppLocalizations.of(context).holidayList),
+      body:
+          (list.isEmpty || state.loading)
+              ? EmptyStateView<HolidayListBloc>(
+                loadingWidget: ListView.builder(
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const HolidayItemShimmer(),
+                ),
+                onRetry: () => context.read<HolidayListBloc>().fetchListData(1),
+                placeholder: EmptyDataView(
+                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                  title: localizations.noHolidayListFound,
+                  description: localizations.addHolidayUsingTheBottomRightButton,
+                ),
+              )
+              : SafeArea(
+                top: false,
+                child: Scrollbar(
+                  child: RefreshIndicator(
+                    displacement: mediaQueryPadding.top + Spacing.small,
+                    onRefresh: () {
+                      context.read<HolidayListBloc>().add(const RefreshPaginationList());
+                      return Future.value();
+                    },
+                    child: LoadMoreListener(
+                      onScrollToEnd: () => context.read<HolidayListBloc>().add(const LoadMorePaginationList()),
+                      child: Builder(
+                        builder: (context) {
+                          return CustomScrollView(
+                            slivers: [
+                              const SliverGap(Spacing.large),
+                              SliverHolidayList(
+                                itemCount: list.length,
+                                itemBuilder:
+                                    (context, index) => HolidayItemView(
+                                      data: list[index],
+                                      onTapDelete: () {
+                                        onDeleteHoliday(
+                                          context,
+                                          onTap: () {
+                                            context.pop();
+                                            context.read<HolidayListBloc>().add(
+                                              DeleteHoliday(list[index].id.toString()),
+                                            );
+                                          },
+                                        );
+                                      },
+                                    ),
+                              ),
+                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      floatingActionButton: CommonFloatingButton(
+        onPressed:
+            () => context
+                .push(
+                  '${context.currentPath}/add-holiday',
+                  extra: HolidayResponseData(unavailableDates: list.map((e) => (e.date ?? DateTime.now())).toList()),
+                )
+                .then((value) {
+                  if (value == true && context.mounted) {
+                    context.read<HolidayListBloc>().add(const RefreshPaginationList());
+                  }
+                }),
+      ),
+    );
+  }
+}

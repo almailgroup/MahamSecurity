@@ -74,6 +74,38 @@ class _SettingsView extends StatelessWidget {
       MenuListWidget(icon: SvgIcons.legal, title: localizations.legal, onTap: () {}),
     ];
 
+    final companyWidgets = <Widget>[
+      MenuListWidget(icon: SvgIcons.icnPrivatePolicy, title: localizations.leavePolicy, onTap: () {}),
+      MenuListWidget(
+        icon: SvgIcons.leave,
+        title: localizations.leaveSetting,
+        onTap: () => context.push('${context.currentPath}/'
+          'leave-setting'),
+      ),
+      MenuListWidget(icon: SvgIcons.icnClock, title: localizations.holidaySetting, onTap: () => context.push('${context.currentPath}/'
+          'holiday-setting'),),
+      MenuListWidget(icon: SvgIcons.calendar, title: localizations.availabilitySetting, onTap: () =>context.push('${context.currentPath}/availability-setting')),
+      BlocSelector<SettingsBloc, SettingsState, bool>(
+        selector: (state) => state.notificationStatus,
+        builder: (context, notificationStatus) {
+          return MenuListWidget(
+            icon: SvgIcons.icnNotification,
+            title: localizations.notificationScreenTitle,
+            isNotification: true,
+            onTap:
+                () => context.read<SettingsBloc>().add(SettingsNotificationsStatusChanged(status: !notificationStatus)),
+            widget: CustomSwitch(
+              thumbColor: colorScheme.onPrimary,
+              activeTrackColor: colorScheme.primary,
+              inactiveTrackColor: colorScheme.onSurface.applyOpacity(0.2),
+              onChanged: (value) => context.read<SettingsBloc>().add(SettingsNotificationsStatusChanged(status: value)),
+              value: notificationStatus,
+            ),
+          );
+        },
+      ),
+    ];
+
     return Scaffold(
       appBar: CustomAppBar(title: context.localizations.settings, showLeading: false),
       body: Scrollbar(
@@ -82,6 +114,13 @@ class _SettingsView extends StatelessWidget {
             if (userType == UserType.guard) ...[
               const SliverGap(Spacing.normal),
               buildSectionWidget(context: context, title: localizations.appSettings, items: appSettingsWidgets),
+              const SliverGap(Spacing.large),
+              buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
+              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+            ],
+            if (userType == UserType.company) ...[
+              const SliverGap(Spacing.normal),
+              buildSectionWidget(context: context, title: localizations.appSettings, items: companyWidgets),
               const SliverGap(Spacing.large),
               buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
               SliverGap(mediaQueryPadding.bottom + Spacing.normal),

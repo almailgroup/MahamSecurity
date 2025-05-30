@@ -8,7 +8,6 @@ import 'package:security_saas/src/presentation/components/common_input_field.dar
 import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/email_mobile.dart';
 import '../logic/login_cubit.dart';
 import '../logic/login_state.dart';
 

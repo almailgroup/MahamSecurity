@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -10,6 +11,7 @@ class CustomDropDown extends StatefulWidget {
   final String? value;
   final String? hintText;
   final String? labelText;
+  final String? noDataText;
   final ValueChanged<String?>? onChanged;
   final List<String> items;
   final FormFieldValidator<String>? validator;
@@ -31,6 +33,7 @@ class CustomDropDown extends StatefulWidget {
     required this.hintText,
     this.validator,
     this.labelText,
+    this.noDataText,
     this.onPressed,
     this.focus,
     this.isReadOnly,
@@ -157,13 +160,18 @@ class _CustomDropDownState extends State<CustomDropDown> {
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: _itemList.value.length >= 3 ? 130 : _itemList.value.length * 48,
+                    maxHeight:
+                        _itemList.value.length >= 3
+                            ? 130
+                            : _itemList.value.length == 2
+                            ? 90
+                            : 48,
                   ),
                   child: ValueListenableBuilder<Iterable<String>>(
                     valueListenable: _itemList,
                     builder: (context, list, __) {
                       return list.isEmpty
-                          ? const Center(child: Text('No Data Found'))
+                          ? Center(child: Text(widget.noDataText ?? AppLocalizations.of(context).noDataFound))
                           : Scrollbar(
                             child: TransparentCard(
                               color: widget.dropDownListBackgroundColor,

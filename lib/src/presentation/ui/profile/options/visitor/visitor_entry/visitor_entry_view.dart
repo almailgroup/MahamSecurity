@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
@@ -11,15 +10,23 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/logic/visitor_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/logic/visitor_entry_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/widgets/visitor_entry_form.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class VisitorEntryScreen extends StatelessWidget {
-  const VisitorEntryScreen({super.key});
+  final AddVisitorArgs? data;
+
+  const VisitorEntryScreen({super.key, this.data});
 
   void _onStatusChanged(BuildContext context, VisitorEntryState state) {
-    if (state.status case ProgressStatusSuccess<VisitorData>()) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.localizations.visitorEntrySuccess)));
-      context.pop();
+    if (state.status case ProgressStatusSuccess<bool>()) {
+      if (state.args?.moduleType == VisitorType.add.value) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.localizations.visitorEntrySuccess)));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Visitor Updated Successfully')));
+      }
+      context.pop(true);
     }
   }
 
@@ -28,8 +35,9 @@ class VisitorEntryScreen extends StatelessWidget {
     return BlocProvider(
       create:
           (context) => VisitorEntryCubit(
-            // visitorRepository: RepositoryProvider.of(context),
+            args: data,
             loadingHandler: LoadingDialogHandler(context: context),
+            guardRepository: RepositoryProvider.of(context),
           ),
       child: BlocListener<VisitorEntryCubit, VisitorEntryState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
@@ -45,14 +53,18 @@ class _VisitorEntryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.read<VisitorEntryCubit>().state;
     final localizations = context.localizations;
+    Log.debug('state.args==>${state.args?.checkOut}');
+
     Future<void> onSave() async {
       FocusScope.of(context).unfocus();
-      // await context.read<VisitorEntryCubit>().submitEntry(DateTime.now());
+
       ///pass date time when submitting with API
-      await context.read<VisitorEntryCubit>().submitEntry();
-      if (context.mounted) {
-        Navigator.of(context).pop(); // or show success message
+      if (state.args?.moduleType == VisitorType.add.value) {
+        await context.read<VisitorEntryCubit>().onCreateSite();
+      } else {
+        await context.read<VisitorEntryCubit>().onUpdateVisitor();
       }
     }
 
@@ -64,12 +76,20 @@ class _VisitorEntryView extends StatelessWidget {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
               onPressed: isValid ? onSave : null,
-              child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+              child: Text(
+                state.args?.moduleType == VisitorType.add.value ? localizations.create : localizations.update,
+                style: TextStyle(color: context.colorScheme.onPrimary),
+              ),
             );
           },
         ),
       ),
-      appBar: CustomAppBar(title: localizations.visitorEntryTitle),
+      appBar: CustomAppBar(
+        title:
+            state.args?.moduleType == VisitorType.add.value
+                ? localizations.addVisitorEntry
+                : localizations.updateVisitorEntry,
+      ),
       body: CustomScrollView(
         slivers: [
           SliverSafeArea(

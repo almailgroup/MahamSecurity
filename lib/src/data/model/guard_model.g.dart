@@ -32,9 +32,13 @@ GuardData _$GuardDataFromJson(Map<String, dynamic> json) => GuardData(
           ?.map((e) => (e as num).toDouble())
           .toList(),
   notes: json['notes'] as String?,
+  guardDocuments:
+      (json['guardDocuments'] as List<dynamic>?)
+          ?.map((e) => GuardDocument.fromJson(e as Map<String, dynamic>))
+          .toList(),
   guardDocument:
       (json['guardDocument'] as List<dynamic>?)
-          ?.map((e) => GuardDocument.fromJson(e as Map<String, dynamic>))
+          ?.map((e) => UploadFileResponse.fromJson(e as Map<String, dynamic>))
           .toList(),
   guardId: json['guardId'] as String?,
   id: json['_id'] as String?,
@@ -65,5 +69,6 @@ Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
   if (instance.guardId case final value?) 'guardId': value,
   if (instance.coordinates case final value?) 'coordinates': value,
   if (instance.notes case final value?) 'notes': value,
+  if (instance.guardDocuments case final value?) 'guardDocuments': value,
   if (instance.guardDocument case final value?) 'guardDocument': value,
 };

@@ -32,10 +32,11 @@ enum DrawerOptionEnum {
   // penalties('Penalties', SvgIcons.penalties),
   shift('Shift', SvgIcons.shift),
   logOut('Logout', SvgIcons.icnLogOut),
-  addGuard('Add Guard', SvgIcons.visitor),
+  guard('Guard', SvgIcons.visitor),
   shifting('Shifting', SvgIcons.icnAddShifting),
-  assignGuard('Assign Guard', SvgIcons.visitor),
-  createSite('Create Site', SvgIcons.shift);
+  assignGuard('Assign Guard(Scheduling)', SvgIcons.visitor),
+  site('Site', SvgIcons.shift),
+  guardType('Guard Type', SvgIcons.icnGuardType);
 
   final String icon;
   final String title;
@@ -188,7 +189,7 @@ class _ProfileViewState extends State<_ProfileView> {
                                     case DrawerOptionEnum.shift:
                                       context.push('${context.currentPath}/shift');
                                       break;
-                                    case DrawerOptionEnum.addGuard:
+                                    case DrawerOptionEnum.guard:
                                       context.push('${context.currentPath}/guard-list');
                                       break;
                                     case DrawerOptionEnum.logOut:
@@ -197,15 +198,18 @@ class _ProfileViewState extends State<_ProfileView> {
                                         onTap: () => context.read<ProfileBloc>().add(UserLogoutRequested()),
                                       );
                                       break;
-                                    case DrawerOptionEnum.createSite:
+                                    case DrawerOptionEnum.site:
                                       context.push('${context.currentPath}/create-site-list');
                                       break;
                                     case DrawerOptionEnum.shifting:
-                                      context.push('${context.currentPath}/create-shift');
+                                      context.push('${context.currentPath}/shifting-list');
                                       break;
 
                                     case DrawerOptionEnum.assignGuard:
-                                      context.push('${context.currentPath}/assign-guard');
+                                      context.push('${context.currentPath}/schedule-list');
+                                      break;
+                                    case DrawerOptionEnum.guardType:
+                                      context.push('${context.currentPath}/create-guard-type-list-view');
                                       break;
                                   }
                                 },

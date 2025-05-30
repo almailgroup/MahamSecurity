@@ -14,36 +14,40 @@ AuthSuccessResponse _$AuthSuccessResponseFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$AuthSuccessResponseToJson(
-  AuthSuccessResponse instance,
-) => <String, dynamic>{
-  'accessToken': instance.accessToken,
-  'refreshToken': instance.refreshToken,
-  'user': instance.user,
-};
+        AuthSuccessResponse instance) =>
+    <String, dynamic>{
+      'accessToken': instance.accessToken,
+      'refreshToken': instance.refreshToken,
+      'user': instance.user,
+    };
 
 ForgotPasswordResponse _$ForgotPasswordResponseFromJson(
-  Map<String, dynamic> json,
-) => ForgotPasswordResponse(
-  token: json['token'] as String,
-  verifyType: (json['verifyType'] as num).toInt(),
-  type: (json['type'] as num).toInt(),
-);
+        Map<String, dynamic> json) =>
+    ForgotPasswordResponse(
+      token: json['token'] as String,
+      verifyType: (json['verifyType'] as num).toInt(),
+      type: (json['type'] as num).toInt(),
+    );
 
 Map<String, dynamic> _$ForgotPasswordResponseToJson(
-  ForgotPasswordResponse instance,
-) => <String, dynamic>{
-  'token': instance.token,
-  'verifyType': instance.verifyType,
-  'type': instance.type,
-};
+        ForgotPasswordResponse instance) =>
+    <String, dynamic>{
+      'token': instance.token,
+      'verifyType': instance.verifyType,
+      'type': instance.type,
+    };
 
 ForgotPasswordVerifyResponse _$ForgotPasswordVerifyResponseFromJson(
-  Map<String, dynamic> json,
-) => ForgotPasswordVerifyResponse(token: json['token'] as String);
+        Map<String, dynamic> json) =>
+    ForgotPasswordVerifyResponse(
+      token: json['token'] as String,
+    );
 
 Map<String, dynamic> _$ForgotPasswordVerifyResponseToJson(
-  ForgotPasswordVerifyResponse instance,
-) => <String, dynamic>{'token': instance.token};
+        ForgotPasswordVerifyResponse instance) =>
+    <String, dynamic>{
+      'token': instance.token,
+    };
 
 VerifyOtpRequest _$VerifyOtpRequestFromJson(Map<String, dynamic> json) =>
     VerifyOtpRequest(
@@ -62,60 +66,37 @@ Map<String, dynamic> _$VerifyOtpRequestToJson(VerifyOtpRequest instance) =>
     };
 
 ResetPasswordRequest _$ResetPasswordRequestFromJson(
-  Map<String, dynamic> json,
-) => ResetPasswordRequest(
-  type: (json['type'] as num?)?.toInt() ?? 1,
-  token: json['token'] as String,
-  password: json['password'] as String,
-  confirmPassword: json['confirmPassword'] as String,
-);
+        Map<String, dynamic> json) =>
+    ResetPasswordRequest(
+      type: (json['type'] as num?)?.toInt() ?? 1,
+      token: json['token'] as String,
+      password: json['password'] as String,
+      confirmPassword: json['confirmPassword'] as String,
+    );
 
 Map<String, dynamic> _$ResetPasswordRequestToJson(
-  ResetPasswordRequest instance,
-) => <String, dynamic>{
-  'type': instance.type,
-  'token': instance.token,
-  'password': instance.password,
-  'confirmPassword': instance.confirmPassword,
-};
+        ResetPasswordRequest instance) =>
+    <String, dynamic>{
+      'type': instance.type,
+      'token': instance.token,
+      'password': instance.password,
+      'confirmPassword': instance.confirmPassword,
+    };
 
 UploadFileResponse _$UploadFileResponseFromJson(Map<String, dynamic> json) =>
     UploadFileResponse(
       path: json['path'] as String,
       name: json['name'] as String,
+      size: (json['size'] as num?)?.toInt(),
+      type: json['type'] as String?,
+      thumbnail: json['thumbnail'] as String?,
     );
 
 Map<String, dynamic> _$UploadFileResponseToJson(UploadFileResponse instance) =>
-    <String, dynamic>{'path': instance.path, 'name': instance.name};
-
-AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
-    AddSiteRequest(
-      siteId: json['siteId'] as String?,
-      name: json['name'] as String,
-      email: json['email'] as String,
-      password: json['password'] as String,
-      mobile: json['mobile'] as String,
-      city: json['city'] as String,
-      state: json['state'] as String,
-      country: json['country'] as String,
-      countryId: json['countryId'] as String,
-      stateId: json['stateId'] as String,
-      cityId: json['cityId'] as String,
-      address: json['address'] as String,
-    );
-
-Map<String, dynamic> _$AddSiteRequestToJson(AddSiteRequest instance) =>
     <String, dynamic>{
-      if (instance.siteId case final value?) 'siteId': value,
+      'path': instance.path,
       'name': instance.name,
-      'email': instance.email,
-      'password': instance.password,
-      'mobile': instance.mobile,
-      'city': instance.city,
-      'state': instance.state,
-      'country': instance.country,
-      'address': instance.address,
-      'countryId': instance.countryId,
-      'stateId': instance.stateId,
-      'cityId': instance.cityId,
+      'size': instance.size,
+      'type': instance.type,
+      'thumbnail': instance.thumbnail,
     };

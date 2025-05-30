@@ -6,27 +6,64 @@ part of 'visitor_model.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+VisitorModel _$VisitorModelFromJson(Map<String, dynamic> json) => VisitorModel(
+      data: (json['data'] as List<dynamic>?)
+          ?.map((e) => VisitorData.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$VisitorModelToJson(VisitorModel instance) =>
+    <String, dynamic>{
+      'data': instance.data,
+    };
+
 VisitorData _$VisitorDataFromJson(Map<String, dynamic> json) => VisitorData(
-  id: json['_id'] as String,
-  fullName: json['fullName'] as String,
-  mobileNumber: json['mobileNumber'] as String,
-  purposeOfVisit: json['purposeOfVisit'] as String,
-  dateTime: DateTime.parse(json['dateTime'] as String),
-  vehicleType: json['vehicleType'] as String,
-  vehicleNumber: json['vehicleNumber'] as String,
-  createdAt: parseUtcDateTime(json['createdAt'] as String),
-  updatedAt: parseUtcDateTime(json['updatedAt'] as String),
-);
+      id: json['_id'] as String,
+      guard: json['guard'] == null
+          ? null
+          : Guard.fromJson(json['guard'] as Map<String, dynamic>),
+      site: json['site'] == null
+          ? null
+          : Guard.fromJson(json['site'] as Map<String, dynamic>),
+      name: json['name'] as String?,
+      mobile: json['mobile'] as String?,
+      checkIn: json['checkIn'] == null
+          ? null
+          : DateTime.parse(json['checkIn'] as String),
+      checkOut: json['checkOut'] == null
+          ? null
+          : DateTime.parse(json['checkOut'] as String),
+      vehicleNo: json['vehicleNo'] as String?,
+      purpose: (json['purpose'] as num?)?.toInt(),
+      notes: json['notes'] as String?,
+    );
 
 Map<String, dynamic> _$VisitorDataToJson(VisitorData instance) =>
     <String, dynamic>{
       '_id': instance.id,
-      'fullName': instance.fullName,
-      'mobileNumber': instance.mobileNumber,
-      'purposeOfVisit': instance.purposeOfVisit,
-      'dateTime': instance.dateTime.toIso8601String(),
-      'vehicleType': instance.vehicleType,
-      'vehicleNumber': instance.vehicleNumber,
-      'createdAt': toUtcDateTimeString(instance.createdAt),
-      'updatedAt': toUtcDateTimeString(instance.updatedAt),
+      'guard': instance.guard,
+      'site': instance.site,
+      'name': instance.name,
+      'mobile': instance.mobile,
+      'checkIn': instance.checkIn?.toIso8601String(),
+      'checkOut': instance.checkOut?.toIso8601String(),
+      'vehicleNo': instance.vehicleNo,
+      'purpose': instance.purpose,
+      'notes': instance.notes,
+    };
+
+Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(
+      id: json['id'] as String?,
+      name: json['name'] as String?,
+      email: json['email'] as String?,
+      mobile: json['mobile'] as String?,
+      profileImage: json['profileImage'],
+    );
+
+Map<String, dynamic> _$GuardToJson(Guard instance) => <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'email': instance.email,
+      'mobile': instance.mobile,
+      'profileImage': instance.profileImage,
     };

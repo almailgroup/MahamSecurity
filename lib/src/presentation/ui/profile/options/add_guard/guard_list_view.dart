@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/add_guard/logic/guard_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/logic/guard_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/guard_list_bloc.dart';
 
@@ -43,110 +46,127 @@ class _GuardListScreenState extends State<_GuardListScreen> {
   Widget build(BuildContext context) {
     final list = context.select<GuardListBloc, List<GuardResponseData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
-    /* final localizations = context.localizations;
-
-    bool showPlaceholders = context.select<GuardListBloc, bool>(
-      (value) => !value.state.loading && !value.state.hasData,
-    );*/
+    final localizations = context.localizations;
+    final state = context.read<GuardListBloc>().state;
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: 'Guard List',
-        action: [
-          IconButton(onPressed: () => context.push('${context.currentPath}/guard-entry'), icon: const Icon(Icons.add)),
-        ],
-      ),
+      appBar: CustomAppBar(title: localizations.guardListTitle),
       body:
-      /*showPlaceholders
+          (list.isEmpty || state.loading)
               ? EmptyStateView<GuardListBloc>(
-                onRetry: () => context.read<GuardListBloc>().add(const FetchGuardList()),
-                placeholder: SafeArea(
-                  minimum: const EdgeInsets.all(Spacing.xLarge),
-                  child: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-                    title: localizations.emptyGuardTitle,
-                    description: localizations.emptyGuardDescription,
-                  ),
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const GuardItemShimmer(),
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
+                ),
+                onRetry: () => context.read<GuardListBloc>().fetchListData(1),
+                placeholder: EmptyDataView(
+                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                  title: localizations.emptyGuardTitle,
+                  description: localizations.addGuardDesc,
                 ),
               )
-              :*/
-      SafeArea(
-        top: false,
-        child: Scrollbar(
-          child: RefreshIndicator(
-            displacement: mediaQueryPadding.top + Spacing.small,
-            onRefresh: () {
-              context.read<GuardListBloc>().add(const RefreshPaginationList());
-              return Future.value();
-            },
-            child: LoadMoreListener(
-              onScrollToEnd: () => context.read<GuardListBloc>().add(const LoadMorePaginationList()),
-              child: Builder(
-                builder: (context) {
-                  return CustomScrollView(
-                    slivers: [
-                      const SliverGap(Spacing.large),
-                      SliverGuardList(
-                        itemCount: list.length,
-                        itemBuilder:
-                            (context, index) => GuardItemView(
-                              data: list[index],
-                              onTapDelete: () {
-                                onDeleteGuard(context, onTap: () {
-                                  context.pop();
-                                  context.read<GuardListBloc>().onDeleteGuard(guardId: list[index].id ?? '');
-                                });
-                              },
-                              onTapEdit: () {
-                                onEditGuard(context, onTap: (){
-                                  context.pop();
-                                  context.push(
-                                    '${context.currentPath}/guard-entry',
-                                    extra: GuardResponseData(
-                                      id: list[index].id,
-                                      name: list[index].name,
-                                      email: list[index].email,
-                                      mobile: list[index].mobile,
-                                      profileImage: list[index].profileImage,
-                                      isActive: list[index].isActive,
-                                      address: list[index].address,
-                                      createdAt: list[index].createdAt,
-                                      guard: list[index].guard,
-                                      guardType: list[index].guardType,
-                                      guardDocuments: list[index].guardDocuments,
-                                    ),
-                                  );
-
-                                });
-                              },
-                            ),
-                      ),
-                      Builder(
+              : SafeArea(
+                top: false,
+                child: Scrollbar(
+                  child: RefreshIndicator(
+                    displacement: mediaQueryPadding.top + Spacing.small,
+                    onRefresh: () {
+                      context.read<GuardListBloc>().add(const RefreshPaginationList());
+                      return Future.value();
+                    },
+                    child: LoadMoreListener(
+                      onScrollToEnd: () => context.read<GuardListBloc>().add(const LoadMorePaginationList()),
+                      child: Builder(
                         builder: (context) {
-                          final loading = context.select<GuardListBloc, bool>((value) => value.state.loading);
-
-                          return SliverVisibility(
-                            visible: loading,
-                            sliver: SliverMainAxisGroup(
-                              slivers: <Widget>[
-                                if (list.isNotEmpty) const SliverGap(Spacing.normal),
-                                SliverGuardList(
-                                  itemCount: 10,
-                                  itemBuilder: (context, index) => const GuardItemShimmer(),
-                                ),
-                              ],
-                            ),
+                          return CustomScrollView(
+                            slivers: [
+                              const SliverGap(Spacing.large),
+                              SliverGuardList(
+                                itemCount: list.length,
+                                itemBuilder:
+                                    (context, index) => GuardItemView(
+                                      data: list[index],
+                                      onTapDelete: () {
+                                        if (list[index].isActive == ActiveStatus.inactive.value) {
+                                          showErrorMessage(context: context, content: localizations.activeGuardDesc);
+                                          return;
+                                        }
+                                        onDeleteGuard(
+                                          context,
+                                          onTap: () {
+                                            context.pop();
+                                            context.read<GuardListBloc>().add(
+                                              DeleteGuardList(list[index].id.toString()),
+                                            );
+                                          },
+                                        );
+                                      },
+                                      onTapEdit: () {
+                                        context
+                                            .push(
+                                              '${context.currentPath}/guard-entry',
+                                              extra: GuardResponseData(
+                                                id: list[index].id,
+                                                moduleType: FormActionType.edit.value,
+                                                name: list[index].name,
+                                                email: list[index].email,
+                                                mobile: list[index].mobile,
+                                                profileImage: list[index].profileImage,
+                                                isActive: list[index].isActive,
+                                                address: list[index].address,
+                                                createdAt: list[index].createdAt,
+                                                guard: list[index].guard,
+                                                guardType: list[index].guardType,
+                                                guardDocuments: list[index].guardDocuments,
+                                              ),
+                                            )
+                                            .then((value) {
+                                              if (value == true && context.mounted) {
+                                                context.read<GuardListBloc>().add(const RefreshPaginationList());
+                                              }
+                                            });
+                                      },
+                                      onTapActiveInactive: () {
+                                        onActiveInActiveGuard(
+                                          context,
+                                          onTap: () {
+                                            context.pop();
+                                            context.read<GuardListBloc>().add(
+                                              ActiveDeActiveGuardList(list[index].id.toString(), index),
+                                            );
+                                          },
+                                          isActive: list[index].isActive == ActiveStatus.active.value,
+                                        );
+                                      },
+                                    ),
+                              ),
+                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                            ],
                           );
                         },
                       ),
-                      SliverGap(mediaQueryPadding.bottom + Spacing.normal),
-                    ],
-                  );
-                },
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
+      floatingActionButton: CommonFloatingButton(
+        onPressed:
+            () => context
+                .push(
+                  '${context.currentPath}/guard-entry',
+                  extra: GuardResponseData(moduleType: FormActionType.add.value),
+                )
+                .then((value) {
+                  if (value == true && context.mounted) {
+                    context.read<GuardListBloc>().add(const RefreshPaginationList());
+                  }
+                }),
       ),
     );
   }

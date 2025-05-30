@@ -7,6 +7,9 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
+import 'package:security_saas/src/data/repository/instruction_repository.dart';
+import 'package:security_saas/src/data/repository/setting_repository.dart';
+import 'package:security_saas/src/data/repository/shifting_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 
 import 'src/core/core.dart';
@@ -70,11 +73,25 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
             ),
             RepositoryProvider(
               create: (context) {
-                return GuardRepository(
-                  localStorageService: dependencyHelper.get(),
-                  apiClientService: dependencyHelper.get(),
-                  firebaseService: dependencyHelper.get(),
-                );
+                return GuardRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return ShiftingRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return InstructionRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return SettingRepository(apiClientService: dependencyHelper.get());
               },
               dispose: (value) => value.dispose(),
             ),

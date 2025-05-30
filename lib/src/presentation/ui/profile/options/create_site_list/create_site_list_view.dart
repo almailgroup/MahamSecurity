@@ -3,15 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/logic/create_site_list_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/logic/create_site_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/create_site_list_bloc.dart';
 
@@ -45,31 +48,30 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
     final list = context.select<CreateSiteListBloc, List<SiteData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<CreateSiteListBloc>().state;
+    final l10n = context.localizations;
+
     return Scaffold(
-      appBar: CustomAppBar(
-        title: 'Create Site List',
-        action: [
-          IconButton(
-            onPressed:
-                () => context.push(
-                  '${context.currentPath}/add-site',
-                  extra: AddSiteArgs(moduleType: AddSiteType.add.value),
-                ),
-            icon: const SvgImageFromAsset(SvgIcons.icnAddCircle),
-          ),
-          const Gap(Spacing.small),
-        ],
-      ),
+      appBar: CustomAppBar(title: l10n.siteList),
       body:
           (list.isEmpty || state.loading)
               ? EmptyStateView<CreateSiteListBloc>(
                 onRetry: () => context.read<CreateSiteListBloc>().fetchListData(1),
-                placeholder: const SafeArea(
-                  minimum: EdgeInsets.all(Spacing.xLarge),
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const SiteItemShimmer(),
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
+                ),
+                placeholder: SafeArea(
+                  minimum: const EdgeInsets.all(Spacing.xLarge),
                   child: EmptyDataView(
-                    // icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-                    title: 'No site yet.',
-                    description: 'Add site using the top right button',
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: l10n.noSiteYet,
+                    description: l10n.addSiteUsingTheBottomRightButton,
                   ),
                 ),
               )
@@ -89,36 +91,31 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                           return CustomScrollView(
                             slivers: [
                               const SliverGap(Spacing.large),
-                              Builder(
-                                builder: (context) {
-                                  final loading = state.loading;
-                                  return SliverVisibility(
-                                    visible: loading,
-                                    sliver: SliverMainAxisGroup(
-                                      slivers: <Widget>[
-                                        if (list.isNotEmpty) const SliverGap(Spacing.normal),
-                                        SliverSiteList(
-                                          itemCount: 10,
-                                          itemBuilder: (context, index) => const SiteItemShimmer(),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
+                              // Builder(
+                              //   builder: (context) {
+                              //     final loading = state.loading;
+                              //     return SliverVisibility(
+                              //       visible: loading,
+                              //       sliver: SliverMainAxisGroup(
+                              //         slivers: <Widget>[
+                              //           if (list.isNotEmpty) const SliverGap(Spacing.normal),
+                              //           SliverSiteList(
+                              //             itemCount: 10,
+                              //             itemBuilder: (context, index) => const SiteItemShimmer(),
+                              //           ),
+                              //         ],
+                              //       ),
+                              //     );
+                              //   },
+                              // ),
                               SliverSiteList(
                                 itemCount: list.length,
                                 itemBuilder: (context, index) {
-                                  final result = splitPhoneNumber(list[index].mobile ?? '');
-
                                   return SiteItemView(
                                     data: list[index],
                                     onTapEdit: () {
-                                      onEditMarkOrNote(
-                                        context,
-                                        onTap: () {
-                                          context.pop();
-                                          context.push(
+                                      context
+                                          .push(
                                             '${context.currentPath}/add-site',
                                             extra: AddSiteArgs(
                                               siteId: list[index].id,
@@ -133,37 +130,34 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                               state: list[index].address?.state,
                                               street: list[index].address?.street,
                                               country: list[index].address?.country,
-                                              password: 'Test@123',
-                                              mobileCode: result['countryCode'],
                                             ),
-                                          );
-                                        },
-                                      );
+                                          )
+                                          .then((value) {
+                                            if (value == true && context.mounted) {
+                                              context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
+                                            }
+                                          });
                                     },
                                     onTapDelete: () {
-                                      onDeleteMarkOrNote(
+                                      onDeleteSite(
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<CreateSiteListBloc>().onDeleteSites(siteId: list[index].id).then(
-                                            (value) {
-                                              if (context.mounted) {
-                                                context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
-                                              }
-                                            },
-                                          );
+                                          context.read<CreateSiteListBloc>().add(DeleteSiteList(list[index].id));
                                         },
                                       );
                                     },
                                     onTapActiveInactive: () {
-                                      context
-                                          .read<CreateSiteListBloc>()
-                                          .activeInactiveSite(siteId: list[index].id)
-                                          .then((value) {
-                                            if (context.mounted) {
-                                              context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
-                                            }
-                                          });
+                                      onActiveInActiveSite(
+                                        context,
+                                        onTap: () {
+                                          context.pop();
+                                          context.read<CreateSiteListBloc>().add(
+                                            ActiveDeActiveSiteList(list[index].id, index),
+                                          );
+                                        },
+                                        isActive: list[index].isActive == ActiveStatus.active.value,
+                                      );
                                     },
                                   );
                                 },
@@ -203,6 +197,16 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                   ),
                 ),
               ),
+      floatingActionButton: CommonFloatingButton(
+        onPressed:
+            () => context
+                .push('${context.currentPath}/add-site', extra: AddSiteArgs(moduleType: AddSiteType.add.value))
+                .then((value) {
+                  if (value == true && context.mounted) {
+                    context.read<CreateSiteListBloc>().add(const RefreshPaginationList());
+                  }
+                }),
+      ),
     );
   }
 }

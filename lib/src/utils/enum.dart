@@ -32,3 +32,21 @@ enum UserType {
   const UserType(this.value, this.name);
 }
 
+enum ActiveStatus {
+  active(1, 'Active'),
+  inactive(2, 'In-Active');
+
+  final int value;
+  final String title;
+
+  const ActiveStatus(this.value, this.title);
+}
+
+enum FormActionType {
+  add('Add'),
+  edit('Edit');
+
+  final String? value;
+
+  const FormActionType(this.value);
+}

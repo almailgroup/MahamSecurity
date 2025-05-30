@@ -34,6 +34,7 @@ GuardResponseData _$GuardResponseDataFromJson(Map<String, dynamic> json) =>
           (json['guardDocuments'] as List<dynamic>?)
               ?.map((e) => GuardDocument.fromJson(e as Map<String, dynamic>))
               .toList(),
+      moduleType: json['moduleType'] as String?,
     );
 
 Map<String, dynamic> _$GuardResponseDataToJson(GuardResponseData instance) =>
@@ -42,6 +43,7 @@ Map<String, dynamic> _$GuardResponseDataToJson(GuardResponseData instance) =>
       'name': instance.name,
       'email': instance.email,
       'mobile': instance.mobile,
+      'moduleType': instance.moduleType,
       'profileImage': instance.profileImage,
       'isActive': instance.isActive,
       'address': instance.address,
@@ -55,6 +57,7 @@ Address _$AddressFromJson(Map<String, dynamic> json) => Address(
   fullAddress: json['fullAddress'] as String?,
   country: json['country'] as String?,
   state: json['state'] as String?,
+  city: json['city'] as String?,
   street: json['street'] as String?,
   zipCode: json['zipCode'] as String?,
 );
@@ -63,6 +66,7 @@ Map<String, dynamic> _$AddressToJson(Address instance) => <String, dynamic>{
   'fullAddress': instance.fullAddress,
   'country': instance.country,
   'state': instance.state,
+  'city': instance.city,
   'street': instance.street,
   'zipCode': instance.zipCode,
 };

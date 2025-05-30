@@ -46,4 +46,30 @@ final class SiteData extends BaseEntity {
   ];
 
   Map<String, dynamic> toJson() => _$SiteDataToJson(this);
+
+  SiteData copyWith({
+    String? name,
+    String? mobile,
+    String? email,
+    String? profileImage,
+    String? expiryDate,
+    int? isActive,
+    AddressModel? address,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? id,
+  }) {
+    return SiteData(
+      name: name ?? this.name,
+      mobile: mobile ?? this.mobile,
+      email: email ?? this.email,
+      profileImage: profileImage ?? this.profileImage,
+      expiryDate: expiryDate ?? this.expiryDate,
+      isActive: isActive ?? this.isActive,
+      address: address ?? this.address,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      id: id ?? this.id,
+    );
+  }
 }

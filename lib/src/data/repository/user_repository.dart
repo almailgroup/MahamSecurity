@@ -88,7 +88,7 @@ final class UserRepository extends BaseRepository {
     _userStreamController.add(null);
   }
 
-  Future<List<UploadFileResponse>> uploadFiles({required XFile upload, required String type,}) async {
+  Future<List<UploadFileResponse>> uploadFiles({required XFile upload, required String type}) async {
     try {
       final bytes = await upload.readAsBytes();
       final mimeType = mime.lookupMimeType(upload.name);
@@ -108,18 +108,14 @@ final class UserRepository extends BaseRepository {
     }
   }
 
-  Future<List<UploadFileResponse>> uploadMultipleFiles({required List<dynamic> files, required String type,}) async {
+  Future<List<UploadFileResponse>> uploadMultipleFiles({required List<dynamic> files, required String type}) async {
     try {
       List<MultipartFile> multipartFiles = [];
       await Future.forEach(files, (file) async {
         multipartFiles.add(await getMultipartFile(file));
       });
-      Map<String, dynamic> data = {
-        'files': multipartFiles,
-      };
-      Log.debug('Multipart Files ${multipartFiles.length}');
-      final formData = FormData.fromMap({'upload': data, 'type': type});
-
+      Map<String, dynamic> data = {'type': type, 'upload': multipartFiles};
+      final formData = FormData.fromMap(data);
       final response = await _apiClientService.uploadProfilePicture(formData);
       return response;
     } catch (error, stackTrace) {
@@ -145,11 +141,13 @@ final class UserRepository extends BaseRepository {
       final filePath = file.path;
       final String? mimeType = mime.lookupMimeType(filePath.toString());
       final mediaType = mimeType == null ? null : MediaType.parse(mimeType);
-      return MultipartFile.fromFile(filePath.toString(), filename: path.basename(filePath.toString()), contentType: mediaType);
+      return MultipartFile.fromFile(
+        filePath.toString(),
+        filename: path.basename(filePath.toString()),
+        contentType: mediaType,
+      );
     }
   }
-
-
 
   Future<void> deletePreviousProfilePicture({required String filePath}) async {
     try {

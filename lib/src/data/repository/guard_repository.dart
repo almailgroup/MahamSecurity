@@ -1,17 +1,17 @@
 import 'dart:async';
+
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/guard_model.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
+import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 import 'package:security_saas/src/utils/constants.dart';
 
+import '../services/network/request/guard.dart';
+import '../services/network/response/visitor.dart';
+
 final class GuardRepository extends BaseRepository {
-  GuardRepository({
-    required LocalStorageService localStorageService,
-    required ApiClientService apiClientService,
-    required FirebaseService firebaseService,
-  }) : _apiClientService = apiClientService;
+  GuardRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
   Future<List<GuardResponseData>> getGuardList({int page = 1, int limit = AppConstants.pageSize}) async {
@@ -49,6 +49,15 @@ final class GuardRepository extends BaseRepository {
     }
   }
 
+  Future<bool> removeFile({String path = ''}) async {
+    try {
+      await _apiClientService.removeFile(path);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<bool> addGuard({
     required String name,
     required String email,
@@ -71,7 +80,7 @@ final class GuardRepository extends BaseRepository {
     required String cityId,
     required List<double> coordinates,
     required String notes,
-    required List<GuardDocument> guardDocument,
+    required List<UploadFileResponse> guardDocument,
   }) async {
     try {
       await _apiClientService.addGuard(
@@ -99,6 +108,7 @@ final class GuardRepository extends BaseRepository {
           coordinates: coordinates,
           address: address,
           guardDocument: guardDocument,
+          language: 'en',
         ),
       );
       return true;
@@ -112,7 +122,6 @@ final class GuardRepository extends BaseRepository {
     required String id,
     required String email,
     required String mobile,
-    required String password,
     required String gender,
     required String dateOfBirth,
     required String height,
@@ -131,7 +140,8 @@ final class GuardRepository extends BaseRepository {
     required String cityId,
     required List<double> coordinates,
     required String notes,
-    required List<GuardDocument> guardDocument,
+    required List<UploadFileResponse> guardDocument,
+    required List<dynamic> removeSelectedIds,
   }) async {
     try {
       await _apiClientService.updateGuard(
@@ -140,7 +150,6 @@ final class GuardRepository extends BaseRepository {
           name: name,
           email: email,
           mobile: mobile,
-          password: password,
           gender: gender,
           dateOfBirth: dateOfBirth,
           height: height,
@@ -160,9 +169,94 @@ final class GuardRepository extends BaseRepository {
           coordinates: coordinates,
           address: address,
           guardDocument: guardDocument,
+          removeDocument: removeSelectedIds,
         ),
       );
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> createVisitor({
+    required String name,
+    required String mobile,
+    // required String checkIn,
+    // required String checkOut,
+    required String vehicleNo,
+    required int purpose,
+    String? notes,
+    required String site,
+  }) async {
+    try {
+      await _apiClientService.addVisitor(
+        VisitorRequest(
+          name: name,
+          mobile: mobile,
+          // checkIn: checkIn,
+          // checkOut: checkOut,
+          vehicleNo: vehicleNo,
+          purpose: purpose,
+          notes: notes,
+          site: site,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<VisitorData>> getVisitorList({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getVisitorList(PaginationRequest(page: page, limit: limit));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateVisitor({
+    required String visitorId,
+    required String name,
+    required String vehicleNo,
+    required String mobile,
+    required String checkIn,
+    required String checkOut,
+    required String notes,
+    required int purpose,
+  }) async {
+    try {
+      await _apiClientService.updateVisitor(
+        VisitorRequest(
+          visitorId: visitorId,
+          name: name,
+          vehicleNo: vehicleNo,
+          mobile: mobile,
+          checkIn: checkIn,
+          checkOut: checkOut,
+          notes: notes,
+          purpose: purpose,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<VisitorRunningScheduleData?> getRunningSchedule() async {
+    try {
+      final result = await _apiClientService.getRunningSchedule();
+      return result;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<void> deleteVisitor({required String visitorId}) async {
+    try {
+      await _apiClientService.deleteVisitor(DeleteVisitorRequest(visitorId: visitorId));
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

@@ -4,7 +4,6 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/email_mobile.dart';
 import 'package:security_saas/src/utils/validator.dart';
 
 import 'login_state.dart';

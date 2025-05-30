@@ -3,12 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
+import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/common_card.dart';
-import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 Widget iconTextRow({required IconData icon, required String text, required Color color, required Color textColor}) {
   return Padding(
@@ -46,11 +45,19 @@ class SliverGuardList extends StatelessWidget {
 }
 
 class GuardItemView extends StatelessWidget {
-  const GuardItemView({super.key, required this.data, required this.onTapEdit, required this.onTapDelete});
+  const GuardItemView({
+    super.key,
+    required this.data,
+    required this.onTapEdit,
+    required this.onTapDelete,
+    required this.onTapActiveInactive,
+  });
 
   final GuardResponseData data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapDelete;
+  final VoidCallback onTapActiveInactive;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
@@ -61,56 +68,110 @@ class GuardItemView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
           child: CommonCard(
-            padding: PaddingValue.medium,
             child: Column(
-              spacing: Spacing.small,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Spacing.normal,
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: Colors.blueAccent,
-                      child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(data.name ?? '', style: context.textTheme.titleMedium),
-                          CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                          iconTextRow(
-                            icon: Icons.phone,
-                            text: data.mobile ?? '',
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurfaceVariant,
-                          ),
-                          iconTextRow(
-                            icon: Icons.email,
-                            text: data.email ?? '',
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurfaceVariant,
-                          ),
-                          iconTextRow(
-                            icon: Icons.info,
-                            text: (data.guard?.notes ?? '').toString(),
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurfaceVariant,
-                          ),
-                          iconTextRow(
-                            icon: Icons.access_time,
-                            text: (data.guard?.joinDate ?? DateTime.now()).toLocalString('yyyy-MM-dd'),
-                            color: colorScheme.primary,
-                            textColor: colorScheme.onSurfaceVariant,
-                          ),
-                        ],
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: Spacing.normal,
+                    end: Spacing.normal,
+                    top: Spacing.normal,
+                    bottom: Spacing.normal,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Spacing.normal,
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: Colors.blueAccent,
+                        child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
+                                const Gap(Spacing.xSmall),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      height: 8,
+                                      width: 8,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color:
+                                            data.isActive == ActiveStatus.active.value
+                                                ? StatusColor.of(context).success
+                                                : context.colorScheme.error,
+                                      ),
+                                    ),
+                                    const Gap(Spacing.xSmall),
+                                    Text(
+                                      data.isActive == ActiveStatus.active.value
+                                          ? ActiveStatus.active.title
+                                          : ActiveStatus.inactive.title,
+                                      style: context.textTheme.bodyMedium?.copyWith(
+                                        color:
+                                            data.isActive == ActiveStatus.active.value
+                                                ? StatusColor.of(context).success.applyOpacity(0.6)
+                                                : context.colorScheme.error.applyOpacity(0.6),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                            iconTextRow(
+                              icon: Icons.phone,
+                              text: data.mobile ?? '',
+                              color: colorScheme.primary,
+                              textColor: colorScheme.onSurfaceVariant,
+                            ),
+                            iconTextRow(
+                              icon: Icons.email,
+                              text: data.email ?? '',
+                              color: colorScheme.primary,
+                              textColor: colorScheme.onSurfaceVariant,
+                            ),
+                            iconTextRow(
+                              icon: Icons.info,
+                              text: (data.guard?.notes ?? '').toString(),
+                              color: colorScheme.primary,
+                              textColor: colorScheme.onSurfaceVariant,
+                            ),
+                            iconTextRow(
+                              icon: Icons.access_time,
+                              text: (data.guard?.joinDate ?? DateTime.now()).toLocalString('yyyy-MM-dd'),
+                              color: colorScheme.primary,
+                              textColor: colorScheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
-
+                TextButton(
+                  style: ButtonStyle(
+                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                    fixedSize: WidgetStatePropertyAll(Size(context.width, 40)),
+                  ),
+                  onPressed: onTapActiveInactive,
+                  child: Text(
+                    data.isActive == ActiveStatus.active.value
+                        ? ActiveStatus.inactive.title
+                        : ActiveStatus.active.title,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
+                    ),
+                  ),
+                ),
+                const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
                     Expanded(
@@ -153,28 +214,52 @@ class GuardItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: CommonCard(
-            child: ListTile(
-              leading: IconShimmer(),
-              titleAlignment: ListTileTitleAlignment.titleHeight,
-              title: TextShimmer(),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextShimmer(width: 100),
-                  Gap(4),
-                  TextShimmer(width: 140),
-                  Gap(4),
-                  TextShimmer(width: 120),
-                  Gap(4),
-                  TextShimmer(width: 120),
-                  Gap(4),
-                  TextShimmer(width: 120),
-                ],
+        child: const CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(Spacing.normal),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconShimmer(),
+                    Gap(Spacing.normal),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: TextShimmer(width: 120)),
+                              Gap(Spacing.small),
+                              TextShimmer(width: 60),
+                            ],
+                          ),
+                          CommonDivider(paddingSize: Spacing.xSmall),
+                          TextShimmer(width: 140),
+                          TextShimmer(width: 180),
+                          TextShimmer(width: 160),
+                          TextShimmer(width: 100),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(padding: EdgeInsets.symmetric(vertical: 8), child: TextShimmer(width: 100)),
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: Spacing.medium),
+                child: Row(
+                  children: [
+                    Expanded(child: Center(child: TextShimmer(width: 100))),
+                    SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(child: Center(child: TextShimmer(width: 100))),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -217,15 +302,17 @@ Future<void> onDeleteGuard(BuildContext context, {required VoidCallback onTap}) 
   );
 }
 
-Future<void> onEditGuard(BuildContext context, {required VoidCallback onTap}) async {
+Future<void> onActiveInActiveGuard(BuildContext context, {required VoidCallback onTap, required bool isActive}) async {
   final localizations = context.localizations;
   await showDialog<void>(
     context: context,
     builder: (context) {
       return CustomAlertDialog(
         // icon: LottieBuilder.asset(LottieFiles., fit: BoxFit.cover),
-        title: 'Edit',
-        description: 'Are you sure want to edit?',
+        title: isActive ? localizations.inactiveGuard : localizations.activeGuard,
+        description: localizations.activeInactiveGuardDesc(
+          isActive ? localizations.inActiveThisGuard : localizations.activeThisGuard,
+        ),
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -242,7 +329,7 @@ Future<void> onEditGuard(BuildContext context, {required VoidCallback onTap}) as
               child: ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButtonPrimaryStyle(context),
-                child: const Text('Edit'),
+                child: Text(isActive ? localizations.inActive : localizations.active),
               ),
             ),
           ],
@@ -251,4 +338,3 @@ Future<void> onEditGuard(BuildContext context, {required VoidCallback onTap}) as
     },
   );
 }
-

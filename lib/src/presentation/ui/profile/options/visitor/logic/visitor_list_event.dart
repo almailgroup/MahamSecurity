@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:security_saas/src/core/core.dart';
 
 @immutable
 sealed class VisitorListEvent {
@@ -21,4 +22,9 @@ class MarkVisitorAsRead extends VisitorListEvent {
   final String notificationId;
 
   const MarkVisitorAsRead(this.notificationId);
+}
+class DeleteVisitor extends PaginationListEvent {
+  const DeleteVisitor(this.id);
+
+  final String id;
 }

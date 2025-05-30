@@ -33,9 +33,10 @@ class MainView extends StatelessWidget {
                 Widget child = switch (currentDrawerOption) {
                   MainNavDestination.home => const HomeView(),
                   MainNavDestination.tasks => const TasksView(),
-                  MainNavDestination.notification => const NotificationListScreen(),
+                  MainNavDestination.shift => const ShiftScreen(),
+                  MainNavDestination.instruction => const InstructionView(),
                   MainNavDestination.setting => const SettingsScreen(),
-                  MainNavDestination.shifting => const ShiftingView(),
+                  MainNavDestination.shifting => const ShiftingListView(fromHomeView: true),
                 };
                 return child;
               },

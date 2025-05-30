@@ -1,5 +1,5 @@
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
+import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 
 base class GuardListState extends PaginationListState<GuardResponseData> {
   const GuardListState({

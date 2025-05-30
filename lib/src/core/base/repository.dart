@@ -43,7 +43,7 @@ base class BaseRepository {
                       message: (responseData['error'] as Object?)?.also(
                         (message) => message is String ? message : null,
                       ),
-                      errors: (responseData['errors'] as Object?)?.also(
+                      errors: (responseData['error'] as Object?)?.also(
                         (errors) => errors is Map<String, dynamic> ? errors : null,
                       ),
                     );

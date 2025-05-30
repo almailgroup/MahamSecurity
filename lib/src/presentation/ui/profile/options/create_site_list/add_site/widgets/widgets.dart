@@ -3,20 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/common_drop_down.dart';
-import 'package:security_saas/src/presentation/components/common_input_field.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
-import 'package:security_saas/src/presentation/components/mobile_number_field.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/logic/add_site_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/logic/add_site_state.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 
 enum AddSiteType {
   add('Add'),
@@ -117,6 +115,9 @@ class AddSiteForm extends StatefulWidget {
   final String mobile;
   final String password;
   final String address;
+  final String country;
+  final String state;
+  final String city;
 
   const AddSiteForm({
     super.key,
@@ -125,6 +126,9 @@ class AddSiteForm extends StatefulWidget {
     required this.mobile,
     required this.address,
     required this.password,
+    required this.country,
+    required this.state,
+    required this.city,
   });
 
   @override
@@ -137,6 +141,9 @@ class _AddSiteFormState extends State<AddSiteForm> {
   late final TextEditingController _addressController;
   late final MobileNumberController _mobileController;
   late final TextEditingController _passwordController;
+  late final TextEditingController _countryController;
+  late final TextEditingController _stateController;
+  late final TextEditingController _cityController;
 
   @override
   void dispose() {
@@ -145,6 +152,9 @@ class _AddSiteFormState extends State<AddSiteForm> {
     _mobileController.dispose();
     _addressController.dispose();
     _passwordController.dispose();
+    _countryController.dispose();
+    _stateController.dispose();
+    _cityController.dispose();
     super.dispose();
   }
 
@@ -156,14 +166,17 @@ class _AddSiteFormState extends State<AddSiteForm> {
     _emailController = TextEditingController(text: isAdd ? '' : widget.email);
     _addressController = TextEditingController(text: isAdd ? '' : widget.address);
     _passwordController = TextEditingController(text: isAdd ? '' : widget.password);
+    _countryController = TextEditingController(text: isAdd ? '' : widget.country);
+    _stateController = TextEditingController(text: isAdd ? '' : widget.state);
+    _cityController = TextEditingController(text: isAdd ? '' : widget.city);
     String? countryCode;
     String? mobileNumber;
-    final phoneNumber = widget.mobile;
-    int spaceIndex = phoneNumber.indexOf(' ');
+    final phoneNumber = state.args?.mobile;
+    int spaceIndex = phoneNumber?.indexOf(' ') ?? 0;
 
     if (spaceIndex != -1) {
-      countryCode = phoneNumber.substring(1, spaceIndex);
-      mobileNumber = phoneNumber.substring(spaceIndex + 1);
+      countryCode = phoneNumber?.substring(1, spaceIndex);
+      mobileNumber = phoneNumber?.substring(spaceIndex + 1);
     }
 
     final country = CountryPickerHelper.getCountryByPhoneCode(countryCode ?? '');
@@ -181,13 +194,13 @@ class _AddSiteFormState extends State<AddSiteForm> {
     return AutofillGroup(
       child: Column(
         children: [
-          BlocSelector<AddSiteCubit, AddSiteState, UserNameInput>(
+          BlocSelector<AddSiteCubit, AddSiteState, ExtraTextInput>(
             selector: (state) => state.name,
             builder: (context, name) {
               return CommonTextField(
                 controller: _nameController,
-                hintText: 'Please enter full name',
-                inputFieldLabel: 'Full Name',
+                hintText: l10n.pleaseEnterSiteName,
+                inputFieldLabel: l10n.siteName,
                 onChanged: (value) => context.read<AddSiteCubit>().onNameChanged(value),
                 errorText: name.displayError?.getErrorMessage(context),
               );
@@ -225,27 +238,31 @@ class _AddSiteFormState extends State<AddSiteForm> {
               );
             },
           ),
-          const Gap(Spacing.medium),
-          BlocSelector<AddSiteCubit, AddSiteState, PasswordInput>(
-            selector: (state) => state.password,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _passwordController,
-                hintText: 'Please enter password',
-                inputFieldLabel: 'Password',
-                onChanged: (value) => context.read<AddSiteCubit>().onPasswordChanged(value),
-                errorText: description.displayError?.getErrorMessage(context),
-              );
-            },
-          ),
+          if (context.read<AddSiteCubit>().state.args?.moduleType == AddSiteType.add.value) ...[
+            const Gap(Spacing.medium),
+            InputFieldDecoration(
+              labelText: l10n.password,
+              child: BlocSelector<AddSiteCubit, AddSiteState, PasswordInput>(
+                selector: (state) => state.password,
+                builder: (context, description) {
+                  return PasswordTextField(
+                    controller: _passwordController,
+                    hintText: l10n.pleaseEnterPassword,
+                    onChanged: (value) => context.read<AddSiteCubit>().onPasswordChanged(value),
+                    errorText: description.displayError?.getErrorMessage(context),
+                  );
+                },
+              ),
+            ),
+          ],
           const Gap(Spacing.medium),
           BlocSelector<AddSiteCubit, AddSiteState, ExtraInput>(
             selector: (state) => state.address,
             builder: (context, description) {
               return CommonTextField(
                 controller: _addressController,
-                hintText: 'Please enter address',
-                inputFieldLabel: 'Address',
+                hintText: l10n.pleaseEnterAddress,
+                inputFieldLabel: l10n.address,
                 onChanged: (value) => context.read<AddSiteCubit>().onAddressChanged(value),
                 errorText: description.displayError?.getErrorMessage(context),
                 // suffixIcon: const SvgImageFromAsset(SvgIcons.icnLocation),
@@ -253,78 +270,168 @@ class _AddSiteFormState extends State<AddSiteForm> {
             },
           ),
           const Gap(Spacing.medium),
+          // BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput countryValue, List<CountryModel> countryList})>(
+          //   selector: (state) => (countryValue: state.country, countryList: state.countryList),
+          //   builder: (context, value) {
+          //     final countryValue = value.countryValue;
+          //     final countryList = value.countryList;
+          //     final items = countryList.map((e) => e.name ?? '').toList();
+          //     return CustomDropDown(
+          //       key: ValueKey(items.length),
+          //       labelText: l10n.country,
+          //       items: items,
+          //       value: countryValue.value,
+          //       onChanged: (value) {
+          //         context.read<AddSiteCubit>().onCountyChange();
+          //         context.read<AddSiteCubit>().onCountryChanged(value ?? '');
+          //         context.read<AddSiteCubit>().getStateList(value ?? '');
+          //       },
+          //       hintText: l10n.pleaseSelectCountry,
+          //     );
+          //   },
+          // ),
           BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput countryValue, List<CountryModel> countryList})>(
             selector: (state) => (countryValue: state.country, countryList: state.countryList),
             builder: (context, value) {
               final countryValue = value.countryValue;
               final countryList = value.countryList;
               final items = countryList.map((e) => e.name ?? '').toList();
-              return CustomDropDown(
-                key: ValueKey(items.length),
-                labelText: 'Country',
-                items: items,
-                value: countryValue.value,
-                onChanged: (value) {
-                  context.read<AddSiteCubit>().onCountryChanged(value ?? '');
-                  context.read<AddSiteCubit>().onCountyChange();
-                  context.read<AddSiteCubit>().getStateList(value ?? '');
+              return CommonTextField(
+                inputFieldLabel: l10n.country,
+                controller: _countryController,
+                readOnly: true,
+                hintText: l10n.pleaseSelectCountry,
+                onTap: () async {
+                  context
+                      .push(
+                        '${context.currentPath}/common-list',
+                        extra: CommonListArgs(data: items, title: 'Country List', selectedItem: countryValue.value),
+                      )
+                      .then((value) async {
+                        if (value != null) {
+                          if (context.mounted) {
+                            context.read<AddSiteCubit>().onCountryChanged(value.toString());
+
+                            ///setting the state variable guardCountry
+                            _countryController.text = value.toString();
+
+                            ///setting the controller text
+                            context.read<AddSiteCubit>().onCountryChangeClearData();
+
+                            ///clearing the city and the state list as country changed
+                            if (_stateController.text.isNotEmpty || _cityController.text.isNotEmpty) {
+                              _stateController.clear();
+                              _cityController.clear();
+                            }
+
+                            ///clearing the controllers for it to be empty after country change
+                            final stateEmpty = await context.read<AddSiteCubit>().getStateList(value.toString());
+                            if (stateEmpty) {
+                              _stateController.text = 'This country have no state';
+                              _cityController.text = 'This state have no city';
+                            }
+
+                            ///state api to be called after country selected
+                          }
+                        }
+                      });
                 },
-                hintText: 'Please select country',
+                textInputAction: TextInputAction.next,
+                onChanged: (value) => context.read<AddSiteCubit>().onCountryChanged(value),
               );
             },
           ),
           const Gap(Spacing.medium),
-          BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput stateValue, List<StateModel> stateList})>(
-            selector: (state) => (stateValue: state.state, stateList: state.stateList),
-            builder: (context, value) {
-              final stateValue = value.stateValue;
-              final stateList = value.stateList;
-              final items = stateList.map((e) => e.name ?? '').toList();
-              return CustomDropDown(
-                key: ValueKey(items.length),
-                labelText: 'State',
-                items: items,
-                value: stateValue.value,
-                onChanged: (value) {
-                  context.read<AddSiteCubit>().onStateChanged(value ?? '');
-                  context.read<AddSiteCubit>().getCityList(value ?? '');
-                },
-                hintText: 'Please select state',
-              );
-            },
+          IgnorePointer(
+            ignoring:
+                context.read<AddSiteCubit>().state.stateList.isEmpty &&
+                context.read<AddSiteCubit>().state.countryList.isNotEmpty,
+            child: BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput stateValue, List<StateModel> stateList})>(
+              selector: (state) => (stateValue: state.state, stateList: state.stateList),
+              builder: (context, value) {
+                final stateValue = value.stateValue;
+                final stateList = value.stateList;
+                final items = stateList.map((e) => e.name ?? '').toList();
+                return CommonTextField(
+                  inputFieldLabel: l10n.state,
+                  controller: _stateController,
+                  readOnly: true,
+                  hintText: l10n.pleaseSelectState,
+                  onTap: () async {
+                    context
+                        .push(
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(data: items, title: 'State List', selectedItem: stateValue.value),
+                        )
+                        .then((value) {
+                          if (value != null) {
+                            if (context.mounted) {
+                              context.read<AddSiteCubit>().onStateChanged(value.toString());
+                              _stateController.text = value.toString();
+                              context.read<AddSiteCubit>().onStateChangeClearData();
+                              if (_cityController.text.isNotEmpty) {
+                                _cityController.clear();
+                              }
+                              context.read<AddSiteCubit>().getCityList(value.toString());
+                            }
+                          }
+                        });
+                  },
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddSiteCubit>().onStateChanged(value),
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
-          BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput cityValue, List<CityModel> cityList})>(
-            selector: (state) => (cityValue: state.city, cityList: state.cityList),
-            builder: (context, value) {
-              final cityValue = value.cityValue;
-              final cityList = value.cityList;
-              final items = cityList.map((e) => e.name ?? '').toList();
-              return CustomDropDown(
-                key: ValueKey(items.length),
-                labelText: 'City',
-                items: items,
-                value: cityValue.value,
-                onChanged: (value) {
-                  context.read<AddSiteCubit>().onCityChanged(value ?? '');
-                },
-                hintText: 'Please select city',
-              );
-            },
+          IgnorePointer(
+            ignoring:
+                context.read<AddSiteCubit>().state.stateList.isEmpty &&
+                context.read<AddSiteCubit>().state.countryList.isNotEmpty,
+            child: BlocSelector<
+              AddSiteCubit,
+              AddSiteState,
+              ({ExtraInput cityValue, List<CityModel> cityList, ExtraInput stateValue})
+            >(
+              selector: (state) => (cityValue: state.city, cityList: state.cityList, stateValue: state.state),
+              builder: (context, value) {
+                final cityValue = value.cityValue;
+                final cityList = value.cityList;
+                final stateValue = value.stateValue;
+
+                final items = cityList.map((e) => e.name ?? '').toList();
+                return CommonTextField(
+                  inputFieldLabel: l10n.city,
+                  controller: _cityController,
+                  readOnly: true,
+                  hintText: l10n.pleaseSelectCity,
+                  onTap: () async {
+                    if (stateValue.value.isEmpty) {
+                      showErrorMessage(context: context, content: l10n.pleaseSelectStateFirst);
+                      return;
+                    }
+                    context
+                        .push(
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(data: items, title: l10n.cityList, selectedItem: cityValue.value),
+                        )
+                        .then((value) {
+                          if (value != null) {
+                            if (context.mounted) {
+                              context.read<AddSiteCubit>().onCityChanged(value.toString());
+                              _cityController.text = value.toString();
+                            }
+                          }
+                        });
+                  },
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddSiteCubit>().onCountryChanged(value),
+                );
+              },
+            ),
           ),
         ],
       ),
     );
-  }
-}
-
-Map<String, String> splitPhoneNumber(String input) {
-  // Remove the '+' and split by space
-  List<String> parts = input.replaceAll('+', '').split(' ');
-
-  if (parts.length == 2) {
-    return {'countryCode': parts[0], 'phoneNumber': parts[1]};
-  } else {
-    throw const FormatException('Invalid phone number format. Expected format: +<countryCode> <number>');
   }
 }

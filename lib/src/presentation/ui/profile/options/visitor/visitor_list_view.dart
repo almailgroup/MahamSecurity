@@ -5,15 +5,14 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/logic/pagination_list/pagination_list_event.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/common_card.dart';
-import 'package:security_saas/src/presentation/components/common_divider.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
-
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/visitor_list_bloc.dart';
 import 'logic/visitor_list_event.dart';
 
@@ -23,7 +22,12 @@ class VisitorListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => VisitorListBloc(userRepository: RepositoryProvider.of(context)),
+      create:
+          (context) => VisitorListBloc(
+            const VisitorListState(),
+            guardRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
       child: const _VisitorListView(),
     );
   }
@@ -34,33 +38,33 @@ class _VisitorListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final list = context.select<VisitorListBloc, List<VisitorData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
-    final localizations = context.localizations;
-
-    bool showPlaceholders = context.select<VisitorListBloc, bool>(
-      (value) => !value.state.loading && !value.state.hasData,
-    );
+    final state = context.read<VisitorListBloc>().state;
+    final l10n = context.localizations;
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: context.localizations.visitorScreenTitle,
-        action: [
-          IconButton(
-            onPressed: () => context.push('${context.currentPath}/visitor-entry'),
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
+      appBar: CustomAppBar(title: l10n.visitorScreenTitle),
       body:
-          showPlaceholders
+          (list.isEmpty || state.loading)
               ? EmptyStateView<VisitorListBloc>(
-                onRetry: () => context.read<VisitorListBloc>().add(const FetchVisitorList()),
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const VisitorItemShimmer(),
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
+                ),
+                onRetry: () => context.read<VisitorListBloc>().fetchListData(1),
                 placeholder: SafeArea(
                   minimum: const EdgeInsets.all(Spacing.xLarge),
                   child: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-                    title: localizations.emptyVisitorTitle,
-                    description: localizations.emptyVisitorDescription,
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: l10n.noVisitorFound,
+                    description: l10n.addVisitorUsingBottomRightButton,
                   ),
                 ),
               )
@@ -70,36 +74,73 @@ class _VisitorListView extends StatelessWidget {
                   child: RefreshIndicator(
                     displacement: mediaQueryPadding.top + Spacing.small,
                     onRefresh: () {
-                      context.read<VisitorListBloc>().add(const RefreshVisitorList());
+                      context.read<VisitorListBloc>().add(const RefreshPaginationList());
                       return Future.value();
                     },
                     child: LoadMoreListener(
-                      onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMoreVisitorList()),
+                      onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMorePaginationList()),
                       child: Builder(
                         builder: (context) {
-                          final visitors = context.select<VisitorListBloc, List<VisitorData>>(
-                            (value) => value.state.data,
-                          );
-
                           return CustomScrollView(
                             slivers: [
                               const SliverGap(Spacing.large),
-                              _SliverVisitorList(
-                                itemCount: visitors.length,
-                                itemBuilder: (context, index) => _VisitorItemView(data: visitors[index]),
+                              VisitorSiteList(
+                                itemCount: list.length,
+                                itemBuilder: (context, index) {
+                                  return VisitorItemView(
+                                    data: list[index],
+                                    onTapEdit: () {
+                                      context
+                                          .push(
+                                            '${context.currentPath}/visitor-entry',
+                                            extra: AddVisitorArgs(
+                                              moduleType: VisitorType.edit.value,
+                                              purpose: list[index].purpose,
+                                              notes: list[index].notes,
+                                              mobile: list[index].mobile,
+                                              name: list[index].name,
+                                              checkOut: list[index].checkOut,
+                                              checkIn: list[index].checkIn,
+                                              vehicleNo: list[index].vehicleNo,
+                                              visitorId: list[index].id,
+                                            ),
+                                          )
+                                          .then((value) {
+                                            if (value == true && context.mounted) {
+                                              return context.read<VisitorListBloc>().add(const RefreshPaginationList());
+                                            }
+                                          });
+                                    },
+                                    onTapDelete: () {
+                                      onDeleteSite(
+                                        context,
+                                        onTap: () {
+                                          context.pop();
+                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id));
+                                        },
+                                      );
+                                    },
+                                  );
+                                },
                               ),
+
+                              /// Pagination loader
                               Builder(
                                 builder: (context) {
                                   final loading = context.select<VisitorListBloc, bool>((value) => value.state.loading);
+                                  final reachAtEnd = context.select<VisitorListBloc, bool>(
+                                    (value) => value.state.reachAtEnd,
+                                  );
+
+                                  final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
 
                                   return SliverVisibility(
-                                    visible: loading,
-                                    sliver: SliverMainAxisGroup(
-                                      slivers: <Widget>[
-                                        if (visitors.isNotEmpty) const SliverGap(Spacing.normal),
-                                        _SliverVisitorList(
-                                          itemCount: 10,
-                                          itemBuilder: (context, index) => const _VisitorItemShimmer(),
+                                    visible: showLoaderMore,
+                                    sliver: const SliverMainAxisGroup(
+                                      slivers: [
+                                        SliverPadding(
+                                          padding: EdgeInsetsDirectional.symmetric(vertical: Spacing.xSmall),
+                                          sliver: SliverToBoxAdapter(child: LoadingIndicator()),
                                         ),
                                       ],
                                     ),
@@ -115,130 +156,29 @@ class _VisitorListView extends StatelessWidget {
                   ),
                 ),
               ),
-    );
-  }
-}
-
-class _SliverVisitorList extends StatelessWidget {
-  const _SliverVisitorList({required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverSafeArea(
-      top: false,
-      bottom: false,
-      // minimum: const EdgeInsets.symmetric(horizontal: Spacing.normal),
-      sliver: SliverList.separated(
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.large),
-      ),
-    );
-  }
-}
-
-class _VisitorItemView extends StatelessWidget {
-  const _VisitorItemView({required this.data});
-
-  final VisitorData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData(:colorScheme) = context.theme;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-          child: CommonCard(
-            padding: PaddingValue.medium,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Spacing.normal,
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Colors.blueAccent,
-                  child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(data.fullName, style: context.textTheme.titleMedium),
-                      CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                      iconTextRow(
-                        icon: Icons.phone,
-                        text: data.mobileNumber,
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                      iconTextRow(
-                        icon: Icons.info_outline,
-                        text: data.purposeOfVisit,
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                      iconTextRow(
-                        icon: Icons.directions_car,
-                        text: '${data.vehicleType} - ${data.vehicleNumber}',
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                      iconTextRow(
-                        icon: Icons.access_time,
-                        text: data.dateTime.toLocalString(),
-                        color: colorScheme.primary,
-                        textColor: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
+      floatingActionButton: CommonFloatingButton(
+        onPressed: () async {
+          final value = await context.read<VisitorListBloc>().getRunningSchedule();
+          if (!(value.site?.id.isNullOrEmpty ?? false) && context.mounted) {
+            context
+                .push(
+                  '${context.currentPath}/visitor-entry',
+                  extra: AddVisitorArgs(
+                    moduleType: VisitorType.add.value,
+                    visitorId: value.site?.id,
+                    checkIn: DateTime.now().toLocal(),
+                    checkOut: DateTime.now().toLocal(),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _VisitorItemShimmer extends StatelessWidget {
-  const _VisitorItemShimmer();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: LayoutConstraints.medium,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: CommonCard(
-            child: ListTile(
-              leading: IconShimmer(),
-              titleAlignment: ListTileTitleAlignment.titleHeight,
-              title: TextShimmer(),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextShimmer(width: 100),
-                  Gap(4),
-                  TextShimmer(width: 140),
-                  Gap(4),
-                  TextShimmer(width: 120),
-                  Gap(4),
-                  TextShimmer(width: 120),
-                  Gap(4),
-                  TextShimmer(width: 120),
-                ],
-              ),
-            ),
-          ),
-        ),
+                )
+                .then((value) {
+                  if (value == true && context.mounted) {
+                    return context.read<VisitorListBloc>().add(const RefreshPaginationList());
+                  }
+                });
+          } else if (context.mounted) {
+            showErrorMessage(context: context, content: "You can't add visitor");
+          }
+        },
       ),
     );
   }

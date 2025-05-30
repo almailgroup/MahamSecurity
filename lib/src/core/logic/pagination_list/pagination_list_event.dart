@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 @immutable
-sealed class PaginationListEvent {
+class PaginationListEvent {
   const PaginationListEvent();
 }
 

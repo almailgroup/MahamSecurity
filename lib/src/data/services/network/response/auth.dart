@@ -92,66 +92,18 @@ class ResetPasswordRequest extends Equatable {
 
 @JsonSerializable()
 class UploadFileResponse extends Equatable {
-  const UploadFileResponse({required this.path, required this.name});
+  const UploadFileResponse({required this.path, required this.name, this.size, this.type, this.thumbnail});
 
   factory UploadFileResponse.fromJson(Map<String, dynamic> json) => _$UploadFileResponseFromJson(json);
 
   final String path;
   final String name;
+  final int? size;
+  final String? type;
+  final String? thumbnail;
 
   @override
-  List<Object?> get props => [path, name];
+  List<Object?> get props => [path, name, size, type, thumbnail];
 
   Map<String, dynamic> toJson() => _$UploadFileResponseToJson(this);
-}
-
-@JsonSerializable(includeIfNull: false)
-class AddSiteRequest extends Equatable {
-  const AddSiteRequest({
-    this.siteId,
-    required this.name,
-    required this.email,
-    required this.password,
-    required this.mobile,
-    required this.city,
-    required this.state,
-    required this.country,
-    required this.countryId,
-    required this.stateId,
-    required this.cityId,
-    required this.address,
-  });
-
-  factory AddSiteRequest.fromJson(Map<String, dynamic> json) => _$AddSiteRequestFromJson(json);
-
-  final String? siteId;
-  final String name;
-  final String email;
-  final String password;
-  final String mobile;
-  final String city;
-  final String state;
-  final String country;
-  final String address;
-  final String countryId;
-  final String stateId;
-  final String cityId;
-
-  @override
-  List<Object?> get props => [
-    siteId,
-    name,
-    email,
-    password,
-    mobile,
-    cityId,
-    city,
-    state,
-    country,
-    stateId,
-    countryId,
-    cityId,
-  ];
-
-  Map<String, dynamic> toJson() => _$AddSiteRequestToJson(this);
 }

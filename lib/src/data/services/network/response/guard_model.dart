@@ -1,0 +1,98 @@
+import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/data/data.dart';
+
+part 'guard_model.g.dart';
+
+@JsonSerializable(includeIfNull: false)
+final class GuardData {
+  const GuardData({
+    this.name,
+    this.email,
+    this.mobile,
+    this.password,
+    this.gender,
+    this.dateOfBirth,
+    this.height,
+    this.weight,
+    this.language,
+    this.guardType,
+    this.joinDate,
+    this.street,
+    this.city,
+    this.state,
+    this.country,
+    this.zipcode,
+    this.address,
+    this.countryId,
+    this.stateId,
+    this.cityId,
+    this.coordinates,
+    this.notes,
+    this.guardDocuments,
+    this.guardDocument,
+    this.removeDocument,
+    this.guardId,
+    this.id,
+  });
+
+  factory GuardData.fromJson(Map<String, dynamic> json) => _$GuardDataFromJson(json);
+  @JsonKey( name: '_id')
+  final String? id;
+  final String? name;
+  final String? email;
+  final String? mobile;
+  final String? password;
+  final String? gender;
+  final String? dateOfBirth;
+  final String? height;
+  final String? weight;
+  final String? language;
+  final String? guardType;
+  final String? joinDate;
+  final String? street;
+  final String? city;
+  final String? state;
+  final String? country;
+  final String? zipcode;
+  final String? address;
+  final String? countryId;
+  final String? stateId;
+  final String? cityId;
+  final String? guardId;
+  final List<double>? coordinates;
+  final String? notes;
+  final List<GuardDocument>? guardDocuments;
+  final List<UploadFileResponse>? guardDocument;
+  final List<dynamic>? removeDocument;
+
+  List<Object?> get props => [
+    id,
+    name,
+    email,
+    mobile,
+    password,
+    gender,
+    dateOfBirth,
+    height,
+    weight,
+    language,
+    guardType,
+    joinDate,
+    street,
+    city,
+    state,
+    country,
+    zipcode,
+    address,
+    countryId,
+    stateId,
+    cityId,
+    coordinates,
+    notes,
+    guardDocuments,
+    guardDocument,
+    removeDocument,
+  ];
+
+  Map<String, dynamic> toJson() => _$GuardDataToJson(this);
+}

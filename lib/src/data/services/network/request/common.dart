@@ -19,3 +19,27 @@ class PaginationRequest extends Equatable {
   Map<String, dynamic> toJson() => _$PaginationRequestToJson(this);
 }
 
+@JsonSerializable(includeIfNull: false)
+class CommonQueryParams extends PaginationRequest {
+  const CommonQueryParams({
+    required super.page,
+    super.limit = AppConstants.pageSize,
+    this.search,
+    this.companyId,
+    this.siteId,
+    this.isActive,
+  });
+
+  factory CommonQueryParams.fromJson(Map<String, dynamic> json) => _$CommonQueryParamsFromJson(json);
+
+  final String? search;
+  final String? companyId;
+  final String? siteId;
+  final int? isActive;
+
+  @override
+  List<Object?> get props => super.props + [search, companyId, siteId, isActive];
+
+  @override
+  Map<String, dynamic> toJson() => _$CommonQueryParamsToJson(this);
+}

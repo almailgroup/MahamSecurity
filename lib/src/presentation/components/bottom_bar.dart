@@ -48,6 +48,14 @@ class AppBottomBar extends StatelessWidget {
                   currentDrawerOption: state.destination,
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
+              ],if (userType == UserType.guard) ...[
+                BottomBarMenuGroup(
+                  icon: SvgIcons.shift,
+                  selectIcon: SvgIcons.shift,
+                  mainDrawerOption: MainNavDestination.shift,
+                  currentDrawerOption: state.destination,
+                  onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+                ),
               ],
               if (userType == UserType.company) ...[
                 BottomBarMenuGroup(
@@ -58,14 +66,15 @@ class AppBottomBar extends StatelessWidget {
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              // const SizedBox.square(dimension: 70),
-              BottomBarMenuGroup(
-                icon: SvgIcons.icnNotification,
-                selectIcon: SvgIcons.icnNotificationFill,
-                mainDrawerOption: MainNavDestination.notification,
-                currentDrawerOption: state.destination,
-                onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
-              ),
+              if (userType == UserType.company) ...[
+                BottomBarMenuGroup(
+                  icon: SvgIcons.instruction,
+                  selectIcon: SvgIcons.instructionFill,
+                  mainDrawerOption: MainNavDestination.instruction,
+                  currentDrawerOption: state.destination,
+                  onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
+                ),
+              ],
               BottomBarMenuGroup(
                 icon: SvgIcons.icnSetting,
                 selectIcon: SvgIcons.icnSettingFill,
@@ -107,7 +116,7 @@ class BottomBarMenuGroup extends StatelessWidget {
       child: Container(
         width:
             ((currentDrawerOption.value == MainNavDestination.tasks.value ||
-                        currentDrawerOption.value == MainNavDestination.notification.value) &&
+                        currentDrawerOption.value == MainNavDestination.instruction.value) &&
                     selected)
                 ? 90
                 : 50,

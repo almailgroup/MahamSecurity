@@ -1,53 +1,77 @@
 import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 
 class VisitorEntryState extends Equatable with FormzMixin {
   const VisitorEntryState({
     this.firstName = const UserNameInput.pure(),
-    this.lastName = const UserNameInput.pure(),
+    this.checkInDate = const ExtraInput.pure(),
+    this.checkOutDate = const ExtraInput.pure(),
     this.mobile = const MobileInput.pure(),
     this.purpose = const ExtraInput.pure(),
-    this.vehicleType = const ExtraInput.pure(),
     this.vehicleNumber = const ExtraInput.pure(),
+    this.notes = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
+    this.args,
   });
 
   final UserNameInput firstName;
-  final UserNameInput lastName;
+  final ExtraInput checkInDate;
+  final ExtraInput checkOutDate;
   final MobileInput mobile;
   final ExtraInput purpose;
-  final ExtraInput vehicleType;
   final ExtraInput vehicleNumber;
-  final ProgressStatus<VisitorData> status;
+  final ExtraInput notes;
+  final ProgressStatus<bool> status;
+  final AddVisitorArgs? args;
 
   @override
-  List<Object?> get props => [firstName, lastName, mobile, purpose, vehicleType, vehicleNumber, status];
+  List<Object?> get props => [
+    firstName,
+    checkInDate,
+    mobile,
+    purpose,
+    vehicleNumber,
+    status,
+    checkOutDate,
+    notes,
+    args,
+  ];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [firstName, lastName, mobile,  purpose,vehicleType, vehicleNumber,];
+  List<FormzInput<Object, Object?>> get inputs => [
+    firstName,
+    mobile,
+    checkInDate,
+    checkOutDate,
+    purpose,
+    vehicleNumber,
+    notes,
+  ];
 
   VisitorEntryState copyWith({
     UserNameInput? firstName,
-    UserNameInput? lastName,
+    ExtraInput? checkInDate,
+    ExtraInput? checkOutDate,
     MobileInput? mobile,
     ExtraInput? purpose,
-    ExtraInput? vehicleType,
     ExtraInput? vehicleNumber,
-    ProgressStatus<VisitorData>? status,
+    ExtraInput? notes,
+    ProgressStatus<bool>? status,
+    AddVisitorArgs? args,
   }) {
     return VisitorEntryState(
       firstName: firstName ?? this.firstName,
-      lastName: lastName ?? this.lastName,
+      checkInDate: checkInDate ?? this.checkInDate,
+      checkOutDate: checkOutDate ?? this.checkOutDate,
       mobile: mobile ?? this.mobile,
       purpose: purpose ?? this.purpose,
-      vehicleType: vehicleType ?? this.vehicleType,
       vehicleNumber: vehicleNumber ?? this.vehicleNumber,
+      notes: notes ?? this.notes,
       status: status ?? this.status,
+      args: args ?? this.args,
     );
   }
 }

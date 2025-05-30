@@ -1,17 +1,14 @@
-sealed class CreateSiteListEvent {}
+import 'package:security_saas/src/core/logic/pagination_list.dart';
 
-class FetchSiteList extends CreateSiteListEvent {
-  FetchSiteList();
+class DeleteSiteList extends PaginationListEvent {
+  const DeleteSiteList(this.id);
+
+  final String id;
 }
 
-class LoadMoreSiteList extends CreateSiteListEvent {
-  LoadMoreSiteList();
-}
+class ActiveDeActiveSiteList extends PaginationListEvent {
+  const ActiveDeActiveSiteList(this.id, this.index);
 
-class RefreshSiteList extends CreateSiteListEvent {
-  RefreshSiteList();
-}
-
-class DeleteSiteList extends CreateSiteListEvent {
-  DeleteSiteList();
+  final String id;
+  final int index;
 }

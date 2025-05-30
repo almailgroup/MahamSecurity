@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -61,39 +62,54 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: AnimatedBuilder(
-        animation: _circleAnimation,
-        builder: (context, child) {
-          // Calculate text position and opacity based on circle animation
-          final textOpacity = _calculateTextOpacity(_circleAnimation.value);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+        systemStatusBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        body: AnimatedBuilder(
+          animation: _circleAnimation,
+          builder: (context, child) {
+            // Calculate text position and opacity based on circle animation
+            final textOpacity = _calculateTextOpacity(_circleAnimation.value);
 
-          return CustomPaint(
-            painter: _CirclePainter(color: context.colorScheme.surface, radius: _circleAnimation.value),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image(image: logoProvider, width: 150),
-                  const Gap(Spacing.xxxLarge),
-                  AnimatedOpacity(
-                    opacity: textOpacity,
-                    duration: Durations.short4,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(AppLocalizations.of(context).appName, style: context.textTheme.headlineMedium),
-                        const Gap(Spacing.xSmall),
-                        Text(AppLocalizations.of(context).securingTheWorldDigitally, style: context.textTheme.bodyMedium),
-                      ],
+            return CustomPaint(
+              painter: _CirclePainter(color: context.colorScheme.surface, radius: _circleAnimation.value),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image(image: logoProvider, width: 150),
+                    const Gap(Spacing.xxxLarge),
+                    AnimatedOpacity(
+                      opacity: textOpacity,
+                      duration: Durations.short4,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(AppLocalizations.of(context).appName, style: context.textTheme.headlineMedium),
+                          const Gap(Spacing.xSmall),
+                          Text(
+                            AppLocalizations.of(context).securingTheWorldDigitally,
+                            style: context.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

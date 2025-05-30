@@ -178,10 +178,10 @@ class _CommonTextFieldState extends State<CommonTextField> {
             disabledBorder: widget.disabledBorder,
             constraints: widget.constraints,
             errorText: widget.errorText,
-            suffixIcon: Visibility(
-              visible: widget.suffixIcon != null,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: widget.suffixIcon),
-            ),
+            suffixIcon:
+                widget.suffixIcon != null
+                    ? Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: widget.suffixIcon)
+                    : null,
             prefixIconConstraints: widget.prefixIconConstraints ?? const BoxConstraints(minWidth: 48, maxHeight: 40),
             suffixIconConstraints: widget.suffixIconConstraints ?? const BoxConstraints(minWidth: 48, maxHeight: 40),
           ),

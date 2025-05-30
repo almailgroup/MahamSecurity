@@ -3,9 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
+import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/schedule.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/add_instruction_view.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/leave_view.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 
 extension BuildContextExtension on BuildContext {
   String get currentPath => GoRouterState.of(this).uri.path;
@@ -118,13 +123,16 @@ class AppRoutes with ChangeNotifier {
             path: 'home',
             builder: (context, state) => const MainView(),
             routes: [
+              ///notification-screen
+              GoRoute(path: 'notification-screen', builder: (context, state) => const NotificationListScreen()),
+
               ///sos-screen
               GoRoute(path: 'sos-screen', builder: (context, state) => const SosScreen()),
 
               ///leave screen
               GoRoute(
                 path: 'leave',
-                builder: (context, state) => const LeaveScreen(),
+                builder: (context, state) => const LeaveView(),
                 routes: [
                   GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen()),
                   GoRoute(
@@ -139,7 +147,18 @@ class AppRoutes with ChangeNotifier {
               GoRoute(
                 path: 'visitor-log',
                 builder: (context, state) => const VisitorListScreen(),
-                routes: [GoRoute(path: 'visitor-entry', builder: (context, state) => const VisitorEntryScreen())],
+                routes: [
+                  GoRoute(
+                    path: 'visitor-entry',
+                    builder: (context, state) {
+                      AddVisitorArgs? data;
+                      if (state.extra is AddVisitorArgs?) {
+                        data = state.extra as AddVisitorArgs?;
+                      }
+                      return VisitorEntryScreen(data: data);
+                    },
+                  ),
+                ],
               ),
 
               /// profile
@@ -189,7 +208,7 @@ class AppRoutes with ChangeNotifier {
                   ///leave screen
                   GoRoute(
                     path: 'leave',
-                    builder: (context, state) => const LeaveScreen(),
+                    builder: (context, state) => const LeaveView(),
                     routes: [
                       GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen()),
                       GoRoute(
@@ -204,14 +223,40 @@ class AppRoutes with ChangeNotifier {
                   GoRoute(
                     path: 'visitor-log',
                     builder: (context, state) => const VisitorListScreen(),
-                    routes: [GoRoute(path: 'visitor-entry', builder: (context, state) => const VisitorEntryScreen())],
+                    routes: [
+                      GoRoute(
+                        path: 'visitor-entry',
+                        builder: (context, state) {
+                          AddVisitorArgs? data;
+                          if (state.extra is AddVisitorArgs?) {
+                            data = state.extra as AddVisitorArgs?;
+                          }
+                          return VisitorEntryScreen(data: data);
+                        },
+                      ),
+                    ],
                   ),
 
                   ///sos screen
                   GoRoute(path: 'sos-screen', builder: (context, state) => const SosScreen()),
 
                   ///instruction screen
-                  GoRoute(path: 'instruction', builder: (context, state) => const InstructionScreen()),
+                  GoRoute(
+                    path: 'instruction',
+                    builder: (context, state) => const InstructionView(),
+                    routes: [
+                      GoRoute(
+                        path: 'instruction-entry',
+                        builder: (context, state) {
+                          AddInstructionArgs? data;
+                          if (state.extra is AddInstructionArgs?) {
+                            data = state.extra as AddInstructionArgs?;
+                          }
+                          return AddInstructionView(args: data);
+                        },
+                      ),
+                    ],
+                  ),
 
                   ///payroll screen
                   GoRoute(
@@ -255,10 +300,52 @@ class AppRoutes with ChangeNotifier {
                   GoRoute(path: 'shift', builder: (context, state) => const ShiftScreen()),
 
                   ///Create Shifting
-                  GoRoute(path: 'create-shift', builder: (context, state) => const CreateShiftingScreen()),
+                  GoRoute(
+                    path: 'shifting-list',
+                    builder: (context, state) => const ShiftingListView(),
+                    routes: [
+                      GoRoute(
+                        path: 'create-shifting',
+                        builder: (context, state) {
+                          CreateShiftingArgs? data;
+                          if (state.extra is CreateShiftingArgs?) {
+                            data = state.extra as CreateShiftingArgs?;
+                          }
+                          return CreateShiftingScreen(args: data);
+                        },
+                      ),
+                    ],
+                  ),
 
                   ///Assign Guard
-                  GoRoute(path: 'assign-guard', builder: (context, state) => const AssignGuardView()),
+                  GoRoute(
+                    path: 'schedule-list',
+                    builder: (context, state) => const ScheduleListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'assign-guard',
+                        builder: (context, state) {
+                          ScheduleResponseData? data;
+                          if (state.extra is ScheduleResponseData?) {
+                            data = state.extra as ScheduleResponseData?;
+                          }
+                          return AssignGuardView(args: data);
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
 
                   ///add guard screen
                   GoRoute(
@@ -274,7 +361,19 @@ class AppRoutes with ChangeNotifier {
                           }
                           return GuardEntryScreen(args: data);
                         },
-                        routes: [GoRoute(path: 'location-view', builder: (context, state) => const LocationView())],
+                        routes: [
+                          GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -313,8 +412,26 @@ class AppRoutes with ChangeNotifier {
                             ),
                           );
                         },
+                        routes: [
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                        ],
                       ),
                     ],
+                  ),
+
+                  /// createGuardTypeList screen
+                  GoRoute(
+                    path: 'create-guard-type-list-view',
+                    builder: (context, state) => const CreateGuardTypeView(),
                   ),
                 ],
               ),
@@ -334,8 +451,56 @@ class AppRoutes with ChangeNotifier {
                 ],
               ),
 
+              /// shifting entry
+              GoRoute(
+                path: 'create-shifting',
+                builder: (context, state) {
+                  CreateShiftingArgs? data;
+                  if (state.extra is CreateShiftingArgs?) {
+                    data = state.extra as CreateShiftingArgs?;
+                  }
+                  return CreateShiftingScreen(args: data);
+                },
+              ),
+
+              ///instruction entry
+              GoRoute(
+                path: 'instruction-entry',
+                builder: (context, state) {
+                  AddInstructionArgs? data;
+                  if (state.extra is AddInstructionArgs?) {
+                    data = state.extra as AddInstructionArgs?;
+                  }
+                  return AddInstructionView(args: data);
+                },
+              ),
+
               ///language screen
               GoRoute(path: 'language', builder: (context, state) => const LanguageScreen()),
+
+              ///leave setting screen
+              GoRoute(path: 'leave-setting', builder: (context, state) => const LeaveSettingView()),
+
+              ///holiday setting
+              GoRoute(
+                path: 'holiday-setting',
+                builder: (context, state) => const HolidayListView(),
+                routes: [
+                  GoRoute(
+                    path: 'add-holiday',
+                    builder: (context, state) {
+                      HolidayResponseData? data;
+                      if (state.extra is HolidayResponseData?) {
+                        data = state.extra as HolidayResponseData?;
+                      }
+                      return AddHolidayView(args: data);
+                    },
+                  ),
+                ],
+              ),
+
+              /// availability setting
+              GoRoute(path: 'availability-setting', builder: (context, state) => const AvailabilitySettingView()),
             ],
           ),
         ],

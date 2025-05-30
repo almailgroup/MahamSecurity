@@ -1,0 +1,181 @@
+import 'package:equatable/equatable.dart';
+import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/data/data.dart';
+
+part 'schedule.g.dart';
+
+@JsonSerializable()
+class ScheduleResponseData extends Equatable {
+  const ScheduleResponseData({
+    this.id,
+    this.companyId,
+    this.shiftId,
+    this.guardId,
+    this.siteId,
+    this.assignedBy,
+    this.fromDate,
+    this.toDate,
+    this.isCancel,
+    this.isDeleted,
+    this.instructions,
+    this.createdAt,
+    this.updatedAt,
+    this.v,
+    this.guard,
+    this.site,
+    this.shift,
+    this.moduleType,
+  });
+
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? companyId;
+  final String? shiftId;
+  final String? guardId;
+  final String? siteId;
+  final String? assignedBy;
+  final String? moduleType;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+  final int? isCancel;
+  final int? isDeleted;
+  final List<InstructionResponse>? instructions;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  @JsonKey(name: '__v')
+  final int? v;
+  final Guard? guard;
+  final Guard? site;
+  final Shift? shift;
+
+  factory ScheduleResponseData.fromJson(Map<String, dynamic> json) => _$ScheduleResponseDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ScheduleResponseDataToJson(this);
+
+  @override
+  List<Object?> get props => [
+    id, companyId, shiftId, guardId, siteId, assignedBy, fromDate, toDate, isCancel, isDeleted, instructions, createdAt, updatedAt, v, guard, site, shift,moduleType ];
+
+  ScheduleResponseData copyWith({
+    String? id,
+    String? companyId,
+    String? shiftId,
+    String? guardId,
+    String? siteId,
+    String? assignedBy,
+    String? moduleType,
+    DateTime? fromDate,
+    DateTime? toDate,
+    int? isCancel,
+    int? isDeleted,
+    List<InstructionResponse>? instructions,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    int? v,
+    Guard? guard,
+    Guard? site,
+    Shift? shift,
+  }) {
+    return ScheduleResponseData(
+      id: id ?? this.id,
+      companyId: companyId ?? this.companyId,
+      shiftId: shiftId ?? this.shiftId,
+      guardId: guardId ?? this.guardId,
+      siteId: siteId ?? this.siteId,
+      assignedBy: assignedBy ?? this.assignedBy,
+      moduleType: moduleType ?? this.moduleType,
+      fromDate: fromDate ?? this.fromDate,
+      toDate: toDate ?? this.toDate,
+      isCancel: isCancel ?? this.isCancel,
+      isDeleted: isDeleted ?? this.isDeleted,
+      instructions: instructions ?? this.instructions,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      v: v ?? this.v,
+      guard: guard ?? this.guard,
+      site: site ?? this.site,
+      shift: shift ?? this.shift,
+    );
+  }
+}
+
+@JsonSerializable()
+class Guard extends Equatable {
+  const Guard({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.mobile,
+    required this.profileImage,
+  });
+
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? name;
+  final String? email;
+  final String? mobile;
+  final dynamic profileImage;
+
+  Guard copyWith({
+    String? id,
+    String? name,
+    String? email,
+    String? mobile,
+    dynamic profileImage,
+  }) {
+    return Guard(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      mobile: mobile ?? this.mobile,
+      profileImage: profileImage ?? this.profileImage,
+    );
+  }
+
+  factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
+
+  Map<String, dynamic> toJson() => _$GuardToJson(this);
+
+  @override
+  List<Object?> get props => [
+    id, name, email, mobile, profileImage, ];
+}
+
+@JsonSerializable()
+class Shift extends Equatable {
+  const Shift({
+    required this.id,
+    required this.shiftName,
+    required this.startTime,
+    required this.endTime,
+  });
+
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? shiftName;
+  final String? startTime;
+  final String? endTime;
+
+  Shift copyWith({
+    String? id,
+    String? shiftName,
+    String? startTime,
+    String? endTime,
+  }) {
+    return Shift(
+      id: id ?? this.id,
+      shiftName: shiftName ?? this.shiftName,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+    );
+  }
+
+  factory Shift.fromJson(Map<String, dynamic> json) => _$ShiftFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ShiftToJson(this);
+
+  @override
+  List<Object?> get props => [
+    id, shiftName, startTime, endTime, ];
+}

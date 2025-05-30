@@ -3,7 +3,6 @@ import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/email_mobile.dart';
 
 class LoginState extends Equatable with FormzMixin {
   const LoginState({

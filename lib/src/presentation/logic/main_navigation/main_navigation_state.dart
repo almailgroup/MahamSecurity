@@ -3,8 +3,9 @@ import 'package:equatable/equatable.dart';
 enum MainNavDestination {
   home('Home'),
   tasks('Tasks/Reports'),
+  shift('Shift'),
   shifting('Shifting'),
-  notification('Notification'),
+  instruction('Instruction'),
   setting('Setting');
 
   final String? value;

@@ -43,16 +43,20 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
             DrawerOptionEnum.instruction,
             DrawerOptionEnum.payroll,
             DrawerOptionEnum.mark,
-            DrawerOptionEnum.shift,
+            // DrawerOptionEnum.shift,
             DrawerOptionEnum.logOut,
           ];
         case UserType.company:
           return [
-            DrawerOptionEnum.createSite,
-            DrawerOptionEnum.addGuard,
+            DrawerOptionEnum.site,
+            DrawerOptionEnum.guardType,
+            DrawerOptionEnum.guard,
             DrawerOptionEnum.attendance,
             DrawerOptionEnum.shifting,
             DrawerOptionEnum.assignGuard,
+            DrawerOptionEnum.visitor,
+            DrawerOptionEnum.leave,
+            // DrawerOptionEnum.instruction,
             DrawerOptionEnum.logOut,
           ];
         default:

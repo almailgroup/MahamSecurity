@@ -66,19 +66,6 @@ class RemoveProfilePictureRequest extends Equatable {
   Map<String, dynamic> toJson() => _$RemoveProfilePictureRequestToJson(this);
 }
 
-@JsonSerializable()
-class DeleteSite extends Equatable {
-  const DeleteSite({required this.siteId});
-
-  factory DeleteSite.fromJson(Map<String, dynamic> json) => _$DeleteSiteFromJson(json);
-
-  final String siteId;
-
-  @override
-  List<Object?> get props => [siteId];
-
-  Map<String, dynamic> toJson() => _$DeleteSiteToJson(this);
-}
 
 @JsonSerializable()
 class DeleteGuard extends Equatable {

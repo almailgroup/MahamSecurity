@@ -60,7 +60,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Align(alignment: Alignment.center, child: SvgPicture.asset(SvgIcons.logo, height: 100)),
-          const Gap(40),
+          const Gap(Spacing.xxxLarge),
           AuthTitle(
             title: localizations.resetPasswordScreenTitle,
             description: TextSpan(text: localizations.resetPasswordDesc),

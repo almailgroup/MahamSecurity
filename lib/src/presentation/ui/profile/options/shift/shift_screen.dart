@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
@@ -42,7 +40,7 @@ class _ShiftScreenState extends State<_ShiftScreen> {
     final theme = context.textTheme;
     final l10n = context.localizations;
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.shift),
+      appBar: CustomAppBar(title: l10n.shift, showLeading: false),
       body: SafeArea(
         child: Column(
           children: [

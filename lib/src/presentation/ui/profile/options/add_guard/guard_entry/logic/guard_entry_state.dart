@@ -2,41 +2,14 @@ import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
-import 'package:security_saas/src/data/model/guard_model.dart';
-import 'package:security_saas/src/data/model/guard_response_data.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/form_inputs/mobile.dart';
 
 class GuardEntryState extends Equatable with FormzMixin {
-  const GuardEntryState({
-    this.args,
-    this.fullName = const UserNameInput.pure(),
-    this.emailAddress = const EmailAddressInput.pure(),
-    this.mobile = const MobileInput.pure(),
-    this.password = const PasswordInput.pure(),
-    this.gender = const ExtraInput.pure(),
-    this.dateOfBirth = const ExtraInput.pure(),
-    this.height = const ExtraInput.pure(),
-    this.weight = const ExtraInput.pure(),
-    this.joinDate = const ExtraInput.pure(),
-    // this.location = const ExtraInput.pure(),
-    this.guardType = const ExtraInput.pure(),
-    this.notes = const ExtraInput.pure(),
-    this.status = const ProgressStatus.initial(),
-    this.loadingStatus = const ProgressStatus.initial(),
-    this.placeMark,
-    this.countryList,
-    this.states = const [],
-    this.cities = const [],
-    this.guardDocuments = const [],
-    this.filePathList = const [],
-    this.guardTypeList = const [],
-  });
-
   final GuardResponseData? args;
   final UserNameInput fullName;
   final EmailAddressInput emailAddress;
@@ -48,19 +21,59 @@ class GuardEntryState extends Equatable with FormzMixin {
   final ExtraInput weight;
   final ExtraInput joinDate;
   final ExtraInput notes;
+  final ExtraInput guardCountry;
+  final ExtraInput guardState;
+  final ExtraInput guardCity;
+  final AddressInput address;
+  final String? selectedCountryId;
+  final String? selectedStateId;
 
   // final ExtraInput location;
   final ExtraInput guardType;
+  final List<UploadFileResponse> guardDocument;
   final List<GuardDocument> guardDocuments;
   final Placemark? placeMark;
-  final List<CountryModel>? countryList;
-  final List<StateModel> states;
-  final List<CityModel> cities;
-  final List<dynamic> filePathList;
+  final List<CountryModel> countryList;
+  final List<StateModel> stateList;
+  final List<CityModel> cityList;
+  final List<dynamic> selectImageList;
   final List<GuardType> guardTypeList;
-
+  final List<dynamic> removeSelectImageList;
   final ProgressStatus<GuardData> status;
   final ProgressStatus<bool> loadingStatus;
+
+  const GuardEntryState({
+    this.args,
+    this.fullName = const UserNameInput.pure(),
+    this.emailAddress = const EmailAddressInput.pure(),
+    this.mobile = const MobileInput.pure(),
+    this.password = const PasswordInput.pure(),
+    this.gender = const ExtraInput.pure(),
+    this.dateOfBirth = const ExtraInput.pure(),
+    this.height = const ExtraInput.pure(),
+    this.weight = const ExtraInput.pure(),
+    this.joinDate = const ExtraInput.pure(),
+    this.address = const AddressInput.pure(),
+    this.guardCountry = const ExtraInput.pure(),
+    this.guardState = const ExtraInput.pure(),
+    this.guardCity = const ExtraInput.pure(),
+    // this.location = const ExtraInput.pure(),
+    this.guardType = const ExtraInput.pure(),
+    this.notes = const ExtraInput.pure(),
+    this.status = const ProgressStatus.initial(),
+    this.loadingStatus = const ProgressStatus.initial(),
+    this.placeMark,
+    this.countryList = const [],
+    this.stateList = const [],
+    this.cityList = const [],
+    this.guardDocument = const [],
+    this.guardDocuments = const [],
+    this.selectImageList = const [],
+    this.removeSelectImageList = const [],
+    this.guardTypeList = const [],
+    this.selectedCountryId,
+    this.selectedStateId,
+  });
 
   @override
   List<Object?> get props => [
@@ -78,14 +91,22 @@ class GuardEntryState extends Equatable with FormzMixin {
     joinDate,
     notes,
     placeMark,
-    states,
+    stateList,
     countryList,
-    cities,
-    filePathList,
+    cityList,
+    selectImageList,
+    removeSelectImageList,
     // location,
     guardTypeList,
+    guardDocument,
     guardDocuments,
     guardType,
+    guardCountry,
+    guardState,
+    guardCity,
+    address,
+    selectedCountryId,
+    selectedStateId,
   ];
 
   @override
@@ -97,10 +118,14 @@ class GuardEntryState extends Equatable with FormzMixin {
     gender,
     guardType,
     dateOfBirth,
-    height,
-    weight,
+    // height,
+    // weight,
     joinDate,
     notes,
+    guardCountry,
+    guardState,
+    guardCity,
+    address,
     // location,
   ];
 
@@ -116,14 +141,22 @@ class GuardEntryState extends Equatable with FormzMixin {
     ExtraInput? weight,
     ExtraInput? joinDate,
     ExtraInput? notes,
+    ExtraInput? guardCountry,
+    ExtraInput? guardState,
+    ExtraInput? guardCity,
+    AddressInput? address,
+    String? selectedCountryId,
+    String? selectedStateId,
     ExtraInput? guardType,
+    List<UploadFileResponse>? guardDocument,
     List<GuardDocument>? guardDocuments,
     Placemark? placeMark,
     List<CountryModel>? countryList,
-    List<StateModel>? states,
-    List<CityModel>? cities,
-    List<dynamic>? filePathList,
+    List<StateModel>? stateList,
+    List<CityModel>? cityList,
+    List<dynamic>? selectImageList,
     List<GuardType>? guardTypeList,
+    List<dynamic>? removeSelectImageList,
     ProgressStatus<GuardData>? status,
     ProgressStatus<bool>? loadingStatus,
   }) {
@@ -139,14 +172,22 @@ class GuardEntryState extends Equatable with FormzMixin {
       weight: weight ?? this.weight,
       joinDate: joinDate ?? this.joinDate,
       notes: notes ?? this.notes,
+      guardCountry: guardCountry ?? this.guardCountry,
+      guardState: guardState ?? this.guardState,
+      guardCity: guardCity ?? this.guardCity,
+      address: address ?? this.address,
+      selectedCountryId: selectedCountryId ?? this.selectedCountryId,
+      selectedStateId: selectedStateId ?? this.selectedStateId,
       guardType: guardType ?? this.guardType,
+      guardDocument: guardDocument ?? this.guardDocument,
       guardDocuments: guardDocuments ?? this.guardDocuments,
       placeMark: placeMark ?? this.placeMark,
       countryList: countryList ?? this.countryList,
-      states: states ?? this.states,
-      cities: cities ?? this.cities,
-      filePathList: filePathList ?? this.filePathList,
+      stateList: stateList ?? this.stateList,
+      cityList: cityList ?? this.cityList,
+      selectImageList: selectImageList ?? this.selectImageList,
       guardTypeList: guardTypeList ?? this.guardTypeList,
+      removeSelectImageList: removeSelectImageList ?? this.removeSelectImageList,
       status: status ?? this.status,
       loadingStatus: loadingStatus ?? this.loadingStatus,
     );

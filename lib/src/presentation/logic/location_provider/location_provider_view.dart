@@ -9,7 +9,6 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_places_flutter/google_places_flutter.dart';
 import 'package:google_places_flutter/model/place_type.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/location_provider/location_provider_cubit.dart';
 import 'package:security_saas/src/presentation/logic/location_provider/location_provider_state.dart';
