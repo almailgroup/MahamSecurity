@@ -13,7 +13,7 @@ import mongoose from "mongoose";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
 import moment from "moment-timezone";
-import { updateDailyAttendanceForCheckIn } from "../../utils/helper/dailyAttendanceHelper";
+import { updateDailyAttendanceForCheckIn, updateDailyAttendanceForCheckOut } from "../../utils/helper/dailyAttendanceHelper";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -198,23 +198,8 @@ const checkOut = async (req: Request, res: Response) => {
 
     await attendance.save();
 
-    // Update daily attendance record if exists
-    // const startOfDay = moment(attendance.checkIn).startOf("day").toDate();
-    // await DailyAttendance.findOneAndUpdate(
-    //   {
-    //     guardId: userId,
-    //     date: startOfDay,
-    //     attendanceId: attendanceId,
-    //     isActive: 1,
-    //     isDeleted: 0,
-    //   },
-    //   {
-    //     $set: {
-    //       status: DailyAttendanceStatus.PRESENT,
-    //       type: DailyAttendanceType.AUTO,
-    //     },
-    //   }
-    // );
+    //Update daily attendance record if exists
+    await updateDailyAttendanceForCheckOut(attendanceId);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -290,7 +275,19 @@ const manualAttendance = async (req: Request, res: Response) => {
       attendance.manualCheckInBy = userId;
 
       await attendance.save();
+      const startOfDay = moment(attendance.checkIn)
+        .utc()
+        .startOf("day")
+        .toDate();
 
+      // Update daily attendance
+      await updateDailyAttendanceForCheckIn(
+        guard._id.toString(),
+        attendance.schedulingId.toString(),
+        companyId,
+        attendance._id.toString(),
+        startOfDay
+      );
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
@@ -310,6 +307,9 @@ const manualAttendance = async (req: Request, res: Response) => {
       attendance.manualCheckOutBy = userId;
 
       await attendance.save();
+        
+      // Update daily attendance
+      await updateDailyAttendanceForCheckOut(attendanceId);
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -428,22 +428,6 @@ const createManualAttendance = async (req: Request, res: Response) => {
     const startOfDay = moment(checkInTime).utc().startOf("day").toDate();
     const endOfDay = moment(checkInTime).utc().endOf("day").toDate();
 
-    // Check for time conflicts
-    const { hasConflict } = await checkAttendanceTimeConflict(
-      guardId,
-      checkInTime,
-      checkOutTime
-    );
-
-    if (hasConflict) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Time_conflict_exists",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
       guardId: guardId,
@@ -458,6 +442,22 @@ const createManualAttendance = async (req: Request, res: Response) => {
         req,
         res,
         "attendance.No_active_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // Check for time conflicts
+    const { hasConflict } = await checkAttendanceTimeConflict(
+      guardId,
+      checkInTime,
+      checkOutTime
+    );
+
+    if (hasConflict) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Time_conflict_exists",
         StatusCodes.BAD_REQUEST
       );
     }

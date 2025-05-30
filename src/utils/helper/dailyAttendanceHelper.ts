@@ -1,5 +1,9 @@
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
-import { DailyAttendanceStatus, DailyAttendanceType, LeaveDurationType } from "../../utils/enum";
+import {
+    DailyAttendanceStatus,
+    DailyAttendanceType,
+    LeaveDurationType,
+} from "../../utils/enum";
 import moment from "moment-timezone";
 import { Leave } from "../../models/leaveModel";
 import { LeaveStatus } from "../../utils/enum";
@@ -14,8 +18,8 @@ export const updateDailyAttendanceForLeave = async (
     isApproved: boolean,
     durationType: LeaveDurationType
 ) => {
-    const start = moment(startDate).utc().startOf('day').toDate();
-    const end = moment(endDate).utc().endOf('day').toDate();
+    const start = moment(startDate).utc().startOf("day").toDate();
+    const end = moment(endDate).utc().endOf("day").toDate();
 
     // Check if guard has scheduling for this date
     const scheduling = await Scheduling.findOne({
@@ -33,18 +37,23 @@ export const updateDailyAttendanceForLeave = async (
             date: { $gte: start, $lte: end },
             isDeleted: 0,
             // Don't update if already marked as PRESENT
-            status: { $ne: DailyAttendanceStatus.PRESENT }
+            status: { $ne: DailyAttendanceStatus.PRESENT },
         },
         {
             $set: {
-                status: isApproved ? DailyAttendanceStatus.LEAVE : DailyAttendanceStatus.ABSENT,
+                status: isApproved
+                    ? DailyAttendanceStatus.LEAVE
+                    : DailyAttendanceStatus.ABSENT,
                 type: DailyAttendanceType.MANUAL,
                 leaveId: isApproved ? leaveId : null,
                 scheduleId: scheduling?._id || null,
-                notes: durationType === LeaveDurationType.FIRST_HALF ? "First Half Leave" :
-                    durationType === LeaveDurationType.SECOND_HALF ? "Second Half Leave" :
-                        "Full Day Leave"
-            }
+                notes:
+                    durationType === LeaveDurationType.FIRST_HALF
+                        ? "First Half Leave"
+                        : durationType === LeaveDurationType.SECOND_HALF
+                            ? "Second Half Leave"
+                            : "Full Day Leave",
+            },
         }
     );
 };
@@ -56,8 +65,8 @@ export const updateDailyAttendanceForSchedule = async (
     endDate: Date,
     isCancelled: boolean = false
 ) => {
-    const start = moment(startDate).utc().startOf('day').toDate();
-    const end = moment(endDate).utc().endOf('day').toDate();
+    const start = moment(startDate).utc().startOf("day").toDate();
+    const end = moment(endDate).utc().endOf("day").toDate();
 
     // Only update future dates
     await DailyAttendance.updateMany(
@@ -68,15 +77,17 @@ export const updateDailyAttendanceForSchedule = async (
             // Don't update if already marked as PRESENT or has a leave
             $or: [
                 { status: { $ne: DailyAttendanceStatus.PRESENT } },
-                { leaveId: { $exists: false } }
-            ]
+                { leaveId: { $exists: false } },
+            ],
         },
         {
             $set: {
-                status: isCancelled ? DailyAttendanceStatus.ABSENT : DailyAttendanceStatus.SCHEDULED,
+                status: isCancelled
+                    ? DailyAttendanceStatus.ABSENT
+                    : DailyAttendanceStatus.SCHEDULED,
                 type: DailyAttendanceType.MANUAL,
-                scheduleId: isCancelled ? null : scheduleId
-            }
+                scheduleId: isCancelled ? null : scheduleId,
+            },
         }
     );
 };
@@ -85,7 +96,7 @@ export const updateDailyAttendanceForGuardStatus = async (
     guardId: string,
     isActive: boolean
 ) => {
-    const today = moment().utc().startOf('day').toDate();
+    const today = moment().utc().startOf("day").toDate();
 
     await DailyAttendance.updateMany(
         {
@@ -93,13 +104,15 @@ export const updateDailyAttendanceForGuardStatus = async (
             date: { $gte: today },
             isDeleted: 0,
             // Don't update if already marked as PRESENT
-            status: { $ne: DailyAttendanceStatus.PRESENT }
+            status: { $ne: DailyAttendanceStatus.PRESENT },
         },
         {
             $set: {
-                status: isActive ? DailyAttendanceStatus.ABSENT : DailyAttendanceStatus.ABSENT,
-                type: DailyAttendanceType.MANUAL
-            }
+                status: isActive
+                    ? DailyAttendanceStatus.ABSENT
+                    : DailyAttendanceStatus.ABSENT,
+                type: DailyAttendanceType.MANUAL,
+            },
         }
     );
 };
@@ -135,13 +148,41 @@ export const updateDailyAttendanceForCheckIn = async (
             // Add new attendance ID to existing record if not already present
             if (!dailyAttendance.attendanceIds.includes(attendanceId)) {
                 dailyAttendance.attendanceIds.push(attendanceId);
-                await dailyAttendance.save();
             }
+            await dailyAttendance.save();
         }
 
         return dailyAttendance;
     } catch (error) {
         console.error("Error updating daily attendance for check-in:", error);
+        throw error;
+    }
+};
+
+export const updateDailyAttendanceForCheckOut = async (
+    attendanceId: string | mongoose.ObjectId | any
+) => {
+    try {
+        // First find the daily attendance
+        const dailyAttendance = await DailyAttendance.findOne({
+            attendanceIds: attendanceId,
+            isDeleted: 0,
+        });
+
+        if (!dailyAttendance) {
+            return null;
+        }
+
+        // Update the status and type
+        dailyAttendance.status = DailyAttendanceStatus.PRESENT;
+        dailyAttendance.type = DailyAttendanceType.AUTO;
+
+        // Save the document to trigger pre-save middleware
+        await dailyAttendance.save();
+
+        return dailyAttendance;
+    } catch (error) {
+        console.error("Error updating daily attendance for check-out:", error);
         throw error;
     }
 };
@@ -251,4 +292,4 @@ export const updateDailyAttendanceForCheckIn = async (
 
 //     // Default to ABSENT
 //     return DailyAttendanceStatus.ABSENT;
-// }; 
+// };
