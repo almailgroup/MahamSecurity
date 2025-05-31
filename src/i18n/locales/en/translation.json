@@ -682,7 +682,9 @@
     "Record_found": "Attendance fetched successfully.",
     "Manual_attendance_created_successfully": "Manual attendance created successfully.",
     "Time_conflict_exists": "Already check-in for this guard at this time.",
-    "Running_attendance_fetched_successfully": "Running attendance fetched successfully."
+    "Running_attendance_fetched_successfully": "Running attendance fetched successfully.",
+    "Invalid_month_or_year": "Invalid month or year.",
+    "Monthly_summary_fetched_successfully": "Monthly attendance summary fetched successfully."
   },
   "holidaySetting":{
     "Duplicate_in_request": "Duplicate holidays in request.",
