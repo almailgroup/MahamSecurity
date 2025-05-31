@@ -26,6 +26,7 @@ class SecuritySaasAppTheme {
       surfaceContainerHigh: Color(0xff98A1B2),
       onPrimaryContainer: Color(0xff475467),
       surfaceTint: Colors.transparent,
+      onTertiary: Color(0xFF000000),
     );
   }
 

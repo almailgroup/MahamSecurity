@@ -1,6 +1,5 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:country_picker/country_picker.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +9,7 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -17,7 +17,7 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
@@ -752,7 +752,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
               BlocSelector<
                 GuardEntryCubit,
                 GuardEntryState,
-                ({List<dynamic> filePathList, List<GuardDocument> guardDocuments})
+                ({List<dynamic> filePathList, List<DocumentResponseModel> guardDocuments})
               >(
                 selector: (state) => (filePathList: state.selectImageList, guardDocuments: state.guardDocuments),
                 builder: (context, stateData) {
@@ -762,6 +762,10 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                     child:
                         filePathList.isNotEmpty
                             ? BuildFileGrid(
+                              onRemoveFile: (index) {
+                                context.read<GuardEntryCubit>().removeFile(index);
+                              },
+                              selectImageList: filePathList,
                               onAddMoreDocuments: () {
                                 if (filePathList.length < 6) {
                                   storagePermission(context, () async {
@@ -868,54 +872,6 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
         onChanged(formattedDate);
       }
     }
-  }
-
-  Future<List<PlatformFile>> pickFiles({
-    required BuildContext context,
-    int maxFilesCount = 10,
-    int maxFileSizeMb = 30,
-    List<String> allowedExtensions = const ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
-    bool allowMultiple = false,
-  }) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowMultiple: allowMultiple,
-      allowedExtensions: allowedExtensions,
-      withData: true,
-    );
-
-    if (result == null) return [];
-
-    List<PlatformFile> unsupportedFiles = [];
-    List<PlatformFile> overSizedFiles = [];
-    List<PlatformFile> validFiles = [];
-
-    for (final file in result.files) {
-      final fileExtension = file.extension?.toLowerCase();
-
-      if (!allowedExtensions.contains(fileExtension)) {
-        unsupportedFiles.add(file);
-      } else if ((file.size / (1024 * 1024)) > maxFileSizeMb) {
-        overSizedFiles.add(file);
-      } else if (file.bytes != null) {
-        validFiles.add(file);
-      }
-    }
-
-    if (unsupportedFiles.isNotEmpty && context.mounted) {
-      showErrorMessage(context: context, content: context.localizations.filesUnsupportedTypeDesc);
-    }
-
-    if (overSizedFiles.isNotEmpty && context.mounted) {
-      showErrorMessage(context: context, content: context.localizations.fileSizeLimit(maxFileSizeMb));
-    }
-
-    if (validFiles.length > maxFilesCount && context.mounted) {
-      validFiles = validFiles.take(maxFilesCount).toList();
-      showErrorMessage(context: context, content: context.localizations.fileCountLimit(maxFilesCount));
-    }
-
-    return validFiles;
   }
 
   Future<void> storagePermission(BuildContext context, VoidCallback onTap) async {

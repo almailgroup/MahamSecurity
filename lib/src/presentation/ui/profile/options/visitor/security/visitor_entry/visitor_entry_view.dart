@@ -7,10 +7,10 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/logic/visitor_entry_cubit.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/logic/visitor_entry_state.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/widgets/visitor_entry_form.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/logic/visitor_entry_cubit.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/logic/visitor_entry_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/widgets/visitor_entry_form.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'package:security_saas/src/utils/log.dart';
 

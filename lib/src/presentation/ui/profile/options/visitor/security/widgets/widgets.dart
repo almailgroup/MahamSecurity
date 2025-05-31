@@ -7,7 +7,7 @@ import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_entry/widgets/visitor_entry_form.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/widgets/visitor_entry_form.dart';
 
 Widget iconTextRow({
   IconData? icon,
@@ -98,11 +98,11 @@ class VisitorItemView extends StatelessWidget {
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             VisitorRow(title: 'Mobile: ', subTitle: data.mobile ?? ''),
                             VisitorRow(title: 'Check-in: ', subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? ''),
-                            if(data.checkOut != null)
-                            VisitorRow(
-                              title: 'Check-out: ',
-                              subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
-                            ),
+                            if (data.checkOut != null)
+                              VisitorRow(
+                                title: 'Check-out: ',
+                                subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
+                              ),
                             VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
                             VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
                             VisitorRow(title: 'Notes: ', subTitle: data.notes ?? ''),
@@ -245,71 +245,6 @@ class VisitorRow extends StatelessWidget {
         ),
         Expanded(child: Text(subTitle)),
       ],
-    );
-  }
-}
-
-enum VisitorType {
-  add('Add'),
-  edit('Edit');
-
-  final String? value;
-
-  const VisitorType(this.value);
-}
-
-class AddVisitorArgs {
-  final String? visitorId;
-  final String? moduleType;
-  final String? name;
-  final String? mobile;
-  final String? mobileCode;
-  final DateTime? checkIn;
-  final DateTime? checkOut;
-  final String? vehicleNo;
-  final int? purpose;
-  final String? notes;
-
-  const AddVisitorArgs({
-    this.visitorId,
-    this.moduleType,
-    this.name,
-    this.mobile,
-    this.mobileCode,
-    this.checkIn,
-    this.checkOut,
-    this.vehicleNo,
-    this.purpose,
-    this.notes,
-  });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'visitorId': visitorId,
-      'moduleType': moduleType,
-      'name': name,
-      'mobile': mobile,
-      'mobileCode': mobileCode,
-      'checkIn': checkIn,
-      'checkOut': checkOut,
-      'vehicleNo': vehicleNo,
-      'purpose': purpose,
-      'notes': notes,
-    };
-  }
-
-  factory AddVisitorArgs.fromMap(Map<String, dynamic> map) {
-    return AddVisitorArgs(
-      visitorId: map['visitorId'] as String,
-      moduleType: map['moduleType'] as String,
-      name: map['name'] as String,
-      mobile: map['mobile'] as String,
-      mobileCode: map['mobileCode'] as String,
-      checkIn: map['checkIn'] as DateTime,
-      checkOut: map['checkOut'] as DateTime,
-      vehicleNo: map['vehicleNo'] as String,
-      purpose: map['purpose'] as int,
-      notes: map['notes'] as String,
     );
   }
 }

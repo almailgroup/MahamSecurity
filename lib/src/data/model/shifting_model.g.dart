@@ -13,15 +13,18 @@ ShiftingModel _$ShiftingModelFromJson(Map<String, dynamic> json) =>
       startTime: json['startTime'] as String?,
       endTime: json['endTime'] as String?,
       isActive: (json['isActive'] as num?)?.toInt(),
-      site: json['site'] == null
-          ? null
-          : SiteData.fromJson(json['site'] as Map<String, dynamic>),
-      createdAt: json['createdAt'] == null
-          ? null
-          : DateTime.parse(json['createdAt'] as String),
-      updatedAt: json['updatedAt'] == null
-          ? null
-          : DateTime.parse(json['updatedAt'] as String),
+      site:
+          json['site'] == null
+              ? null
+              : SiteData.fromJson(json['site'] as Map<String, dynamic>),
+      createdAt:
+          json['createdAt'] == null
+              ? null
+              : DateTime.parse(json['createdAt'] as String),
+      updatedAt:
+          json['updatedAt'] == null
+              ? null
+              : DateTime.parse(json['updatedAt'] as String),
     );
 
 Map<String, dynamic> _$ShiftingModelToJson(ShiftingModel instance) =>

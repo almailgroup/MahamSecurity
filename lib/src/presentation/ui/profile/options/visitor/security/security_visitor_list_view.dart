@@ -11,13 +11,14 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/logic/visitor_list_state.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'logic/visitor_list_bloc.dart';
-import 'logic/visitor_list_event.dart';
+import '../logic/visitor_list_bloc.dart';
+import '../logic/visitor_list_event.dart';
 
-class VisitorListScreen extends StatelessWidget {
-  const VisitorListScreen({super.key});
+class SecurityVisitorListView extends StatelessWidget {
+  const SecurityVisitorListView({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,13 +29,13 @@ class VisitorListScreen extends StatelessWidget {
             guardRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
-      child: const _VisitorListView(),
+      child: const _SecurityVisitorListView(),
     );
   }
 }
 
-class _VisitorListView extends StatelessWidget {
-  const _VisitorListView();
+class _SecurityVisitorListView extends StatelessWidget {
+  const _SecurityVisitorListView();
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +160,7 @@ class _VisitorListView extends StatelessWidget {
       floatingActionButton: CommonFloatingButton(
         onPressed: () async {
           final value = await context.read<VisitorListBloc>().getRunningSchedule();
-          if (!(value.site?.id.isNullOrEmpty ?? false) && context.mounted) {
+          if (value.site?.id != null && context.mounted) {
             context
                 .push(
                   '${context.currentPath}/visitor-entry',

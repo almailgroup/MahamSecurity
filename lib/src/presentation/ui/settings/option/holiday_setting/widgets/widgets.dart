@@ -123,7 +123,7 @@ class HolidayItemView extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: onTapDelete,
-                        icon:  SvgImageFromAsset(SvgIcons.deleteIcn, height: 28, width: 28,color: colorScheme.error,),
+                        icon: SvgImageFromAsset(SvgIcons.deleteIcn, height: 28, width: 28, color: colorScheme.error),
                       ),
                     ],
                   ),
@@ -145,66 +145,59 @@ class HolidayItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.small),
-          child: CommonCard(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Date Box shimmer
-                  Container(
-                    width: 60,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.2)),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Column(
-                      children: [
-                        Container(
-                          height: 24,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: context.colorScheme.onPrimaryContainer.applyOpacity(0.2),
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(8),
-                              topRight: Radius.circular(8),
-                            ),
+        child: CommonCard(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Date Box shimmer
+                Container(
+                  width: 60,
+                  height: 70,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: context.colorScheme.onPrimaryContainer.applyOpacity(0.2)),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        height: 24,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: context.colorScheme.onPrimaryContainer.applyOpacity(0.2),
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(8),
+                            topRight: Radius.circular(8),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        const Expanded(
-                          child: Center(
-                            child: TextShimmer(width: 20),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Expanded(child: Center(child: TextShimmer(width: 20))),
+                    ],
                   ),
-                  const Gap(Spacing.normal),
+                ),
+                const Gap(Spacing.normal),
 
-                  // Title and date texts
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextShimmer(width: 120),
-                        Gap(Spacing.xSmall),
-                        TextShimmer(width: 100),
-                        Gap(Spacing.xSmall),
-                        TextShimmer(width: 80),
-                      ],
-                    ),
+                // Title and date texts
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextShimmer(width: 120),
+                      Gap(Spacing.xSmall),
+                      TextShimmer(width: 100),
+                      Gap(Spacing.xSmall),
+                      TextShimmer(width: 80),
+                    ],
                   ),
+                ),
 
-                  const Gap(Spacing.normal),
+                const Gap(Spacing.normal),
 
-                  // Delete icon shimmer
-                  const IconShimmer(size: 28),
-                ],
-              ),
+                // Delete icon shimmer
+                const IconShimmer(size: 28),
+              ],
             ),
           ),
         ),
@@ -212,7 +205,6 @@ class HolidayItemShimmer extends StatelessWidget {
     );
   }
 }
-
 
 Future<void> onDeleteHoliday(BuildContext context, {required VoidCallback onTap}) async {
   final localizations = context.localizations;

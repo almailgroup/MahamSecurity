@@ -118,6 +118,7 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
             ),
             /// save btn and dot indicator
             AvailableDayBottomView(
+              colorScheme: colorScheme,
               l10n: l10n,
               textTheme: textTheme,
               daysAvailable: daysAvailable.length,

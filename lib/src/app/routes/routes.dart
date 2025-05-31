@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
+import 'package:security_saas/src/data/services/network/request/leave_request.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -10,7 +11,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/create_site_li
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/add_instruction_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/leave_view.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
 
 extension BuildContextExtension on BuildContext {
   String get currentPath => GoRouterState.of(this).uri.path;
@@ -146,7 +146,7 @@ class AppRoutes with ChangeNotifier {
               ///visitor-logs
               GoRoute(
                 path: 'visitor-log',
-                builder: (context, state) => const VisitorListScreen(),
+                builder: (context, state) => const VisitorLogView(),
                 routes: [
                   GoRoute(
                     path: 'visitor-entry',
@@ -222,7 +222,7 @@ class AppRoutes with ChangeNotifier {
                   ///visitor-log screen
                   GoRoute(
                     path: 'visitor-log',
-                    builder: (context, state) => const VisitorListScreen(),
+                    builder: (context, state) => const VisitorLogView(),
                     routes: [
                       GoRoute(
                         path: 'visitor-entry',
@@ -480,6 +480,22 @@ class AppRoutes with ChangeNotifier {
 
               ///leave setting screen
               GoRoute(path: 'leave-setting', builder: (context, state) => const LeaveSettingView()),
+              GoRoute(
+                path: 'leave-policy',
+                builder: (context, state) => const LeavePolicyView(),
+                routes: [
+                  GoRoute(
+                    path: 'add-leave-policy',
+                    builder: (context, state) {
+                      LeaveRequest? data;
+                      if (state.extra is LeaveRequest?) {
+                        data = state.extra as LeaveRequest?;
+                      }
+                      return AddLeavePolicyView(args: data);
+                    },
+                  ),
+                ],
+              ),
 
               ///holiday setting
               GoRoute(

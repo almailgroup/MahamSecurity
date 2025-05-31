@@ -3038,6 +3038,136 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Paid Leave`
+  String get paidLeave {
+    return Intl.message('Paid Leave', name: 'paidLeave', desc: '', args: []);
+  }
+
+  /// `Unpaid Leave`
+  String get unpaidLeave {
+    return Intl.message(
+      'Unpaid Leave',
+      name: 'unpaidLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comp offs`
+  String get compOffs {
+    return Intl.message('Comp offs', name: 'compOffs', desc: '', args: []);
+  }
+
+  /// `Floater Leave`
+  String get floaterLeave {
+    return Intl.message(
+      'Floater Leave',
+      name: 'floaterLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Types`
+  String get leaveTypes {
+    return Intl.message('Leave Types', name: 'leaveTypes', desc: '', args: []);
+  }
+
+  /// `Paid Leave Policy`
+  String get paidLeavePolicy {
+    return Intl.message(
+      'Paid Leave Policy',
+      name: 'paidLeavePolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unpaid Leave Policy`
+  String get unpaidLeavePolicy {
+    return Intl.message(
+      'Unpaid Leave Policy',
+      name: 'unpaidLeavePolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comp Off Policy`
+  String get compOffPolicy {
+    return Intl.message(
+      'Comp Off Policy',
+      name: 'compOffPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Floater Leave Policy`
+  String get floaterLeavePolicy {
+    return Intl.message(
+      'Floater Leave Policy',
+      name: 'floaterLeavePolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Describe your leave policy`
+  String get describeYourLeavePolicy {
+    return Intl.message(
+      'Describe your leave policy',
+      name: 'describeYourLeavePolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add policy`
+  String get addPolicy {
+    return Intl.message('Add policy', name: 'addPolicy', desc: '', args: []);
+  }
+
+  /// `Please enter policy`
+  String get pleaseEnterPolicy {
+    return Intl.message(
+      'Please enter policy',
+      name: 'pleaseEnterPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave policy has been successfully changed.`
+  String get leavePolicyAddSuccess {
+    return Intl.message(
+      'Leave policy has been successfully changed.',
+      name: 'leavePolicyAddSuccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Documents`
+  String get leaveDocuments {
+    return Intl.message(
+      'Leave Documents',
+      name: 'leaveDocuments',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No List Found!`
+  String get noListFound {
+    return Intl.message(
+      'No List Found!',
+      name: 'noListFound',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

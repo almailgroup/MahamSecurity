@@ -23,13 +23,9 @@ Map<String, dynamic> _$InstructionRequestToJson(InstructionRequest instance) =>
     };
 
 DeleteInstructionRequest _$DeleteInstructionRequestFromJson(
-        Map<String, dynamic> json) =>
-    DeleteInstructionRequest(
-      instructionId: json['instructionId'] as String,
-    );
+  Map<String, dynamic> json,
+) => DeleteInstructionRequest(instructionId: json['instructionId'] as String);
 
 Map<String, dynamic> _$DeleteInstructionRequestToJson(
-        DeleteInstructionRequest instance) =>
-    <String, dynamic>{
-      'instructionId': instance.instructionId,
-    };
+  DeleteInstructionRequest instance,
+) => <String, dynamic>{'instructionId': instance.instructionId};

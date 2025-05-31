@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
@@ -8,7 +9,6 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
-
 
 class GuardTypeItemShimmer extends StatelessWidget {
   const GuardTypeItemShimmer({super.key});
@@ -91,7 +91,10 @@ class GuardTypeView extends StatelessWidget {
     required this.onTapEdit,
     required this.onTapDelete,
     required this.onTapActiveInactive,
-    required this.isActiveBool, required this.textTheme, required this.colorScheme, required this.l10n,
+    required this.isActiveBool,
+    required this.textTheme,
+    required this.colorScheme,
+    required this.l10n,
   });
 
   final GuardType data;
@@ -103,131 +106,106 @@ class GuardTypeView extends StatelessWidget {
   final TextTheme textTheme;
   final ColorScheme colorScheme;
   final AppLocalizations l10n;
+
   @override
   Widget build(BuildContext context) {
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Spacing.medium),
-      child: Card(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Spacing.normal)),
-        elevation: 1,
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.small),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: colorScheme.primary,
-                child: SvgImageFromAsset.square(SvgIcons.icnGuardType, size: 44, color: colorScheme.surface),
-              ),
-              const Gap(12),
+      child: Slidable(
+        endActionPane: ActionPane(
+          motion: const ScrollMotion(),
+          dragDismissible: false,
+          extentRatio: 0.25,
+          children: [
+            SlidableAction(
+              onPressed: (_) async {
+                if (!isActiveBool) {
+                  showErrorMessage(context: context, content: l10n.pleaseActiveGuardTypeToDelete);
+                  context.pop();
+                  return;
+                }
+                await onDeleteSite(l10n: l10n, context: context, onTap: onTapDelete);
+              },
+              backgroundColor: context.colorScheme.error,
+              foregroundColor: context.colorScheme.onPrimary,
 
-              Expanded(
-                flex: 2,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(data.title ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.circle,
-                          size: 10,
-                          color: isActiveBool ? StatusColor.of(context).success : context.colorScheme.error,
-                        ),
-                        const Gap(4),
-                        Text(
-                          isActiveBool ? ActiveStatus.active.title : ActiveStatus.inactive.title,
-                          style: context.textTheme.bodyMedium?.copyWith(
-                            color:
-                                isActiveBool
-                                    ? StatusColor.of(context).success.applyOpacity(0.6)
-                                    : colorScheme.error.applyOpacity(0.6),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              label: l10n.delete,
+              spacing: 4,
+              padding: const EdgeInsets.all(Spacing.xSmall),
+              borderRadius: const BorderRadius.only(topRight: Radius.circular(12), bottomRight: Radius.circular(12)),
+            ),
+            const Gap(Spacing.large),
+          ],
+        ),
+        child: Card(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Spacing.normal)),
+          elevation: 1,
+          child: Padding(
+            padding: const EdgeInsets.all(Spacing.small),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: colorScheme.primary,
+                  child: SvgImageFromAsset.square(SvgIcons.icnGuardType, size: 44, color: colorScheme.surface),
                 ),
-              ),
+                const Gap(12),
 
-              /// active or inactive switch
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-
-                    SizedBox(
-                      height: 30,
-                      width: 60,
-                      child: Switch(value: isActiveBool, onChanged: onTapActiveInactive,
-                        thumbColor: WidgetStatePropertyAll(colorScheme.onPrimary),
-                        activeTrackColor: colorScheme.primary,
-                        inactiveTrackColor: AppColors.offWhiteColor,
-                        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-                        padding: EdgeInsets.zero,
-                      ),
-                    ),
-                    const Gap(8),
-
-                    /// edit or delete btn
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Edit Button
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.blue),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: TextButton(
-                              style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                              onPressed: onTapEdit,
-                              child: Text(
-                                l10n.edit,
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                              ),
-                            ),
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(data.title ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            size: 10,
+                            color: isActiveBool ? StatusColor.of(context).success : context.colorScheme.error,
                           ),
-                        ),
-                        const Gap(8),
-                        // Delete Button
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.red),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: TextButton(
-                              style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                              onPressed:
+                          const Gap(4),
+                          Text(
+                            isActiveBool ? ActiveStatus.active.title : ActiveStatus.inactive.title,
+                            style: context.textTheme.bodyMedium?.copyWith(
+                              color:
                                   isActiveBool
-                                      ? onTapDelete
-                                      : () {
-                                        showErrorMessage(
-                                          context: context,
-                                          content: AppLocalizations.of(context).pleaseActiveGuardTypeToDelete,
-                                        );
-                                      },
-                              child: Text(
-                                l10n.delete,
-                                style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                              ),
+                                      ? StatusColor.of(context).success.applyOpacity(0.6)
+                                      : colorScheme.error.applyOpacity(0.6),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: IconButton(onPressed: onTapEdit, icon: Icon(Icons.edit, color: colorScheme.primary)),
+                  ),
+                ),
+
+                /// active or inactive switch
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Switch(
+                    value: isActiveBool,
+                    onChanged: onTapActiveInactive,
+                    thumbColor: WidgetStatePropertyAll(colorScheme.onPrimary),
+                    activeTrackColor: colorScheme.primary,
+                    inactiveTrackColor: AppColors.offWhiteColor,
+                    trackOutlineColor: WidgetStatePropertyAll(colorScheme.surfaceTint),
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -235,7 +213,11 @@ class GuardTypeView extends StatelessWidget {
   }
 }
 
-Future<void> onDeleteSite({required VoidCallback onTap,required BuildContext context,required AppLocalizations l10n}) async {
+Future<void> onDeleteSite({
+  required VoidCallback onTap,
+  required BuildContext context,
+  required AppLocalizations l10n,
+}) async {
   await showDialog<void>(
     context: context,
     builder: (context) {
@@ -269,20 +251,18 @@ Future<void> onDeleteSite({required VoidCallback onTap,required BuildContext con
   );
 }
 
-Future<void> onActiveInActiveGuardType(
- {
-   required BuildContext context,
+Future<void> onActiveInActiveGuardType({
+  required BuildContext context,
   required VoidCallback onTap,
-  required bool isActive, required AppLocalizations l10n,
+  required bool isActive,
+  required AppLocalizations l10n,
 }) async {
   await showDialog<void>(
     context: context,
     builder: (context) {
       return CustomAlertDialog(
         title: isActive ? l10n.inactiveGuardType : l10n.activeGuardType,
-        description: l10n.activeInactiveGuardDesc(
-          isActive ? l10n.inactiveGuardType : l10n.activeGuardType,
-        ),
+        description: l10n.activeInactiveGuardDesc(isActive ? l10n.inactiveGuardType : l10n.activeGuardType),
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -362,3 +342,54 @@ class GuardTypeShimmer extends StatelessWidget {
     );
   }
 }
+
+/*
+  Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Edit Button
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(color: colorScheme.primary),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: TextButton(
+                              style: ButtonStyle(overlayColor: WidgetStatePropertyAll(colorScheme.surfaceTint)),
+                              onPressed: onTapEdit,
+                              child: Text(
+                                l10n.edit,
+                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Gap(8),
+                        // Delete Button
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(color: colorScheme.error),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: TextButton(
+                              style: ButtonStyle(overlayColor: WidgetStatePropertyAll(colorScheme.surfaceTint)),
+                              onPressed:
+                                  isActiveBool
+                                      ? onTapDelete
+                                      : () {
+                                        showErrorMessage(
+                                          context: context,
+                                          content: l10n.pleaseActiveGuardTypeToDelete,
+                                        );
+                                      },
+                              child: Text(
+                                l10n.delete,
+                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+ */

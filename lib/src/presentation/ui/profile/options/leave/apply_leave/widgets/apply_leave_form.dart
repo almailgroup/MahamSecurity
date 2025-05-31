@@ -4,11 +4,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_state.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'package:syncfusion_flutter_datepicker/datepicker.dart';
@@ -23,10 +28,13 @@ class LeaveForm extends StatefulWidget {
 class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   late final TextEditingController _leaveTypeController;
   late final TextEditingController _noteController;
+  late final TextEditingController _guardDocumentsController;
+
   final List<String> tabs = ['Full day', 'Custom'];
 
   late final FocusNode _leaveTypeFocusNode;
   late final FocusNode _noteFocusNode;
+  late final FocusNode _guardDocumentsFocusNode;
 
   @override
   void initState() {
@@ -34,24 +42,29 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     final state = context.read<LeaveCubit>().state;
     _leaveTypeController = TextEditingController(text: state.leaveType.value);
     _noteController = TextEditingController(text: state.note.value);
+    _guardDocumentsController = TextEditingController();
 
     _leaveTypeFocusNode = FocusNode();
     _noteFocusNode = FocusNode();
+    _guardDocumentsFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
     _leaveTypeController.dispose();
     _noteController.dispose();
+    _guardDocumentsController.dispose();
 
     _leaveTypeFocusNode.dispose();
     _noteFocusNode.dispose();
+    _guardDocumentsFocusNode.dispose();
+
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // final localizations = context.localizations;
+    final localizations = context.localizations;
     return AutofillGroup(
       child: Column(
         spacing: Spacing.xLarge,
@@ -191,6 +204,73 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                   },
                 ),
               ),
+              BlocSelector<
+                LeaveCubit,
+                LeaveState,
+                ({List<dynamic> filePathList, List<DocumentResponseModel> leaveDocuments})
+              >(
+                selector: (state) => (filePathList: state.selectImageList, leaveDocuments: state.leaveDocuments),
+                builder: (context, stateData) {
+                  final filePathList = stateData.filePathList;
+                  return InputFieldDecoration(
+                    labelText: localizations.leaveDocuments,
+                    child:
+                        filePathList.isNotEmpty
+                            ? BuildFileGrid(
+                              onRemoveFile: (index) {
+                                context.read<LeaveCubit>().removeFile(index);
+                              },
+                              selectImageList: filePathList,
+                              onAddMoreDocuments: () {
+                                if (filePathList.length < 6) {
+                                  storagePermission(context, () async {
+                                    List<dynamic>? files = await pickFiles(
+                                      context: context,
+                                      allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
+                                      allowMultiple: true,
+                                      maxFilesCount: 6 - filePathList.length,
+                                      maxFileSizeMb: 30,
+                                    );
+                                    if (context.mounted) {
+                                      context.read<LeaveCubit>().addToFiles(files);
+                                    }
+                                  });
+                                } else {
+                                  showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                                }
+                              },
+                            )
+                            : CommonTextField(
+                              controller: _guardDocumentsController,
+                              focusNode: _guardDocumentsFocusNode,
+                              readOnly: true,
+                              hintText: localizations.uploadDocuments,
+                              suffixIcon: SvgImageFromAsset(
+                                SvgIcons.imageUpload,
+                                color: context.colorScheme.onSurfaceVariant,
+                                height: 20,
+                                width: 20,
+                              ),
+                              onTap: () async {
+                                storagePermission(context, () async {
+                                  List<dynamic>? files = await pickFiles(
+                                    context: context,
+                                    allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                    allowMultiple: true,
+                                    maxFilesCount: 6,
+                                    maxFileSizeMb: 30,
+                                  );
+                                  if (context.mounted && (files).isNotEmpty) {
+                                    context.read<LeaveCubit>().addToFiles(files);
+                                  }
+                                });
+                              },
+                              textInputAction: TextInputAction.done,
+                              // onChanged: (value) => context.read<LeaveCubit>().onNotesChanged(value),
+                            ),
+                  );
+                },
+              ),
             ],
           ),
         ],
@@ -248,7 +328,6 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
 }
 
 class _CustomView extends StatefulWidget {
-
   const _CustomView();
 
   @override

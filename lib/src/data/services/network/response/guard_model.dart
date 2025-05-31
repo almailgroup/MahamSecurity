@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 
 part 'guard_model.g.dart';
 
@@ -61,7 +62,7 @@ final class GuardData {
   final String? guardId;
   final List<double>? coordinates;
   final String? notes;
-  final List<GuardDocument>? guardDocuments;
+  final List<DocumentResponseModel>? guardDocuments;
   final List<UploadFileResponse>? guardDocument;
   final List<dynamic>? removeDocument;
 

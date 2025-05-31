@@ -7,36 +7,39 @@ part of 'visitor_model.dart';
 // **************************************************************************
 
 VisitorModel _$VisitorModelFromJson(Map<String, dynamic> json) => VisitorModel(
-      data: (json['data'] as List<dynamic>?)
+  data:
+      (json['data'] as List<dynamic>?)
           ?.map((e) => VisitorData.fromJson(e as Map<String, dynamic>))
           .toList(),
-    );
+);
 
 Map<String, dynamic> _$VisitorModelToJson(VisitorModel instance) =>
-    <String, dynamic>{
-      'data': instance.data,
-    };
+    <String, dynamic>{'data': instance.data};
 
 VisitorData _$VisitorDataFromJson(Map<String, dynamic> json) => VisitorData(
-      id: json['_id'] as String,
-      guard: json['guard'] == null
+  id: json['_id'] as String,
+  guard:
+      json['guard'] == null
           ? null
           : Guard.fromJson(json['guard'] as Map<String, dynamic>),
-      site: json['site'] == null
+  site:
+      json['site'] == null
           ? null
           : Guard.fromJson(json['site'] as Map<String, dynamic>),
-      name: json['name'] as String?,
-      mobile: json['mobile'] as String?,
-      checkIn: json['checkIn'] == null
+  name: json['name'] as String?,
+  mobile: json['mobile'] as String?,
+  checkIn:
+      json['checkIn'] == null
           ? null
           : DateTime.parse(json['checkIn'] as String),
-      checkOut: json['checkOut'] == null
+  checkOut:
+      json['checkOut'] == null
           ? null
           : DateTime.parse(json['checkOut'] as String),
-      vehicleNo: json['vehicleNo'] as String?,
-      purpose: (json['purpose'] as num?)?.toInt(),
-      notes: json['notes'] as String?,
-    );
+  vehicleNo: json['vehicleNo'] as String?,
+  purpose: (json['purpose'] as num?)?.toInt(),
+  notes: json['notes'] as String?,
+);
 
 Map<String, dynamic> _$VisitorDataToJson(VisitorData instance) =>
     <String, dynamic>{
@@ -53,17 +56,17 @@ Map<String, dynamic> _$VisitorDataToJson(VisitorData instance) =>
     };
 
 Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(
-      id: json['id'] as String?,
-      name: json['name'] as String?,
-      email: json['email'] as String?,
-      mobile: json['mobile'] as String?,
-      profileImage: json['profileImage'],
-    );
+  id: json['id'] as String?,
+  name: json['name'] as String?,
+  email: json['email'] as String?,
+  mobile: json['mobile'] as String?,
+  profileImage: json['profileImage'],
+);
 
 Map<String, dynamic> _$GuardToJson(Guard instance) => <String, dynamic>{
-      'id': instance.id,
-      'name': instance.name,
-      'email': instance.email,
-      'mobile': instance.mobile,
-      'profileImage': instance.profileImage,
-    };
+  'id': instance.id,
+  'name': instance.name,
+  'email': instance.email,
+  'mobile': instance.mobile,
+  'profileImage': instance.profileImage,
+};

@@ -3,8 +3,10 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/company.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
+import 'package:security_saas/src/data/services/network/request/leave_request.dart';
 import 'package:security_saas/src/data/services/network/request/scheduling.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule.dart';
 import 'package:security_saas/src/utils/constants.dart';
 
@@ -292,6 +294,24 @@ final class CompanyRepository extends BaseRepository {
   Future<bool> updateAvailabilityDays({required List<int> days}) async {
     try {
       await _apiClientService.senUpdateAvailabilityDays(days: days);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<LeaveResponseData> getLeavePolicy({required int leaveType}) async {
+    try {
+      final response = await _apiClientService.getLeavePolicy(LeaveRequest(leaveType: leaveType));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> addLeavePolicy({required int leaveType, required String leavePolicy}) async {
+    try {
+      await _apiClientService.addLeavePolicy(LeaveRequest(leaveType: leaveType, description: leavePolicy));
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

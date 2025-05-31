@@ -55,7 +55,11 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
       body:
           (list.isEmpty || state.loading)
               ? EmptyStateView<ScheduleListBloc>(
-                loadingWidget: ListView.builder(
+                loadingWidget: ListView.separated(
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
+                  padding: PaddingValue.large,
                   itemCount: 20,
                   physics: const NeverScrollableScrollPhysics(),
                   shrinkWrap: true,

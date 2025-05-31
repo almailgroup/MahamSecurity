@@ -50,3 +50,16 @@ enum FormActionType {
 
   const FormActionType(this.value);
 }
+
+enum LeavePolicy {
+  paid(1, 'Paid Leave'),
+  unpaid(2, 'Unpaid Leave'),
+  compOff(3, 'Comp Off'),
+  floater(4, 'Floater Leave');
+
+
+  final int value;
+  final String name;
+
+  const LeavePolicy(this.value, this.name);
+}

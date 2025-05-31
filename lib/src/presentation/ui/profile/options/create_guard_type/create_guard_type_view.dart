@@ -119,16 +119,21 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                                           index: index,
                                         ),
                                     onTapDelete: () {
-                                      onDeleteSite(
-                                        l10n: l10n,
-                                        context: context,
-                                        onTap: () {
-                                          context.pop();
-                                          context.read<CreateGuardTypeBloc>().add(
-                                            DeleteGuardTypeList(list[index].id ?? ''),
-                                          );
-                                        },
+
+                                      context.pop();
+                                      context.read<CreateGuardTypeBloc>().add(
+                                        DeleteGuardTypeList(list[index].id ?? ''),
                                       );
+                                      // onDeleteSite(
+                                      //   l10n: l10n,
+                                      //   context: context,
+                                      //   onTap: () {
+                                      //     context.pop();
+                                      //     context.read<CreateGuardTypeBloc>().add(
+                                      //       DeleteGuardTypeList(list[index].id ?? ''),
+                                      //     );
+                                      //   },
+                                      // );
                                     },
                                     onTapActiveInactive: (newValue) {
                                       onActiveInActiveGuardType(

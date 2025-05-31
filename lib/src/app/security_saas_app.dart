@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:security_saas/src/app/app.dart';
 import '../localization/localization.dart';
 import '../presentation/presentation.dart';
@@ -68,6 +69,7 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
           GlobalMaterialLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
+          FlutterQuillLocalizations.delegate,
         ],
       ),
     );

@@ -7,18 +7,20 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'common_circle_icon.dart';
 
 class MenuListWidget extends StatelessWidget {
-  final String icon;
+  final String? icon;
   final String title;
   final void Function()? onTap;
   final bool? isNotification;
+  final bool showIcon;
   final Widget? widget;
 
   const MenuListWidget({
     super.key,
-    required this.icon,
+    this.icon,
     required this.title,
     required this.onTap,
     this.isNotification,
+    this.showIcon = true,
     this.widget,
   });
 
@@ -31,16 +33,18 @@ class MenuListWidget extends StatelessWidget {
       highlightColor: Colors.transparent,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+        padding: EdgeInsets.symmetric(horizontal: Spacing.large, vertical: !showIcon ? Spacing.medium : Spacing.none),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            CommonCircularIcon(
-              backgroundColor: colorScheme.primary.applyOpacity(0.15),
-              foregroundColor: colorScheme.primary,
-              icon: icon,
-            ),
-            const Gap(Spacing.normal),
+            if (showIcon) ...[
+              CommonCircularIcon(
+                backgroundColor: colorScheme.primary.applyOpacity(0.15),
+                foregroundColor: colorScheme.primary,
+                icon: icon,
+              ),
+              const Gap(Spacing.normal),
+            ],
             Expanded(child: Align(alignment: Alignment.centerLeft, child: Text(title, style: textTheme.titleSmall))),
             if (!(isNotification ?? false)) const SvgImageFromAsset(SvgIcons.icnArrowForward),
             widget ?? const SizedBox.shrink(),

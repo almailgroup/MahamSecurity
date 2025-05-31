@@ -13,8 +13,5 @@ PayrollHistoryModel _$PayrollHistoryModelFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$PayrollHistoryModelToJson(
-        PayrollHistoryModel instance) =>
-    <String, dynamic>{
-      '_id': instance.id,
-      'date': instance.date,
-    };
+  PayrollHistoryModel instance,
+) => <String, dynamic>{'_id': instance.id, 'date': instance.date};

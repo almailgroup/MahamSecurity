@@ -94,99 +94,106 @@ class _CommonListViewState extends State<_CommonListView> {
 
     return Scaffold(
       appBar: CustomAppBar(title: (widget.title ?? '').isNullOrEmpty ? localizations.list : widget.title),
-      bottomNavigationBar: BottomButtonView(
-        child: BlocBuilder<CommonListBloc, CommonListState>(
-          builder: (context, state) {
-            final selectedValue =
-                widget.isMultiSelect
-                    ? (state.multipleSelectedItems.isNotEmpty ? state.multipleSelectedItems : null)
-                    : state.selectedItem;
+      bottomNavigationBar: BlocBuilder<CommonListBloc, CommonListState>(
+        builder: (context, state) {
+          final selectedValue =
+              widget.isMultiSelect
+                  ? (state.multipleSelectedItems.isNotEmpty ? state.multipleSelectedItems : null)
+                  : state.selectedItem;
 
-            return ElevatedButton(
-              style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  selectedValue != null
-                      ? () {
-                        if (widget.isMultiSelect) {
-                          final selected = List<String>.from(state.multipleSelectedItems);
-                          final sortedSelected = state.allItems.where(selected.contains).toList();
-                          context.pop(sortedSelected);
-                        } else {
-                          context.pop(selectedValue);
-                        }
-                      }
-                      : null,
-              child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
-            );
-          },
-        ),
+          return state.filteredItems.isNotEmpty
+              ? BottomButtonView(
+                child: ElevatedButton(
+                  style: ElevatedButtonPrimaryStyle(context),
+                  onPressed:
+                      selectedValue != null
+                          ? () {
+                            if (widget.isMultiSelect) {
+                              final selected = List<String>.from(state.multipleSelectedItems);
+                              final sortedSelected = state.allItems.where(selected.contains).toList();
+                              context.pop(sortedSelected);
+                            } else {
+                              context.pop(selectedValue);
+                            }
+                          }
+                          : null,
+                  child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+                ),
+              )
+              : const SizedBox();
+        },
       ),
       body: SafeArea(
-        child: Padding(
-          padding: PaddingValue.normal,
-          child: Column(
-            children: [
-              InputFieldDecoration(
-                labelText: localizations.search,
-                child: CommonTextField(
-                  onChanged: (value) => context.read<CommonListBloc>().add(SearchTextChanged(value)),
-                  hintText: localizations.searchHere,
-                  controller: _searchController,
-                ),
-              ),
-              const Gap(Spacing.normal),
-              Expanded(
-                child: BlocBuilder<CommonListBloc, CommonListState>(
-                  builder: (context, state) {
-                    if (state.filteredItems.isEmpty) {
-                      return Center(
-                        child: EmptyDataView(
-                          icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                          title: localizations.noDataFound,
-                        ),
-                      );
-                    }
-                    return ListView.builder(
-                      itemCount: state.filteredItems.length,
-                      itemBuilder: (context, index) {
-                        final item = state.filteredItems[index];
-                        final selected =
-                            widget.isMultiSelect
-                                ? state.multipleSelectedItems.contains(item)
-                                : state.selectedItem == item;
+        child: BlocBuilder<CommonListBloc, CommonListState>(
+          builder: (context, state) {
+            return Padding(
+              padding: PaddingValue.normal,
+              child: Column(
+                children: [
+                  if (state.filteredItems.isNotEmpty || _searchController.text.isNotEmpty)
+                    InputFieldDecoration(
+                      labelText: localizations.search,
+                      child: CommonTextField(
+                        onChanged: (value) => context.read<CommonListBloc>().add(SearchTextChanged(value)),
+                        hintText: localizations.searchHere,
+                        controller: _searchController,
+                      ),
+                    ),
+                  const Gap(Spacing.normal),
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        if (state.filteredItems.isEmpty) {
+                          return Center(
+                            child: EmptyDataView(
+                              icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                              title: localizations.noListFound,
+                            ),
+                          );
+                        }
+                        return ListView.builder(
+                          itemCount: state.filteredItems.length,
+                          itemBuilder: (context, index) {
+                            final item = state.filteredItems[index];
+                            final selected =
+                                widget.isMultiSelect
+                                    ? state.multipleSelectedItems.contains(item)
+                                    : state.selectedItem == item;
 
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(Spacing.medium),
-                              border: Border.all(
-                                color: selected ? context.colorScheme.primary : context.colorScheme.outline,
-                              ),
-                            ),
-                            child: ListTile(
-                              title: Text(item),
-                              leading: Checkbox(
-                                value: selected,
-                                onChanged:
-                                    (_) => context.read<CommonListBloc>().add(
-                                      SelectItem(item, isMultiSelect: widget.isMultiSelect),
-                                    ),
-                              ),
-                              onTap:
-                                  () => context.read<CommonListBloc>().add(
-                                    SelectItem(item, isMultiSelect: widget.isMultiSelect),
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(Spacing.medium),
+                                  border: Border.all(
+                                    color: selected ? context.colorScheme.primary : context.colorScheme.outline,
                                   ),
-                            ),
-                          ),
+                                ),
+                                child: ListTile(
+                                  title: Text(item),
+                                  leading: Checkbox(
+                                    value: selected,
+                                    onChanged:
+                                        (_) => context.read<CommonListBloc>().add(
+                                          SelectItem(item, isMultiSelect: widget.isMultiSelect),
+                                        ),
+                                  ),
+                                  onTap:
+                                      () => context.read<CommonListBloc>().add(
+                                        SelectItem(item, isMultiSelect: widget.isMultiSelect),
+                                      ),
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

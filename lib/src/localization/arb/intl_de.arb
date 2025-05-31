@@ -342,5 +342,20 @@
   "availableSlots": "Available Slots",
   "selectedSlots": "Selected Slots",
   "noVisitorFound": "No visitor found!",
-  "addVisitorUsingBottomRightButton": "Add visitor using bottom right button."
+  "addVisitorUsingBottomRightButton": "Add visitor using bottom right button.",
+  "paidLeave": "Paid Leave",
+  "unpaidLeave": "Unpaid Leave",
+  "compOffs": "Comp offs",
+  "floaterLeave": "Floater Leave",
+  "leaveTypes": "Leave Types",
+  "paidLeavePolicy": "Paid Leave Policy",
+  "unpaidLeavePolicy": "Unpaid Leave Policy",
+  "compOffPolicy": "Comp Off Policy",
+  "floaterLeavePolicy": "Floater Leave Policy",
+  "describeYourLeavePolicy": "Describe your leave policy",
+  "addPolicy": "Add policy",
+  "pleaseEnterPolicy": "Please enter policy",
+  "leavePolicyAddSuccess": "Leave policy has been successfully changed.",
+  "leaveDocuments": "Leave Documents",
+  "noListFound": "No List Found!"
 }

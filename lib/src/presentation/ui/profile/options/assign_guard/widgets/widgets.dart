@@ -190,84 +190,81 @@ class ScheduleItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.small),
-          child: CommonCard(
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconShimmer(size: 60),
-                      Gap(Spacing.normal),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextShimmer(width: 100),
-                            Gap(Spacing.xSmall),
-                            TextShimmer(width: 80),
-                          ],
-                        ),
+        child: const CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconShimmer(size: 60),
+                    Gap(Spacing.normal),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextShimmer(width: 100),
+                          Gap(Spacing.xSmall),
+                          TextShimmer(width: 80),
+                        ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextShimmer(width: 120),
+                          Gap(Spacing.xSmall),
+                          TextShimmer(width: 100),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextShimmer(width: 120),
-                            Gap(Spacing.xSmall),
-                            TextShimmer(width: 100),
-                          ],
-                        ),
+                  SizedBox(height: 60, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextShimmer(width: 100),
+                          Gap(Spacing.xSmall),
+                          TextShimmer(width: 120),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 60, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextShimmer(width: 100),
-                            Gap(Spacing.xSmall),
-                            TextShimmer(width: 120),
-                          ],
-                        ),
-                      ),
+                  ),
+                ],
+              ),
+              CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: TextShimmer(width: 60)),
                     ),
-                  ],
-                ),
-                CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Center(child: TextShimmer(width: 60)),
-                      ),
+                  ),
+                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: TextShimmer(width: 60)),
                     ),
-                    SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Center(child: TextShimmer(width: 60)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

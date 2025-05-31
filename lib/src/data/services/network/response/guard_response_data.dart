@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 
 part 'guard_response_data.g.dart';
 
@@ -32,7 +33,7 @@ class GuardResponseData {
   final DateTime? createdAt;
   final Guard? guard;
   final GuardType? guardType;
-  final List<GuardDocument>? guardDocuments;
+  final List<DocumentResponseModel>? guardDocuments;
 
   factory GuardResponseData.fromJson(Map<String, dynamic> json) => _$GuardResponseDataFromJson(json);
 
@@ -50,7 +51,7 @@ class GuardResponseData {
     DateTime? createdAt,
     Guard? guard,
     GuardType? guardType,
-    List<GuardDocument>? guardDocuments,
+    List<DocumentResponseModel>? guardDocuments,
   }) {
     return GuardResponseData(
       id: id ?? this.id,
@@ -116,45 +117,6 @@ class Guard {
   factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
 
   Map<String, dynamic> toJson() => _$GuardToJson(this);
-
-}
-
-@JsonSerializable()
-class GuardDocument {
-  GuardDocument({
-    this.id,
-    this.name,
-    this.type,
-    this.fileUrl,
-    this.fileType,
-    this.fileSize,
-    this.thumbnail,
-    this.user,
-    this.isDeleted,
-    this.createdAt,
-    this.updatedAt,
-    this.v,
-  });
-
-  @JsonKey(name: '_id')
-  final String? id;
-  final String? name;
-  final int? type;
-  final String? fileUrl;
-  final String? fileType;
-  final int? fileSize;
-  final dynamic thumbnail;
-  final String? user;
-  final int? isDeleted;
-  final DateTime? createdAt;
-  final DateTime? updatedAt;
-
-  @JsonKey(name: '__v')
-  final int? v;
-
-  factory GuardDocument.fromJson(Map<String, dynamic> json) => _$GuardDocumentFromJson(json);
-
-  Map<String, dynamic> toJson() => _$GuardDocumentToJson(this);
 
 }
 

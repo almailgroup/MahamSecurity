@@ -11,10 +11,12 @@ import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/company.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
+import 'package:security_saas/src/data/services/network/request/leave_request.dart';
 import 'package:security_saas/src/data/services/network/request/leave_setting.dart';
 import 'package:security_saas/src/data/services/network/request/scheduling.dart';
 import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/data/services/network/response/leave_setting.dart';
 import 'package:security_saas/src/data/services/network/response/schedule.dart';
 import 'package:security_saas/src/data/services/network/response/visitor.dart';
@@ -53,7 +55,7 @@ class ApiClientService {
   final Dio _dioClient;
 
   FutureOr<T> _parseResponseData<T>(Response<dynamic> response, T Function(dynamic responseData) parser) {
-    return compute((message) => parser(message['data']), response.data);
+    return compute((message) => message['data'] != null ? parser(message['data']) : parser(message), response.data);
   }
 
   Future<void> deletePreviousProfilePicture(RemoveProfilePictureRequest request) async {
@@ -175,6 +177,7 @@ class ApiClientService {
   }
 
   //endregion ---------------------------------------- Guard ----------------------------------------
+
   // region ---------------------------------------- Visitor ----------------------------------------
 
   Future<List<VisitorData>> getVisitorList(PaginationRequest paginationRequest) async {
@@ -244,6 +247,7 @@ class ApiClientService {
   Future<void> updateSchedule(SchedulingRequest request) async {
     await _dioClient.put<dynamic>('/scheduling/update-scheduling', data: request.toJson());
   }
+
   Future<dynamic> deleteSchedule(SchedulingRequest request) async {
     await _dioClient.delete<dynamic>('/scheduling/delete-scheduling', queryParameters: request.toJson());
   }
@@ -320,6 +324,25 @@ class ApiClientService {
   }
 
   // endregion ---------------------------------------- Setting ----------------------------------------
+
+  // region ---------------------------------------- Leave Policy ----------------------------------------
+
+  Future<LeaveResponseData> getLeavePolicy(LeaveRequest leaveRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/leave-policy/get-leave-policy',
+      queryParameters: leaveRequest.toJson(),
+    );
+    return _parseResponseData(
+      response,
+      (responseData) => LeaveResponseData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<void> addLeavePolicy(LeaveRequest request) async {
+    await _dioClient.post<dynamic>('/leave-policy/add-leave-policy', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Leave Policy ----------------------------------------
 
   // region ---------------------------------------- Holiday Setting ----------------------------------------
 

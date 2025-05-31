@@ -8,7 +8,7 @@ import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class ShiftingItemShimmer extends StatelessWidget {

@@ -27,7 +27,7 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
     try {
       await processRequest(() {
         return companyRepository.activeInactiveSite(siteId: event.id);
-      }, loadingHandler: loadingHandler.handleLoading);
+      }, loadingHandler: loadingHandler.handleLoading,throwOnError: true,);
       activeDeActiveSite(emit, event.id, event.index);
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -38,7 +38,7 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
     try {
       await processRequest(
         () => companyRepository.deleteSites(siteId: event.id),
-        loadingHandler: loadingHandler.handleLoading,
+        loadingHandler: loadingHandler.handleLoading,throwOnError: true,
       );
       deleteData(emit, event.id);
     } catch (error, stackTrace) {

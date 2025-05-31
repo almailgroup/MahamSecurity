@@ -33,13 +33,9 @@ Map<String, dynamic> _$VisitorRequestToJson(VisitorRequest instance) =>
     };
 
 DeleteVisitorRequest _$DeleteVisitorRequestFromJson(
-        Map<String, dynamic> json) =>
-    DeleteVisitorRequest(
-      visitorId: json['visitorId'] as String,
-    );
+  Map<String, dynamic> json,
+) => DeleteVisitorRequest(visitorId: json['visitorId'] as String);
 
 Map<String, dynamic> _$DeleteVisitorRequestToJson(
-        DeleteVisitorRequest instance) =>
-    <String, dynamic>{
-      'visitorId': instance.visitorId,
-    };
+  DeleteVisitorRequest instance,
+) => <String, dynamic>{'visitorId': instance.visitorId};

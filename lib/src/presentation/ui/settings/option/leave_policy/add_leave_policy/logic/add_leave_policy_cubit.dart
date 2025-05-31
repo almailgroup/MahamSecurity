@@ -1,0 +1,85 @@
+import 'dart:convert';
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter_quill/flutter_quill.dart' as quill;
+import 'package:security_saas/src/core/base/base_cubit.dart';
+import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/repository/company_repository.dart';
+import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/add_leave_policy/logic/add_leave_policy_state.dart';
+import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+
+base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
+  AddLeavePolicyCubit({this.args, required CompanyRepository companyRepository, required LoadingHandler loadingHandler})
+    : _loadingHandler = loadingHandler,
+      _companyRepository = companyRepository,
+      super(AddLeavePolicyState(args: args, leavePolicyQuillController: quill.QuillController.basic()));
+
+  final LeaveRequest? args;
+  final CompanyRepository _companyRepository;
+
+  final LoadingHandler _loadingHandler;
+
+  void onPolicyChanged(String value) {
+    emit(state.copyWith(leavePolicy: ExtraInput.dirty(value)));
+  }
+
+  Future<void> getLeavePolicy(int leaveType) async {
+    try {
+      final result = await processRequest(
+        () => _companyRepository.getLeavePolicy(leaveType: leaveType),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        final rawDelta = result.description ?? '';
+
+        final deltaJson = jsonDecode(rawDelta);
+        final document = quill.Document.fromJson(deltaJson as List<dynamic>);
+
+        final controller = quill.QuillController(
+          document: document,
+          selection: const TextSelection.collapsed(offset: 0),
+        );
+        emit(
+          state.copyWith(
+            leavePolicy: ExtraInput.pure(result.description ?? ''),
+            leavePolicyQuillController: controller,
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  void setQuillControllerListener() {
+    state.leavePolicyQuillController.changes.listen((event) {
+      final text = state.leavePolicyQuillController.document.toPlainText().trim();
+      onPolicyChanged(text);
+    });
+  }
+
+  void setData({required String description}) {
+    emit(state.copyWith(leavePolicy: ExtraInput.pure(description)));
+  }
+
+  Future<void> addLeavePolicy(int leaveType) async {
+    if (!state.isValid) return;
+
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+
+    try {
+      final result = await processRequest(
+        () => _companyRepository.addLeavePolicy(leaveType: leaveType, leavePolicy: jsonEncode(state.leavePolicyQuillController.document.toDelta().toJson())),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+}

@@ -5,6 +5,7 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/add_guard/guard_entry/logic/guard_entry_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
@@ -128,7 +129,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     required String address,
     required PhoneDetail? phoneDetail,
     required List<dynamic> selectImageList,
-    required List<GuardDocument> guardDocuments,
+    required List<DocumentResponseModel> guardDocuments,
   }) {
     emit(
       state.copyWith(

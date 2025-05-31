@@ -10,12 +10,14 @@ HolidayRequest _$HolidayRequestFromJson(Map<String, dynamic> json) =>
     HolidayRequest(
       title: json['title'] as String?,
       date: json['date'] as String?,
-      removeHolidays: (json['removeHolidays'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      holidays: (json['holidays'] as List<dynamic>?)
-          ?.map((e) => HolidayRequest.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      removeHolidays:
+          (json['removeHolidays'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList(),
+      holidays:
+          (json['holidays'] as List<dynamic>?)
+              ?.map((e) => HolidayRequest.fromJson(e as Map<String, dynamic>))
+              .toList(),
     );
 
 Map<String, dynamic> _$HolidayRequestToJson(HolidayRequest instance) =>

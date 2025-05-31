@@ -23,16 +23,13 @@ Future<_i174.GetIt> $initializeDependencies(
   String? environment,
   _i526.EnvironmentFilter? environmentFilter,
 }) async {
-  final gh = _i526.GetItHelper(
-    getIt,
-    environment,
-    environmentFilter,
-  );
+  final gh = _i526.GetItHelper(getIt, environment, environmentFilter);
   final coreDependency = _$CoreDependency();
   final dataDependency = _$DataDependency();
   gh.singleton<_i142.AppEnvironment>(() => coreDependency.getEnvironment());
   gh.singleton<_i142.HydratedCacheStorage>(
-      () => coreDependency.getHydratedCacheStorage());
+    () => coreDependency.getHydratedCacheStorage(),
+  );
   await gh.lazySingletonAsync<_i916.LocalStorageService>(
     () => dataDependency.providesLocalStorageService(),
     preResolve: true,
@@ -42,14 +39,18 @@ Future<_i174.GetIt> $initializeDependencies(
     preResolve: true,
   );
   gh.lazySingleton<_i916.FirebaseService>(
-      () => dataDependency.providesFirebaseService());
+    () => dataDependency.providesFirebaseService(),
+  );
   gh.lazySingleton<_i916.ApiClientService>(
-      () => dataDependency.providesApiClientService(
-            gh<_i142.AppEnvironment>(),
-            gh<_i916.LocalStorageService>(),
-          ));
-  gh.factory<_i916.SocketClientService>(() =>
-      dataDependency.providesSocketClientService(gh<_i142.AppEnvironment>()));
+    () => dataDependency.providesApiClientService(
+      gh<_i142.AppEnvironment>(),
+      gh<_i916.LocalStorageService>(),
+    ),
+  );
+  gh.factory<_i916.SocketClientService>(
+    () =>
+        dataDependency.providesSocketClientService(gh<_i142.AppEnvironment>()),
+  );
   return getIt;
 }
 

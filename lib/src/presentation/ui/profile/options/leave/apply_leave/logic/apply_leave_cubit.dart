@@ -1,5 +1,6 @@
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
@@ -10,7 +11,10 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   LeaveCubit({
     // required LeaveRepository visitorRepository,
     required LoadingHandler loadingHandler,
+    required UserRepository userRepository,
   }) : /*_visitorRepository = visitorRepository,*/
+       _userRepository = userRepository,
+
        _loadingHandler = loadingHandler,
        super(
          LeaveState(
@@ -20,6 +24,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
        );
 
   // final LeaveRepository _visitorRepository;
+  final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
 
   void onLeaveTypeChanged(String value) {
@@ -30,10 +35,30 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     emit(state.copyWith(note: ExtraInput.dirty(value)));
   }
 
+  void removeFile(int index) {
+    final photoList = List<dynamic>.from(state.selectImageList);
+    if (photoList[index] is String) {
+      final removeList = List<dynamic>.from(state.removeSelectImageList);
+      removeList.add(photoList[index]);
+      emit(state.copyWith(removeSelectImageList: removeList.cast<String>()));
+    }
+
+    photoList.removeAt(index);
+    emit(state.copyWith(selectImageList: photoList));
+  }
+
   void setDate({DateTime? startDate, DateTime? endDate}) {
     emit(
       state.copyWith(startDate: ExtraInput.dirty(startDate.toString()), endDate: ExtraInput.dirty(endDate.toString())),
     );
+  }
+
+  void addToFiles(List<dynamic> paths) {
+    if (state.selectImageList.isNotEmpty) {
+      emit(state.copyWith(selectImageList: List.from(state.selectImageList)..addAll(paths)));
+    } else {
+      emit(state.copyWith(selectImageList: paths));
+    }
   }
 
   void setStartDate(DateTime date) {
@@ -139,9 +164,30 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     emit(state.copyWith(toCustomHalfDay: value));
   }
 
+  Future<void> uploadLeaveDocuments(List<dynamic> paths, {bool isEdit = false}) async {
+    // emit(state.copyWith(loadingStatus: const ProgressStatus.processing()));
+    try {
+      final result = await processRequest(
+        () => _userRepository.uploadMultipleFiles(files: paths, type: 'document'),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+
+      if (result != null) {
+        emit(state.copyWith(leaveDocument: result));
+        // updateProfile(result.first.path);
+      }
+    } catch (error, stackTrace) {
+      // emit(state.copyWith(loadingStatus: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+
   Future<void> submitEntry() async {
     if (state.isNotValid) return;
-
+    if (state.selectImageList.isNotEmpty) {
+      final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
+      await uploadLeaveDocuments(uploadList);
+    }
     /* await handleLoading(
       handler: _loadingHandler,
       emit: emit,

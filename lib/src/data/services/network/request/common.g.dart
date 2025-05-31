@@ -13,10 +13,7 @@ PaginationRequest _$PaginationRequestFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$PaginationRequestToJson(PaginationRequest instance) =>
-    <String, dynamic>{
-      'page': instance.page,
-      'limit': instance.limit,
-    };
+    <String, dynamic>{'page': instance.page, 'limit': instance.limit};
 
 CommonQueryParams _$CommonQueryParamsFromJson(Map<String, dynamic> json) =>
     CommonQueryParams(

@@ -6,6 +6,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
@@ -31,7 +32,7 @@ class GuardEntryState extends Equatable with FormzMixin {
   // final ExtraInput location;
   final ExtraInput guardType;
   final List<UploadFileResponse> guardDocument;
-  final List<GuardDocument> guardDocuments;
+  final List<DocumentResponseModel> guardDocuments;
   final Placemark? placeMark;
   final List<CountryModel> countryList;
   final List<StateModel> stateList;
@@ -149,7 +150,7 @@ class GuardEntryState extends Equatable with FormzMixin {
     String? selectedStateId,
     ExtraInput? guardType,
     List<UploadFileResponse>? guardDocument,
-    List<GuardDocument>? guardDocuments,
+    List<DocumentResponseModel>? guardDocuments,
     Placemark? placeMark,
     List<CountryModel>? countryList,
     List<StateModel>? stateList,

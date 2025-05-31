@@ -24,13 +24,13 @@ class AvailableDaysListView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.xSmall),
       decoration: BoxDecoration(
-        color: Colors.white.applyOpacity(0.2),
+        color: colorScheme.onPrimary.applyOpacity(0.2),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             blurRadius: 0.1,
             blurStyle: BlurStyle.outer,
-            color: Colors.black.applyOpacity(0.2),
+            color: colorScheme.onTertiary.applyOpacity(0.2),
             offset: const Offset(-1, 0),
             spreadRadius: 4,
           ),
@@ -42,7 +42,7 @@ class AvailableDaysListView extends StatelessWidget {
           CircleAvatar(
             radius: 20,
             backgroundColor: days.color,
-            child: Text(days.short, style: textTheme.titleMedium?.copyWith(color: Colors.white)),
+            child: Text(days.short, style: textTheme.titleMedium?.copyWith(color: colorScheme.onPrimary)),
           ),
           const Gap(Spacing.normal),
           Column(
@@ -50,7 +50,7 @@ class AvailableDaysListView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(days.name, style: textTheme.titleMedium?.copyWith(color: Colors.black)),
+              Text(days.name, style: textTheme.titleMedium?.copyWith(color: colorScheme.onTertiary)),
               Text(days.available ? l10n.available : l10n.notAvailable, style: textTheme.bodyMedium),
             ],
           ),
@@ -71,8 +71,8 @@ class AvailableDaysListView extends StatelessWidget {
 }
 
 class AvailableDayBottomView extends StatelessWidget {
-  const AvailableDayBottomView({super.key, required this.daysAvailable, required this.onTapSaveAvailableDay, required this.textTheme, required this.l10n});
-
+  const AvailableDayBottomView({super.key, required this.daysAvailable, required this.onTapSaveAvailableDay, required this.textTheme, required this.l10n, required this.colorScheme});
+  final ColorScheme colorScheme;
   final int daysAvailable;
   final VoidCallback onTapSaveAvailableDay;
   final TextTheme textTheme;
@@ -90,7 +90,7 @@ class AvailableDayBottomView extends StatelessWidget {
             style: textTheme.titleMedium,
           ),
           const Gap(Spacing.xMedium),
-          DotsIndicator(availableCount: daysAvailable),
+          DotsIndicator(availableCount: daysAvailable,colorScheme: colorScheme,),
           const Gap(Spacing.medium),
           SizedBox(
             width: double.infinity,
@@ -99,7 +99,7 @@ class AvailableDayBottomView extends StatelessWidget {
               onPressed: onTapSaveAvailableDay,
               child: Text(
                 l10n.saveAvailability,
-                style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                style: textTheme.titleLarge?.copyWith(color: colorScheme.onPrimary),
               ),
             ),
           ),
@@ -112,8 +112,8 @@ class AvailableDayBottomView extends StatelessWidget {
 class DotsIndicator extends StatelessWidget {
   final int availableCount;
 
-  const DotsIndicator({super.key, required this.availableCount});
-
+  const DotsIndicator({super.key, required this.availableCount, required this.colorScheme});
+  final ColorScheme colorScheme;
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -124,7 +124,7 @@ class DotsIndicator extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: Spacing.xSmall),
           width: 10,
           height: 10,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: isAvailable ? Colors.blue : AppColors.offWhiteColor),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: isAvailable ? colorScheme.primary : AppColors.offWhiteColor),
         );
       }),
     );

@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
@@ -17,6 +19,10 @@ class LeaveState extends Equatable with FormzMixin {
     this.selectedIndex = 0,
     this.leaveDaysCount = 0.0,
     this.isCustom = false,
+    this.leaveDocuments = const [],
+    this.selectImageList = const [],
+    this.removeSelectImageList = const [],
+    this.leaveDocument = const [],
   });
 
   final ExtraInput leaveType;
@@ -28,6 +34,12 @@ class LeaveState extends Equatable with FormzMixin {
   final int selectedIndex;
   final double leaveDaysCount;
   final bool isCustom;
+  final List<dynamic> selectImageList;
+  final List<dynamic> removeSelectImageList;
+  final List<DocumentResponseModel> leaveDocuments;
+  final List<UploadFileResponse>? leaveDocument;
+
+
   final ProgressStatus<VisitorData> status;
 
   @override
@@ -42,6 +54,10 @@ class LeaveState extends Equatable with FormzMixin {
     leaveDaysCount,
     fromCustomHalfDay,
     toCustomHalfDay,
+    selectImageList,
+    removeSelectImageList,
+    leaveDocuments,
+    leaveDocument,
   ];
 
   @override
@@ -57,6 +73,10 @@ class LeaveState extends Equatable with FormzMixin {
     int? selectedIndex,
     double? leaveDaysCount,
     bool? isCustom,
+    List<dynamic>? selectImageList,
+    List<dynamic>? removeSelectImageList,
+    List<DocumentResponseModel>? leaveDocuments,
+    List<UploadFileResponse>? leaveDocument,
     ProgressStatus<VisitorData>? status,
   }) {
     return LeaveState(
@@ -69,6 +89,10 @@ class LeaveState extends Equatable with FormzMixin {
       selectedIndex: selectedIndex ?? this.selectedIndex,
       leaveDaysCount: leaveDaysCount ?? this.leaveDaysCount,
       isCustom: isCustom ?? this.isCustom,
+      selectImageList: selectImageList ?? this.selectImageList,
+      removeSelectImageList: removeSelectImageList ?? this.removeSelectImageList,
+      leaveDocuments: leaveDocuments ?? this.leaveDocuments,
+      leaveDocument: leaveDocument ?? this.leaveDocument,
       status: status ?? this.status,
     );
   }

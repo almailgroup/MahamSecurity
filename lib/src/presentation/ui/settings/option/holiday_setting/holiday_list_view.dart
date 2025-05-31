@@ -53,7 +53,11 @@ class _HolidayListViewState extends State<_HolidayListView> {
       body:
           (list.isEmpty || state.loading)
               ? EmptyStateView<HolidayListBloc>(
-                loadingWidget: ListView.builder(
+                loadingWidget: ListView.separated(
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
+                  padding: PaddingValue.large,
                   itemCount: 20,
                   physics: const NeverScrollableScrollPhysics(),
                   shrinkWrap: true,

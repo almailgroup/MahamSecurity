@@ -80,6 +80,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "addMobileNumber": MessageLookupByLibrary.simpleMessage(
       "Add Mobile Number",
     ),
+    "addPolicy": MessageLookupByLibrary.simpleMessage("Add policy"),
     "addSchedule": MessageLookupByLibrary.simpleMessage("Add Schedule"),
     "addShifting": MessageLookupByLibrary.simpleMessage("Add Shifting"),
     "addShiftingUsingTheBottomRightButton":
@@ -132,6 +133,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkout": MessageLookupByLibrary.simpleMessage("Check-out"),
     "city": MessageLookupByLibrary.simpleMessage("City"),
     "cityList": MessageLookupByLibrary.simpleMessage("City List"),
+    "compOffPolicy": MessageLookupByLibrary.simpleMessage("Comp Off Policy"),
+    "compOffs": MessageLookupByLibrary.simpleMessage("Comp offs"),
     "confirmPasswordFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter your confirm password...",
     ),
@@ -169,6 +172,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deleteScheduleDesc": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to delete this schedule?",
+    ),
+    "describeYourLeavePolicy": MessageLookupByLibrary.simpleMessage(
+      "Describe your leave policy",
     ),
     "description": MessageLookupByLibrary.simpleMessage("Description"),
     "didntReceivedCode": MessageLookupByLibrary.simpleMessage(
@@ -290,6 +296,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Some files were not added because they are of unsupported type.",
     ),
     "firstName": MessageLookupByLibrary.simpleMessage("First Name"),
+    "floaterLeave": MessageLookupByLibrary.simpleMessage("Floater Leave"),
+    "floaterLeavePolicy": MessageLookupByLibrary.simpleMessage(
+      "Floater Leave Policy",
+    ),
     "forgotPassword": MessageLookupByLibrary.simpleMessage("Forgot Password?"),
     "forgotPasswordScreenDescription": MessageLookupByLibrary.simpleMessage(
       "Get reset link with your email or mobile",
@@ -360,13 +370,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastName": MessageLookupByLibrary.simpleMessage("Last Name"),
     "leave": MessageLookupByLibrary.simpleMessage("Leave"),
     "leaveBalance": MessageLookupByLibrary.simpleMessage("Leave Balance"),
+    "leaveDocuments": MessageLookupByLibrary.simpleMessage("Leave Documents"),
     "leaveHistory": MessageLookupByLibrary.simpleMessage("Leave History"),
     "leavePolicy": MessageLookupByLibrary.simpleMessage("Leave Policy"),
+    "leavePolicyAddSuccess": MessageLookupByLibrary.simpleMessage(
+      "Leave policy has been successfully changed.",
+    ),
     "leaveSetting": MessageLookupByLibrary.simpleMessage("Leave Setting"),
     "leaveSettingDescription": MessageLookupByLibrary.simpleMessage(
       "Leave setting has been successfully changed.",
     ),
     "leaveTypeBalance": m4,
+    "leaveTypes": MessageLookupByLibrary.simpleMessage("Leave Types"),
     "legal": MessageLookupByLibrary.simpleMessage("Legal"),
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "location": MessageLookupByLibrary.simpleMessage("Location"),
@@ -395,6 +410,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noInstructionText": MessageLookupByLibrary.simpleMessage(
       "No instruction list found!",
     ),
+    "noListFound": MessageLookupByLibrary.simpleMessage("No List Found!"),
     "noScheduleDesc": MessageLookupByLibrary.simpleMessage(
       "Add schedule using the bottom right button.",
     ),
@@ -437,6 +453,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "otpVerifiedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "OTP verified successfully",
+    ),
+    "paidLeave": MessageLookupByLibrary.simpleMessage("Paid Leave"),
+    "paidLeavePolicy": MessageLookupByLibrary.simpleMessage(
+      "Paid Leave Policy",
     ),
     "password": MessageLookupByLibrary.simpleMessage("Password"),
     "passwordFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -487,6 +507,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pleaseEnterPassword": MessageLookupByLibrary.simpleMessage(
       "Please enter password",
+    ),
+    "pleaseEnterPolicy": MessageLookupByLibrary.simpleMessage(
+      "Please enter policy",
     ),
     "pleaseEnterSiteName": MessageLookupByLibrary.simpleMessage(
       "Please enter site name",
@@ -659,6 +682,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unknownErrorTitle": MessageLookupByLibrary.simpleMessage(
       "Etwas ist schiefgelaufen!",
+    ),
+    "unpaidLeave": MessageLookupByLibrary.simpleMessage("Unpaid Leave"),
+    "unpaidLeavePolicy": MessageLookupByLibrary.simpleMessage(
+      "Unpaid Leave Policy",
     ),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
     "updateAvailableDescription": MessageLookupByLibrary.simpleMessage(
