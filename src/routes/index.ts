@@ -19,6 +19,7 @@ import leaveRoutes from "./attendance/leaveRoutes";
 import holidaySettingRouter from "./holiday/holidaySettingRouter";
 import availabilitySettingRouter from "./availability/availabilitySettingRouter";
 import payrollSettingRouter from "./payroll/payrollSettingRoutes";
+import noteRoutes from "./note/noteRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -42,5 +43,6 @@ router.use('/leave', leaveRoutes)
 router.use('/holiday-setting', holidaySettingRouter)
 router.use('/availability-setting',availabilitySettingRouter)
 router.use('/payroll-setting', payrollSettingRouter)
+router.use('/note', noteRoutes)
 
 export default router;

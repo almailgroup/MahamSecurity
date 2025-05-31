@@ -16,6 +16,7 @@ import attendanceValidator from "./attendance/attendanceValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
 import payrollSettingValidator from "./payroll/payrollSettingValidator";
+import noteValidator from "./note/noteValidator";
 
 export default {
   // User auth validator
@@ -65,7 +66,7 @@ export default {
   packageValidator: packageValidator.packageValidator,
 
   // scheduling validator
-  schedulingValidator : schedulingValidator.schedulingValidator,
+  schedulingValidator: schedulingValidator.schedulingValidator,
   updateSchedulingValidator: schedulingValidator.updateSchedulingValidator,
 
   //leave policy validator
@@ -73,6 +74,9 @@ export default {
 
   //leave setting validator
   leaveSettingValidator: leaveSettingValidator.leaveSettingValidator,
+
+  //note create and update validator
+  noteValidator: noteValidator.noteCreteAndUpdateValidator,
 
   //leave validator
   leaveValidator: leaveValidator.leaveValidator,
