@@ -1,131 +1,266 @@
-import { ArrowDownLeft, ArrowUpRight, Eye } from "lucide-react";
-import React, { useState, useRef, useEffect } from "react";
-import RenderTimelin from "./RenderTimelin";
-import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
-import moment from "moment";
+"use client"
 
-const AttendanceListItem = () => {
-  const date = "2024-05-27"; 
-  const arriveTime = "09:15:00";
-  const effectiveHours = "07h 30m 00s";
-  const grossHours = "08h 45m 00s";
-  const isOnLeave = false;
-  const sessions = [
-    { checkInTime: "09:15 AM", checkOutTime: "12:30 PM" },
-    { checkInTime: "01:30 PM", checkOutTime: "06:00 PM" },
-  ];
-  const leaveInfo = [];
-  const isHoliday = false;
-  const holidayName = "";
+import { ArrowDownLeft, ArrowUpRight, Eye, MapPin } from "lucide-react"
+import type React from "react"
+import { useState, useRef, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import moment from "moment"
+import MapViewModal from "@/modals/LeaveMapViewModal"
 
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
-  const popupRef = useRef<HTMLDivElement | null>(null);
+interface AttendanceData {
+  _id: string
+  date: string
+  status: number
+  effectiveMinutes: number
+  grossMinutes: number
+  guard: {
+    _id: string
+    name: string
+    email: string
+    mobile: string
+    profileImage: string | null
+  }
+  attendances: Array<{
+    _id: string
+    checkIn: string
+    checkOut: string
+    manualCheckIn: boolean
+    manualCheckOut: boolean
+    checkInLocation: {
+      address: {
+        fullAddress: string
+        country: string
+        state: string
+        city: string
+        street: string
+        zipCode: string
+      }
+      countryId: string | null
+      stateId: string | null
+      cityId: string | null
+      location: {
+        type: string
+        coordinates: number[]
+      }
+    }
+    checkOutLocation: {
+      address: {
+        fullAddress: string
+        country: string
+        state: string
+        city: string
+        street: string
+        zipCode: string
+      }
+      countryId: string | null
+      stateId: string | null
+      cityId: string | null
+      location: {
+        type: string
+        coordinates: number[]
+      }
+    }
+  }>
+  schedule: {
+    _id: string
+    siteId: string
+    fromDate: string
+    toDate: string
+  }
+  site: {
+    _id: string
+    name: string
+    address: any
+  }
+}
+
+interface AttendanceListItemProps {
+  attendanceData: AttendanceData
+}
+
+const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData }) => {
+  const [isPopupOpen, setIsPopupOpen] = useState(false)
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false)
+  const popupRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    if (!isPopupOpen) return;
+    if (!isPopupOpen) return
     const handleClickOutside = (event: MouseEvent) => {
       if (popupRef.current && !popupRef.current.contains(event.target as Node)) {
-        setIsPopupOpen(false);
+        setIsPopupOpen(false)
       }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isPopupOpen]);
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [isPopupOpen])
 
-  const calculateBreakDuration = (effectiveHours: string, grossHours: string) => {
-    return "01h 15m 00s";
-  };
+  // Convert minutes to hours format
+  const convertMinutesToHours = (minutes: number): string => {
+    if (!minutes || minutes === 0) return "00h 00m"
+    const hours = Math.floor(minutes / 60)
+    const mins = minutes % 60
+    return `${hours.toString().padStart(2, "0")}h ${mins.toString().padStart(2, "0")}m`
+  }
 
-  const dayOfWeek = moment(date).day(); 
-  const isWeeklyOff = dayOfWeek === 0 || dayOfWeek === 6;
-  const weeklyOffType = dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : "";
+  // Get status label and color
+  const getStatusInfo = (status: number) => {
+    const statusMap = {
+      1: { label: "PRESENT", color: "bg-green-100 text-green-800 border-green-200" },
+      2: { label: "ABSENT", color: "bg-red-100 text-red-800 border-red-200" },
+      3: { label: "LEAVE", color: "bg-yellow-100 text-yellow-800 border-yellow-200" },
+      4: { label: "HOLIDAY", color: "bg-blue-100 text-blue-800 border-blue-200" },
+      5: { label: "NOT AVAILABLE", color: "bg-gray-100 text-gray-800 border-gray-200" },
+      6: { label: "SCHEDULED", color: "bg-purple-100 text-purple-800 border-purple-200" },
+    }
+    return (
+      statusMap[status as keyof typeof statusMap] || {
+        label: "UNKNOWN",
+        color: "bg-gray-100 text-gray-800 border-gray-200",
+      }
+    )
+  }
+
+  // Check if it's a weekly off
+  const dayOfWeek = moment(attendanceData.date).day()
+  const isWeeklyOff = dayOfWeek === 0 || dayOfWeek === 6
+  const weeklyOffType = dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : ""
+
+  const statusInfo = getStatusInfo(attendanceData.status)
+  const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes)
+  const grossHours = convertMinutesToHours(attendanceData.grossMinutes)
 
   return (
-    <div className={`body w-full flex text-muted border-b border-border cursor-default text-sm font-medium relative ${isWeeklyOff ? "bg-[#f5f4f1]" : ""}`}>
-      <div className="w-[20%] p-1 py-3 flex items-center">
-        <span className="flex items-center gap-2 relative">
-          <span className="text-[13px] font-medium px-1 py-[3px] rounded-sm leading-none">
-            {moment(date).format("MMM DD, ddd")}
-          </span>
-          {isWeeklyOff && (
-            <span className="ml-2 px-2 py-[2px] rounded bg-[#f5deb3] text-[#6C6C80] text-[11px] font-semibold border border-[#e2cfa3]">
-              W-OFF
+    <>
+      <div
+        className={`body w-full flex text-muted border-b border-border cursor-default text-sm font-medium relative ${isWeeklyOff ? "bg-lightPrimary" : "hover:bg-gray-50"
+          }`}
+      >
+
+        {/* Date */}
+        <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-gray-900">
+              {moment(attendanceData.date).format("MMM DD, ddd")}
             </span>
-          )}
-        </span>
-      </div>
-      {isWeeklyOff ? (
-        <>
-          <div className="w-[80%] flex items-center justify-center py-3" style={{ gridColumn: "span 6 / span 6" }}>
-            <span className="text-[#6C6C80] font-semibold">Full Day {weeklyOffType} Weekly Off</span>
+            <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
+              {statusInfo.label}
+            </span>
+            {isWeeklyOff && (
+              <span className="px-2 py-[2px] rounded bg-[#f5deb3] text-[#6C6C80] text-[11px] font-semibold border border-[#e2cfa3]">
+                W-OFF
+              </span>
+            )}
           </div>
-        </>
-      ) : (
-        <>
-          <div className="w-[35%] py-3 flex items-center">
-            <RenderTimelin />
+        </div>
+
+        {/* Guard Name */}
+        <div className="min-w-[15%] px-3.5 py-3 flex items-center">
+          <div className="flex flex-col">
+            <span className="text-[13px] font-medium text-gray-900 truncate">{attendanceData?.guard?.name ?? "-"}</span>
           </div>
-          <div className="w-[15%] py-3 flex items-center">{effectiveHours}</div>
-          <div className="w-[15%] py-3 flex items-center">{grossHours}</div>
-          <div className="w-[15%] py-3 flex items-center">
-            {calculateBreakDuration(effectiveHours, grossHours)}
+        </div>
+
+        {/* Site Name */}
+        <div className="min-w-[15%] px-3.5 py-3 flex items-center">
+          <div className="flex flex-col">
+            <span className="text-[13px] font-medium text-gray-900 truncate">{attendanceData?.site?.name ?? "-"}</span>
           </div>
-          <div className="w-[10%] py-3 flex items-center">09h 15m 00s AM</div>
-          <div className="w-[5%] py-3 flex items-center">
-            <Button
-              className="p-0 h-6 w-6 shadow-none rounded-md bg-transparent border border-primary hover:bg-primary group"
-              onClick={(e) => {
-                setIsPopupOpen((prev) => !prev);
-              }}
-            >
-              <Eye className="h-4 w-4 text-primary group-hover:text-white" />
-            </Button>
+        </div>
+
+
+
+        {isWeeklyOff ? (
+          <div className="w-[40%] flex items-center justify-center py-3 col-span-3">
+            <span className="text-[#6C6C80] font-small">Full Day {weeklyOffType} Weekly Off</span>
           </div>
-          {isPopupOpen ? (
-            <div
-              ref={popupRef}
-              className="absolute right-0 top-full mt-0 w-56 bg-white shadow-custom rounded-lg p-2.5 z-10 border"
-            >
-              <div className="bg-gray-200 p-2 rounded-t-lg">
-                <p className="text-sm text-gray-700 font-semibold">
-                  General Shift
-                </p>
-                <p className="text-sm text-gray-500">
-                  9:00 AM - 6:00 PM
-                </p>
-              </div>
-              <div className="border-b border-gray-300 my-2"></div>
-              <ul className="mt-2 flex flex-col gap-1.5">
-                <li className="flex items-center justify-between">
-                  <span className="flex items-center gap-1">
-                    <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                    09:15 AM
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <ArrowUpRight className="text-red-400 h-4 w-4" />
-                    12:30 PM
-                  </span>
-                </li>
-                <li className="flex items-center justify-between">
-                  <span className="flex items-center gap-1">
-                    <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                    01:30 PM
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <ArrowUpRight className="text-red-400 h-4 w-4" />
-                    06:00 PM
-                  </span>
-                </li>
-              </ul>
+        ) : (
+          <>
+            {/* Attendance Visual */}
+            <div className="w-[8%] py-3 flex items-center justify-center">
+              {attendanceData.attendances && attendanceData.attendances.length > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="p-1 h-8 w-8 rounded-full hover:bg-blue-50"
+                  onClick={() => setIsMapModalOpen(true)}
+                >
+                  <MapPin className="h-5 w-5 text-blue-500" />
+                </Button>
+              ) : (
+                <span className="text-gray-400">-</span>
+              )}
             </div>
-          ) : null}
-        </>
+
+            {/* Effective Hours */}
+            <div className="w-[18%] px-3.5 py-3 flex items-center justify-center">
+              <span className="text-[13px] font-medium text-gray-700">{effectiveHours}</span>
+            </div>
+
+            {/* Gross Hours */}
+            <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
+              <span className="text-[13px] font-medium text-gray-700">{grossHours}</span>
+            </div>
+
+            {/* Log Button */}
+            <div className="w-[8%] py-3 flex items-center justify-center">
+              <Button
+                className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
+                onClick={(e) => {
+                  setIsPopupOpen((prev) => !prev)
+                }}
+              >
+                <Eye className="h-4 w-4 text-primary group-hover:text-white" />
+              </Button>
+            </div>
+
+            {/* Popup */}
+            {isPopupOpen && (
+              <div
+                ref={popupRef}
+                className="absolute right-4 top-full mt-1 w-64 bg-white shadow-lg rounded-lg p-2.5 z-10 border"
+              >
+                <div className="bg-gray-100 p-2 rounded-t-lg">
+                  <p className="text-sm text-gray-700 font-semibold">{attendanceData?.site?.name}</p>
+                  <p className="text-sm text-gray-500">{attendanceData?.guard?.name}</p>
+                </div>
+                <div className="border-b border-gray-300 my-2"></div>
+                {attendanceData?.attendances && attendanceData.attendances.length > 0 ? (
+                  <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+                    {attendanceData.attendances.map((attendance, index) => (
+                      <li key={attendance._id} className="flex items-center justify-between">
+                        <span className="flex items-center gap-1">
+                          <ArrowDownLeft className="text-green-400 h-4 w-4" />
+                          <span className="text-xs">{moment(attendance.checkIn).format("hh:mm A")}</span>
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <ArrowUpRight className="text-red-400 h-4 w-4" />
+                          <span className="text-xs">
+                            {attendance.checkOut ? moment(attendance.checkOut).format("hh:mm A") : "--"}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-center text-gray-500 text-sm py-4">No attendance records</div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Map Modal */}
+      {isMapModalOpen && (
+        <MapViewModal
+          attendances={attendanceData.attendances}
+          guardName={attendanceData.guard.name}
+          date={attendanceData.date}
+          onClose={() => setIsMapModalOpen(false)}
+        />
       )}
-    </div>
-  );
-};
+    </>
+  )
+}
 
-export default AttendanceListItem;
-
-
+export default AttendanceListItem
