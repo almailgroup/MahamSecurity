@@ -710,5 +710,14 @@
     "Invalid_payroll_setting_id": "Invalid payroll setting ID",
     "Payroll_setting_not_found": "Payroll setting not found",
     "Payroll_setting_already_exists": "Payroll setting already exists"
+  },
+  "note": {
+    "title_required": "Title is required.",
+    "title_max": "Title cannot exceed 255 characters",
+    "noteId_invalid": "Invalid Note ID.",
+    "note_not_found": "Note not found",
+    "note_updated": "Note updated successfully",
+    "note_added": "Note added successfully",
+    "note_deleted": "Note deleted successfully"
   }
 }

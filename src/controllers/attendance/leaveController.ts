@@ -20,9 +20,9 @@ import fs from "fs";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
-    const userId = (req.user as UserPayload)._id;
     const {
       _id,
+      guardId,
       leaveType,
       startDate,
       endDate,
@@ -31,12 +31,20 @@ const applyLeave = async (req: Request, res: Response) => {
       attachments = [],
       removeAttachments = [],
     } = req.body;
+    const { userType, _id: loginUserID } = req.user as UserPayload;
+    const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? guardId : loginUserID
+    const companyId: any = await getCompanyId(req);
+
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
+      if (String(findGuard?.companyId) !== String(companyId)) {
+        return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
+      }
+    }
 
     const start = new Date(startDate);
     const end = new Date(endDate);
-
     const dayCount = Math.floor((end.getTime() - start.getTime()) / (1000 * 3600 * 24)) + 1;
-
     let totalDays = 0;
     if (
       durationType === LeaveDurationType.FIRST_HALF ||
@@ -72,7 +80,6 @@ const applyLeave = async (req: Request, res: Response) => {
     }
 
     // Fetch company leave settings
-    const companyId = await getCompanyId(req);
     const leaveSetting = await LeaveSetting.findOne({ user: companyId });
     if (!leaveSetting) {
       return prepareErrorResponse(
