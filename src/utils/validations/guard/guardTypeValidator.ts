@@ -316,21 +316,21 @@ const guardupdateValidator = (req: Request) =>
 
       guardType: objectIdValidator(req, "guardType", true).optional(),
 
-      joinDate: z
-        .string()
-        .refine((val) => !isNaN(Date.parse(val)), {
-          message: req.t("validation.join_date_invalid"),
-        })
-        .refine((val) => {
-          const joinDate = new Date(val);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0); // Set to start of day
-          return joinDate >= today;
-        }, {
-          message: req.t("validation.join_date_must_be_future"),
-        })
-        .transform((val) => new Date(val))
-        .optional(),
+      // joinDate: z
+      //   .string()
+      //   .refine((val) => !isNaN(Date.parse(val)), {
+      //     message: req.t("validation.join_date_invalid"),
+      //   })
+      //   .refine((val) => {
+      //     const joinDate = new Date(val);
+      //     const today = new Date();
+      //     today.setHours(0, 0, 0, 0); // Set to start of day
+      //     return joinDate >= today;
+      //   }, {
+      //     message: req.t("validation.join_date_must_be_future"),
+      //   })
+      //   .transform((val) => new Date(val))
+      //   .optional(),
 
       // street: z
       //   .string({

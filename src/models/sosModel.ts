@@ -1,0 +1,73 @@
+import mongoose, { model, Schema } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+
+export interface sosModelDoc {
+    userId: mongoose.Types.ObjectId;
+    alertType: string;
+    alertTime: Date;
+    address: {
+        fullAddress: string;
+        country: string;
+        state: string;
+        city: string;
+        street: string;
+        zipCode: string;
+    };
+    location: {
+        type: string;
+        coordinates: [number, number];
+    };
+    notes?: string;
+    isDeleted: number;
+}
+
+const sosModelSchema = new Schema<sosModelDoc>(
+    {
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: true,
+        },
+        alertType: {
+            type: String,
+            enum: ["emergency"],
+            default: "emergency"
+        },
+        alertTime: {
+            type: Date
+        },
+        address: {
+            fullAddress: String,
+            country: String,
+            state: String,
+            city: String,
+            street: String,
+            zipCode: String,
+        },
+        location: {
+            type: {
+                default: "Point",
+                type: String,
+            },
+            coordinates: {
+                default: [0, 0],
+                type: [Number],
+            },
+        },
+        notes: {
+            type: String,
+        },
+        isDeleted: {
+            type: Number,
+            default: 0,
+            comment: "0 -> No | 1 -> Yes",
+        },
+    },
+    { timestamps: true }
+);
+sosModelSchema.index({ "location": "2dsphere" });
+
+export const sos = model<sosModelDoc>(
+    AppStatic.modelConstants.SosModel,
+    sosModelSchema
+); 

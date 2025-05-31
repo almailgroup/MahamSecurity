@@ -18,6 +18,7 @@ import leaveSettingRouter from "./leaveSetting/leaveSettingRouter";
 import leaveRoutes from "./attendance/leaveRoutes";
 import holidaySettingRouter from "./holiday/holidaySettingRouter";
 import availabilitySettingRouter from "./availability/availabilitySettingRouter";
+import sosRoutes from "./sos/sosRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -39,6 +40,7 @@ router.use('/leave-setting', leaveSettingRouter)
 router.use('/attendance', attendanceRoutes)
 router.use('/leave', leaveRoutes)
 router.use('/holiday-setting', holidaySettingRouter)
-router.use('/availability-setting',availabilitySettingRouter)
+router.use('/availability-setting', availabilitySettingRouter)
+router.use('/sos', sosRoutes)
 
 export default router;
