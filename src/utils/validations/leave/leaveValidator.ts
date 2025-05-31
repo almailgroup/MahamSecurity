@@ -1,8 +1,14 @@
 import { z } from "zod";
 import { Request } from "express";
+import { UserPayload } from "../../interface/user";
+import { UserType } from "../../enum";
+import { isEmpty } from "lodash";
+import mongoose from "mongoose";
 
 export const leaveValidator = (req: Request) =>
   z.object({
+    _id: z.string().optional(),
+    guardId: z.string().optional(),
     leaveType: z.preprocess(
       val => val === "" ? undefined : Number(val),
       z.number({
@@ -12,7 +18,6 @@ export const leaveValidator = (req: Request) =>
         .int(req.t("validation.leaveType_invalid"))
         .positive(req.t("validation.leaveType_positive"))
     ),
-
     startDate: z.preprocess(
       val => val === "" ? undefined : val,
       z.string({
@@ -21,14 +26,14 @@ export const leaveValidator = (req: Request) =>
       }).refine((val) => !isNaN(Date.parse(val)), {
         message: req.t("validation.startDate_invalid")
       })
-  //     .refine((val) => {
-  //   const start = new Date(val);
-  //   const today = new Date();
-  //   today.setHours(0, 0, 0, 0); // normalize to midnight
-  //   return start >= today;
-  // }, {
-  //   message: req.t("validation.startDate_past_not_allowed") // Add this key in your translation files
-  // })
+      //     .refine((val) => {
+      //   const start = new Date(val);
+      //   const today = new Date();
+      //   today.setHours(0, 0, 0, 0); // normalize to midnight
+      //   return start >= today;
+      // }, {
+      //   message: req.t("validation.startDate_past_not_allowed") // Add this key in your translation files
+      // })
     ),
 
     endDate: z.preprocess(
@@ -69,6 +74,22 @@ export const leaveValidator = (req: Request) =>
   }, {
     message: req.t("validation.date_range_invalid"),
     path: ["endDate"]
+  }).superRefine((data, ctx) => {
+    const { userType } = req.user as UserPayload;
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && !isEmpty(data.guardId) && !mongoose.Types.ObjectId.isValid(data.guardId)) {
+      ctx.addIssue({
+        path: ["guardId"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.guardId_invalid")
+      });
+    }
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(data.guardId)) {
+      ctx.addIssue({
+        path: ["guardId"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.guardId_required")
+      });
+    }
   });
 
 
@@ -112,6 +133,6 @@ export const approveLeaveValidator = (req: Request) =>
 
 
 export default {
-    leaveValidator,
-    approveLeaveValidator
+  leaveValidator,
+  approveLeaveValidator
 };
