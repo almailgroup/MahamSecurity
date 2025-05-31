@@ -120,7 +120,7 @@ const PaidLeaveContainer = ({ t, title }: Props) => {
                                     <Form onSubmit={handleSubmit}>
                                         <CardContent className="!p-0 mt-4">
                                             <ReactQuill
-                                                className="[&_.ql-editor]:h-[300px]"
+                                                className="[&_.ql-editor]:h-[600px]"
                                                 value={values.description}
                                                 onChange={(value: any) => {
                                                     setFieldValue("description", value);

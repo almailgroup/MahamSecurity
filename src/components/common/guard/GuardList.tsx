@@ -279,7 +279,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
                                         <EyeIcon size={20} />
                                     </Button>
                                 </TooltipTrigger>

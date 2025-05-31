@@ -223,7 +223,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const filesToUpload = newFiles.map((item: any) => item.file);
                 console.log("filesToUpload",filesToUpload);
-                
+
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
@@ -603,7 +603,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <PhoneInput
                                                 field={{
                                                     name: "mobile",
-                                                    value: formik.values.mobile,
+                                                    value: values.mobile,
                                                     onChange: (value: string) => setFieldValue("mobile", value),
                                                     onBlur: () => setFieldTouched("mobile", true),
                                                 }}

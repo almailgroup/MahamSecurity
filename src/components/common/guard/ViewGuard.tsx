@@ -328,7 +328,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
-                                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                                                    <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-2">
                                                         {guardData.guardDocuments.map((file: any, idx: number) => {
                                                             const fileUrl = `${BASE_URL}/${file.fileUrl}`;
                                                             const isImage = /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.fileUrl);
