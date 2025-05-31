@@ -1,0 +1,127 @@
+import { Request } from "express";
+import { z } from "zod";
+import { objectIdValidator } from "../common/commonValidator";
+
+const bankDetailsSchema = (req: Request) =>
+  z.object({
+    accountNumber: z
+      .string({ required_error: req.t("validation.account_number_required") })
+      .min(1, req.t("validation.account_number_required"))
+      .min(16, req.t("validation.account_number_min"))
+      .max(30, req.t("validation.account_number_max")),
+    accountHolderName: z
+      .string({ required_error: req.t("validation.account_holder_name_required") })
+      .min(1, req.t("validation.account_holder_name_required"))
+      .min(2, req.t("validation.account_holder_name_min"))
+      .max(55, req.t("validation.account_holder_name_max")),
+    bankName: z
+      .string({ required_error: req.t("validation.bank_name_required") })
+      .min(1, req.t("validation.bank_name_required"))
+      .min(2, req.t("validation.bank_name_min"))
+      .max(55, req.t("validation.bank_name_max")),
+    swiftCode: z
+      .string({ required_error: req.t("validation.swift_code_required") })
+      .min(1, req.t("validation.swift_code_required"))
+      .min(16, req.t("validation.swift_code_min"))
+      .max(30, req.t("validation.swift_code_max")),
+  });
+
+const basePayrollSettingSchema = (req: Request) =>
+  z.object({
+    guardId: objectIdValidator(req, "guardId"),
+    basicWage: z
+      .number({
+        required_error: req.t("validation.basic_wage_required"),
+        invalid_type_error: req.t("validation.basic_wage_must_be_number"),
+      })
+      .min(0, req.t("validation.basic_wage_must_be_positive")),
+    grossWage: z
+      .number({
+        required_error: req.t("validation.gross_wage_required"),
+        invalid_type_error: req.t("validation.gross_wage_must_be_number"),
+      })
+      .min(0, req.t("validation.gross_wage_must_be_positive")),
+    netWage: z
+      .number({
+        required_error: req.t("validation.net_wage_required"),
+        invalid_type_error: req.t("validation.net_wage_must_be_number"),
+      })
+      .min(0, req.t("validation.net_wage_must_be_positive")),
+    hourlyWage: z
+      .number({
+        required_error: req.t("validation.hourly_wage_required"),
+        invalid_type_error: req.t("validation.hourly_wage_must_be_number"),
+      })
+      .min(0, req.t("validation.hourly_wage_must_be_positive")),
+    overTimeWage: z
+      .number({
+        required_error: req.t("validation.overtime_wage_required"),
+        invalid_type_error: req.t("validation.overtime_wage_must_be_number"),
+      })
+      .min(1, req.t("validation.overtime_wage_must_be_at_least_one")),
+    bonus: z
+      .number({
+        invalid_type_error: req.t("validation.bonus_must_be_number"),
+      })
+      .min(0, req.t("validation.bonus_must_be_positive"))
+      .optional(),
+    taxDeductions: z
+      .number({
+        required_error: req.t("validation.tax_deductions_required"),
+        invalid_type_error: req.t("validation.tax_deductions_must_be_number"),
+      })
+      .min(0, req.t("validation.tax_deductions_must_be_positive")),
+    taxDeductionsType: z
+      .number({ required_error: req.t("validation.tax_deductions_type_required") })
+      .int()
+      .min(1)
+      .max(2),
+    pfContribution: z
+      .number({
+        required_error: req.t("validation.pf_contribution_required"),
+        invalid_type_error: req.t("validation.pf_contribution_must_be_number"),
+      })
+      .min(0, req.t("validation.pf_contribution_must_be_positive")),
+    pfContributionType: z
+      .number({ required_error: req.t("validation.pf_contribution_type_required") })
+      .int()
+      .min(1)
+      .max(2),
+    bankDetails: bankDetailsSchema(req),
+    notes: z.string().optional(),
+    attachments: z.array(z.string()).optional(),
+  });
+
+const payrollSettingValidator = (req: Request) =>
+  basePayrollSettingSchema(req).superRefine(async (data, ctx) => {
+    // Add any custom validations here if needed
+    if (data.grossWage < data.basicWage) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.gross_wage_must_be_greater_than_basic"),
+        path: ["grossWage"],
+      });
+    }
+  });
+
+const updatePayrollSettingValidator = (req: Request) =>
+  basePayrollSettingSchema(req)
+    .partial()
+    .extend({
+      payrollSettingId: objectIdValidator(req, "payrollSettingId"),
+    })
+    .superRefine(async (data, ctx) => {
+      if (
+        data.grossWage !== undefined &&
+        data.basicWage !== undefined &&
+        data.grossWage < data.basicWage
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.gross_wage_must_be_greater_than_basic"),
+          path: ["grossWage"],
+        });
+      }
+    });
+
+export default { payrollSettingValidator, updatePayrollSettingValidator };

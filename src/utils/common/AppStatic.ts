@@ -9,7 +9,7 @@ const modelConstants = {
   CityModel: "Cities",
   GuardTypeModel: "GuardType",
   GuardModel: "Guard",
-  NoticeBoardModel: "NoticeBoard",
+  Note: "Note",
   ContactDiaryModel: "ContactDiary",
   CompanyModel: "Company",
   TimezoneModel: "Timezone",
@@ -32,6 +32,8 @@ const modelConstants = {
   DailyAttendance: "DailyAttendance",
   SosModel: "Sos",
   NotificationModel: "Notification",
+  SupportTicketModel: "SupportTicket",
+  SupportChatModel: "SupportChat"
 };
 
 export default { modelConstants };

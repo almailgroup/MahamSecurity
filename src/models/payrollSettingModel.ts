@@ -9,7 +9,8 @@ interface BankDetails {
 }
 
 export interface PayrollSetting extends Document {
-    user: mongoose.Types.ObjectId;
+    guard: mongoose.Types.ObjectId;
+    company: mongoose.Types.ObjectId;
     basicWage: number;
     grossWage: number;
     netWage: number;
@@ -44,9 +45,14 @@ const BankDetailsSchema = new Schema<BankDetails>({
 
 const PayrollSettingSchema = new Schema<PayrollSetting>(
     {
-        user: {
+        guard: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+            required: true,
+        },
+        company: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.CompanyModel,
             required: true,
         },
         basicWage: {
@@ -100,5 +106,8 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
         timestamps: true,
     }
 );
+
+// Add compound index for guard-specific payroll settings
+PayrollSettingSchema.index({ guard: 1, company: 1, isDeleted: 1 }, { unique: true });
 
 export const PayrollSetting = model<PayrollSetting>(AppStatic.modelConstants.PayrollSettingModal, PayrollSettingSchema);

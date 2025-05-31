@@ -396,9 +396,21 @@
     "invalid_input_array": "Invalid input array.",
 
     "account_number_required": "Account number is required",
+    "account_number_min": "Account number must be at least 16 characters",
+    "account_number_max": "Account number cannot exceed 30 characters",
+
     "account_holder_name_required": "Account holder name is required",
+    "account_holder_name_min": "Account holder name must be at least 2 characters",
+    "account_holder_name_max": "Account holder name cannot exceed 55 characters",
+
     "bank_name_required": "Bank name is required",
+    "bank_name_min": "Bank name must be at least 2 characters",
+    "bank_name_max": "Bank name cannot exceed 55 characters",
+
     "swift_code_required": "Swift code is required",
+    "swift_code_min": "Swift code must be at least 16 characters",
+    "swift_code_max": "Swift code cannot exceed 30 characters",
+
     "basic_wage_required": "Basic wage is required",
     "basic_wage_must_be_number": "Basic wage must be a number",
     "basic_wage_must_be_positive": "Basic wage must be a positive number",
@@ -427,7 +439,11 @@
     "pf_contribution_must_be_positive": "PF contribution must be a positive number",
     "pf_contribution_type_required": "PF contribution type is required",
     "pf_contribution_type_invalid": "PF contribution type must be either 1 (flat) or 2 (percentage)",
-    "status_invalid": "Invalid status provided."
+    "status_invalid": "Invalid status provided.",
+
+    "payrollSettingId_required": "Payroll Setting ID is required.",
+    "payrollSettingId_string": "Payroll Setting ID must be a string.",
+    "payrollSettingId_invalid": "Invalid Payroll Setting ID."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -700,7 +716,10 @@
     "Record_not_found": "Attendance not found.",
     "Record_found": "Attendance fetched successfully.",
     "Manual_attendance_created_successfully": "Manual attendance created successfully.",
-    "Time_conflict_exists": "Already check-in for this guard at this time."
+    "Time_conflict_exists": "Already check-in for this guard at this time.",
+    "Running_attendance_fetched_successfully": "Running attendance fetched successfully.",
+    "Invalid_month_or_year": "Invalid month or year.",
+    "Monthly_summary_fetched_successfully": "Monthly attendance summary fetched successfully."
   },
   "holidaySetting":{
     "Duplicate_in_request": "Duplicate holidays in request.",
@@ -724,6 +743,16 @@
     "Payroll_setting_updated": "Payroll setting updated successfully",
     "Payroll_setting_deleted": "Payroll setting deleted successfully",
     "Invalid_payroll_setting_id": "Invalid payroll setting ID",
-    "Payroll_setting_not_found": "Payroll setting not found"
+    "Payroll_setting_not_found": "Payroll setting not found",
+    "Payroll_setting_already_exists": "Payroll setting already exists"
+  },
+  "note": {
+    "title_required": "Title is required.",
+    "title_max": "Title cannot exceed 255 characters",
+    "noteId_invalid": "Invalid Note ID.",
+    "note_not_found": "Note not found",
+    "note_updated": "Note updated successfully",
+    "note_added": "Note added successfully",
+    "note_deleted": "Note deleted successfully"
   }
 }

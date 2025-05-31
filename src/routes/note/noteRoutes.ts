@@ -1,0 +1,35 @@
+import { Router } from "express";
+import { RouteProps } from "../../utils/interface/common";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import { validation } from "../../utils/validations/validateRequest";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { UserType } from "../../utils/enum";
+import leaveSettingController from "../../controllers/leaveSetting/leaveSettingController";
+import noteController from "../../controllers/note/noteController";
+
+
+const noteRoutesArray: RouteProps[] = [
+    {
+        method: "post",
+        path: "/note-add-update",
+        handler: noteController.createAndUpdateNote,
+        validation: validation("noteValidator"),
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "get",
+        path: "/get-notes",
+        handler: noteController.getNotes,
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "delete",
+        path: "/delete-note",
+        handler: noteController.deleteNote,
+        middleware: [JwtAuth([UserType.GUARD])],
+    }
+]
+
+
+const router = Router();
+export default apiRouteHandler(noteRoutesArray, router, true);
