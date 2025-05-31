@@ -1,0 +1,239 @@
+import mongoose, { Schema, Document } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+
+interface BankDetails {
+  accountNumber: string;
+  accountHolderName: string;
+  bankName: string;
+  swiftCode: string;
+}
+
+interface Leaves {
+  paid: number;
+  unpaid: number;
+  compOffs: number;
+  floater: number;
+}
+
+export interface ISalary extends Document {
+  guard: mongoose.Types.ObjectId;
+  company: mongoose.Types.ObjectId;
+  transactionId: string;
+  month: number;
+  year: number;
+  basicWage: number;
+  grossWage: number;
+  netWage: number;
+  totalWorkingDays: number;
+  totalPresentDays: number;
+  totalHolidays: number;
+  totalGrossMinutes: number;
+  totalEffectiveMinutes: number;
+  perDayWage: number;
+  presentDaysWage: number;
+  hourlyWage: number;
+  overTimeWage: number;
+  overtimeMinutes: number;
+  overtimeAmount: number;
+  leaveDeductions: number;
+  leaves: Leaves;
+  bankDetails: BankDetails;
+  finalSalary: number;
+  status: number; // 0: Pending, 1: Released
+  releasedAt?: Date;
+  releasedBy?: mongoose.Types.ObjectId;
+  notes?: string;
+  isDeleted: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const BankDetailsSchema = new Schema<BankDetails>({
+  accountNumber: {
+    type: String,
+  },
+  accountHolderName: {
+    type: String,
+  },
+  bankName: {
+    type: String,
+  },
+  swiftCode: {
+    type: String,
+  },
+});
+
+const LeavesSchema = new Schema<Leaves>({
+  paid: {
+    type: Number,
+  },
+  unpaid: {
+    type: Number,
+  },
+  compOffs: {
+    type: Number,
+  },
+  floater: {
+    type: Number,
+  },
+});
+
+const roundTo2 = (val: number) => Number(val.toFixed(2));
+
+const salarySchema = new Schema(
+  {
+    guard: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: true,
+    },
+    company: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: true,
+    },
+    transactionId: {
+      type: String,
+    },
+    month: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 12,
+    },
+    year: {
+      type: Number,
+      required: true,
+    },
+    basicWage: {
+      type: Number,
+      required: true,
+      set: roundTo2,
+      default: 0,
+    },
+    grossWage: {
+      type: Number,
+      required: true,
+      set: roundTo2,
+      default: 0,
+    },
+    netWage: {
+      type: Number,
+      required: true,
+      set: roundTo2,
+      default: 0,
+    },
+    totalWorkingDays: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    totalPresentDays: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    totalHolidays: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    totalGrossMinutes: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    totalEffectiveMinutes: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    perDayWage: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    presentDaysWage: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    hourlyWage: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    overTimeWage: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    overtimeMinutes: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    overtimeAmount: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    leaveDeductions: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    leaves: {
+      type: LeavesSchema,
+    },
+    bankDetails: {
+      type: BankDetailsSchema,
+    },
+    finalSalary: {
+      type: Number,
+      required: true,
+      set: roundTo2,
+      default: 0,
+    },
+    status: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    releasedAt: {
+      type: Date,
+    },
+    releasedBy: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+    },
+    notes: {
+      type: String,
+    },
+    isDeleted: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Create compound index for guard, company, month, year
+salarySchema.index(
+  { guard: 1, company: 1, month: 1, year: 1 },
+  { unique: true, name: "unique_guard_company_month_year" }
+);
+
+export const Salary = mongoose.model<ISalary>(
+  AppStatic.modelConstants.SalaryModel,
+  salarySchema
+);

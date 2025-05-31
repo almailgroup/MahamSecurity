@@ -1,0 +1,31 @@
+import { Router } from "express";
+import { UserType } from "../../utils/enum";
+import JwtAuth from "../../middlewares/jwtAuth";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import payrollController from "../../controllers/payroll/payrollController";
+import { validation } from "../../utils/validations/validateRequest";
+
+const payrollRoutes = [
+  {
+    method: "get",
+    path: "/monthly-summary",
+    handler: payrollController.getMonthlyAttendanceSummary,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
+    method: "post",
+    path: "/release",
+    handler: payrollController.releaseSalaryFromAttendance,
+    validation: validation("payrollValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
+    method: "get",
+    path: "/",
+    handler: payrollController.getSalaryList,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  }
+];
+
+const router = Router();
+export default apiRouteHandler(payrollRoutes, router, true);

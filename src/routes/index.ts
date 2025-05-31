@@ -19,7 +19,7 @@ import leaveRoutes from "./attendance/leaveRoutes";
 import holidaySettingRouter from "./holiday/holidaySettingRouter";
 import availabilitySettingRouter from "./availability/availabilitySettingRouter";
 import sosRoutes from "./sos/sosRoutes";
-import payrollSettingRouter from "./payroll/payrollSettingRoutes";
+import payrollRouter from "./payroll";
 import noteRoutes from "./note/noteRoutes";
 
 const router = Router();
@@ -42,10 +42,9 @@ router.use('/leave-setting', leaveSettingRouter)
 router.use('/attendance', attendanceRoutes)
 router.use('/leave', leaveRoutes)
 router.use('/holiday-setting', holidaySettingRouter)
-router.use('/availability-setting', availabilitySettingRouter)
 router.use('/sos', sosRoutes)
 router.use('/availability-setting',availabilitySettingRouter)
-router.use('/payroll-setting', payrollSettingRouter)
 router.use('/note', noteRoutes)
+router.use('/payroll', payrollRouter)
 
 export default router;

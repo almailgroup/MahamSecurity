@@ -9,26 +9,26 @@ import payrollSettingController from "../../controllers/payroll/payrollSettingCo
 const payrollSettingRoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/create-payroll-setting",
+        path: "/create",
         handler: payrollSettingController.createPayrollSetting,
         validation: validation("payrollSettingValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
-        path: "/payroll-settings-list",
+        path: "/list",
         handler: payrollSettingController.getAllPayrollSettings,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
-        path: "/get-payroll-setting",
+        path: "/get",
         handler: payrollSettingController.getPayrollSettingById,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "put",
-        path: "/update-payroll-setting",
+        path: "/update",
         handler: payrollSettingController.updatePayrollSetting,
         validation: validation("updatePayrollSettingValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],

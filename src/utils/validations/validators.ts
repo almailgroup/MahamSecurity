@@ -16,8 +16,8 @@ import attendanceValidator from "./attendance/attendanceValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
 import sosValidator from "./sos/sosValidator";
-// import payrollSettingValidator from "./payroll/payrollSettingValidator";
 import payrollSettingValidator from "./payroll/payrollSettingValidator";
+import payrollValidator from "./payroll/payrollValidator";
 import noteValidator from "./note/noteValidator";
 
 export default {
@@ -97,11 +97,14 @@ export default {
   availabilitySettingValidator: availabilitySettingValidator.availabilitySettingValidator,
 
   //payroll setting validator
-  // createPayrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
+  payrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
+  updatePayrollSettingValidator: payrollSettingValidator.updatePayrollSettingValidator,
+
+  //payroll validator
+  payrollValidator: payrollValidator.payrollValidator,
 
   //sos validator
   sosValidator: sosValidator.sosValidator,
   notificationValidator: sosValidator.notificationValidator,
-  payrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
-  updatePayrollSettingValidator: payrollSettingValidator.updatePayrollSettingValidator,
+
 };

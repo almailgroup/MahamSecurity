@@ -33,7 +33,8 @@ const modelConstants = {
   SosModel: "Sos",
   NotificationModel: "Notification",
   SupportTicketModel: "SupportTicket",
-  SupportChatModel: "SupportChat"
+  SupportChatModel: "SupportChat",
+  SalaryModel: "Salary",
 };
 
 export default { modelConstants };

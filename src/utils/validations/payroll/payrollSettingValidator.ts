@@ -2,29 +2,29 @@ import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
 
-const bankDetailsSchema = (req: Request) =>
-  z.object({
-    accountNumber: z
-      .string({ required_error: req.t("validation.account_number_required") })
-      .min(1, req.t("validation.account_number_required"))
-      .min(16, req.t("validation.account_number_min"))
-      .max(30, req.t("validation.account_number_max")),
-    accountHolderName: z
-      .string({ required_error: req.t("validation.account_holder_name_required") })
-      .min(1, req.t("validation.account_holder_name_required"))
-      .min(2, req.t("validation.account_holder_name_min"))
-      .max(55, req.t("validation.account_holder_name_max")),
-    bankName: z
-      .string({ required_error: req.t("validation.bank_name_required") })
-      .min(1, req.t("validation.bank_name_required"))
-      .min(2, req.t("validation.bank_name_min"))
-      .max(55, req.t("validation.bank_name_max")),
-    swiftCode: z
-      .string({ required_error: req.t("validation.swift_code_required") })
-      .min(1, req.t("validation.swift_code_required"))
-      .min(16, req.t("validation.swift_code_min"))
-      .max(30, req.t("validation.swift_code_max")),
-  });
+// const bankDetailsSchema = (req: Request) =>
+//   z.object({
+//     accountNumber: z
+//       .string({ required_error: req.t("validation.account_number_required") })
+//       .min(1, req.t("validation.account_number_required"))
+//       .min(16, req.t("validation.account_number_min"))
+//       .max(30, req.t("validation.account_number_max")),
+//     accountHolderName: z
+//       .string({ required_error: req.t("validation.account_holder_name_required") })
+//       .min(1, req.t("validation.account_holder_name_required"))
+//       .min(2, req.t("validation.account_holder_name_min"))
+//       .max(55, req.t("validation.account_holder_name_max")),
+//     bankName: z
+//       .string({ required_error: req.t("validation.bank_name_required") })
+//       .min(1, req.t("validation.bank_name_required"))
+//       .min(2, req.t("validation.bank_name_min"))
+//       .max(55, req.t("validation.bank_name_max")),
+//     swiftCode: z
+//       .string({ required_error: req.t("validation.swift_code_required") })
+//       .min(1, req.t("validation.swift_code_required"))
+//       .min(16, req.t("validation.swift_code_min"))
+//       .max(30, req.t("validation.swift_code_max")),
+//   });
 
 const basePayrollSettingSchema = (req: Request) =>
   z.object({
@@ -72,7 +72,9 @@ const basePayrollSettingSchema = (req: Request) =>
       })
       .min(0, req.t("validation.tax_deductions_must_be_positive")),
     taxDeductionsType: z
-      .number({ required_error: req.t("validation.tax_deductions_type_required") })
+      .number({
+        required_error: req.t("validation.tax_deductions_type_required"),
+      })
       .int()
       .min(1)
       .max(2),
@@ -83,11 +85,34 @@ const basePayrollSettingSchema = (req: Request) =>
       })
       .min(0, req.t("validation.pf_contribution_must_be_positive")),
     pfContributionType: z
-      .number({ required_error: req.t("validation.pf_contribution_type_required") })
+      .number({
+        required_error: req.t("validation.pf_contribution_type_required"),
+      })
       .int()
       .min(1)
       .max(2),
-    bankDetails: bankDetailsSchema(req),
+    accountNumber: z
+      .string({ required_error: req.t("validation.account_number_required") })
+      .min(1, req.t("validation.account_number_required"))
+      .min(16, req.t("validation.account_number_min"))
+      .max(30, req.t("validation.account_number_max")),
+    accountHolderName: z
+      .string({
+        required_error: req.t("validation.account_holder_name_required"),
+      })
+      .min(1, req.t("validation.account_holder_name_required"))
+      .min(2, req.t("validation.account_holder_name_min"))
+      .max(55, req.t("validation.account_holder_name_max")),
+    bankName: z
+      .string({ required_error: req.t("validation.bank_name_required") })
+      .min(1, req.t("validation.bank_name_required"))
+      .min(2, req.t("validation.bank_name_min"))
+      .max(55, req.t("validation.bank_name_max")),
+    swiftCode: z
+      .string({ required_error: req.t("validation.swift_code_required") })
+      .min(1, req.t("validation.swift_code_required"))
+      .min(16, req.t("validation.swift_code_min"))
+      .max(30, req.t("validation.swift_code_max")),
     notes: z.string().optional(),
     attachments: z.array(z.string()).optional(),
   });
