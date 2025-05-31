@@ -554,13 +554,14 @@ export const updateGuardValidationSchema = (t: any) =>
       z.date({
         required_error: t("guard_module.join_date_required"),
         invalid_type_error: t("guard_module.join_date_invalid"),
-      }).refine((val) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return val >= today;
-      }, {
-        message: t("guard_module.join_date_must_be_future"),
       })
+      // .refine((val) => {
+      //   const today = new Date();
+      //   today.setHours(0, 0, 0, 0);
+      //   return val >= today;
+      // }, {
+      //   message: t("guard_module.join_date_must_be_future"),
+      // })
     ),
 
     notes: z.preprocess(

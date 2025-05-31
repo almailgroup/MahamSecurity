@@ -222,6 +222,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 );
 
                 const filesToUpload = newFiles.map((item: any) => item.file);
+                console.log("filesToUpload",filesToUpload);
+                
                 if (filesToUpload.length > 0) {
                     try {
                         const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
@@ -346,6 +348,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardTypeData, values.guardType, setFieldValue]);
 
+   
+
 
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
@@ -390,6 +394,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             setFieldValue("city", address.city || "")
             setFieldValue("state", address.state || "")
             setFieldValue("country", address.country || "")
+            setFieldValue("gender", site.guard.gender || "")
+
 
             // }
 
@@ -766,6 +772,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 placeholder="dd/mm/yyyy"
                                                 // disabled={shouldDisableFields}
                                                 minDate={new Date(todayDate)}
+                                                disabled={true}
                                             />
 
                                             <ErrorMessage

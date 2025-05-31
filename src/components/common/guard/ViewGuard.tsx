@@ -28,6 +28,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 import Loading from "../loader";
 import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight } from 'lucide-react';
+import ImagePreviewModal from "../ImagePreviewModal"
 
 
 
@@ -68,6 +69,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [isDataLoaded, setIsDataLoaded] = useState(false)
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
+    const [imagePreviewModal, setImagePreviewModal] = useState(false)
+    const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+
+
 
 
     type GuardDoc = {
@@ -80,7 +85,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
 
     // country list
+    // Handle image preview
+    const handleClickImage = (imageUrl: string) => {
+        console.log("image", imageUrl);
 
+        setImagePreviewLink(imageUrl)
+        setImagePreviewModal(true)
+    }
+
+    // Handle image modal close
+    const handleImageModalClose = () => {
+        setImagePreviewLink("")
+        setImagePreviewModal(false)
+    }
 
     const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
@@ -311,53 +328,122 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
-                                                    {guardData?.guardDocuments && guardData.guardDocuments.length > 0 ? (
-                                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-                                                            {guardData.guardDocuments.map((file: any, idx: any) => (
-                                                                <div key={idx} className="group relative">
-                                                                    <div className="aspect-square bg-gray-100 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-indigo-300 transition-all duration-200 shadow-sm hover:shadow-md">
-                                                                        <img
-                                                                            src={`${BASE_URL}/${file.fileUrl}`}
-                                                                            alt={`Guard document ${idx + 1}`}
-                                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                                                                            onError={(e) => {
-                                                                                e.currentTarget.src =
-                                                                                    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
-                                                                            }}
-                                                                        />
-                                                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 flex items-center justify-center">
-                                                                            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                                                        {guardData.guardDocuments.map((file: any, idx: number) => {
+                                                            const fileUrl = `${BASE_URL}/${file.fileUrl}`;
+                                                            const isImage = /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.fileUrl);
+                                                            const isPdfOrDoc = /\.(pdf|doc|docx)$/i.test(file.fileUrl);
+
+                                                            const handleClick = () => {
+                                                                if (isImage) {
+                                                                    handleClickImage(fileUrl);
+                                                                } else if (isPdfOrDoc) {
+                                                                    window.open(fileUrl, '_blank');
+                                                                }
+                                                            };
+
+                                                            return (
+                                                                <div key={idx} className="group relative cursor-pointer">
+                                                                    <div
+                                                                        className="aspect-square bg-gray-50 rounded-xl border-2 border-gray-300 hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                                                        onClick={handleClick}
+                                                                    >
+                                                                        {isImage ? (
+                                                                            <img
+                                                                                src={fileUrl}
+                                                                                alt={`Guard document ${idx + 1}`}
+                                                                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                                onError={(e) => {
+                                                                                    e.currentTarget.src =
+                                                                                        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
+                                                                                }}
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="flex flex-col items-center justify-center text-gray-400 px-3 text-center select-none">
+                                                                                <div className="mb-1">
+                                                                                    {isPdfOrDoc ? (
+                                                                                        <svg
+                                                                                            xmlns="http://www.w3.org/2000/svg"
+                                                                                            className="h-10 w-10 text-indigo-400"
+                                                                                            fill="none"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            stroke="currentColor"
+                                                                                        >
+                                                                                            <path
+                                                                                                strokeLinecap="round"
+                                                                                                strokeLinejoin="round"
+                                                                                                strokeWidth={2}
+                                                                                                d="M12 4v16m8-8H4"
+                                                                                            />
+                                                                                        </svg>
+                                                                                    ) : (
+                                                                                        <svg
+                                                                                            xmlns="http://www.w3.org/2000/svg"
+                                                                                            className="h-10 w-10 text-gray-300"
+                                                                                            fill="none"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            stroke="currentColor"
+                                                                                        >
+                                                                                            <path
+                                                                                                strokeLinecap="round"
+                                                                                                strokeLinejoin="round"
+                                                                                                strokeWidth={2}
+                                                                                                d="M10 14l2-2m0 0l2-2m-2 2v6m8-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2v-6z"
+                                                                                            />
+                                                                                        </svg>
+                                                                                    )}
+                                                                                </div>
+                                                                                <span className="text-sm font-medium">
+                                                                                    {isPdfOrDoc ? 'Click to view document' : 'Unsupported file'}
+                                                                                </span>
+                                                                            </div>
+                                                                        )}
+
+                                                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                                            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                                                                 <div className="bg-white rounded-full p-2 shadow-lg">
-                                                                                    <Image className="w-4 h-4 text-gray-600" />
+                                                                                    <svg
+                                                                                        xmlns="http://www.w3.org/2000/svg"
+                                                                                        className="h-5 w-5 text-gray-600"
+                                                                                        fill="none"
+                                                                                        viewBox="0 0 24 24"
+                                                                                        stroke="currentColor"
+                                                                                    >
+                                                                                        <path
+                                                                                            strokeLinecap="round"
+                                                                                            strokeLinejoin="round"
+                                                                                            strokeWidth={2}
+                                                                                            d="M15 10l4.553-2.276A2 2 0 0122 9.618v4.764a2 2 0 01-2.447 1.894L15 14M4 6h16M4 18h7"
+                                                                                        />
+                                                                                    </svg>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
                                                                     </div>
-                                                                    <div className="mt-2 text-center">
-                                                                        <p className="text-xs text-gray-500 font-medium">Document {idx + 1}</p>
-                                                                    </div>
+
+                                                                    <p className="mt-2 text-center text-xs text-gray-500 font-semibold select-none">
+                                                                        Document {idx + 1}
+                                                                    </p>
                                                                 </div>
-                                                            ))}
-                                                        </div>
-                                                    ) : (
-                                                        <div className="text-center py-12">
-                                                            <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-                                                                <Image className="w-8 h-8 text-gray-400" />
-                                                            </div>
-                                                            <p className="text-gray-500 text-lg font-medium mb-2">No Images Available</p>
-                                                            <p className="text-gray-400 text-sm">No documents or images have been uploaded for this guard.</p>
-                                                        </div>
-                                                    )}
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
                                             </div>
-
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        {imagePreviewModal && (
+                            <ImagePreviewModal
+                                modalOpen={imagePreviewModal}
+                                modelClose={handleImageModalClose}
+                                imagePreview={imagePreviewLink}
+                            />
+                        )}
                     </CardContent>
-                </Card>
+                </Card >
             )}
         </>
     );
