@@ -272,8 +272,9 @@ const manualAttendance = async (req: Request, res: Response) => {
       const checkInTime = time
         ? (() => {
             const [hours, minutes] = time.split(":").map(Number);
+            const newDate = new Date(date);
             const baseDate = date
-              ? moment(date + "T" + hours + ":" + minutes + ":00").utc()
+              ? moment(newDate).utc()
               : moment(attendance.checkIn).utc();
 
             baseDate.set({
@@ -318,25 +319,27 @@ const manualAttendance = async (req: Request, res: Response) => {
       // Update check-out
       const checkOutTime = time
         ? (() => {
-          const [hours, minutes] = time.split(':').map(Number);
-          const checkInDate = moment(attendance.checkIn).utc();
-          const checkOutDate = moment(attendance.checkIn).utc();
-          
-          // Set the time for check-out
-          checkOutDate.set({
+            const [hours, minutes] = time.split(":").map(Number);
+            const checkInDate = moment(attendance.checkIn).utc();
+            const checkOutDate = moment(attendance.checkIn).utc();
+
+            // Set the time for check-out
+            checkOutDate.set({
               hour: hours,
               minute: minutes,
               second: 0,
               millisecond: 0,
             });
 
-          // If check-out time is less than check-in time, it's next day
-          if (hours < checkInDate.hour() || 
-              (hours === checkInDate.hour() && minutes < checkInDate.minute())) {
-            checkOutDate.add(1, 'day');
-          }
+            // If check-out time is less than check-in time, it's next day
+            if (
+              hours < checkInDate.hour() ||
+              (hours === checkInDate.hour() && minutes < checkInDate.minute())
+            ) {
+              checkOutDate.add(1, "day");
+            }
 
-          return checkOutDate.toDate();
+            return checkOutDate.toDate();
           })()
         : moment().utc().toDate();
 
@@ -464,26 +467,31 @@ const createManualAttendance = async (req: Request, res: Response) => {
     }
 
     // Create check-in datetime
-    const [checkInHours, checkInMinutes] = checkInTime.split(':').map(Number);
-    const checkInDateTime = moment(date).utc()
+    const [checkInHours, checkInMinutes] = checkInTime.split(":").map(Number);
+    const checkInDateTime = moment(date)
+      .utc()
       .set({
         hour: checkInHours,
         minute: checkInMinutes,
         second: 0,
-        millisecond: 0
+        millisecond: 0,
       })
       .toDate();
 
     // Create check-out datetime
     let checkOutDateTime = null;
     if (checkOutTime) {
-      const [checkOutHours, checkOutMinutes] = checkOutTime.split(':').map(Number);
+      const [checkOutHours, checkOutMinutes] = checkOutTime
+        .split(":")
+        .map(Number);
       const baseDate = moment(date).utc();
-      
+
       // If check-out time is less than check-in time, it's next day
-      if (checkOutHours < checkInHours || 
-          (checkOutHours === checkInHours && checkOutMinutes < checkInMinutes)) {
-        baseDate.add(1, 'day');
+      if (
+        checkOutHours < checkInHours ||
+        (checkOutHours === checkInHours && checkOutMinutes < checkInMinutes)
+      ) {
+        baseDate.add(1, "day");
       }
 
       checkOutDateTime = baseDate
@@ -491,7 +499,7 @@ const createManualAttendance = async (req: Request, res: Response) => {
           hour: checkOutHours,
           minute: checkOutMinutes,
           second: 0,
-          millisecond: 0
+          millisecond: 0,
         })
         .toDate();
     }
@@ -570,6 +578,103 @@ const createManualAttendance = async (req: Request, res: Response) => {
     );
   } catch (error: any) {
     console.error("Create manual attendance error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// Get running attendance (active check-in without check-out)
+const getRunningAttendance = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user._id.toString();
+
+    const pipeline: PipelineStage[] = [
+      // Match active attendance
+      {
+        $match: {
+          userId: new mongoose.Types.ObjectId(userId),
+          checkOut: null,
+          autoCheckedOut: false,
+          isDeleted: 0,
+        },
+      },
+      // Lookup scheduling details
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "schedulingId",
+          foreignField: "_id",
+          as: "scheduling",
+        },
+      },
+      { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: true } },
+      // Add shift lookup
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "scheduling.shiftId",
+          foreignField: "_id",
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+      // Add site lookup
+      {
+        $lookup: {
+          from: "users",
+          localField: "scheduling.siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+      // Project final output
+      {
+        $project: {
+          _id: 1,
+          checkIn: 1,
+          checkInLocation: 1,
+          deviceInfo: 1,
+          ipAddress: 1,
+          manualCheckIn: 1,
+          manualCheckInBy: 1,
+          scheduling: {
+            _id: "$scheduling._id",
+            fromDate: "$scheduling.fromDate",
+            toDate: "$scheduling.toDate",
+            shiftId: "$scheduling.shiftId",
+            siteId: "$scheduling.siteId",
+          },
+          shift: {
+            _id: "$shift._id",
+            shiftName: "$shift.shiftName",
+            startTime: "$shift.startTime",
+            endTime: "$shift.endTime",
+          },
+          site: {
+            _id: "$site._id",
+            name: "$site.name",
+            address: "$site.address",
+          },
+        },
+      },
+    ];
+
+    const [result] = await Attendance.aggregate(pipeline);
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Running_attendance_fetched_successfully",
+      result ? result : {}
+    );
+  } catch (error: any) {
+    console.error("Get running attendance error:", error);
     return prepareErrorResponse(
       req,
       res,
@@ -1450,110 +1555,13 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
   }
 };
 
-// Get running attendance (active check-in without check-out)
-const getRunningAttendance = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user._id.toString();
-
-    const pipeline: PipelineStage[] = [
-      // Match active attendance
-      {
-        $match: {
-          userId: new mongoose.Types.ObjectId(userId),
-          checkOut: null,
-          autoCheckedOut: false,
-          isDeleted: 0,
-        },
-      },
-      // Lookup scheduling details
-      {
-        $lookup: {
-          from: "schedulings",
-          localField: "schedulingId",
-          foreignField: "_id",
-          as: "scheduling",
-        },
-      },
-      { $unwind: { path: "$scheduling", preserveNullAndEmptyArrays: true } },
-      // Add shift lookup
-      {
-        $lookup: {
-          from: "shiftings",
-          localField: "scheduling.shiftId",
-          foreignField: "_id",
-          as: "shift",
-        },
-      },
-      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
-      // Add site lookup
-      {
-        $lookup: {
-          from: "users",
-          localField: "scheduling.siteId",
-          foreignField: "_id",
-          as: "site",
-        },
-      },
-      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
-      // Project final output
-      {
-        $project: {
-          _id: 1,
-          checkIn: 1,
-          checkInLocation: 1,
-          deviceInfo: 1,
-          ipAddress: 1,
-          manualCheckIn: 1,
-          manualCheckInBy: 1,
-          scheduling: {
-            _id: "$scheduling._id",
-            fromDate: "$scheduling.fromDate",
-            toDate: "$scheduling.toDate",
-            shiftId: "$scheduling.shiftId",
-            siteId: "$scheduling.siteId",
-          },
-          shift: {
-            _id: "$shift._id",
-            shiftName: "$shift.shiftName",
-            startTime: "$shift.startTime",
-            endTime: "$shift.endTime",
-          },
-          site: {
-            _id: "$site._id",
-            name: "$site.name",
-            address: "$site.address",
-          },
-        },
-      },
-    ];
-
-    const [result] = await Attendance.aggregate(pipeline);
-
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "attendance.Running_attendance_fetched_successfully",
-      result ? result : {}
-    );
-  } catch (error: any) {
-    console.error("Get running attendance error:", error);
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-};
-
 export default {
   checkIn,
   checkOut,
   manualAttendance,
   createManualAttendance,
-  getAttendanceList,
-  getGuardAttendanceList,
-  getAttendanceSummary,
   getRunningAttendance,
+  // getAttendanceList,
+  // getGuardAttendanceList,
+  // getAttendanceSummary,
 };
