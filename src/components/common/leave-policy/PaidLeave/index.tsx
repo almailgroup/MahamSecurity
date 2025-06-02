@@ -20,7 +20,6 @@ import permissionProvider from "@/context/PermissionProvider";
 
 interface Props {
     t: (key: string) => string;
-    title: string;
 }
 
 const PaidLeaveContainer = ({ t }: Props) => {

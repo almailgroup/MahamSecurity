@@ -6,7 +6,7 @@ import { handleApiError } from "@/lib/validation";
 import HolidayModal from "@/models/HolidayModal";
 import { CalendarIcon, ChevronLeft, ChevronRight, Loader, Trash2, X } from "lucide-react";
 import moment from "moment";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import Loading2 from "../../loader2";
@@ -53,7 +53,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             const updatedDates = selectedDates.filter((d) => d.date !== dateKey)
             setSelectedDates(updatedDates)
         } else {
-            if (dayKeyFormate < today) {
+            if (dayKeyFormate <= today) {
                 toast.error("Cannot add past dates. You can only remove them if already selected");
             } else {
                 setSelectedDay(day)
@@ -271,6 +271,13 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         }
     );
+
+    useEffect(() => {
+        const currentMonth = new Date().getMonth() + 1
+        const currentYear = new Date().getFullYear()
+        setCurrentMonth(currentMonth)
+        setCurrentYear(currentYear)
+    }, [])
 
     return (
         <>
