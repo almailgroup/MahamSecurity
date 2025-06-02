@@ -16,7 +16,6 @@ export interface PayrollSetting extends Document {
     netWage: number;
     hourlyWage: number;
     overTimeWage: number; // hHurlyWage Multiplier for overtime (e.g., 1.5 for 150%)
-    bonus: number;
     taxDeductions: number;
     taxDeductionsType: 1 | 2; // 1 = flat, 2 = percentage
     pfContribution: number;
@@ -69,10 +68,6 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
         overTimeWage: {
             type: Number,
             default: 1,
-        },
-        bonus: {
-            type: Number,
-            default: 0,
         },
         taxDeductions: {
             type: Number,

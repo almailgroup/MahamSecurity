@@ -59,38 +59,36 @@ const basePayrollSettingSchema = (req: Request) =>
         invalid_type_error: req.t("validation.overtime_wage_must_be_number"),
       })
       .min(1, req.t("validation.overtime_wage_must_be_at_least_one")),
-    bonus: z
-      .number({
-        invalid_type_error: req.t("validation.bonus_must_be_number"),
-      })
-      .min(0, req.t("validation.bonus_must_be_positive"))
-      .optional(),
     taxDeductions: z
       .number({
-        required_error: req.t("validation.tax_deductions_required"),
+        // required_error: req.t("validation.tax_deductions_required"),
         invalid_type_error: req.t("validation.tax_deductions_must_be_number"),
       })
-      .min(0, req.t("validation.tax_deductions_must_be_positive")),
+      .min(0, req.t("validation.tax_deductions_must_be_positive"))
+      .optional(),
     taxDeductionsType: z
       .number({
-        required_error: req.t("validation.tax_deductions_type_required"),
+        // required_error: req.t("validation.tax_deductions_type_required"),
       })
       .int()
       .min(1)
-      .max(2),
+      .max(2)
+      .optional(),
     pfContribution: z
       .number({
-        required_error: req.t("validation.pf_contribution_required"),
+        // required_error: req.t("validation.pf_contribution_required"),
         invalid_type_error: req.t("validation.pf_contribution_must_be_number"),
       })
-      .min(0, req.t("validation.pf_contribution_must_be_positive")),
+      .min(0, req.t("validation.pf_contribution_must_be_positive"))
+      .optional(),
     pfContributionType: z
       .number({
-        required_error: req.t("validation.pf_contribution_type_required"),
+        // required_error: req.t("validation.pf_contribution_type_required"),
       })
       .int()
       .min(1)
-      .max(2),
+      .max(2)
+      .optional(),
     accountNumber: z
       .string({ required_error: req.t("validation.account_number_required") })
       .min(1, req.t("validation.account_number_required"))

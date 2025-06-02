@@ -148,7 +148,6 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 netWage: 1,
                 hourlyWage: 1,
                 overTimeWage: 1,
-                bonus: 1,
                 taxDeductions: 1,
                 taxDeductionsType: 1,
                 pfContribution: 1,
