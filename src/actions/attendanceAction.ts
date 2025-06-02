@@ -102,7 +102,7 @@ export async function updateManualAttendance(payload: UpdateManualAttendancePayl
 export interface CreateManualAttendancePayload {
     guardId: string;
     schedulingId: string;
-    date: string;
+    date: Date | string;
     checkInTime: string;
     checkOutTime: string;
 }

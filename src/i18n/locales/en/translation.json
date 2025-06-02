@@ -435,7 +435,10 @@
     "guardId_required": "Guard id is required",
     "checkInTime_required": "Check-In time is required",
     "checkOutTime_required": "Check-Out time is required",
-    "create_attendance": "Create Attendance"
+    "create_attendance": "Create Attendance",
+    "schedule": "Schedule",
+    "select_schedule": "Select Schedule",
+    "no_schedule_found": "No Schedule Found"
   
   },
   "payroll": {

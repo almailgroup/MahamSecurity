@@ -14,6 +14,7 @@ import TimeInput from "@/components/ui/TimeInput";
 import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { schedulingListApi } from "@/actions/schedulingAction";
+import moment from "moment";
 
 interface Props {
     open: boolean;
@@ -96,7 +97,7 @@ const AttendanceCreateModal: FC<Props> = ({
         initialValues: {
             guardId: editData?.guard?._id ?? "",
             schedulingId: editData?.schedule?._id ?? "",
-            date: editData?.date ?? "",
+            date: editData?.date ? moment(editData.date).format("YYYY-MM-DD") : "",
             checkInTime: "",
             checkOutTime: "",
         },
@@ -178,29 +179,36 @@ const AttendanceCreateModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
-                                                {t("shifting.site")}
+                                                {t("attendance.schedule")}
                                             </label>
+
                                             <Select
                                                 value={getFieldProps("schedulingId").value}
                                                 onValueChange={(value) => setFieldValue("schedulingId", value)}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
-                                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                                    <SelectValue placeholder={t("attendance.select_schedule")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {schedulingData && schedulingData.length > 0 ? (
-                                                        schedulingData.map((schedule: any) => (
-                                                            <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
-                                                                {schedule._id}
-                                                            </SelectItem>
-                                                        ))
-                                                    ) : (
+                                                    {!schedulingData || schedulingData.length === 0 ? (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_sites_found")}
+                                                            {t("attendance.no_schedule_found")}
                                                         </div>
+                                                    ) : (
+                                                        schedulingData.map((schedule: any) => {
+                                                            const start = moment(schedule?.shift?.startTime, "HH:mm").format("hh:mm A");
+                                                            const end = moment(schedule?.shift?.endTime, "HH:mm").format("hh:mm A");
+
+                                                            return (
+                                                                <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
+                                                                    {schedule?.site?.name} ({schedule?.shift?.shiftName} {start} - {end})
+                                                                </SelectItem>
+                                                            );
+                                                        })
                                                     )}
                                                 </SelectContent>
                                             </Select>
+
                                             <ErrorMessage name="schedulingId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
