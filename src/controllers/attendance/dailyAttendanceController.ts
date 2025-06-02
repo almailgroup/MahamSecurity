@@ -93,11 +93,9 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
             {
               $project: {
                 _id: 1,
+                leaveDate: 1,
                 leaveType: 1,
-                startDate: 1,
-                endDate: 1,
                 totalDays: 1,
-                durationType: 1,
                 reason: 1,
                 status: 1,
               },
@@ -349,10 +347,8 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
               $project: {
                 _id: 1,
                 leaveType: 1,
-                startDate: 1,
-                endDate: 1,
+                leaveDate: 1,
                 totalDays: 1,
-                durationType: 1,
                 reason: 1,
                 status: 1,
               },
@@ -541,10 +537,8 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
               $project: {
                 _id: 1,
                 leaveType: 1,
-                startDate: 1,
-                endDate: 1,
+                leaveDate: 1,
                 totalDays: 1,
-                durationType: 1,
                 reason: 1,
                 status: 1,
               },

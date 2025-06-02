@@ -18,7 +18,8 @@ const generateDailyAttendanceRecords = async () => {
   try {
     // Get current date in UTC
     const today = moment().utc().startOf("day").toDate();
-    console.log("Generating attendance for UTC date:", today);
+    const endOfDay = moment(today).utc().endOf("day").toDate();
+    console.log("Generating attendance for UTC date:", today, endOfDay);
 
     // Get all active companies
     const companies = await User.find({
@@ -83,8 +84,14 @@ const generateDailyAttendanceRecords = async () => {
           // Check for leaves
           const leave = await Leave.findOne({
             userId: guard._id,
-            startDate: { $lte: today },
-            endDate: { $gte: today },
+            leaveDate: {
+              $elemMatch: {
+                date: {
+                  $gte: today,
+                  $lte: endOfDay,
+                },
+              },
+            },
             status: { $eq: LeaveStatus.APPROVED },
             isDeleted: 0,
           });
