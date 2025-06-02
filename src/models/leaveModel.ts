@@ -5,11 +5,10 @@ import { LeaveType, LeaveStatus, LeaveDurationType } from "../utils/enum";
 export interface leaveModelDoc {
     userId: mongoose.Types.ObjectId;
     leaveType: number;
-    leaveDate: {
-        startDate: Date;
-        endDate: Date;
+    leaveDate: Array<{
+        date: Date;
         durationType: number;
-    };
+    }>;
     totalDays: number;
     reason: string;
     status: number;
@@ -31,18 +30,17 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
             type: Number,
             enum: LeaveType,
         },
-        leaveDate: {
-            startDate: {
+        leaveDate: [{
+            date: {
                 type: Date,
-            },
-            endDate: {
-                type: Date,
+                required: true
             },
             durationType: {
                 type: Number,
                 enum: LeaveDurationType,
-            },
-        },
+                required: true
+            }
+        }],
         totalDays: {
             type: Number,
             required: true,
