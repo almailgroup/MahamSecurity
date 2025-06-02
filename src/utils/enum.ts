@@ -72,3 +72,7 @@ export enum SupportTicketStatus {
   OPEN = 1,
   RESPONSE = 2,
 }
+
+export enum NotificationType {
+  SOS_NOTIFICATION = 1,
+}

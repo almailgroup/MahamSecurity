@@ -11,43 +11,40 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 
 
-// export const createNotification = async (req: Request, res: Response) => {
-//   try {
-//     const senderId = (req.user as any)?._id
-//     if (!senderId) {
-//       return throwError("auth.User_not_authenticated", StatusCodes.UNAUTHORIZED)
-//     }
+export const createNotification = async (req: Request, res: Response) => {
+  try {
+    const senderId = (req.user as any)?._id
 
-//     const { userId, userType, title, senderType, description, notificationType = "info" } = req.body
+    const { userId, userType, title, senderType, description, notificationType = "info" } = req.body
 
-//     // Validate required fields
-//     if (!userId || !title || !description) {
-//       return throwError("notification.Missing_required_fields", StatusCodes.BAD_REQUEST)
-//     }
+    // Validate required fields
+    if (!userId || !title || !description) {
+      return throwError("notification.Missing_required_fields", StatusCodes.BAD_REQUEST)
+    }
 
-//     const newNotification = await Notification.create({
-//       userId,
-//       senderId,
-//       userType,
-//       title,
-//       senderType,
-//       description,
-//       notificationType,
-//       isRead: false,
-//     })
+    const newNotification = await Notification.create({
+      userId,
+      senderId,
+      userType,
+      title,
+      senderType,
+      description,
+      notificationType,
+      isRead: false,
+    })
 
-//     return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notification_created", {
-//       notification: newNotification,
-//     })
-//   } catch (error: any) {
-//     return prepareErrorResponse(
-//       req,
-//       res,
-//       error?.message || "error.internal_server_error",
-//       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR,
-//     )
-//   }
-// }
+    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notification_created", {
+      notification: newNotification,
+    })
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR,
+    )
+  }
+}
 
 // export const createSOSAlert = async (req: Request, res: Response) => {
 //   try {
@@ -208,14 +205,16 @@ export const getsos = async (req: Request, res: Response) => {
           from: "users",
           let: { companyId: "$user.companyId" },
           pipeline: [
-            { $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$companyId", "$$companyId"] },
-                  { $eq: ["$userType", UserType.SITES] }
-                ]
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$companyId", "$$companyId"] },
+                    { $eq: ["$userType", UserType.SITES] }
+                  ]
+                }
               }
-            }},
+            },
             { $limit: 1 } // optional, or remove to get all sites
           ],
           as: "site",
@@ -282,7 +281,7 @@ export const getsos = async (req: Request, res: Response) => {
 
 
 export default {
-    // createNotification,
-    // createSOSAlert,
-    getsos
+  // createNotification,
+  // createSOSAlert,
+  getsos
 }
