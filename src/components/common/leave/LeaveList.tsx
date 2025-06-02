@@ -18,6 +18,7 @@ import LeaveRejectModal from "@/modals/LeaveRejectModal"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
 import { approveRejectLeave, leaveList, LeavePayload } from "@/actions/leaveAction"
+import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 
 const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -25,6 +26,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
     const [openModal, setOpenModal] = useState(false)
+    const [openLeaveModal, setOpenLeaveModal] = useState(false)
     const [editData, setEditData] = useState<LeavePayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const [guardId, setGuardId] = useState<string>("");
@@ -285,6 +287,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
                             setStartDate={setStartDate}
                             setEndDate={setEndDate}
                         />
+                        <Button onClick={() => setOpenLeaveModal(true)}>Apply Leave</Button>
                     </>
                 }
             />
@@ -293,6 +296,13 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
                     open={openModal}
                     close={handleModalClose}
                     editData={editData}
+                    t={t}
+                />
+            )}
+            {openLeaveModal && (
+                <ApplyLeaveModal
+                    isOpen={openLeaveModal}
+                    setIsOpen={() => setOpenLeaveModal(false)}
                     t={t}
                 />
             )}
