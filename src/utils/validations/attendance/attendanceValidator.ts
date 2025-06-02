@@ -126,39 +126,42 @@ const checkOutValidator = (req: Request) =>
 
 // Validator for updating existing attendance
 export const manualAttendanceUpdateValidator = (req: Request) =>
-  z
-    .object({
-      type: z
-        .number({ required_error: req.t("validation.type_required") })
-        .int()
-        .min(1)
-        .max(2),
-      attendanceId: objectIdValidator(req, "attendanceId"),
-      time: z.string().datetime().optional(),
-    })
-    .superRefine(async (data, ctx) => {
-      if (data.type === 2) {
-        // For check-out
-        const attendance = await Attendance.findOne({
-          _id: data.attendanceId,
-          isDeleted: 0,
-        });
+    z
+      .object({
+        type: z
+          .number({ required_error: req.t("validation.type_required") })
+          .int()
+          .min(1)
+          .max(2),
+        attendanceId: objectIdValidator(req, "attendanceId"),
+        date: z.string().date().optional(),
+        time: z
+        .string({ required_error: req.t("validation.time_required") })
+        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format"))
+      })
+    // .superRefine(async (data, ctx) => {
+    //   if (data.type === 2) {
+    //     // For check-out
+    //     const attendance = await Attendance.findOne({
+    //       _id: data.attendanceId,
+    //       isDeleted: 0,
+    //     });
 
-        if (!attendance) return false;
+    //     if (!attendance) return false;
 
-        if (data.time) {
-          // Validate check-out time is after check-in time
-          if (moment(data.time).isBefore(moment(attendance.checkIn))) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              message: req.t("validation.checkout_after_checkin"),
-              path: ["time"],
-            });
-          }
-        }
-      }
-      return true;
-    });
+    //     if (data.time) {
+    //       // Validate check-out time is after check-in time
+    //       if (moment(data.time).isBefore(moment(attendance.checkIn))) {
+    //         ctx.addIssue({
+    //           code: z.ZodIssueCode.custom,
+    //           message: req.t("validation.checkout_after_checkin"),
+    //           path: ["time"],
+    //         });
+    //       }
+    //     }
+    //   }
+    //   return true;
+    // });
 
 // Validator for creating new manual attendance
 export const manualAttendanceCreateValidator = (req: Request) =>
@@ -166,22 +169,27 @@ export const manualAttendanceCreateValidator = (req: Request) =>
     .object({
       guardId: objectIdValidator(req, "guardId"),
       schedulingId: objectIdValidator(req, "schedulingId"),
-      checkInTime: z.string({ required_error: req.t("validation.checkInTime_required") }).datetime(),
-      checkOutTime: z.string().datetime().optional(),
+      date: z.string().date().optional(),
+      checkInTime: z
+      .string({ required_error: req.t("validation.time_required") })
+      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
+      checkOutTime: z
+      .string({ required_error: req.t("validation.time_required") })
+      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
     })
-    .superRefine((data, ctx) => {
-      // If both times are provided, validate check-out is after check-in
-      if (data.checkInTime && data.checkOutTime) {
-        if (moment(data.checkOutTime).isBefore(moment(data.checkInTime))) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("validation.checkout_after_checkin"),
-            path: ["checkOutTime"],
-          });
-        }
-      }
-      return true;
-    });
+    // .superRefine((data, ctx) => {
+    //   // If both times are provided, validate check-out is after check-in
+    //   if (data.checkInTime && data.checkOutTime) {
+    //     if (moment(data.checkOutTime).isBefore(moment(data.checkInTime))) {
+    //       ctx.addIssue({
+    //         code: z.ZodIssueCode.custom,
+    //         message: req.t("validation.checkout_after_checkin"),
+    //         path: ["checkOutTime"],
+    //       });
+    //     }
+    //   }
+    //   return true;
+    // });
 
     // Manual attendance validator
 // const manualAttendanceValidator = (req: Request) =>

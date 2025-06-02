@@ -17,7 +17,6 @@ import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
 } from "../../utils/helper/dailyAttendanceHelper";
-import { throwError } from "../../utils/handler/errorHandler";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -230,6 +229,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       type, // 1 for check-in, 2 for check-out
       attendanceId,
       time, // check-in or check-out time
+      date, // date for check-in/check-out
     } = req.body;
     const companyId: any = await getCompanyId(req);
     const ipAddress = req.ip.split(":").pop();
@@ -270,7 +270,21 @@ const manualAttendance = async (req: Request, res: Response) => {
     if (type === 1) {
       // Update check-in
       const checkInTime = time
-        ? moment(time).utc().toDate()
+        ? (() => {
+            const [hours, minutes] = time.split(":").map(Number);
+            const baseDate = date
+              ? moment(date + "T" + hours + ":" + minutes + ":00").utc()
+              : moment(attendance.checkIn).utc();
+
+            baseDate.set({
+              hour: hours,
+              minute: minutes,
+              second: 0,
+              millisecond: 0,
+            });
+
+            return baseDate.toDate();
+          })()
         : moment().utc().toDate();
 
       attendance.checkIn = checkInTime;
@@ -303,7 +317,27 @@ const manualAttendance = async (req: Request, res: Response) => {
     } else if (type === 2) {
       // Update check-out
       const checkOutTime = time
-        ? moment(time).utc().toDate()
+        ? (() => {
+          const [hours, minutes] = time.split(':').map(Number);
+          const checkInDate = moment(attendance.checkIn).utc();
+          const checkOutDate = moment(attendance.checkIn).utc();
+          
+          // Set the time for check-out
+          checkOutDate.set({
+              hour: hours,
+              minute: minutes,
+              second: 0,
+              millisecond: 0,
+            });
+
+          // If check-out time is less than check-in time, it's next day
+          if (hours < checkInDate.hour() || 
+              (hours === checkInDate.hour() && minutes < checkInDate.minute())) {
+            checkOutDate.add(1, 'day');
+          }
+
+          return checkOutDate.toDate();
+          })()
         : moment().utc().toDate();
 
       attendance.checkOut = checkOutTime;
@@ -407,7 +441,7 @@ const checkAttendanceTimeConflict = async (
 // Update createManualAttendance to use the new helper function
 const createManualAttendance = async (req: Request, res: Response) => {
   try {
-    const { guardId, schedulingId, checkInTime, checkOutTime } = req.body;
+    const { guardId, schedulingId, date, checkInTime, checkOutTime } = req.body;
     const companyId: any = await getCompanyId(req);
     const ipAddress = req.ip.split(":").pop();
     const userId: any = req.user._id.toString();
@@ -429,9 +463,42 @@ const createManualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Convert input time to UTC or use current UTC time
-    const startOfDay = moment(checkInTime).utc().startOf("day").toDate();
-    const endOfDay = moment(checkInTime).utc().endOf("day").toDate();
+    // Create check-in datetime
+    const [checkInHours, checkInMinutes] = checkInTime.split(':').map(Number);
+    const checkInDateTime = moment(date).utc()
+      .set({
+        hour: checkInHours,
+        minute: checkInMinutes,
+        second: 0,
+        millisecond: 0
+      })
+      .toDate();
+
+    // Create check-out datetime
+    let checkOutDateTime = null;
+    if (checkOutTime) {
+      const [checkOutHours, checkOutMinutes] = checkOutTime.split(':').map(Number);
+      const baseDate = moment(date).utc();
+      
+      // If check-out time is less than check-in time, it's next day
+      if (checkOutHours < checkInHours || 
+          (checkOutHours === checkInHours && checkOutMinutes < checkInMinutes)) {
+        baseDate.add(1, 'day');
+      }
+
+      checkOutDateTime = baseDate
+        .set({
+          hour: checkOutHours,
+          minute: checkOutMinutes,
+          second: 0,
+          millisecond: 0
+        })
+        .toDate();
+    }
+
+    // Convert to start and end of day for scheduling check
+    const startOfDay = moment(date).utc().startOf("day").toDate();
+    const endOfDay = moment(date).utc().endOf("day").toDate();
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
@@ -454,8 +521,8 @@ const createManualAttendance = async (req: Request, res: Response) => {
     // Check for time conflicts
     const { hasConflict } = await checkAttendanceTimeConflict(
       guardId,
-      checkInTime,
-      checkOutTime
+      checkInDateTime,
+      checkOutDateTime
     );
 
     if (hasConflict) {
@@ -471,13 +538,13 @@ const createManualAttendance = async (req: Request, res: Response) => {
     const attendance = new Attendance({
       userId: guardId,
       schedulingId: schedulingId,
-      checkIn: checkInTime,
-      checkOut: checkOutTime || null,
+      checkIn: checkInDateTime,
+      checkOut: checkOutDateTime,
       ipAddress,
       isDeleted: 0,
       manualCheckIn: true,
       manualCheckInBy: userId,
-      ...(checkOutTime && {
+      ...(checkOutDateTime && {
         manualCheckOut: true,
         manualCheckOutBy: userId,
       }),
