@@ -63,7 +63,7 @@ const DateItem: React.FC<DateItemProps> = ({
   }, []);
 
   return (
-    <ul className="border bg-[#fbfbff] rounded-md py-1.5 flex flex-col gap-1">
+    <ul className="border bg-[#fbfbff] dark:bg-secondary rounded-md py-1.5 flex flex-col gap-1">
       {dates.map((currentDate, index) => (
         <li key={index} className="flex items-center justify-between gap-1.5 px-2">
           <label className="text-sm text-gray-500">{currentDate.date}</label>
@@ -79,7 +79,7 @@ const DateItem: React.FC<DateItemProps> = ({
               <div className="relative">
                 <ListboxButton
                   className={clsx(
-                    "relative block w-[135px] rounded-md bg-[#FBFBFF] text-left text-sm border p-1 px-1.5 focus:outline-none"
+                    "relative block w-[135px] rounded-md bg-[#FBFBFF] dark:bg-sidebar text-left text-sm border p-1 px-1.5 focus:outline-none"
                   )}
                 >
                   {selections[index]?.leaveType || <span className="text-gray-400">Casual</span>}
@@ -90,17 +90,17 @@ const DateItem: React.FC<DateItemProps> = ({
                       </span>
                     )}
                 </ListboxButton>
-                <ListboxOptions className="absolute z-10 w-[135px] mt-1 rounded-lg bg-white shadow-lg border border-gray-200 max-h-40 overflow-auto p-1.5">
+                <ListboxOptions className="absolute z-10 w-[135px] mt-1 rounded-lg bg-white dark:bg-secondary shadow-lg border border-gray-200 dark:border-gray-700 max-h-40 overflow-auto p-1">
                   {leaveTypes.map((type) => (
                     <ListboxOption
                       key={type}
                       value={type}
-                      className="group text-dark bg-white flex cursor-pointer items-center justify-between gap-2 rounded-md p-1 select-none hover:bg-dark/5"
+                      className="group text-dark bg-white dark:bg-sidebar my-0.5 flex cursor-pointer items-center justify-between gap-2 rounded-md p-1 select-none hover:bg-dark/5"
                     >
                       <div className="flex items-center gap-1.5">
                         <div className="text-xs font-normal">{type}</div>
                       </div>
-                      <CheckIcon className="invisible size-4 fill-white group-data-[selected]:visible" />
+                      <CheckIcon className="invisible size-4 group-data-[selected]:visible" />
                     </ListboxOption>
                   ))}
                 </ListboxOptions>
