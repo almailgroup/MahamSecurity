@@ -1,0 +1,146 @@
+"use server"
+
+import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { createAxiosPrivate } from "@/security/useAxios";
+import { string } from "zod";
+
+export interface DataResponse {
+    data?: any
+    meta?: any
+    error?: any
+    message?: string
+    status: 1
+}
+
+
+interface payrollListPayload {
+    page?: number;
+    limit?: number;
+    search?: string
+    isActive?: string;
+    guardId?: string;
+}
+
+// Instruction
+export async function getPayrollList(params: payrollListPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+export interface Attachment {
+  name: string;
+  path: string;
+  type: string;
+  fileSize: number;    // Required
+  thumbnail: string | null;
+  _id?: string;
+
+}
+
+
+export interface payrollAddPayload {
+  guardId: string;
+  basicWage: number;
+  grossWage: number;
+  netWage: number;
+  hourlyWage: number;
+  overTimeWage: number;
+//   taxDeductions: number;
+//   taxDeductionsType: number;
+//   pfContribution: number;
+//   pfContributionType: number;
+//   bonus: number;
+  accountNumber: string;
+  accountHolderName: string;
+  bankName: string;
+  swiftCode: string;
+  attachments?: Attachment[];
+  removeDocument: string[];
+  _id?: string;
+}
+
+export async function addPayrollApi(payload: payrollAddPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addPayroll, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return {
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status,
+        };
+    }
+}
+
+interface AttachmentEdit {
+  name: string;
+  path: string;
+  type: string;
+  fileSize: number;
+  thumbnail: string | null;
+  _id?: string;
+
+}
+
+export interface payrollEditPayload {
+  site?: string;
+  title?: string;
+  description?: string;
+  payrollSettingId?: string;
+  guardId?: string;
+  basicWage?: number;
+  grossWage?: number;
+  netWage?: number;
+  hourlyWage?: number;
+  overTimeWage?: number;
+  taxDeductions?: number;
+  taxDeductionsType?: number;
+  pfContribution?: number;
+  pfContributionType?: number;
+  bonus?: number;
+  accountNumber?: string;
+  accountHolderName?: string;
+  bankName?: string;
+  swiftCode?: string;
+  attachments?: AttachmentEdit[];
+  removeDocument: string[];
+  _id?: string;
+}
+
+export async function editPayrollApi(payload: payrollEditPayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.editPayroll,payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+
+export async function getOnePayroll(id: string) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.payrollByIdApi}?payrollSettingId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}

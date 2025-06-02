@@ -1079,3 +1079,157 @@ export const leaveRejectValidationSchema = (t: any) => {
       }),
   });
 };
+
+
+export const payRollValidationSchema = (t: any) => {
+  return z.object({
+    guardId: z
+      .string({
+        required_error: t("payroll.guard_required"),
+      })
+      .trim()
+      .refine(val => val !== "", {
+        message: t("payroll.guard_required"),
+      }),
+
+    basicWage: z
+      .union([
+        z.string().trim().refine(val => val !== "", {
+          message: t("payroll.basic_wage_required"),
+        }),
+        z.number({
+          invalid_type_error: t("payroll.basic_wage_must_be_number"),
+        }),
+      ])
+      .transform(val => Number(val))
+      .refine(val => !isNaN(val) && val >= 0, {
+        message: t("payroll.basic_wage_must_be_positive"),
+      }),
+
+    grossWage: z
+      .union([
+        z.string().trim().refine(val => val !== "", {
+          message: t("payroll.gross_wage_required"),
+        }),
+        z.number({
+          invalid_type_error: t("payroll.gross_wage_must_be_number"),
+        }),
+      ])
+      .transform(val => Number(val))
+      .refine(val => !isNaN(val) && val >= 0, {
+        message: t("payroll.gross_wage_must_be_positive"),
+      }),
+
+    netWage: z
+      .union([
+        z.string().trim().refine(val => val !== "", {
+          message: t("payroll.net_wage_required"),
+        }),
+        z.number({
+          invalid_type_error: t("payroll.net_wage_must_be_number"),
+        }),
+      ])
+      .transform(val => Number(val))
+      .refine(val => !isNaN(val) && val >= 0, {
+        message: t("payroll.net_wage_must_be_positive"),
+      }),
+
+
+    hourlyWage: z
+      .union([
+        z.string().trim().refine(val => val !== "", {
+          message: t("payroll.hourly_wage_required"),
+        }),
+        z.number({
+          invalid_type_error: t("payroll.hourly_wage_must_be_number"),
+        }),
+      ])
+      .transform(val => Number(val))
+      .refine(val => !isNaN(val) && val >= 0, {
+        message: t("payroll.hourly_wage_must_be_positive"),
+      }),
+
+    overTimeWage: z
+      .union([
+        z.string().trim().refine(val => val !== "", {
+          message: t("payroll.overtime_wage_required"),
+        }),
+        z.number({
+          invalid_type_error: t("payroll.overtime_wage_must_be_number"),
+        }),
+      ])
+      .transform(val => Number(val))
+      .refine(val => !isNaN(val) && val >= 1, {
+        message: t("payroll.overtime_wage_must_be_at_least_one"),
+      }),
+
+    taxDeductions: z
+      .number({
+        invalid_type_error: t("payroll.tax_deductions_must_be_number"),
+      })
+      .min(0, t("payroll.tax_deductions_must_be_positive"))
+      .optional(),
+
+    taxDeductionsType: z
+      .number()
+      .int()
+      .min(1)
+      .max(2)
+      .optional(),
+
+    pfContribution: z
+      .number({
+        invalid_type_error: t("payroll.pf_contribution_must_be_number"),
+      })
+      .min(0, t("payroll.pf_contribution_must_be_positive"))
+      .optional(),
+
+    pfContributionType: z
+      .number()
+      .int()
+      .min(1)
+      .max(2)
+      .optional(),
+
+    accountNumber: z.string({
+      required_error: t("payroll.account_number_required"),
+    })
+      .trim()
+      .min(16, t("payroll.account_number_min"))
+      .max(30, t("payroll.account_number_max"))
+      .refine(val => val !== '', {
+        message: t("payroll.account_number_required"),
+      }),
+
+    accountHolderName: z.string({
+      required_error: t("payroll.account_holder_name_required"),
+    })
+      .trim()
+      .min(2, t("payroll.account_holder_name_min"))
+      .max(55, t("payroll.account_holder_name_max"))
+      .refine(val => val !== '', {
+        message: t("payroll.account_holder_name_required"),
+      }),
+
+    bankName: z.string({
+      required_error: t("payroll.bank_name_required"),
+    })
+      .trim()
+      .min(2, t("payroll.bank_name_min"))
+      .max(55, t("payroll.bank_name_max"))
+      .refine(val => val !== '', {
+        message: t("payroll.bank_name_required"),
+      }),
+
+    swiftCode: z.string({
+      required_error: t("payroll.swift_code_required"),
+    })
+      .trim()
+      .min(16, t("payroll.swift_code_min"))
+      .max(30, t("payroll.swift_code_max"))
+      .refine(val => val !== '', {
+        message: t("payroll.swift_code_required"),
+      }),
+    notes: z.string().optional(),
+  });
+};

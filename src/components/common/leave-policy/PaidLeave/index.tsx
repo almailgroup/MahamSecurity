@@ -30,7 +30,7 @@ const PaidLeaveContainer = ({ t }: Props) => {
     const {
         data: paidLeaveData,
         refetch,
-        isFetching: isLoadingTermAndCondition,
+        isFetching : isLoadingTermAndCondition,
     } = useQuery(
         useMemo(() => ["get-leave-policy", 1], []),
         async () => {
