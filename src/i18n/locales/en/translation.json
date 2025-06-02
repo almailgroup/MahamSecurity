@@ -703,7 +703,8 @@
     "Leave_closed": "Leave cancelled successfully.",
     "Leave_already_cancelled":"Leave already cancelled successfully.",
     "Invalid_leave_id":"Invalid leave id.",
-    "Only_pending_can_be_updated":"Only pending leave can be updated."
+    "Only_pending_can_be_updated":"Only pending leave can be updated.",
+    "Duplicate_leave_date": "Leave for the date {{date}} has already been added. Please select a different date."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",
@@ -755,5 +756,10 @@
     "note_updated": "Note updated successfully",
     "note_added": "Note added successfully",
     "note_deleted": "Note deleted successfully"
+  },
+ "notification": {
+    "Sender_guard_not_found": "Sender guard not found or does not belong to any company.",
+    "No_recipients_found": "No recipients found for the notification.",
+    "Notifications_created": "Notifications have been successfully created"
   }
 }

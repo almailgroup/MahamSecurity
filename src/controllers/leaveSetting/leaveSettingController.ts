@@ -11,32 +11,32 @@ import { UserPayload } from "../../utils/interface/user";
 
 
 export const createLeaveSetting = async (req: Request, res: Response) => {
-    try {
-        const companyId = await getCompanyId(req);
-        const { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave } = req.body;
+  try {
+    const companyId = await getCompanyId(req);
+    const { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave } = req.body;
 
-        const leaveData = { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave };
-        const existing = await LeaveSetting.findOneAndUpdate(
-            { user: companyId },
-            leaveData,
-            { new: true, upsert: true }
-        );
+    const leaveData = { annualPaidLeave, annualCompOffsLeave, annualFloaterLeave };
+    const existing = await LeaveSetting.findOneAndUpdate(
+      { user: companyId },
+      leaveData,
+      { new: true, upsert: true }
+    );
 
-        return prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "leaveSetting.Leave_setting_updated"
-        );
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "leaveSetting.Leave_setting_updated"
+    );
 
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
 };
 
 export const getLeaveSetting = async (req: Request, res: Response) => {
@@ -87,9 +87,18 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
         annualFloaterLeave: Math.max(allowed.annualFloaterLeave - (usedMap[LeaveType.FLOATER] || 0), 0),
       };
 
+      const useingLeave = {
+        annualPaidLeave: usedMap[LeaveType.PAID] || 0,
+        annualUnpaidLeave: usedMap[LeaveType.UNPAID] || 0,
+        annualCompOffsLeave: usedMap[LeaveType.COMP_OFFS] || 0,
+        annualFloaterLeave: usedMap[LeaveType.FLOATER] || 0,
+      };
+
+
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_retrieved", {
         allowed,
         remaining,
+        useingLeave
       });
     }
 
@@ -110,6 +119,6 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
 
 
 export default {
-    createLeaveSetting,
-    getLeaveSetting
+  createLeaveSetting,
+  getLeaveSetting
 };

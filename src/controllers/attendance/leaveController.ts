@@ -45,6 +45,21 @@ const applyLeave = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, req.t("leave.Invalid_leave_date"), StatusCodes.BAD_REQUEST);
     }
 
+    // Duplicate date validation (even with different durationType)
+    const dateSet = new Set();
+    for (const entry of leaveDate) {
+      if (dateSet.has(entry.date)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          req.t("leave.Duplicate_leave_date", { date: entry.date }),
+          StatusCodes.BAD_REQUEST
+        );
+      }
+      dateSet.add(entry.date);
+    }
+
+
     // Calculate totalDays from leaveDate array
     let totalDays = 0;
     for (const entry of leaveDate) {
