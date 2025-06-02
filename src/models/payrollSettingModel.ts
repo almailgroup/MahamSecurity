@@ -1,5 +1,5 @@
-import mongoose, { Document, model, Schema } from 'mongoose';
-import AppStatic from '../utils/common/AppStatic';
+import mongoose, { Document, model, Schema } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
 
 interface BankDetails {
     accountNumber: string;
@@ -23,7 +23,6 @@ export interface PayrollSetting extends Document {
     pfContributionType: 1 | 2; // 1 = flat, 2 = percentage
     bankDetails: BankDetails;
     notes?: string;
-    attachments?: string[];
     createdAt: Date;
     updatedAt: Date;
 }
@@ -98,9 +97,6 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
         notes: {
             type: String,
         },
-        attachments: [{
-            type: String,
-        }],
     },
     {
         timestamps: true,
@@ -108,6 +104,12 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
 );
 
 // Add compound index for guard-specific payroll settings
-PayrollSettingSchema.index({ guard: 1, company: 1, isDeleted: 1 }, { unique: true });
+PayrollSettingSchema.index(
+    { guard: 1, company: 1},
+    { unique: true }
+);
 
-export const PayrollSetting = model<PayrollSetting>(AppStatic.modelConstants.PayrollSettingModal, PayrollSettingSchema);
+export const PayrollSetting = model<PayrollSetting>(
+    AppStatic.modelConstants.PayrollSettingModal,
+    PayrollSettingSchema
+);

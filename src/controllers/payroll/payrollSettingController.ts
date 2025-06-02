@@ -10,12 +10,14 @@ import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { UserDocumentType } from "../../models/documentModel";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
   try {
     const companyIdFromUser: any = await getCompanyId(req);
-    const { guardId } = req.body;
+    const { guardId, attachments } = req.body;
 
     const guard = await findUserByCompany(
       guardId,
@@ -28,7 +30,6 @@ async function createPayrollSetting(req: Request, res: Response) {
     const existingPayrollSetting = await PayrollSetting.findOne({
       guard: guardId,
       company: companyIdFromUser,
-      isDeleted: 0,
     });
 
     if (existingPayrollSetting) {
@@ -37,6 +38,16 @@ async function createPayrollSetting(req: Request, res: Response) {
         StatusCodes.CONFLICT
       );
     }
+
+    // Create documents if attachments array exists
+    const documentIds =
+      attachments?.length > 0
+        ? await uploadHelper.createDocuments(
+            attachments,
+            guardId,
+            UserDocumentType.PAYROLL
+          )
+        : [];
 
     const payrollSetting = new PayrollSetting({
       ...req.body,
@@ -78,7 +89,6 @@ async function getAllPayrollSettings(req: Request, res: Response) {
 
     const matchStage: any = {
       company: companyIdFromUser,
-      isDeleted: 0,
     };
 
     if (search) {
@@ -104,6 +114,25 @@ async function getAllPayrollSettings(req: Request, res: Response) {
       },
       { $unwind: "$guardDetails" },
       { $match: matchStage },
+
+      // Lookup documents associated with the user
+      {
+        $lookup: {
+          from: "documents",
+          localField: "guard",
+          foreignField: "user",
+          as: "attachments",
+          pipeline: [
+            {
+              $match: {
+                type: UserDocumentType.PAYROLL,
+                isDeleted: 0,
+              },
+            },
+          ],
+        },
+      },
+
       {
         $facet: {
           data: [
@@ -178,11 +207,30 @@ async function getPayrollSettingById(req: Request, res: Response) {
       );
     }
 
-    const payrollSetting = await PayrollSetting.findOne({
-      _id: payrollSettingId,
-      company: companyIdFromUser,
-      isDeleted: 0,
-    }).populate("guard", "name email");
+    const [payrollSetting] = await PayrollSetting.aggregate([
+      {
+        $match: {
+          _id: new mongoose.Types.ObjectId(payrollSettingId),
+          company: companyIdFromUser,
+        },
+      },
+      {
+        $lookup: {
+          from: "documents",
+          localField: "guard",
+          foreignField: "user",
+          as: "attachments",
+          pipeline: [
+            {
+              $match: {
+                type: UserDocumentType.PAYROLL,
+                isDeleted: 0,
+              },
+            },
+          ],
+        },
+      },
+    ]);
 
     if (!payrollSetting) {
       return throwError(
@@ -196,7 +244,7 @@ async function getPayrollSettingById(req: Request, res: Response) {
       req,
       res,
       "payroll.Payroll_setting_fetched",
-      payrollSetting
+      payrollSetting ? payrollSetting : {}
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -212,12 +260,12 @@ async function getPayrollSettingById(req: Request, res: Response) {
 async function updatePayrollSetting(req: Request, res: Response) {
   try {
     const companyIdFromUser = await getCompanyId(req);
-    const { payrollSettingId, ...updateData } = req.body;
+    const { payrollSettingId, attachments, removeDocument, ...updateData } =
+      req.body;
 
     const payrollSetting = await PayrollSetting.findOne({
       _id: payrollSettingId,
       company: companyIdFromUser,
-      isDeleted: 0,
     });
 
     if (!payrollSetting) {
@@ -237,6 +285,29 @@ async function updatePayrollSetting(req: Request, res: Response) {
       swiftCode:
         updateData?.swiftCode || payrollSetting?.bankDetails?.swiftCode,
     };
+
+    // Create documents if guardDocument array exists
+    const newDocs =
+      attachments?.length > 0
+        ? await uploadHelper.createDocuments(
+            attachments,
+            payrollSetting.guard,
+            UserDocumentType.PAYROLL
+          )
+        : [];
+
+    // Handle document removal if removeDocument array is provided
+    if (
+      removeDocument &&
+      Array.isArray(removeDocument) &&
+      removeDocument.length > 0
+    ) {
+      await uploadHelper.removeDocuments(
+        removeDocument,
+        payrollSetting.guard.toString(),
+        UserDocumentType.PAYROLL
+      );
+    }
 
     // Filter out undefined values
     const filteredUpdateData = Object.fromEntries(
@@ -286,7 +357,6 @@ async function deletePayrollSetting(req: Request, res: Response) {
     const payrollSetting = await PayrollSetting.findOne({
       _id: payrollSettingId,
       company: companyIdFromUser,
-      isDeleted: 0,
     });
 
     if (!payrollSetting) {

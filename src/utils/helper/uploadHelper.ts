@@ -7,6 +7,9 @@ import { commonFileStorage, createDirectoryIfNotExists, fileFilter, isRemoveImag
 import { prepareErrorResponse, prepareSuccessResponse } from "../handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../handler/errorHandler";
+import { UserDocumentType } from "../../models/documentModel";
+import { Types } from "mongoose";
+import { Document } from "../../models/documentModel";
 
 const ffmpeg = require("fluent-ffmpeg");
 ffmpeg.setFfmpegPath(process.env.FFMPEG_PATH);
@@ -219,4 +222,40 @@ async function handleOldImage(oldImage: string, destination: string): Promise<st
     }
 }
 
-export default { uploadFiles, removeFile };
+// Create guard documents
+async function createDocuments(docs: any[], userId: Types.ObjectId, type: number) {
+    console.log(docs,userId,type);
+    const documentPromises = docs.map((doc) =>
+      Document.create({
+        name: doc.name,
+        fileUrl: doc.path,
+        fileType: doc.type,
+        fileSize: doc.size,
+        thumbnail: doc.thumbnail,
+        type: type,
+        user: userId,
+      })
+    );
+    const createdDocuments = await Promise.all(documentPromises);
+    return createdDocuments.map((doc) => doc._id);
+  }
+  
+  // Remove guard documents
+  async function removeDocuments(docIds: string[], userId: string, type: number) {
+    const documents = await Document.find({
+      _id: { $in: docIds },
+      user: userId,
+      type: type,
+      isDeleted: 0,
+    });
+    for (const doc of documents) {
+      const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    }
+    await Document.updateMany(
+      { _id: { $in: docIds } },
+      { $set: { isDeleted: 1 } }
+    );
+  }
+
+export default { uploadFiles, removeFile, createDocuments, removeDocuments };

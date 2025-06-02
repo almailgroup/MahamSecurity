@@ -17,9 +17,8 @@ import {
 } from "../../utils/helper/userHelper";
 import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
-import fs from "fs";
-import path from "path";
 import { updateDailyAttendanceForGuardStatus } from "../../utils/helper/dailyAttendanceHelper";
+import uploadHelper from "../../utils/helper/uploadHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -81,7 +80,11 @@ async function createGuard(req: Request, res: Response) {
     // Create documents if guardDocument array exists
     const documentIds =
       guardDocument?.length > 0
-        ? await createDocuments(guardDocument, user._id)
+        ? await uploadHelper.createDocuments(
+            guardDocument,
+            user._id,
+            UserDocumentType.ADD_GURD
+          )
         : [];
 
     // Guard creation payload
@@ -481,7 +484,11 @@ async function updateGuard(req: Request, res: Response) {
     // Create documents if guardDocument array exists
     const newDocs =
       guardDocument?.length > 0
-        ? await createDocuments(guardDocument, guardId)
+        ? await uploadHelper.createDocuments(
+            guardDocument,
+            guardId,
+            UserDocumentType.ADD_GURD
+          )
         : [];
 
     // Handle document removal if removeDocument array is provided
@@ -490,7 +497,11 @@ async function updateGuard(req: Request, res: Response) {
       Array.isArray(removeDocument) &&
       removeDocument.length > 0
     ) {
-      await removeDocuments(removeDocument, guardId);
+      await uploadHelper.removeDocuments(
+        removeDocument,
+        guardId,
+        UserDocumentType.ADD_GURD
+      );
     }
 
     // Prepare address fields to update
@@ -663,40 +674,6 @@ async function updateGaurdStatus(req: Request, res: Response) {
   }
 }
 
-// Create guard documents
-async function createDocuments(docs: any[], userId: Types.ObjectId) {
-  const documentPromises = docs.map((doc) =>
-    Document.create({
-      name: doc.name,
-      fileUrl: doc.path,
-      fileType: doc.type,
-      fileSize: doc.size,
-      thumbnail: doc.thumbnail,
-      type: UserDocumentType.ADD_GURD,
-      user: userId,
-    })
-  );
-  const createdDocuments = await Promise.all(documentPromises);
-  return createdDocuments.map((doc) => doc._id);
-}
-
-// Remove guard documents
-async function removeDocuments(docIds: string[], userId: string) {
-  const documents = await Document.find({
-    _id: { $in: docIds },
-    user: userId,
-    type: UserDocumentType.ADD_GURD,
-    isDeleted: 0,
-  });
-  for (const doc of documents) {
-    const filePath = path.join(process.cwd(), "uploads", doc.fileUrl);
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  }
-  await Document.updateMany(
-    { _id: { $in: docIds } },
-    { $set: { isDeleted: 1 } }
-  );
-}
 
 function extractAddressFields(body: any) {
   const { address, city, state, country, street, zipcode } = body;

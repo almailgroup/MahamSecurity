@@ -114,7 +114,6 @@ const basePayrollSettingSchema = (req: Request) =>
       .min(16, req.t("validation.swift_code_min"))
       .max(30, req.t("validation.swift_code_max")),
     notes: z.string().optional(),
-    attachments: z.array(z.string()).optional(),
   });
 
 const payrollSettingValidator = (req: Request) =>
