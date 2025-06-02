@@ -5,16 +5,18 @@ import { LeaveType, LeaveStatus, LeaveDurationType } from "../utils/enum";
 export interface leaveModelDoc {
     userId: mongoose.Types.ObjectId;
     leaveType: number;
-    startDate: Date;
-    endDate: Date;
+    leaveDate: {
+        startDate: Date;
+        endDate: Date;
+        durationType: number;
+    };
     totalDays: number;
-    durationType: number;
     reason: string;
     status: number;
     approvedBy?: mongoose.Types.ObjectId;
     approvedAt?: Date;
     rejectionReason?: string;
-    attachments?:[];
+    attachments?: [];
     isDeleted: number;
 }
 
@@ -29,19 +31,21 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
             type: Number,
             enum: LeaveType,
         },
-        startDate: {
-            type: Date,
-        },
-        endDate: {
-            type: Date,
+        leaveDate: {
+            startDate: {
+                type: Date,
+            },
+            endDate: {
+                type: Date,
+            },
+            durationType: {
+                type: Number,
+                enum: LeaveDurationType,
+            },
         },
         totalDays: {
             type: Number,
             required: true,
-        },
-        durationType: {
-            type: Number,
-            enum: LeaveDurationType,
         },
         reason: {
             type: String,
@@ -76,4 +80,4 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
 export const Leave = model<leaveModelDoc>(
     AppStatic.modelConstants.LeaveModel,
     leaveModelSchema
-); 
+);
