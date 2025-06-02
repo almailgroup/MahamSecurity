@@ -1,10 +1,10 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { MessageType, SupportTicketStatus, UserType } from "../utils/enum";
+import { MessageType, UserType } from "../utils/enum";
 
 
 interface SupportChatSchemaTypes {
-    userId: mongoose.Schema.Types.ObjectId;
+    ticketId: mongoose.Schema.Types.ObjectId;
     senderId: mongoose.Schema.Types.ObjectId;
     senderType: number;
     message?: string | null;
@@ -14,9 +14,9 @@ interface SupportChatSchemaTypes {
 }
 
 const supportChatSchema = new Schema<SupportChatSchemaTypes>({
-    userId: {
+    ticketId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: AppStatic.modelConstants.UserModel,
+        ref: AppStatic.modelConstants.SupportTicketModel,
         required: true,
     },
     senderId: {
