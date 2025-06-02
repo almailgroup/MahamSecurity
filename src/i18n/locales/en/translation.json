@@ -304,6 +304,7 @@
     "time_format": "Time must be in HH:mm format.",
     "start_must_be_less_than_end": "Start time must be less than end time.",
     "shift_site_company_mismatch": "Selected shift does not belong to the provided site or company.",
+    "time_required": "Time is required.",
 
     "shiftingId_required": "Shifting ID is required.",
     "shiftingId_string": "Shift ID must be a string.",
@@ -427,8 +428,6 @@
     "overtime_wage_required": "Overtime wage is required",
     "overtime_wage_must_be_number": "Overtime wage must be a number",
     "overtime_wage_must_be_at_least_one": "Overtime wage must be at least 1",
-    "bonus_must_be_number": "Bonus must be a number",
-    "bonus_must_be_positive": "Bonus must be a positive number",
     "tax_deductions_required": "Tax deductions is required",
     "tax_deductions_must_be_number": "Tax deductions must be a number",
     "tax_deductions_must_be_positive": "Tax deductions must be a positive number",
@@ -762,5 +761,11 @@
     "Sender_guard_not_found": "Sender guard not found or does not belong to any company.",
     "No_recipients_found": "No recipients found for the notification.",
     "Notifications_created": "Notifications have been successfully created"
+  },
+  "salary": {
+    "Invalid_month_or_year" : "Invalid month or year.",
+    "Already_exists_for_month" : "Salary already exists for this month.",
+    "Released_successfully": "Salary released successfully.",
+    "List_fetched_successfully": "Salary list fetched successfully."
   }
 }

@@ -38,6 +38,7 @@ export interface ISalary extends Document {
   leaveDeductions: number;
   leaves: Leaves;
   bankDetails: BankDetails;
+  bonus: number;
   finalSalary: number;
   status: number; // 0: Pending, 1: Released
   releasedAt?: Date;
@@ -194,6 +195,11 @@ const salarySchema = new Schema(
     },
     bankDetails: {
       type: BankDetailsSchema,
+    },
+    bonus: {
+      type: Number,
+      default: 0,
+      set: roundTo2,
     },
     finalSalary: {
       type: Number,

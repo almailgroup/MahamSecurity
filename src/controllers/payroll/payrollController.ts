@@ -11,6 +11,7 @@ import { LeaveStatus, LeaveType, UserType } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Attendance } from "../../models/attendanceModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
+import moment from "moment";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -31,17 +32,24 @@ const getMonthlyAttendanceSummaryData = async (
 
   // Validate month and year
   if (!month || !year || month < 1 || month > 12) {
-    throw throwError(
-      "salary.Invalid_month_or_year",
-      StatusCodes.BAD_REQUEST
-    );
+    throw throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
   }
 
   // Calculate start and end dates for the month
-  const startDate = new Date(year, month - 1, 1);
-  const endDate = new Date(year, month, 0);
-  startDate.setHours(0, 0, 0, 0);
-  endDate.setHours(23, 59, 59, 999);
+  const startDate = moment()
+    .year(year)
+    .month(month - 1)
+    .date(1)
+    .utc()
+    .startOf("month")
+    .format("YYYY-MM-DD");
+  const endDate = moment()
+    .year(year)
+    .month(month - 1)
+    .date(1)
+    .utc()
+    .endOf("month")
+    .format("YYYY-MM-DD");
 
   const pipeline: PipelineStage[] = [
     // First get all guards
@@ -113,8 +121,8 @@ const getMonthlyAttendanceSummaryData = async (
                 $and: [
                   { $eq: ["$guardId", "$$guardId"] },
                   { $eq: ["$isDeleted", 0] },
-                  { $gte: ["$date", startDate] },
-                  { $lte: ["$date", endDate] },
+                  { $gte: ["$date", new Date(startDate)] },
+                  { $lte: ["$date", new Date(endDate)] },
                 ],
               },
             },
@@ -128,7 +136,11 @@ const getMonthlyAttendanceSummaryData = async (
     {
       $lookup: {
         from: "leaves",
-        let: { guardId: "$guards._id" },
+        let: {
+          guardId: "$guards._id",
+          startDate: new Date(startDate),
+          endDate: new Date(endDate),
+        },
         pipeline: [
           {
             $match: {
@@ -137,8 +149,25 @@ const getMonthlyAttendanceSummaryData = async (
                   { $eq: ["$userId", "$$guardId"] },
                   { $eq: ["$status", LeaveStatus.APPROVED] },
                   { $eq: ["$isDeleted", 0] },
-                  { $lte: ["$startDate", endDate] },
-                  { $gte: ["$endDate", startDate] },
+                  {
+                    $gt: [
+                      {
+                        $size: {
+                          $filter: {
+                            input: "$leaveDate",
+                            as: "ld",
+                            cond: {
+                              $and: [
+                                { $gte: ["$$ld.date", "$$startDate"] },
+                                { $lte: ["$$ld.date", "$$endDate"] },
+                              ],
+                            },
+                          },
+                        },
+                      },
+                      0,
+                    ],
+                  },
                 ],
               },
             },
@@ -159,8 +188,8 @@ const getMonthlyAttendanceSummaryData = async (
               $expr: {
                 $and: [
                   { $eq: ["$user", "$$companyId"] },
-                  { $gte: ["$date", startDate] },
-                  { $lte: ["$date", endDate] },
+                  { $gte: ["$date", new Date(startDate)] },
+                  { $lte: ["$date", new Date(endDate)] },
                 ],
               },
             },
@@ -230,11 +259,11 @@ const getMonthlyAttendanceSummaryData = async (
             $let: {
               vars: {
                 daysInMonth: {
-                  $dayOfMonth: endDate,
+                  $dayOfMonth: new Date(endDate),
                 },
                 workingDays: {
                   $reduce: {
-                    input: { $range: [0, { $dayOfMonth: endDate }] },
+                    input: { $range: [0, { $dayOfMonth: new Date(endDate) }] },
                     initialValue: 0,
                     in: {
                       $add: [
@@ -250,7 +279,7 @@ const getMonthlyAttendanceSummaryData = async (
                                         {
                                           $dayOfWeek: {
                                             $dateAdd: {
-                                              startDate: startDate,
+                                              startDate: new Date(startDate),
                                               unit: "day",
                                               amount: "$$this",
                                             },
@@ -267,7 +296,7 @@ const getMonthlyAttendanceSummaryData = async (
                                     $in: [
                                       {
                                         $dateAdd: {
-                                          startDate: startDate,
+                                          startDate: new Date(startDate),
                                           unit: "day",
                                           amount: "$$this",
                                         },
@@ -308,111 +337,70 @@ const getMonthlyAttendanceSummaryData = async (
           },
           // All leaves calculation
           leaves: {
-            $let: {
-              vars: {
-                filteredLeaves: {
-                  $filter: {
-                    input: "$leaves",
-                    as: "leave",
-                    cond: {
-                      $and: [
-                        { $eq: ["$$leave.isDeleted", 0] },
-                        { $eq: ["$$leave.status", LeaveStatus.APPROVED] },
-                        { $lte: ["$$leave.startDate", endDate] },
-                        { $gte: ["$$leave.endDate", startDate] },
-                      ],
+            paid: {
+              $sum: {
+                $map: {
+                  input: {
+                    $filter: {
+                      input: "$leaves",
+                      as: "l",
+                      cond: { $eq: ["$$l.leaveType", LeaveType.PAID] },
                     },
                   },
+                  as: "l",
+                  in: "$$l.totalDays",
                 },
               },
-              in: {
-                paid: {
-                  $sum: {
-                    $map: {
-                      input: {
-                        $filter: {
-                          input: "$$filteredLeaves",
-                          as: "l",
-                          cond: { $eq: ["$$l.leaveType", LeaveType.PAID] },
-                        },
-                      },
+            },
+            unpaid: {
+              $sum: {
+                $map: {
+                  input: {
+                    $filter: {
+                      input: "$leaves",
                       as: "l",
-                      in: "$$l.totalDays",
+                      cond: { $eq: ["$$l.leaveType", LeaveType.UNPAID] },
                     },
                   },
+                  as: "l",
+                  in: "$$l.totalDays",
                 },
-                unpaid: {
-                  $sum: {
-                    $map: {
-                      input: {
-                        $filter: {
-                          input: "$$filteredLeaves",
-                          as: "l",
-                          cond: { $eq: ["$$l.leaveType", LeaveType.UNPAID] },
-                        },
-                      },
+              },
+            },
+            compOffs: {
+              $sum: {
+                $map: {
+                  input: {
+                    $filter: {
+                      input: "$leaves",
                       as: "l",
-                      in: "$$l.totalDays",
+                      cond: { $eq: ["$$l.leaveType", LeaveType.COMP_OFFS] },
                     },
                   },
+                  as: "l",
+                  in: "$$l.totalDays",
                 },
-                compOffs: {
-                  $sum: {
-                    $map: {
-                      input: {
-                        $filter: {
-                          input: "$$filteredLeaves",
-                          as: "l",
-                          cond: {
-                            $eq: ["$$l.leaveType", LeaveType.COMP_OFFS],
-                          },
-                        },
-                      },
+              },
+            },
+            floater: {
+              $sum: {
+                $map: {
+                  input: {
+                    $filter: {
+                      input: "$leaves",
                       as: "l",
-                      in: "$$l.totalDays",
+                      cond: { $eq: ["$$l.leaveType", LeaveType.FLOATER] },
                     },
                   },
-                },
-                floater: {
-                  $sum: {
-                    $map: {
-                      input: {
-                        $filter: {
-                          input: "$$filteredLeaves",
-                          as: "l",
-                          cond: { $eq: ["$$l.leaveType", LeaveType.FLOATER] },
-                        },
-                      },
-                      as: "l",
-                      in: "$$l.totalDays",
-                    },
-                  },
+                  as: "l",
+                  in: "$$l.totalDays",
                 },
               },
             },
           },
-          // total holidays calculation
+          // Total leaves
           totalLeaves: {
-            $sum: {
-              $map: {
-                input: {
-                  $filter: {
-                    input: "$leaves",
-                    as: "leave",
-                    cond: {
-                      $and: [
-                        { $eq: ["$$leave.isDeleted", 0] },
-                        { $eq: ["$$leave.status", LeaveStatus.APPROVED] }, // Only approved leaves
-                        { $lte: ["$$leave.startDate", endDate] },
-                        { $gte: ["$$leave.endDate", startDate] },
-                      ],
-                    },
-                  },
-                },
-                as: "leave",
-                in: "$$leave.totalDays",
-              },
-            },
+            $sum: "$leaves.totalDays",
           },
           // total holidays calculation
           totalHolidays: { $size: "$holidays" },
@@ -457,23 +445,16 @@ const getMonthlyAttendanceSummaryData = async (
     {
       $addFields: {
         payrollSummary: {
-          // total wage calculation
-          totalWage: {
-            $round: [
-              {
+          $let: {
+            vars: {
+              totalWage: {
                 $add: [
                   { $ifNull: ["$payrollSetting.basicWage", 0] },
                   { $ifNull: ["$payrollSetting.grossWage", 0] },
                   { $ifNull: ["$payrollSetting.netWage", 0] },
                 ],
               },
-              2,
-            ],
-          },
-          // per day wage calculation
-          perDayWage: {
-            $round: [
-              {
+              perDayWage: {
                 $cond: [
                   { $gt: ["$summary.totalWorkingDays", 0] },
                   {
@@ -491,88 +472,46 @@ const getMonthlyAttendanceSummaryData = async (
                   0,
                 ],
               },
-              2,
-            ],
-          },
-          // present days wage calculation
-          presentDaysWage: {
-            $round: [
-              {
+              hourlyRate: {
                 $multiply: [
-                  "$summary.totalPresentDays",
-                  {
-                    $cond: [
-                      { $gt: ["$summary.totalWorkingDays", 0] },
-                      {
-                        $divide: [
-                          {
-                            $add: [
-                              { $ifNull: ["$payrollSetting.basicWage", 0] },
-                              { $ifNull: ["$payrollSetting.grossWage", 0] },
-                              { $ifNull: ["$payrollSetting.netWage", 0] },
-                            ],
-                          },
-                          "$summary.totalWorkingDays",
-                        ],
-                      },
-                      0,
-                    ],
-                  },
+                  { $ifNull: ["$payrollSetting.hourlyWage", 0] },
+                  { $ifNull: ["$payrollSetting.overTimeWage", 1] },
                 ],
               },
-              2,
-            ],
-          },
-          // overtime amount calculation
-          overTimeAmount: {
-            $round: [
-              {
-                $divide: [
-                  {
-                    $multiply: [
-                      { $ifNull: ["$summary.overtimeMinutes", 0] },
-                      {
-                        $multiply: [
-                          { $ifNull: ["$payrollSetting.hourlyWage", 0] },
-                          { $ifNull: ["$payrollSetting.overTimeWage", 1] },
-                        ],
-                      },
-                    ],
-                  },
-                  60,
+            },
+            in: {
+              totalWage: { $round: ["$$totalWage", 2] },
+
+              perDayWage: { $round: ["$$perDayWage", 2] },
+
+              presentDaysWage: {
+                $round: [
+                  { $multiply: ["$summary.totalPresentDays", "$$perDayWage"] },
+                  2,
                 ],
               },
-              2,
-            ],
-          },
-          // unpaid leave cut calculation
-          unpaidLeaveCut: {
-            $round: [
-              {
-                $multiply: [
-                  "$summary.leaves.unpaid",
+
+              overTimeAmount: {
+                $round: [
                   {
-                    $cond: [
-                      { $gt: ["$summary.totalWorkingDays", 0] },
+                    $divide: [
                       {
-                        $divide: [
-                          {
-                            $add: [
-                              { $ifNull: ["$payrollSetting.basicWage", 0] },
-                              { $ifNull: ["$payrollSetting.grossWage", 0] },
-                              { $ifNull: ["$payrollSetting.netWage", 0] },
-                            ],
-                          },
-                          "$summary.totalWorkingDays",
-                        ],
+                        $multiply: ["$summary.overtimeMinutes", "$$hourlyRate"],
                       },
-                      0,
+                      60,
                     ],
                   },
+                  2,
                 ],
               },
-              2,
-            ],
+
+              unpaidLeaveCut: {
+                $round: [
+                  { $multiply: ["$summary.leaves.unpaid", "$$perDayWage"] },
+                  2,
+                ],
+              },
+            },
           },
         },
       },
@@ -661,6 +600,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       overtimeMinutes,
       notes,
       bankDetails,
+      bonus,
     } = req.body;
     // Check if guard belongs to company
     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
@@ -745,10 +685,12 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
         compOffs: 0,
         floater: 0,
       },
+      bonus: bonus || 0,
       finalSalary:
         (attendanceData.payrollSummary?.presentDaysWage || 0) +
         calculatedOvertimeAmount -
-        (attendanceData.payrollSummary?.unpaidLeaveCut || 0) || 0,
+        (attendanceData.payrollSummary?.unpaidLeaveCut || 0) +
+        (bonus || 0),
       status: 1, // Set as released
       releasedAt: new Date(),
       releasedBy: req.user._id,
