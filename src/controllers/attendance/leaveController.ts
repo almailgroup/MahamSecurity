@@ -780,9 +780,9 @@ async function createDocuments(docs: any[], userId: Types.ObjectId, leaveId: Typ
   const documentPromises = docs.map((doc) =>
     UserDocument.create({
       name: doc.name,
-      fileUrl: doc.fileUrl,
-      fileType: doc.fileType,
-      fileSize: doc.fileSize,
+      fileUrl: doc.path,
+      fileType: doc.type,
+      fileSize: doc.size,
       thumbnail: doc.thumbnail,
       type: UserDocumentType.LEAVE_DOC,
       user: userId,
