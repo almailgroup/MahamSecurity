@@ -143,10 +143,18 @@ const InstructionModal: FC<Props> = ({
 
     const { mutateAsync: editInstructionData } = useMutation(
         async (data: any) => {
-            return await editInstructionApi(data);
+            const { instructionId, ...rest } = data;
+            const payload = {
+                _id: instructionId,
+                ...rest,
+            };
+            console.log("updated payload", payload);
+            return await editInstructionApi(payload);
         },
         {
             onSuccess: (data: any) => {
+                console.log("success", data);
+
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
@@ -159,6 +167,8 @@ const InstructionModal: FC<Props> = ({
                 setBtnLoading(false);
             },
             onError: (error) => {
+                console.log("error", error);
+
                 setBtnLoading(false);
             },
         }
@@ -276,13 +286,12 @@ const InstructionModal: FC<Props> = ({
                                                 value={values.description}
                                                 onChange={(value) => setFieldValue('description', value)}
                                                 placeholder={t("instruction.enter_description")}
-                                                className="border-border rounded-md"
-                                                style={{ height: '200px' }}
+                                                className="[&_.ql-editor]:h-[200px]"
                                             />
                                             <ErrorMessage
                                                 name="description"
                                                 component="span"
-                                                className="pt-1 text-red-600 text-sm"
+                                                className="pt-10 text-red-600 text-sm"
                                             />
                                         </div>
 
