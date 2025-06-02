@@ -286,13 +286,12 @@ const InstructionModal: FC<Props> = ({
                                                 value={values.description}
                                                 onChange={(value) => setFieldValue('description', value)}
                                                 placeholder={t("instruction.enter_description")}
-                                                className="border-border rounded-md"
-                                                style={{ height: '200px' }}
+                                                className="[&_.ql-editor]:h-[200px]"
                                             />
                                             <ErrorMessage
                                                 name="description"
                                                 component="span"
-                                                className="pt-1 text-red-600 text-sm"
+                                                className="pt-10 text-red-600 text-sm"
                                             />
                                         </div>
 
