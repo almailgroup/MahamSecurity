@@ -15,27 +15,116 @@ export const createNotification = async (req: Request, res: Response) => {
   try {
     const senderId = (req.user as any)?._id
 
-    const { userId, userType, title, senderType, description, notificationType = "info" } = req.body
+    // Find sender guard and their company ID
+    const senderGuard = await User.findOne({
+      _id: senderId,
+      userType: UserType.GUARD,
+      isDeleted: 0
+    }).select('companyId')
 
-    // Validate required fields
-    if (!userId || !title || !description) {
-      return throwError("notification.Missing_required_fields", StatusCodes.BAD_REQUEST)
+    if (!senderGuard?.companyId) {
+      return throwError("notification.Sender_guard_not_found", StatusCodes.NOT_FOUND)
     }
 
-    const newNotification = await Notification.create({
-      userId,
-      senderId,
-      userType,
-      title,
-      senderType,
-      description,
-      notificationType,
-      isRead: false,
-    })
+    // Get today's date range
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const tomorrow = new Date(today)
+    tomorrow.setDate(tomorrow.getDate() + 1)
 
-    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notification_created", {
-      notification: newNotification,
-    })
+    // Find all recipients in parallel
+    const [guards, sites, supervisors] = await Promise.all([
+      // Find checked-in guards
+      User.aggregate([
+        {
+          $match: {
+            companyId: senderGuard.companyId,
+            userType: UserType.GUARD,
+            isDeleted: 0
+          }
+        },
+        {
+          $lookup: {
+            from: "checkins",
+            let: { guardId: "$_id" },
+            pipeline: [{
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$userId", "$$guardId"] },
+                    { $gte: ["$checkInTime", today] },
+                    { $lt: ["$checkInTime", tomorrow] }
+                  ]
+                }
+              }
+            }],
+            as: "todayCheckin"
+          }
+        },
+        {
+          $match: { "todayCheckin.0": { $exists: true } }
+        },
+        {
+          $project: {
+            _id: 1,
+            name: 1,
+            email: 1,
+            userType: 1,
+            checkInTime: { $arrayElemAt: ["$todayCheckin.checkInTime", 0] }
+          }
+        }
+      ]),
+      // Find sites
+      User.find({
+        companyId: senderGuard.companyId,
+        userType: UserType.SITES,
+        isDeleted: 0
+      }).select('_id name email userType'),
+      // Find supervisors
+      User.find({
+        companyId: senderGuard.companyId,
+        userType: UserType.SUPERVISOR,
+        isDeleted: 0
+      }).select('_id name email userType')
+    ]);
+
+    const allRecipients = [...guards, ...sites, ...supervisors];
+    if (!allRecipients.length) {
+      return throwError("notification.No_recipients_found", StatusCodes.NOT_FOUND)
+    }
+
+    // Create notifications for all recipients
+    const notifications = await Promise.all(
+      allRecipients.map(recipient => 
+        Notification.create({
+          userId: recipient._id,
+          senderId,
+          userType: recipient.userType,
+          title: "New Company Notification",
+          senderType: UserType.GUARD,
+          description: "You have a new notification from your company",
+          notificationType: "info",
+          isRead: false,
+        })
+      )
+    );
+
+    // Prepare response data
+    const responseData = {
+      notifications,
+      totalRecipients: {
+        guards: guards.length,
+        sites: sites.length,
+        supervisors: supervisors.length
+      },
+      recipients: {
+        guards: guards.map(({ _id, name, email, checkInTime }) => ({ _id, name, email, checkInTime })),
+        sites: sites.map(({ _id, name, email }) => ({ _id, name, email })),
+        supervisors: supervisors.map(({ _id, name, email }) => ({ _id, name, email }))
+      }
+    };
+
+    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notifications_created", responseData)
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -281,7 +370,7 @@ export const getsos = async (req: Request, res: Response) => {
 
 
 export default {
-  // createNotification,
+  createNotification,
   // createSOSAlert,
   getsos
 }
