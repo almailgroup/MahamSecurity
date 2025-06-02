@@ -443,7 +443,8 @@
 
     "payrollSettingId_required": "Payroll Setting ID is required.",
     "payrollSettingId_string": "Payroll Setting ID must be a string.",
-    "payrollSettingId_invalid": "Invalid Payroll Setting ID."
+    "payrollSettingId_invalid": "Invalid Payroll Setting ID.",
+    "required": "Leave date(s) required"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",

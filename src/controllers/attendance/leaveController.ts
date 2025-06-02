@@ -24,15 +24,14 @@ const applyLeave = async (req: Request, res: Response) => {
       _id,
       guardId,
       leaveType,
-      startDate,
-      endDate,
-      durationType,
+      leaveDate = [], // New input
       reason,
       attachments = [],
       removeAttachments = [],
     } = req.body;
+
     const { userType, _id: loginUserID } = req.user as UserPayload;
-    const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? guardId : loginUserID
+    const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? guardId : loginUserID;
     const companyId: any = await getCompanyId(req);
 
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
@@ -42,30 +41,35 @@ const applyLeave = async (req: Request, res: Response) => {
       }
     }
 
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const dayCount = Math.floor((end.getTime() - start.getTime()) / (1000 * 3600 * 24)) + 1;
-    let totalDays = 0;
-    if (
-      durationType === LeaveDurationType.FIRST_HALF ||
-      durationType === LeaveDurationType.SECOND_HALF
-    ) {
-      totalDays = 0.5 * dayCount;
-    } else {
-      totalDays = dayCount;
+    if (!Array.isArray(leaveDate) || leaveDate.length === 0) {
+      return prepareErrorResponse(req, res, req.t("leave.Invalid_leave_date"), StatusCodes.BAD_REQUEST);
     }
 
-    // Prevent duplicate leave if new leave (no _id)
+    // Calculate totalDays from leaveDate array
+    let totalDays = 0;
+    for (const entry of leaveDate) {
+      switch (entry.durationType) {
+        case LeaveDurationType.FIRST_HALF:
+        case LeaveDurationType.SECOND_HALF:
+          totalDays += 0.5;
+          break;
+        case LeaveDurationType.FULL_DAY:
+          totalDays += 1;
+          break;
+        default:
+          break;
+      }
+    }
+
+    // Prevent duplicate leave for overlapping date ranges
     if (!_id) {
+      const leaveDates = leaveDate.map(ld => new Date(ld.date));
       const existingLeave = await Leave.findOne({
         userId: new mongoose.Types.ObjectId(userId),
         isDeleted: 0,
-        $or: [
-          {
-            startDate: { $lte: end },
-            endDate: { $gte: start },
-          },
-        ],
+        "leaveDate.date": { 
+          $in: leaveDates 
+        },
         status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
       });
 
@@ -79,7 +83,7 @@ const applyLeave = async (req: Request, res: Response) => {
       }
     }
 
-    // Fetch company leave settings
+    // Fetch leave settings
     const leaveSetting = await LeaveSetting.findOne({ user: companyId });
     if (!leaveSetting) {
       return prepareErrorResponse(
@@ -90,7 +94,7 @@ const applyLeave = async (req: Request, res: Response) => {
       );
     }
 
-    // Calculate already used leave days (exclude current leave if updating)
+    // Calculate used leave (excluding current if update)
     let alreadyUsed = 0;
     if (leaveType !== LeaveType.UNPAID) {
       const usedLeave = await Leave.aggregate([
@@ -113,7 +117,7 @@ const applyLeave = async (req: Request, res: Response) => {
       alreadyUsed = usedLeave.length > 0 ? usedLeave[0].total : 0;
     }
 
-    // Determine allowed leave
+    // Allowed leave limits
     let allowedLeave = Infinity;
     switch (leaveType) {
       case LeaveType.PAID:
@@ -146,7 +150,6 @@ const applyLeave = async (req: Request, res: Response) => {
     let isUpdate = false;
 
     if (_id) {
-      // Find existing leave by _id and userId
       const existingLeave = await Leave.findOne({
         _id: new mongoose.Types.ObjectId(_id),
         userId: new mongoose.Types.ObjectId(userId),
@@ -162,7 +165,6 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
-      // Only allow updates if status is PENDING
       if (existingLeave.status !== LeaveStatus.PENDING) {
         return prepareErrorResponse(
           req,
@@ -172,7 +174,6 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
-      // Update leave document
       leave = await Leave.findOneAndUpdate(
         {
           _id: new mongoose.Types.ObjectId(_id),
@@ -182,18 +183,18 @@ const applyLeave = async (req: Request, res: Response) => {
         },
         {
           leaveType,
-          startDate: start,
-          endDate: end,
+          leaveDate,
           totalDays,
-          durationType,
           reason,
           status: LeaveStatus.PENDING,
         },
         { new: true }
       );
+
       if (attachments.length > 0) {
         await createDocuments(attachments, userId, _id);
       }
+
       if (removeAttachments && Array.isArray(removeAttachments) && removeAttachments.length > 0) {
         await removeDocuments(removeAttachments, userId.toString());
       }
@@ -209,20 +210,19 @@ const applyLeave = async (req: Request, res: Response) => {
 
       isUpdate = true;
     } else {
-      // New leave application
       leave = new Leave({
         userId: new mongoose.Types.ObjectId(userId),
         leaveType,
-        startDate: start,
-        endDate: end,
+        leaveDate,
         totalDays,
-        durationType,
         reason,
         status: LeaveStatus.PENDING,
       });
+
       await leave.save();
+
       if (attachments.length > 0) {
-        await createDocuments(attachments, userId, leave?._id);
+        await createDocuments(attachments, userId, leave._id);
       }
     }
 
@@ -352,22 +352,15 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
   try {
     const { leaveId, status, rejectionReason } = req.body;
     const approvedBy = req.user._id;
-    // const companyId: any = await getCompanyId(req);
-    // const approvedBy = companyId;
 
-    // Validate leave
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 }).populate('userId', "companyId");
     if (!leave) {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // Validate approving user exists
     if (String((leave?.userId as any)?.companyId) !== String(approvedBy)) {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
-
-    const startDate = moment(leave.startDate).utc().startOf("day").toDate();
-    const endDate = moment(leave.endDate).utc().endOf("day").toDate();
 
     // Handle rejection
     if (status === LeaveStatus.REJECTED) {
@@ -381,7 +374,17 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       leave.rejectionReason = rejectionReason;
       await leave.save();
 
-      await updateDailyAttendanceForLeave(leave.userId, leaveId, startDate, endDate, false, leave.durationType);
+      // Update attendance for each leave date
+      for (const leaveDay of leave.leaveDate) {
+        await updateDailyAttendanceForLeave(
+          leave.userId,
+          leaveId,
+          new Date(leaveDay.date),
+          new Date(leaveDay.date),
+          false,
+          leaveDay.durationType
+        );
+      }
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected");
     }
@@ -398,13 +401,22 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       leave.rejectionReason = null;
       await leave.save();
 
-      await updateDailyAttendanceForLeave(leave.userId, leaveId, startDate, endDate, true, leave.durationType);
+      // Update attendance for each leave date
+      for (const leaveDay of leave.leaveDate) {
+        await updateDailyAttendanceForLeave(
+          leave.userId,
+          leaveId,
+          new Date(leaveDay.date),
+          new Date(leaveDay.date),
+          true,
+          leaveDay.durationType
+        );
+      }
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved");
     }
 
     return throwError("leave.Invalid_status_value", StatusCodes.BAD_REQUEST);
-
   } catch (error: any) {
     return prepareErrorResponse(
       req,
