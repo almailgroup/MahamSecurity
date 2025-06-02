@@ -1079,3 +1079,43 @@ export const leaveRejectValidationSchema = (t: any) => {
       }),
   });
 };
+
+export const manualClockInUpdateValidationSchema = (t: any) => {
+  return z.object({
+    attendanceId: z
+      .string()
+      .trim()
+      .refine((val) => val !== "", {
+        message: t("attendance.attendanceId_required"),
+      }),
+    time: z
+      .string()
+      .trim()
+      .min(1, { message: t("attendance.time_required") })
+  });
+};
+
+export const manualCreateAttendanceValidationSchema = (t: any) => {
+  return z.object({
+    schedulingId: z
+      .string()
+      .trim()
+      .refine((val) => val !== "", {
+        message: t("attendance.schedulingId_required"),
+      }),
+    guardId: z
+      .string()
+      .trim()
+      .refine((val) => val !== "", {
+        message: t("attendance.guardId_required"),
+      }),
+    checkInTime: z
+      .string()
+      .trim()
+      .min(5, { message: t("attendance.checkInTime_required") }),
+    checkOutTime: z
+      .string()
+      .trim()
+      .min(5, { message: t("attendance.checkOutTime_required") }),
+  });
+};

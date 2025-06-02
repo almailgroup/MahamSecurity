@@ -1,0 +1,249 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import { FC, useEffect, useMemo, useState } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import { Loader, X } from "lucide-react";
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { manualCreateAttendanceValidationSchema } from "@/validation/validations";
+import { AttendanceData } from "@/components/common/attendance/AttendanceListItem";
+import { createManualAttendance, CreateManualAttendancePayload } from "@/actions/attendanceAction";
+import TimeInput from "@/components/ui/TimeInput";
+import { getGuardList } from "@/actions/authAction";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { schedulingListApi } from "@/actions/schedulingAction";
+
+interface Props {
+    open: boolean;
+    close: () => void;
+    editData: AttendanceData | null;
+    t: (key: string) => string
+}
+
+const AttendanceCreateModal: FC<Props> = ({
+    open,
+    close,
+    editData, t
+}) => {
+    const queryClient = useQueryClient();
+    const [btnLoading, setBtnLoading] = useState(false);
+    const [selectedGuardId, setSelectedGuardId] = useState<string>("")
+    const schema = manualCreateAttendanceValidationSchema(t);
+
+    const { data: guardData, isFetching: guardFetching } = useQuery(
+        useMemo(() => ["guard-list"], []),
+        async () => {
+            const response = await getGuardList({ isActive: "1" })
+            return response?.data
+        },
+        {
+            enabled: true,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    useEffect(() => {
+        if (guardData?._id) {
+            setSelectedGuardId(guardData?._id)
+        }
+    }, [guardData])
+
+    const { data: schedulingData, isFetching: schedulingIsFetching } = useQuery(
+        useMemo(() => ["scheduling-list", selectedGuardId], [selectedGuardId]),
+        async () => {
+            if (selectedGuardId) {
+                const response = await schedulingListApi({ guardId: selectedGuardId, isCancel: "1" })
+                if (response?.status == 2) {
+                    handleApiError(response)
+                }
+                return response?.data
+            }
+            return null
+        },
+        {
+            enabled: !!selectedGuardId,
+            refetchOnWindowFocus: false,
+        },
+    )
+
+    const { mutateAsync: createManualAttendanceApi } = useMutation(
+        async (data: CreateManualAttendancePayload) => {
+            return await createManualAttendance(data);
+        },
+        {
+            onSuccess: (data) => {
+                const errorStatus = data?.status;
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError);
+                } else {
+                    const message = data?.message;
+                    toast.success(message);
+                    handleClose();
+                    queryClient.invalidateQueries(['attendance-list']);
+                }
+                setBtnLoading(false);
+            },
+            onError: (error) => {
+                setBtnLoading(false);
+            },
+        }
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            guardId: editData?.guard?._id ?? "",
+            schedulingId: editData?.schedule?._id ?? "",
+            date: editData?.date ?? "",
+            checkInTime: "",
+            checkOutTime: "",
+        },
+        validateOnBlur: false,
+        validate: createZodValidator(schema),
+        onSubmit: async (values) => {
+            setBtnLoading(true);
+            try {
+                await createManualAttendanceApi(values)
+            } catch (error) {
+                setBtnLoading(false);
+            }
+        },
+    });
+
+    const handleClose = () => {
+        close();
+        resetForm();
+        setBtnLoading(false);
+        setSelectedGuardId(""); // Reset selected guard
+    };
+
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const handleGuardChange = (guardId: string) => {
+        setSelectedGuardId(guardId);
+        setFieldValue("guardId", guardId);
+        setFieldValue("schedulingId", ""); // Reset scheduling when guard changes
+    };
+
+    return (
+        <>
+            <Dialog open={open} as="div" className="relative z-20 focus:outline-none" onClose={handleClose}>
+                <DialogBackdrop className="fixed inset-0 bg-black/60" />
+                <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
+                    <div className="fixed inset-0 flex justify-center items-start mt-10">
+                        <DialogPanel
+                            transition
+                            className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
+                        >
+                            <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
+                                <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
+                                    {t('attendance.create_attendance')}
+                                </DialogTitle>
+
+                                <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                                    <X className="h-3 w-3" />
+                                </Button>
+                            </div>
+                            <div className="dialog-body">
+                                <FormikProvider value={formik}>
+                                    <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                        <div>
+                                            <label htmlFor="guardId" className="block text-sm font-medium mb-1">
+                                                {t("scheduling.guard")}
+                                            </label>
+                                            <Select
+                                                value={getFieldProps("guardId").value}
+                                                onValueChange={handleGuardChange}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {guardData && guardData.length > 0 ? (
+                                                        guardData.map((guard: any) => (
+                                                            <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                                {guard.name}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("general_module.no_guards_found")}
+                                                        </div>
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
+                                                {t("shifting.site")}
+                                            </label>
+                                            <Select
+                                                value={getFieldProps("schedulingId").value}
+                                                onValueChange={(value) => setFieldValue("schedulingId", value)}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {schedulingData && schedulingData.length > 0 ? (
+                                                        schedulingData.map((schedule: any) => (
+                                                            <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
+                                                                {schedule._id}
+                                                            </SelectItem>
+                                                        ))
+                                                    ) : (
+                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                            {t("general_module.no_sites_found")}
+                                                        </div>
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage name="schedulingId" component="p" className="text-red-600 text-sm mt-1" />
+                                        </div>
+
+                                        <div>
+                                            <TimeInput
+                                                label={t("attendance.check_in_time")}
+                                                value={values.checkInTime}
+                                                onChange={(value) => setFieldValue('checkInTime', value)}
+                                                placeholder={t("attendance.select_time")}
+                                            />
+                                            <ErrorMessage
+                                                name="checkInTime"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <TimeInput
+                                                label={t("attendance.check_out_time")}
+                                                value={values.checkOutTime}
+                                                onChange={(value) => setFieldValue('checkOutTime', value)}
+                                                placeholder={t("attendance.select_time")}
+                                            />
+                                            <ErrorMessage
+                                                name="checkOutTime"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+                                        <div className="border-t border-border pt-4">
+                                            <Button type="submit" disabled={btnLoading} className="w-full">
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                                            </Button>
+                                        </div>
+                                    </form>
+                                </FormikProvider>
+                            </div>
+                        </DialogPanel>
+                    </div>
+                </div >
+            </Dialog >
+        </>
+    );
+};
+export default AttendanceCreateModal;
