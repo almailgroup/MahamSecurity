@@ -2,7 +2,7 @@
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react"
 import clsx from "clsx"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useEffect } from "react"
 import AttendanceListItem from "./AttendanceListItem"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,42 +10,85 @@ import { useQuery } from "react-query"
 import { handleApiError } from "@/lib/validation"
 import { attendanceListApi } from "@/actions/attendanceAction"
 import Loading2 from "../loader2"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 
-const monthList = [
-  { id: 1, name: "Jan" },
-  { id: 2, name: "Feb" },
-  { id: 3, name: "Mar" },
-  { id: 4, name: "Apr" },
-  { id: 5, name: "May" },
-  { id: 6, name: "Jun" },
-  { id: 7, name: "Jul" },
-  { id: 8, name: "Aug" },
-  { id: 9, name: "Sep" },
-  { id: 10, name: "Oct" },
-  { id: 11, name: "Nov" },
+// All months in descending order (Dec to Jan)
+const allMonthList = [
   { id: 12, name: "Dec" },
+  { id: 11, name: "Nov" },
+  { id: 10, name: "Oct" },
+  { id: 9, name: "Sep" },
+  { id: 8, name: "Aug" },
+  { id: 7, name: "Jul" },
+  { id: 6, name: "Jun" },
+  { id: 5, name: "May" },
+  { id: 4, name: "Apr" },
+  { id: 3, name: "Mar" },
+  { id: 2, name: "Feb" },
+  { id: 1, name: "Jan" },
 ]
 
-const yearList = [
-  { id: 2022, name: "2022" },
-  { id: 2023, name: "2023" },
-  { id: 2024, name: "2024" },
-  { id: 2025, name: "2025" },
-]
+// Generate year list dynamically (current year and previous years)
+const generateYearList = () => {
+  const currentYear = new Date().getFullYear()
+  const years = []
+  for (let i = 0; i < 5; i++) {
+    const year = currentYear - i
+    years.push({ id: year, name: year.toString() })
+  }
+  return years
+}
 
 const AttendanceList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const [limit, setLimit] = useState(30)
   const [total, setTotal] = useState(0)
-  const [siteId, setSiteId] = useState<string>("");
-  const [guardId, setGuardId] = useState<string>("");
+  const [siteId, setSiteId] = useState<string>("")
+  const [guardId, setGuardId] = useState<string>("")
+
+  // Filter states
+  const [filterMode, setFilterMode] = useState<"30days" | "monthly">("30days")
+  const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
+  const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString())
+
+  const yearList = generateYearList()
+
+  // Generate month list based on selected year
+  const getMonthList = () => {
+    const currentYear = new Date().getFullYear()
+    const currentMonth = new Date().getMonth() + 1 // getMonth() returns 0-11, so add 1
+    const selectedYearNum = Number.parseInt(selectYear)
+
+    if (selectedYearNum === currentYear) {
+      // For current year, show months from current month down to January
+      return allMonthList.filter(month => month.id <= currentMonth)
+    } else {
+      // For other years, show all 12 months in descending order
+      return allMonthList
+    }
+  }
+
+  const monthList = getMonthList()
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [filterMode, selectedMonth, selectYear, siteId, guardId])
+
+  // Reset selected month when year changes if the month is not available in the new year
+  useEffect(() => {
+    const availableMonths = getMonthList()
+    if (selectedMonth && !availableMonths.some(month => month.id === selectedMonth)) {
+      setSelectedMonth(null)
+      setFilterMode("30days")
+    }
+  }, [selectYear, selectedMonth])
 
   const { data: siteData } = useQuery(
-    useMemo(() => ["siteList",], []),
+    useMemo(() => ["siteList"], []),
     async () => {
       const response = await sitesList({})
       if (response?.status == 2) {
@@ -71,14 +114,52 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
     },
   )
 
+  // Calculate date range based on filter mode
+  const getDateRange = () => {
+    const now = new Date()
+
+    if (filterMode === "30days") {
+      const thirtyDaysAgo = new Date()
+      thirtyDaysAgo.setDate(now.getDate() - 30)
+      return {
+        startDate: thirtyDaysAgo.toISOString().split("T")[0],
+        endDate: now.toISOString().split("T")[0],
+      }
+    } else if (filterMode === "monthly" && selectedMonth) {
+      const year = Number.parseInt(selectYear)
+      const startDate = new Date(year, selectedMonth - 1, 1)
+      const endDate = new Date(year, selectedMonth, 0) // Last day of the month
+      return {
+        startDate: startDate,
+        endDate: endDate,
+      }
+    }
+
+    return { startDate: "", endDate: "" }
+  }
+
+  const { startDate, endDate } = getDateRange()
+
   const {
     data: attendanceList,
     isFetching,
     refetch,
   } = useQuery(
     useMemo(
-      () => ["attendance-list", currentPage, limit, searchText, siteId, guardId],
-      [currentPage, limit, searchText, siteId, guardId],
+      () => [
+        "attendance-list",
+        currentPage,
+        limit,
+        searchText,
+        siteId,
+        guardId,
+        filterMode,
+        selectedMonth,
+        selectYear,
+        startDate,
+        endDate,
+      ],
+      [currentPage, limit, searchText, siteId, guardId, filterMode, selectedMonth, selectYear, startDate, endDate],
     ),
     async () => {
       const response = await attendanceListApi({
@@ -87,9 +168,9 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
         limit: limit,
         siteId: siteId,
         guardId: guardId,
+        fromDate: startDate,
+        toDate: endDate,
       })
-      console.log("Attendance List Response:", response)
-
       if (response?.status == 2) {
         handleApiError(response)
       }
@@ -97,29 +178,100 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
       return response.data
     },
     {
-      enabled: true,
+      enabled: !!startDate && !!endDate,
       refetchOnWindowFocus: false,
     },
   )
 
-  const currentYear = new Date().getFullYear()
-  const currentMonth = new Date().getMonth() + 1
-  const [selectYear, setSelectYear] = useState(currentYear.toString())
-  const [selectedMonth, setSelectedMonth] = useState(currentMonth)
+  const handleMonthClick = (monthId: number) => {
+    if (selectedMonth === monthId && filterMode === "monthly") {
+      // If clicking the same month, switch back to 30 days
+      setFilterMode("30days")
+      setSelectedMonth(null)
+    } else {
+      // Switch to monthly mode and select the month
+      setFilterMode("monthly")
+      setSelectedMonth(monthId)
+    }
+  }
+
+  const handle30DaysClick = () => {
+    setFilterMode("30days")
+    setSelectedMonth(null)
+  }
+
+  // Calculate total pages
+  const totalPages = Math.ceil(total / limit)
+
+  // Pagination component
+  const Pagination = () => {
+    if (filterMode === "30days" || totalPages <= 1) return null
+
+    return (
+      <div className="flex items-right justify-end px-4 py-3 border-t">
+        <div className="flex items-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </Button>
+
+          <div className="flex items-center gap-1">
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum
+              if (totalPages <= 5) {
+                pageNum = i + 1
+              } else if (currentPage <= 3) {
+                pageNum = i + 1
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i
+              } else {
+                pageNum = currentPage - 2 + i
+              }
+
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? "default" : "outline"}
+                  size="sm"
+                  className="w-8 h-8 p-0"
+                  onClick={() => setCurrentPage(pageNum)}
+                >
+                  {pageNum}
+                </Button>
+              )
+            })}
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <Card className="border-solid shadow-sm">
       <div className="flex flex-col h-full overflow-hidden">
         <CardContent className="p-0">
-          {/* Month/Year Filter */}
-          <div className="bg-white p-4 border-b">
+          {/* Filter Section */}
+          <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
             <div className="flex items-center justify-between sm:flex-row flex-col-reverse gap-2">
               <div className="flex items-center gap-2">
                 <Select
                   value={guardId}
                   onValueChange={(value: string) => {
-                    setGuardId(value === "all" ? "" : value);
-                    setCurrentPage(1);
+                    setGuardId(value === "all" ? "" : value)
+                    setCurrentPage(1)
                   }}
                 >
                   <SelectTrigger className="input-class text-muted w-[160px]">
@@ -127,7 +279,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="all">All</SelectItem>{" "}
+                      <SelectItem value="all">All Guards</SelectItem>
                       {guardData?.map((guard: any) => (
                         <SelectItem key={guard._id} value={guard._id} className="text-sm">
                           {guard.name}
@@ -140,8 +292,8 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                 <Select
                   value={siteId}
                   onValueChange={(value: string) => {
-                    setSiteId(value === "all" ? "" : value);
-                    setCurrentPage(1);
+                    setSiteId(value === "all" ? "" : value)
+                    setCurrentPage(1)
                   }}
                 >
                   <SelectTrigger className="input-class text-muted w-[160px]">
@@ -149,7 +301,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="all">All</SelectItem>{" "}
+                      <SelectItem value="all">All Sites</SelectItem>
                       {siteData?.map((site: any) => (
                         <SelectItem key={site._id} value={site._id} className="text-sm">
                           {site.name}
@@ -161,21 +313,38 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
               </div>
 
               <div className="flex items-end gap-2">
+                {/* 30 Days Button */}
+                <Button
+                  size="sm"
+                  className={clsx(
+                    "text-primary hover:text-white shadow-none",
+                    filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
+                  )}
+                  onClick={handle30DaysClick}
+                >
+                  30 DAYS
+                </Button>
+
+                {/* Month Buttons */}
                 <div className="flex items-center gap-1 overflow-auto hidden-scrollbar">
                   {monthList.map((month) => (
                     <Button
-                      size={"sm"}
+                      size="sm"
                       key={month.id}
                       className={clsx(
                         "text-primary hover:text-white shadow-none",
-                        selectedMonth === month.id ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
+                        selectedMonth === month.id && filterMode === "monthly"
+                          ? "bg-blue-500 text-white"
+                          : "bg-[#e3e4f5] text-primary",
                       )}
-                      onClick={() => setSelectedMonth(month.id)}
+                      onClick={() => handleMonthClick(month.id)}
                     >
                       {month.name}
                     </Button>
                   ))}
                 </div>
+
+                {/* Year Selector */}
                 <Listbox value={selectYear} onChange={setSelectYear}>
                   <ListboxButton
                     className={clsx(
@@ -229,16 +398,15 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                 </div>
 
                 {/* Table Body */}
-                <div className="h-full flex-grow overflow-y-auto">
+                <div className="flex-grow overflow-y-auto">
                   {isFetching ? (
                     <div className="flex justify-center items-center py-10">
-                      {/* <div className="text-gray-500">Loading...</div> */}
                       <Loading2 />
                     </div>
                   ) : attendanceList && attendanceList.length > 0 ? (
-                    attendanceList
-                      .slice(0, limit)
-                      .map((attendance: any) => <AttendanceListItem key={attendance._id} attendanceData={attendance} />)
+                    attendanceList.map((attendance: any) => (
+                      <AttendanceListItem key={attendance._id} attendanceData={attendance} />
+                    ))
                   ) : (
                     <div className="body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center">
                       <p className="text-xl font-bold text-gray-400 text-center mt-10 mb-10">No Attendance Found</p>
@@ -248,6 +416,9 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
               </div>
             </div>
           </div>
+
+          {/* Pagination */}
+          <Pagination />
         </CardContent>
       </div>
     </Card>
