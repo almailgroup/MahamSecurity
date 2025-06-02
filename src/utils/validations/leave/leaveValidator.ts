@@ -18,46 +18,51 @@ export const leaveValidator = (req: Request) =>
         .int(req.t("validation.leaveType_invalid"))
         .positive(req.t("validation.leaveType_positive"))
     ),
-    startDate: z.preprocess(
-      val => val === "" ? undefined : val,
-      z.string({
-        required_error: req.t("validation.startDate_required"),
-        invalid_type_error: req.t("validation.startDate_invalid")
-      }).refine((val) => !isNaN(Date.parse(val)), {
-        message: req.t("validation.startDate_invalid")
+    leaveDate: z.array(
+      z.object({
+        date: z.string().optional(),
+        durationType: z.number().optional()
       })
-      //     .refine((val) => {
-      //   const start = new Date(val);
-      //   const today = new Date();
-      //   today.setHours(0, 0, 0, 0); // normalize to midnight
-      //   return start >= today;
-      // }, {
-      //   message: req.t("validation.startDate_past_not_allowed") // Add this key in your translation files
-      // })
-    ),
+    ).min(1, req.t("validation.required"))
+    .transform((dates) => {
+      // Move validation to transform to avoid nested paths
+      const errors: { path: string[]; message: string }[] = [];
+      
+      for (const item of dates) {
+        if (!item.date || isNaN(Date.parse(item.date))) {
+          errors.push({
+            path: ["date"],
+            message: req.t("validation.date_required")
+          });
+        }
+        if (!item.durationType || ![1, 2, 3].includes(item.durationType)) {
+          errors.push({
+            path: ["durationType"],
+            message: req.t("validation.durationType_invalid")
+          });
+        }
+      }
 
-    endDate: z.preprocess(
-      val => val === "" ? undefined : val,
-      z.string({
-        required_error: req.t("validation.endDate_required"),
-        invalid_type_error: req.t("validation.endDate_invalid")
-      }).refine((val) => !isNaN(Date.parse(val)), {
-        message: req.t("validation.endDate_invalid")
-      })
-    ),
+      if (errors.length > 0) {
+        throw new z.ZodError(errors.map(err => ({
+          code: z.ZodIssueCode.custom,
+          path: err.path,
+          message: err.message
+        })));
+      }
 
-    durationType: z.preprocess(
-      val => val === "" ? undefined : Number(val),
-      z.number({
-        required_error: req.t("validation.durationType_required"),
-        invalid_type_error: req.t("validation.durationType_invalid")
-      })
-        .int(req.t("validation.durationType_invalid"))
-        .refine(val => [1, 2, 3, 4].includes(val), {
-          message: req.t("validation.durationType_invalid")
-        })
-    ),
+      // Check date range
+      const sortedDates = dates.map(d => new Date(d.date!)).sort((a, b) => a.getTime() - b.getTime());
+      if (sortedDates[0] > sortedDates[sortedDates.length - 1]) {
+        throw new z.ZodError([{
+          code: z.ZodIssueCode.custom,
+          path: ["leaveDate"],
+          message: req.t("validation.date_range_invalid")
+        }]);
+      }
 
+      return dates;
+    }),
     reason: z.preprocess(
       val => val === "" ? undefined : val,
       z.string({
@@ -67,13 +72,6 @@ export const leaveValidator = (req: Request) =>
         .min(2, req.t("validation.reason_too_short"))
         .max(300, req.t("validation.reason_too_long"))
     )
-  }).refine((data) => {
-    const start = new Date(data.startDate);
-    const end = new Date(data.endDate);
-    return start <= end;
-  }, {
-    message: req.t("validation.date_range_invalid"),
-    path: ["endDate"]
   }).superRefine((data, ctx) => {
     const { userType } = req.user as UserPayload;
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && !isEmpty(data.guardId) && !mongoose.Types.ObjectId.isValid(data.guardId)) {
@@ -91,6 +89,7 @@ export const leaveValidator = (req: Request) =>
       });
     }
   });
+
 
 
 export const approveLeaveValidator = (req: Request) =>
