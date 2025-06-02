@@ -45,24 +45,25 @@ export const createNotification = async (req: Request, res: Response) => {
         },
         {
           $lookup: {
-            from: "checkins",
+            from: "attendances",
             let: { guardId: "$_id" },
             pipeline: [{
               $match: {
                 $expr: {
                   $and: [
                     { $eq: ["$userId", "$$guardId"] },
-                    { $gte: ["$checkInTime", today] },
-                    { $lt: ["$checkInTime", tomorrow] }
+                    { $gte: ["$checkIn", today] },
+                    { $lt: ["$checkIn", tomorrow] },
+                    { $eq: ["$isDeleted", 0] }
                   ]
                 }
               }
             }],
-            as: "todayCheckin"
+            as: "todayAttendance"
           }
         },
         {
-          $match: { "todayCheckin.0": { $exists: true } }
+          $match: { "todayAttendance.0": { $exists: true } }
         },
         {
           $project: {
@@ -70,7 +71,7 @@ export const createNotification = async (req: Request, res: Response) => {
             name: 1,
             email: 1,
             userType: 1,
-            checkInTime: { $arrayElemAt: ["$todayCheckin.checkInTime", 0] }
+            checkInTime: { $arrayElemAt: ["$todayAttendance.checkIn", 0] }
           }
         }
       ]),
@@ -95,7 +96,7 @@ export const createNotification = async (req: Request, res: Response) => {
 
     // Create notifications for all recipients
     const notifications = await Promise.all(
-      allRecipients.map(recipient => 
+      allRecipients.map(recipient =>
         Notification.create({
           userId: recipient._id,
           senderId,
