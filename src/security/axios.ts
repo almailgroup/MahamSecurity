@@ -132,6 +132,13 @@ const ADMIN_API_URL = {
   attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
   manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
   manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
+
+    // PayRoll Module
+  payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
+  addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
+  editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
+  payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

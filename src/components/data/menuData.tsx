@@ -189,6 +189,18 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "payroll/list",
+              label: t("payroll.payroll"),
+              active: pathname.includes("/payroll/list"),
+              icon: <DashboardIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
 
         {
           groupLabel: "",
