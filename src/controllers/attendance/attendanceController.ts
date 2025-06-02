@@ -277,6 +277,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.manualCheckIn = true;
       attendance.manualCheckInBy = userId;
+      attendance.autoCheckedOut = false;
 
       await attendance.save();
       const startOfDay = moment(attendance.checkIn)
