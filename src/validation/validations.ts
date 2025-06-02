@@ -914,8 +914,25 @@ export const instructionAddValidationSchema = (t: any) =>
     description: z
       .string()
       .trim()
-      .max(500, { message: t("instruction.description_max") })
-      .optional()
+      .max(500, { message: t("instruction.description_max") }) // optional: keep max
+      .superRefine((val, ctx) => {
+        const clean = DOMPurify.sanitize(val, { ALLOWED_TAGS: [] }).trim();
+
+        if (clean.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("instruction.description_required"),
+          });
+        } else if (clean.length < 2) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.too_small,
+            type: "string",
+            minimum: 2,
+            inclusive: true,
+            message: t("instruction.description_min"),
+          });
+        }
+      }),
   });
 
 export const instructionEditValidationSchema = (t: any) =>
@@ -931,8 +948,25 @@ export const instructionEditValidationSchema = (t: any) =>
     description: z
       .string()
       .trim()
-      .max(500, { message: t("instruction.description_max") })
-      .optional()
+      .max(500, { message: t("instruction.description_max") }) // optional: keep max
+      .superRefine((val, ctx) => {
+        const clean = DOMPurify.sanitize(val, { ALLOWED_TAGS: [] }).trim();
+
+        if (clean.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: t("instruction.description_required"),
+          });
+        } else if (clean.length < 2) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.too_small,
+            type: "string",
+            minimum: 2,
+            inclusive: true,
+            message: t("instruction.description_min"),
+          });
+        }
+      }),
   });
 
 export const schedulingValidationSchema = (t: any) =>

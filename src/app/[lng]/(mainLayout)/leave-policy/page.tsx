@@ -13,17 +13,17 @@ import { useEffect } from "react";
 export default function InstructionPage() {
   const { adminData } = authStore();
   const router = useRouter();
-    const { lng } = useParams()
+  const { lng } = useParams()
   const { t } = useTranslation(lng, "validations")
 
- if (adminData?.userType !== 3 && adminData?.userType !== 4) {
-        router.replace("/dashboard");
-    }
+  if (adminData?.userType !== 3 && adminData?.userType !== 4) {
+    router.replace("/dashboard");
+  }
 
 
   return (
     <ContentLayout title={t("leavePolicy.leave_policy_list")}>
-      <LeavePolicyList t={t}/>
+      <LeavePolicyList t={t} />
     </ContentLayout>
   );
 }

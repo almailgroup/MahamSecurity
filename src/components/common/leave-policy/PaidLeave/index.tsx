@@ -23,14 +23,14 @@ interface Props {
     title: string;
 }
 
-const PaidLeaveContainer = ({ t, title }: Props) => {
+const PaidLeaveContainer = ({ t }: Props) => {
     const { admin, permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
 
     const {
         data: paidLeaveData,
         refetch,
-        isFetching: isLoadingPrivacy,
+        isFetching: isLoadingTermAndCondition,
     } = useQuery(
         useMemo(() => ["get-leave-policy", 1], []),
         async () => {
@@ -90,14 +90,15 @@ const PaidLeaveContainer = ({ t, title }: Props) => {
     });
 
     const { handleSubmit, setFieldValue, touched, errors, values } = formik;
+    
     return (
         <>
-            {isLoadingPrivacy ? (
+            {isLoadingTermAndCondition ? (
                 <Loading />
             ) : (
                 <Card className="mb-6">
                     <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                        <CardTitle>{title}</CardTitle>
+                        {/* <CardTitle>{title}</CardTitle> */}
                     </CardHeader>
                     <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
                         <Tabs defaultValue="paid-leave" className="">
