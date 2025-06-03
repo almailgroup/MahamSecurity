@@ -17,6 +17,8 @@ import { Document as DocumentModel } from "../../models/documentModel";
 import { Scheduling } from "../../models/schedulingModel";
 import path from "path";
 import fs from "fs";
+import { HolidaySetting } from "../../models/holidaySettingModel";
+import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -45,18 +47,53 @@ const applyLeave = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, req.t("leave.Invalid_leave_date"), StatusCodes.BAD_REQUEST);
     }
 
-    // Duplicate date validation (even with different durationType)
+    const holidays = await HolidaySetting.find({
+      user: new mongoose.Types.ObjectId(companyId),
+      isDeleted: 0,
+    }).select("date");
+
+    const holidayDatesSet = new Set(holidays.map(holiday => holiday.date.toISOString().split("T")[0]));
+
+    // Fetch availability for the guard
+    const availabilitySetting = await AvailabilitySetting.findOne({
+      user: new mongoose.Types.ObjectId(companyId),
+    });
+
+    const availableDays = availabilitySetting?.days || [];
+
+    // Validate leaveDate entries
     const dateSet = new Set();
     for (const entry of leaveDate) {
-      if (dateSet.has(entry.date)) {
+      const entryDateStr = new Date(entry.date).toISOString().split("T")[0];
+
+      if (dateSet.has(entryDateStr)) {
         return prepareErrorResponse(
           req,
           res,
-          req.t("leave.Duplicate_leave_date", { date: entry.date }),
+          req.t("leave.Duplicate_leave_date", { date: entryDateStr }),
           StatusCodes.BAD_REQUEST
         );
       }
-      dateSet.add(entry.date);
+      dateSet.add(entryDateStr);
+
+      if (holidayDatesSet.has(entryDateStr)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          req.t("leave.Cannot_apply_on_holiday", { date: entryDateStr }),
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      const dayOfWeek = new Date(entry.date).getDay();
+      if (!availableDays.includes(dayOfWeek)) {
+        return prepareErrorResponse(
+          req,
+          res,
+          req.t("leave.Cannot_apply_on_unavailable_day", { date: entryDateStr }),
+          StatusCodes.BAD_REQUEST
+        );
+      }
     }
 
 
@@ -82,8 +119,8 @@ const applyLeave = async (req: Request, res: Response) => {
       const existingLeave = await Leave.findOne({
         userId: new mongoose.Types.ObjectId(userId),
         isDeleted: 0,
-        "leaveDate.date": { 
-          $in: leaveDates 
+        "leaveDate.date": {
+          $in: leaveDates
         },
         status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
       });
