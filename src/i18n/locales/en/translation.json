@@ -110,7 +110,9 @@
     "admin": "Admin",
     "guard": "Guard",
     "site": "Site",
-    "company": "Company"
+    "company": "Company",
+    "no_state_found": "No State Found",
+    "no_city_found": "No City Found"
   },
   "authenticator": {
     "title": "Google Authenticator",

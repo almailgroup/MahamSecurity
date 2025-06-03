@@ -1,7 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useCallback } from "react"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
 import { useMutation, useQuery, useQueryClient } from "react-query"
 import { toast } from "react-toastify"
@@ -140,6 +140,115 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         return city?.name || ""
     }
 
+    const handleCountryChange = useCallback(
+        (value: string) => {
+            const countryName = getCountryName(value)
+            formik.setFieldValue("countryId", value)
+            formik.setFieldValue("country", countryName)
+            setCountryId(value)
+            formik.setFieldTouched("countryId", false)
+            formik.setFieldValue("stateId", "")
+            formik.setFieldValue("state", "")
+            formik.setFieldValue("cityId", "")
+            formik.setFieldValue("city", "")
+            setStateId("")
+        },
+        [formik.setFieldValue, setCountryId, setStateId],
+    )
+
+    // Memoize the country select component
+    const CountrySelect = useMemo(
+        () => (
+            <div>
+                <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                <Select value={formik.values.countryId} onValueChange={handleCountryChange}>
+                    <SelectTrigger className="input-class h-10 text-md">
+                        <SelectValue placeholder={t("site.select_country")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {countriesData?.map((country: any) => (
+                            <SelectItem key={country._id} value={country._id} className="text-md">
+                                {country.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+            </div>
+        ),
+        [formik.values.countryId, countriesData, handleCountryChange, t],
+    )
+
+    const handleStateChange = useCallback(
+        (value: string) => {
+            formik.setFieldValue("stateId", value)
+            formik.setFieldValue("state", getStateName(value))
+            setStateId(value)
+            formik.setFieldValue("cityId", "")
+            formik.setFieldValue("city", "")
+        },
+        [formik.setFieldValue, setStateId],
+    )
+
+    const StateSelect = useMemo(
+        () => (
+            <div>
+                <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                <Select value={formik.values.stateId} onValueChange={handleStateChange} disabled={!countryId || stateFetching}>
+                    <SelectTrigger className="input-class h-10 text-md">
+                        <SelectValue placeholder={t("site.select_state")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {statesData && statesData.length > 0 ? (
+                            statesData?.map((state: any) => (
+                                <SelectItem key={state._id} value={state._id} className="text-md">
+                                    {state.name}
+                                </SelectItem>
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_state_found")}</div>
+                        )}
+                    </SelectContent>
+                </Select>
+                <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+            </div>
+        ),
+        [formik.values.stateId, statesData, handleStateChange, t],
+    )
+
+    const handleCityChange = useCallback(
+        (value: string) => {
+            formik.setFieldValue("cityId", value)
+            formik.setFieldValue("city", getCityName(value))
+        },
+        [formik.setFieldValue],
+    )
+
+    const CitySelect = useMemo(
+        () => (
+            <div>
+                <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                <Select value={formik.values.cityId} onValueChange={handleCityChange} disabled={!stateId || cityFetching}>
+                    <SelectTrigger className="input-class h-10 text-md">
+                        <SelectValue placeholder={t("site.select_city")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {citiesData && citiesData.length > 0 ? (
+                            citiesData?.map((city: any) => (
+                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                    {city.name}
+                                </SelectItem>
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_city_found")}</div>
+                        )}
+                    </SelectContent>
+                </Select>
+                <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+            </div>
+        ),
+        [formik.values.cityId, citiesData, handleCityChange, t],
+    )
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
     //         setAllLocationData(data)
@@ -319,7 +428,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Country */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                    {CountrySelect}
+                                    {/* <label className="block text-md font-medium mb-2">{t("site.country")}</label>
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
@@ -344,12 +454,13 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" /> */}
                                 </div>
 
                                 {/* State */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                                    {StateSelect}
+                                    {/* <label className="block text-md font-medium mb-2">{t("site.state")}</label>
                                     <Select
                                         value={getFieldProps("stateId").value}
                                         onValueChange={(value) => {
@@ -371,12 +482,13 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" /> */}
                                 </div>
 
                                 {/* City */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                                    {CitySelect}
+                                    {/* <label className="block text-md font-medium mb-2">{t("site.city")}</label>
                                     <Select
                                         value={getFieldProps("cityId").value}
                                         onValueChange={(value) => {
@@ -395,7 +507,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" /> */}
                                 </div>
                             </div>
 
