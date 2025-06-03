@@ -77,3 +77,46 @@ export async function attendanceListApi(params: AttendanceListPayload) {
         }));
     }
 }
+
+export interface UpdateManualAttendancePayload {
+    type: number; // 1 for check-in, 2 for check-out
+    attendanceId: string;
+    time: string;
+    date: Date | string; // Date in ISO format
+}
+
+export async function updateManualAttendance(payload: UpdateManualAttendancePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.manualAttendanceUpdate, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export interface CreateManualAttendancePayload {
+    guardId: string;
+    schedulingId: string;
+    date: Date | string;
+    checkInTime: string;
+    checkOutTime: string;
+}
+
+export async function createManualAttendance(payload: CreateManualAttendancePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.manualAttendanceCreate, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}

@@ -3,7 +3,7 @@ import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headless
 import clsx from "clsx"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 import { useMemo, useState, useEffect } from "react"
-import AttendanceListItem from "./AttendanceListItem"
+import AttendanceListItem, { AttendanceData } from "./AttendanceListItem"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useQuery } from "react-query"
@@ -13,6 +13,7 @@ import Loading2 from "../loader2"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
+import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
 
 // All months in descending order (Dec to Jan)
 const allMonthList = [
@@ -49,16 +50,20 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
   const [siteId, setSiteId] = useState<string>("")
   const [guardId, setGuardId] = useState<string>("")
 
+  const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
+  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
+
   // Filter states
   const [filterMode, setFilterMode] = useState<"30days" | "monthly">("30days")
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
   const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString())
 
   const yearList = generateYearList()
+  const currentYear = new Date().getFullYear()
+  const isCurrentYear = Number.parseInt(selectYear) === currentYear
 
   // Generate month list based on selected year
   const getMonthList = () => {
-    const currentYear = new Date().getFullYear()
     const currentMonth = new Date().getMonth() + 1 // getMonth() returns 0-11, so add 1
     const selectedYearNum = Number.parseInt(selectYear)
 
@@ -86,6 +91,17 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
       setFilterMode("30days")
     }
   }, [selectYear, selectedMonth])
+
+  // Reset to monthly mode when switching away from current year
+  useEffect(() => {
+    if (!isCurrentYear && filterMode === "30days") {
+      setFilterMode("monthly")
+      // Set to the first available month if none selected
+      if (!selectedMonth && monthList.length > 0) {
+        setSelectedMonth(monthList[0].id)
+      }
+    }
+  }, [isCurrentYear, filterMode, selectedMonth, monthList])
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList"], []),
@@ -118,7 +134,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
   const getDateRange = () => {
     const now = new Date()
 
-    if (filterMode === "30days") {
+    if (filterMode === "30days" && isCurrentYear) {
       const thirtyDaysAgo = new Date()
       thirtyDaysAgo.setDate(now.getDate() - 30)
       return {
@@ -185,9 +201,11 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
 
   const handleMonthClick = (monthId: number) => {
     if (selectedMonth === monthId && filterMode === "monthly") {
-      // If clicking the same month, switch back to 30 days
-      setFilterMode("30days")
-      setSelectedMonth(null)
+      // If clicking the same month and current year, switch back to 30 days
+      if (isCurrentYear) {
+        setFilterMode("30days")
+        setSelectedMonth(null)
+      }
     } else {
       // Switch to monthly mode and select the month
       setFilterMode("monthly")
@@ -196,8 +214,20 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
   }
 
   const handle30DaysClick = () => {
-    setFilterMode("30days")
-    setSelectedMonth(null)
+    if (isCurrentYear) {
+      setFilterMode("30days")
+      setSelectedMonth(null)
+      setSelectYear(new Date().getFullYear().toString()) // Always set to current year
+    }
+  }
+
+  const handleCreateAttendanceData = (data: AttendanceData) => {
+    setEditAttendanceData(data);
+    setOpenAttendanceModal(true)
+  }
+  const handleAttendanceModalClose = () => {
+    setOpenAttendanceModal(false)
+    setEditAttendanceData(null)
   }
 
   // Calculate total pages
@@ -313,17 +343,27 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
               </div>
 
               <div className="flex items-end gap-2">
-                {/* 30 Days Button */}
+                {/* Create Attendance */}
                 <Button
                   size="sm"
-                  className={clsx(
-                    "text-primary hover:text-white shadow-none",
-                    filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
-                  )}
-                  onClick={handle30DaysClick}
+                  className="text-white hover:text-white shadow-none bg-primary"
+                  onClick={() => handleCreateAttendanceData(attendanceList)}
                 >
-                  30 DAYS
+                  {t("attendance.create_attendance")}
                 </Button>
+                {/* 30 Days Button - Only show when current year is selected */}
+                {isCurrentYear && (
+                  <Button
+                    size="sm"
+                    className={clsx(
+                      "text-primary hover:text-white shadow-none",
+                      filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
+                    )}
+                    onClick={handle30DaysClick}
+                  >
+                    30 DAYS
+                  </Button>
+                )}
 
                 {/* Month Buttons */}
                 <div className="flex items-center gap-1 overflow-auto hidden-scrollbar">
@@ -405,7 +445,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                     </div>
                   ) : attendanceList && attendanceList.length > 0 ? (
                     attendanceList.map((attendance: any) => (
-                      <AttendanceListItem key={attendance._id} attendanceData={attendance} />
+                      <AttendanceListItem key={attendance._id} attendanceData={attendance} t={t} />
                     ))
                   ) : (
                     <div className="body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center">
@@ -419,6 +459,14 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
 
           {/* Pagination */}
           <Pagination />
+          {openAttendanceModal && (
+            <AttendanceCreateModal
+              open={openAttendanceModal}
+              close={handleAttendanceModalClose}
+              editData={editAttendanceData}
+              t={t}
+            />
+          )}
         </CardContent>
       </div>
     </Card>

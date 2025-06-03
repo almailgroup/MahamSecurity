@@ -423,7 +423,23 @@
   },
   "attendance": {
     "attendance": "Attendance",
-    "user_attendance": "User Attendance"
+    "user_attendance": "User Attendance",
+    "attendanceId_required": "Attendance id is required",
+    "time_required": "Time is required",
+    "update_checkin": "Update Check In",
+    "update_checkout": "Update Check Out",
+    "check_in_time": "Check In Time",
+    "check_out_time": "Check Out Time",
+    "select_time": "Select Time",
+    "schedulingId_required": "Scheduling id is required",
+    "guardId_required": "Guard id is required",
+    "checkInTime_required": "Check-In time is required",
+    "checkOutTime_required": "Check-Out time is required",
+    "create_attendance": "Create Attendance",
+    "schedule": "Schedule",
+    "select_schedule": "Select Schedule",
+    "no_schedule_found": "No Schedule Found"
+  
   },
   "payroll": {
     "payroll": "Payroll",
