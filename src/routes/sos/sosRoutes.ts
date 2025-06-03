@@ -14,12 +14,6 @@ const sosRoutesArray: RouteProps[] = [
         validation: validation("sosAlertValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
-    {
-        method: "get",
-        path: "/get-sos",
-        handler: sosController.getsos,
-        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
-    }
 ]
 
 

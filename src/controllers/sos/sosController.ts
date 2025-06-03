@@ -2,13 +2,12 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { sos } from "../../models/sosModel";
-import { Notification } from "../../models/notificationModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
-import { UserPayload } from "../../utils/interface/user";
-import { UserType } from "../../utils/enum";
+import { NotificationType, UserType } from "../../utils/enum";
 import { Types } from "mongoose";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
+import notificationController from "../notification/notificationController";
 
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
@@ -89,45 +88,33 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
         isDeleted: 0
       }).select('_id name email userType')
     ]);
-    console.log(guards, sites, supervisors);
     const allRecipients = [...guards, ...sites, ...supervisors];
-    console.log(allRecipients);
-    // if (!allRecipients.length) {
-    //   return throwError("notification.No_recipients_found", StatusCodes.NOT_FOUND)
-    // }
+    const recipientIds = allRecipients?.length == 0 ? [] : allRecipients.map(recipient => recipient?._id.toString());
+    recipientIds.push(senderGuard?.companyId.toString())
 
-    // // Create notifications for all recipients
-    // const notifications = await Promise.all(
-    //   allRecipients.map(recipient =>
-    //     Notification.create({
-    //       userId: recipient._id,
-    //       senderId,
-    //       userType: recipient.userType,
-    //       title: "New Company Notification",
-    //       senderType: UserType.GUARD,
-    //       description: "You have a new notification from your company",
-    //       notificationType: "info",
-    //       isRead: false,
-    //     })
-    //   )
-    // );
+    if (recipientIds && recipientIds.length !== 0) {
+      await Promise.all(
+        recipientIds.map(async (recipient) =>
+          await notificationController.sendNotification({
+            userId: recipient,
+            senderId,
+            message,
+            notificationType: NotificationType.SOS_NOTIFICATION,
+            address: {
+              fullAddress: address,
+              country,
+              state,
+              city,
+              street,
+              zipCode: zipcode,
+            },
+            location: { coordinates: coordinates },
+          })
+        )
+      );
+    }
+    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "sos.sos_send")
 
-    // // Prepare response data
-    // const responseData = {
-    //   notifications,
-    //   totalRecipients: {
-    //     guards: guards.length,
-    //     sites: sites.length,
-    //     supervisors: supervisors.length
-    //   },
-    //   recipients: {
-    //     guards: guards.map(({ _id, name, email, checkInTime }) => ({ _id, name, email, checkInTime })),
-    //     sites: sites.map(({ _id, name, email }) => ({ _id, name, email })),
-    //     supervisors: supervisors.map(({ _id, name, email }) => ({ _id, name, email }))
-    //   }
-    // };
-
-    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notifications_created")
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -138,193 +125,6 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
   }
 }
 
-export const getsos = async (req: Request, res: Response) => {
-  try {
-    const { userType, _id } = req.user as any;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
-    const search = (req.query.search as string)?.trim();
-    const guardId = req.query.guardId as string;
-    const siteId = req.query.siteId as string;
-    const fromDate = req.query.fromDate as string;
-    const toDate = req.query.toDate as string;
-
-    const match: any = { isDeleted: 0 };
-
-    // Filter based on user type
-    if (userType === UserType.GUARD || userType === UserType.SITES) {
-      // Guards and Sites see only their own alerts
-      match.userId = new Types.ObjectId(_id);
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
-      // Company or Supervisor: get guards and sites under company
-      const companyId = await getCompanyId(req); // your helper to get companyId
-
-      const guardList = await User.find({
-        companyId,
-        userType: UserType.GUARD,
-      }).select("_id");
-
-      const siteList = await User.find({
-        companyId,
-        userType: UserType.SITES,
-      }).select("_id");
-
-      const guardIds = guardList.map((g) => g._id.toString());
-      const siteIds = siteList.map((s) => s._id.toString());
-
-      // Apply guardId filter if valid and belongs to company
-      if (guardId && Types.ObjectId.isValid(guardId)) {
-        if (guardIds.includes(guardId)) {
-          match.userId = new Types.ObjectId(guardId);
-        } else {
-          // Invalid guardId, no results
-          match.userId = null;
-        }
-      }
-
-      // Apply siteId filter if valid and belongs to company
-      if (siteId && Types.ObjectId.isValid(siteId)) {
-        if (!siteIds.includes(siteId)) {
-          return throwError("sos.Invalid_site_id", StatusCodes.BAD_REQUEST);
-        }
-        // siteId filter overrides guardId filter logically
-        match.userId = new Types.ObjectId(siteId);
-      }
-
-      // If no guardId or siteId filters, include both
-      if (!guardId && !siteId) {
-        match.userId = {
-          $in: [...guardIds, ...siteIds].map((id) => new Types.ObjectId(id)),
-        };
-      }
-
-      // Date range filter
-      if (fromDate && toDate) {
-        const start = new Date(fromDate);
-        const end = new Date(toDate);
-        start.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
-        match.alertTime = { $gte: start, $lte: end };
-      }
-    }
-
-    // Search filter on alertType, address.fullAddress, and notes
-    if (search) {
-      match.$or = [
-        { alertType: { $regex: search, $options: "i" } },
-        { "address.fullAddress": { $regex: search, $options: "i" } },
-        { notes: { $regex: search, $options: "i" } },
-      ];
-    }
-
-    const pipeline: any[] = [
-      { $match: match },
-
-      // Lookup user who triggered the alert
-      {
-        $lookup: {
-          from: "users",
-          localField: "userId",
-          foreignField: "_id",
-          as: "user",
-        },
-      },
-      { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
-
-      // Lookup company info from user's companyId
-      {
-        $lookup: {
-          from: "users",
-          localField: "user.companyId",
-          foreignField: "_id",
-          as: "company",
-        },
-      },
-      { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
-
-      // Lookup site(s) belonging to the user's company
-      {
-        $lookup: {
-          from: "users",
-          let: { companyId: "$user.companyId" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$companyId", "$$companyId"] },
-                    { $eq: ["$userType", UserType.SITES] }
-                  ]
-                }
-              }
-            },
-            { $limit: 1 } // optional, or remove to get all sites
-          ],
-          as: "site",
-        },
-      },
-      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
-
-      // Add guard and site fields
-      {
-        $addFields: {
-          guard: {
-            $cond: [{ $eq: ["$user.userType", UserType.GUARD] }, "$user", "$$REMOVE"],
-          },
-          site: "$site",
-        },
-      },
-
-      // Faceted pagination and count
-      {
-        $facet: {
-          data: [
-            { $sort: { alertTime: -1 } },
-            { $skip: skip },
-            { $limit: limit },
-            {
-              $project: {
-                createdAt: 0,
-                updatedAt: 0,
-                __v: 0,
-                isDeleted: 0,
-                "user.password": 0,
-                "company.password": 0,
-                "guard.password": 0,
-                "site.password": 0,
-              },
-            },
-          ],
-          totalCount: [{ $count: "count" }],
-        },
-      },
-    ];
-
-    const result = await sos.aggregate(pipeline);
-    const data = result[0]?.data || [];
-    const total = result[0]?.totalCount[0]?.count || 0;
-
-    return preparePaginationResponse(StatusCodes.OK, req, res, data, {
-      total,
-      page,
-      limit,
-    });
-  } catch (error: any) {
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-};
-
-
-
-
-
 export default {
   sosAlertNotification,
-  getsos
 }
