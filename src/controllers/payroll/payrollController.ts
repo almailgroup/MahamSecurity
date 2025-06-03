@@ -73,10 +73,10 @@ const getMonthlyAttendanceSummaryData = async (
                   { $eq: ["$isDeleted", 0] },
                   ...(guardId && Types.ObjectId.isValid(guardId)
                     ? [
-                        {
-                          $eq: ["$_id", new mongoose.Types.ObjectId(guardId)],
-                        },
-                      ]
+                      {
+                        $eq: ["$_id", new mongoose.Types.ObjectId(guardId)],
+                      },
+                    ]
                     : []),
                 ],
               },
@@ -978,6 +978,20 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       isDeleted: 0,
     });
 
+    // Calculate taxes for each guard's salary
+    if (attendanceData && attendanceData.payrollSummary?.finalPay && attendanceData.taxSettings?.taxSlabs) {
+      const taxAmount = calculateTax(
+        attendanceData.payrollSummary.finalPay,
+        attendanceData.taxSettings.taxSlabs
+      );
+
+      attendanceData.payrollSummary.taxAmount = taxAmount;
+      attendanceData.payrollSummary.netSalary = attendanceData.payrollSummary.finalPay - taxAmount;
+    } else {
+      attendanceData.payrollSummary.taxAmount = 0;
+      attendanceData.payrollSummary.netSalary = attendanceData.payrollSummary?.finalPay || 0;
+    }
+
     // Calculate overtime amount if overtime minutes are provided
     let calculatedOvertimeAmount =
       attendanceData.payrollSummary?.overTimeAmount || 0;
@@ -1017,9 +1031,11 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
         floater: 0,
       },
       bonus: bonus || 0,
+      taxAmount: attendanceData.payrollSummary?.taxAmount || 0,
       finalSalary:
         (attendanceData.payrollSummary?.presentDaysWage || 0) +
         calculatedOvertimeAmount -
+        (attendanceData.payrollSummary?.taxAmount || 0) -
         (attendanceData.payrollSummary?.unpaidLeaveCut || 0) +
         (bonus || 0),
       status: 1, // Set as released
