@@ -145,17 +145,17 @@ const determineAttendanceStatus = (
   isCompanyAvailable: boolean,
   schedule: any
 ): DailyAttendanceStatus => {
-  // 1. First check if guard is on leave
-  if (leave) return DailyAttendanceStatus.LEAVE;
-
-  // 2. Then check if it's a holiday
+  // 1. Then check if it's a holiday
   if (holiday) return DailyAttendanceStatus.HOLIDAY;
-
-  // 3. Check if guard has a schedule
-  if (schedule) return DailyAttendanceStatus.SCHEDULED;
-
-  // 4. Check if company is available on this day
+  
+  // 2. Check if company is available on this day
   if (!isCompanyAvailable) return DailyAttendanceStatus.CMP_NOT_AVAILABLE;
+  
+  // 3. First check if guard is on leave
+  if (leave) return DailyAttendanceStatus.LEAVE;
+  
+  // 4. Check if guard has a schedule
+  if (schedule) return DailyAttendanceStatus.SCHEDULED;
 
   // 5. If none of the above conditions match, guard is absent
   return DailyAttendanceStatus.ABSENT;

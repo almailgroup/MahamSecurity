@@ -7,7 +7,7 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import { Types, PipelineStage } from "mongoose";
 import mongoose, { Types as MongooseTypes } from "mongoose";
 import { LeaveStatus, LeaveType, UserType } from "../../utils/enum";
@@ -17,8 +17,6 @@ import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
 } from "../../utils/helper/dailyAttendanceHelper";
-import { UserPayload } from "../../utils/interface/user";
-import { log } from "node:console";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -176,9 +174,15 @@ const checkOut = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
+    const checkOutTime = moment().utc().toDate();
+
+    // If shift end time is before check-in time, add 24 hours to make it the next day
+    if (checkOutTime < attendance.checkIn) {
+      checkOutTime.setDate(checkOutTime.getDate() + 1);
+    }
 
     // Update attendance record with UTC check-out time
-    attendance.checkOut = moment().utc().toDate();
+    attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
     attendance.deviceInfo = deviceInfo || attendance.deviceInfo;
     attendance.checkOutLocation = {
@@ -1563,7 +1567,12 @@ export const deleteAttendance = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
 
     if (!mongoose.Types.ObjectId.isValid(_id)) {
-      return await prepareErrorResponse(req, res, "attendance.Invalid_attendance_id", StatusCodes.BAD_REQUEST)
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.Invalid_attendance_id",
+        StatusCodes.BAD_REQUEST
+      );
     }
 
     // Find attendance and verify company access through scheduling
@@ -1571,34 +1580,53 @@ export const deleteAttendance = async (req: Request, res: Response) => {
       _id: _id,
       isDeleted: 0, // Only fetch if not deleted yet
     }).populate({
-      path: 'schedulingId',
-      select: 'companyId',
-      match: { companyId: companyId }
+      path: "schedulingId",
+      select: "companyId",
+      match: { companyId: companyId },
     });
 
     if (!attendance || !attendance.schedulingId) {
       const deletedAttendance = await Attendance.findOne({
         _id: _id,
       }).populate({
-        path: 'schedulingId',
-        select: 'companyId',
-        match: { companyId: companyId }
+        path: "schedulingId",
+        select: "companyId",
+        match: { companyId: companyId },
       });
 
-      if (deletedAttendance && deletedAttendance.isDeleted === 1 && deletedAttendance.schedulingId) {
+      if (
+        deletedAttendance &&
+        deletedAttendance.isDeleted === 1 &&
+        deletedAttendance.schedulingId
+      ) {
         // Attendance already deleted
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.attendance_already_deleted")
+        return await prepareSuccessResponse(
+          StatusCodes.OK,
+          req,
+          res,
+          "attendance.attendance_already_deleted"
+        );
       }
 
       // Otherwise return not found error
-      return await prepareErrorResponse(req, res, "attendance.attendance_not_found", StatusCodes.NOT_FOUND)
+      return await prepareErrorResponse(
+        req,
+        res,
+        "attendance.attendance_not_found",
+        StatusCodes.NOT_FOUND
+      );
     }
 
     // Soft delete the attendance
     attendance.isDeleted = 1;
     await attendance.save();
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.attendance_deleted");
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.attendance_deleted"
+    );
   } catch (error: any) {
     console.error("Delete attendance error:", error);
     return await prepareErrorResponse(
@@ -1610,14 +1638,13 @@ export const deleteAttendance = async (req: Request, res: Response) => {
   }
 };
 
-
 export default {
   checkIn,
   checkOut,
   manualAttendance,
   createManualAttendance,
   getRunningAttendance,
-  deleteAttendance
+  deleteAttendance,
   // getAttendanceList,
   // getGuardAttendanceList,
   // getAttendanceSummary,
