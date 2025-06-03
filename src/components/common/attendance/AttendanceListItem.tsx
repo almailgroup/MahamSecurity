@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDownLeft, ArrowUpRight, Edit, Eye, MapPin, Plus } from "lucide-react"
+import { ArrowDownLeft, ArrowUpRight, Edit, Eye, MapPin, Plus, Trash2 } from "lucide-react"
 import type React from "react"
 import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -8,6 +8,10 @@ import moment from "moment"
 import MapViewModal from "@/modals/LeaveMapViewModal"
 import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal"
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
+import Swal from "sweetalert2"
+import { deleteAttendance } from "@/actions/attendanceAction"
+import { useQueryClient } from "react-query"
+
 
 export interface AttendanceData {
   _id: string
@@ -91,6 +95,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const [editData, setEditData] = useState<AttendanceData | null>(null)
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!isPopupOpen) return
@@ -158,6 +163,43 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const handleAttendanceModalClose = () => {
     setOpenAttendanceModal(false)
     setEditAttendanceData(null)
+  }
+
+  const handleDelete = async (data: any) => {
+    const confirmed = await Swal.fire({
+      title: "Are you sure?",
+      text: `You want to delete this attendance?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes",
+      cancelButtonText: "Cancel",
+      showLoaderOnConfirm: true,
+      preConfirm: async () => {
+        try {
+          const response = await deleteAttendance(data?._id);
+          if (response.status == 2) {
+            Swal.fire("Error", `${response.error.error}` || "Failed to delete attendance", "error");
+            return false
+          } else {
+            Swal.fire(
+              "Success",
+              `This attendance has been deleted successfully`,
+              "success"
+            );
+            return true
+          }
+        } catch (error: any) {
+          Swal.fire("Error", error.message || "Failed to delete site", "error")
+          return false
+        }
+      },
+      allowOutsideClick: () => !Swal.isLoading(),
+    })
+    if (confirmed.isConfirmed) {
+      queryClient.invalidateQueries(['attendance-list']);
+    }
   }
 
   return (
@@ -267,35 +309,42 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                   <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
                     {attendanceData.attendances.map((attendance, index) => (
                       <li key={attendance._id} className="flex items-center justify-between">
-                        <span className="flex items-center gap-1">
-                          <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                          <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
-                          <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
-                            <Edit size={16} />
-                          </Button>
-                        </span>
+                        <div>
+                          <span className="flex items-center gap-1">
+                            <ArrowDownLeft className="text-green-400 h-4 w-4" />
+                            <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
+                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
+                              <Edit size={16} />
+                            </Button>
+                          </span>
 
-                        <span className="flex items-center gap-1">
-                          <ArrowUpRight className="text-red-400 h-4 w-4" />
-                          {attendance.autoCheckedOut ? (
-                            <>
-                              <span className="text-xs">MISSING</span>
-                            </>
-                          ) : (
-                            <>
-                              <span className="text-sm">
-                                {attendance.checkOut ? moment(attendance.checkOut).format("hh:mm A") : "--"}
-                              </span>
-                            </>
-                          )}
-                          <Button
-                            size="icon-sm"
-                            variant="lightPrimary"
-                            onClick={() => handleCheckOutEditData(attendance, attendanceData)}
-                          >
-                            <Edit size={16} />
+                          <span className="flex items-center gap-1">
+                            <ArrowUpRight className="text-red-400 h-4 w-4" />
+                            {attendance.autoCheckedOut ? (
+                              <>
+                                <span className="text-xs">MISSING</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-sm">
+                                  {attendance.checkOut ? moment(attendance.checkOut).format("hh:mm A") : "--"}
+                                </span>
+                              </>
+                            )}
+                            <Button
+                              size="icon-sm"
+                              variant="lightPrimary"
+                              onClick={() => handleCheckOutEditData(attendance, attendanceData)}
+                            >
+                              <Edit size={16} />
+                            </Button>
+                          </span>
+                        </div>
+                        <div>
+                          <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
+                            <Trash2 size={20} />
                           </Button>
-                        </span>
+                        </div>
 
                       </li>
                     ))}

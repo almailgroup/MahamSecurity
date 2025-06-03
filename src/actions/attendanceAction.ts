@@ -120,3 +120,17 @@ export async function createManualAttendance(payload: CreateManualAttendancePayl
         }));
     }
 }
+
+export async function deleteAttendance(id: string) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteAttendance}?_id=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}

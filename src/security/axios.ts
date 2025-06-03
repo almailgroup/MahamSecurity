@@ -132,6 +132,7 @@ const ADMIN_API_URL = {
   attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
   manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
   manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
+  deleteAttendance: path(BASE_URL, "/attendance/delete_attendance"),
 
     // PayRoll Module
   payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
