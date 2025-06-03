@@ -6,7 +6,7 @@ import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/add_leave_policy/logic/add_leave_policy_state.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
@@ -16,7 +16,7 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
       _companyRepository = companyRepository,
       super(AddLeavePolicyState(args: args, leavePolicyQuillController: quill.QuillController.basic()));
 
-  final LeaveRequest? args;
+  final LeavePolicyRequest? args;
   final CompanyRepository _companyRepository;
 
   final LoadingHandler _loadingHandler;

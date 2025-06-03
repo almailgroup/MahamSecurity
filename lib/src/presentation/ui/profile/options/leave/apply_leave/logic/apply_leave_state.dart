@@ -2,8 +2,8 @@ import 'package:equatable/equatable.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/data/services/network/response/leave_setting.dart';
 
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
@@ -23,6 +23,8 @@ class LeaveState extends Equatable with FormzMixin {
     this.selectImageList = const [],
     this.removeSelectImageList = const [],
     this.leaveDocument = const [],
+    this.dailyDurations = const {},
+    this.leaveTypeData,
   });
 
   final ExtraInput leaveType;
@@ -38,9 +40,10 @@ class LeaveState extends Equatable with FormzMixin {
   final List<dynamic> removeSelectImageList;
   final List<DocumentResponseModel> leaveDocuments;
   final List<UploadFileResponse>? leaveDocument;
+  final Map<DateTime, String> dailyDurations;
+  final LeaveData? leaveTypeData;
 
-
-  final ProgressStatus<VisitorData> status;
+  final ProgressStatus<bool> status;
 
   @override
   List<Object?> get props => [
@@ -58,6 +61,8 @@ class LeaveState extends Equatable with FormzMixin {
     removeSelectImageList,
     leaveDocuments,
     leaveDocument,
+    dailyDurations,
+    leaveTypeData,
   ];
 
   @override
@@ -77,7 +82,9 @@ class LeaveState extends Equatable with FormzMixin {
     List<dynamic>? removeSelectImageList,
     List<DocumentResponseModel>? leaveDocuments,
     List<UploadFileResponse>? leaveDocument,
-    ProgressStatus<VisitorData>? status,
+    Map<DateTime, String>? dailyDurations,
+    LeaveData? leaveTypeData,
+    ProgressStatus<bool>? status,
   }) {
     return LeaveState(
       leaveType: leaveType ?? this.leaveType,
@@ -93,6 +100,8 @@ class LeaveState extends Equatable with FormzMixin {
       removeSelectImageList: removeSelectImageList ?? this.removeSelectImageList,
       leaveDocuments: leaveDocuments ?? this.leaveDocuments,
       leaveDocument: leaveDocument ?? this.leaveDocument,
+      dailyDurations: dailyDurations ?? this.dailyDurations,
+      leaveTypeData: leaveTypeData ?? this.leaveTypeData,
       status: status ?? this.status,
     );
   }

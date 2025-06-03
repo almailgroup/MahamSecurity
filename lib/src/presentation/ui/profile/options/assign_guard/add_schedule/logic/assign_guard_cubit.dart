@@ -9,7 +9,7 @@ import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/repository/instruction_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 

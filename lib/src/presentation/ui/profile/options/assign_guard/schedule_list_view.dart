@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';

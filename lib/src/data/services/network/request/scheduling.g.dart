@@ -14,10 +14,9 @@ SchedulingRequest _$SchedulingRequestFromJson(Map<String, dynamic> json) =>
       guardId: json['guardId'] as String?,
       fromDate: json['fromDate'] as String?,
       toDate: json['toDate'] as String?,
-      instructions:
-          (json['instructions'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList(),
+      instructions: (json['instructions'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
     );
 
 Map<String, dynamic> _$SchedulingRequestToJson(SchedulingRequest instance) =>

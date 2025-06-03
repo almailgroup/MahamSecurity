@@ -18,8 +18,8 @@ class ApplyLeaveScreen extends StatelessWidget {
   const ApplyLeaveScreen({super.key});
 
   void _onStatusChanged(BuildContext context, LeaveState state) {
-    if (state.status case ProgressStatusSuccess<VisitorData>()) {
-      showSuccessMessage(context: context, content: context.localizations.visitorEntrySuccess);
+    if (state.status case ProgressStatusSuccess<bool>()) {
+      showSuccessMessage(context: context, content: context.localizations.leaveAppliedSuccessfully);
       context.pop();
     }
   }
@@ -29,8 +29,8 @@ class ApplyLeaveScreen extends StatelessWidget {
     return BlocProvider(
       create:
           (context) => LeaveCubit(
-            // visitorRepository: RepositoryProvider.of(context),
             userRepository: RepositoryProvider.of(context),
+            leaveRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
       child: BlocListener<LeaveCubit, LeaveState>(
@@ -54,9 +54,9 @@ class _LeaveView extends StatelessWidget {
       // await context.read<LeaveCubit>().submitEntry(DateTime.now());
       ///pass date time when submitting with API
       await context.read<LeaveCubit>().submitEntry();
-      if (context.mounted) {
-        Navigator.of(context).pop(); // or show success message
-      }
+     /* if (context.mounted) {
+       context.navigator.pop();
+      }*/
     }
 
     return Scaffold(

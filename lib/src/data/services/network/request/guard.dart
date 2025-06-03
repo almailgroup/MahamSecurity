@@ -49,3 +49,57 @@ class DeleteVisitorRequest extends Equatable {
 
   Map<String, dynamic> toJson() => _$DeleteVisitorRequestToJson(this);
 }
+
+@JsonSerializable(includeIfNull: false)
+class GuardCheckInRequest extends Equatable {
+  factory GuardCheckInRequest.fromJson(Map<String, dynamic> json) => _$GuardCheckInRequestFromJson(json);
+
+  final String? schedulingId;
+  final String? attendanceId;
+  final String deviceInfo;
+  final String address;
+  final String? city;
+  final String? state;
+  final String country;
+  final String street;
+  final String zipcode;
+  final String countryId;
+  final String? stateId;
+  final String? cityId;
+  final List<double> coordinates;
+
+  @override
+  List<Object?> get props => [
+    schedulingId,
+    attendanceId,
+    deviceInfo,
+    address,
+    city,
+    state,
+    country,
+    street,
+    zipcode,
+    countryId,
+    stateId,
+    cityId,
+    coordinates,
+  ];
+
+  Map<String, dynamic> toJson() => _$GuardCheckInRequestToJson(this);
+
+  const GuardCheckInRequest({
+    this.schedulingId,
+    this.attendanceId,
+    required this.deviceInfo,
+    required this.address,
+    this.city,
+    this.state,
+    required this.country,
+    required this.street,
+    required this.zipcode,
+    required this.countryId,
+    this.stateId,
+    this.cityId,
+    required this.coordinates,
+  });
+}

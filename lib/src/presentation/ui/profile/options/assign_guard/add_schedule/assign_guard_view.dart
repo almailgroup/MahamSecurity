@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';

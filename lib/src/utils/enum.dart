@@ -1,10 +1,14 @@
-enum HalfLeaveOption {
-  firstHalf('First Half'),
-  secondHalf('Second Half');
+import 'package:json_annotation/json_annotation.dart';
 
+enum LeaveOptions {
+  firstHalf(1,'First Half'),
+  secondHalf(2,'Second Half'),
+  fullDay(3,'Full Day');
+
+  final int value;
   final String title;
 
-  const HalfLeaveOption(this.title);
+  const LeaveOptions(this.value,this.title);
 }
 
 enum LeaveType {
@@ -42,6 +46,16 @@ enum ActiveStatus {
   const ActiveStatus(this.value, this.title);
 }
 
+enum CancelStatus {
+  no(1, 'No'),
+  yes(2, 'Yes');
+
+  final int value;
+  final String title;
+
+  const CancelStatus(this.value, this.title);
+}
+
 enum FormActionType {
   add('Add'),
   edit('Edit');
@@ -57,9 +71,34 @@ enum LeavePolicy {
   compOff(3, 'Comp Off'),
   floater(4, 'Floater Leave');
 
-
   final int value;
   final String name;
 
   const LeavePolicy(this.value, this.name);
+}
+
+@JsonEnum(valueField: 'value')
+enum LeaveRequestType {
+  paid(1, 'Paid Leave'),
+  unpaid(2, 'Unpaid Leave'),
+  compOff(3, 'Comp Off'),
+  floater(4, 'Floater Leave');
+
+  final int value;
+  final String name;
+
+  const LeaveRequestType(this.value, this.name);
+}
+
+@JsonEnum(valueField: 'value')
+enum LeaveRequestStatus {
+  pending(1, 'PENDING'),
+  approved(2, 'APPROVED'),
+  rejected(3, 'REJECTED'),
+  cancelled(4, 'CANCELED');
+
+  final int value;
+  final String name;
+
+  const LeaveRequestStatus(this.value, this.name);
 }

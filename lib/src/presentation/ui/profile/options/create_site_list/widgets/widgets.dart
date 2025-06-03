@@ -70,38 +70,6 @@ class SiteItemShimmer extends StatelessWidget {
     );
   }
 }
-// class SiteItemShimmer extends StatelessWidget {
-//   const SiteItemShimmer({super.key});
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Center(
-//       child: ConstrainedBox(
-//         constraints: LayoutConstraints.medium,
-//         child: const TransparentCard(
-//           shape: BorderRadius.all(RadiusValues.medium),
-//           margin: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-//           child: ListTile(
-//             leading: IconShimmer(),
-//             contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-//             titleAlignment: ListTileTitleAlignment.titleHeight,
-//             title: TextShimmer(),
-//             subtitle: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 TextShimmer(width: 100),
-//                 Gap(Spacing.xSmall),
-//                 TextShimmer(width: 140),
-//                 Gap(Spacing.xSmall),
-//                 TextShimmer(width: 120),
-//               ],
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-// }
 
 class SliverSiteList extends StatelessWidget {
   const SliverSiteList({super.key, required this.itemCount, required this.itemBuilder});

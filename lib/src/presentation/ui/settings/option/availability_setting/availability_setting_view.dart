@@ -2,17 +2,24 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/availability_day_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/widget/widget.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/availability_setting/logic/availability_setting_bloc.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/availability_setting/widget/available_day_widget.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import '../../../../components/components.dart';
-import '../../../profile/options/create_guard_type/widget/widget.dart';
 
 class AvailabilitySettingView extends StatelessWidget {
   const AvailabilitySettingView({super.key});
+
+  Future<void> _onUpdateAvailabilitySetting(BuildContext context, AvailabilitySettingState state) async {
+    if (state.status case ProgressStatusSuccess<bool>()) {
+      showSuccessMessage(context: context, content: 'Availability setting updated successfully.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +29,11 @@ class AvailabilitySettingView extends StatelessWidget {
             companyRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
-      child: const _AvailabilitySettingView(),
+      child: BlocListener<AvailabilitySettingBloc, AvailabilitySettingState>(
+        listener: _onUpdateAvailabilitySetting,
+        listenWhen: (previous, current) => previous.status != current.status,
+        child: const _AvailabilitySettingView(),
+      ),
     );
   }
 }
@@ -94,17 +105,29 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
                               );
                             },
                           ),
+
                           /// top view
                           SliverToBoxAdapter(
-                            child: TopViewAvailableDay(totalCurrentDayAvailable: daysAvailable.length,l10n: l10n,textTheme: textTheme,),
+                            child: TopViewAvailableDay(
+                              totalCurrentDayAvailable: daysAvailable.length,
+                              l10n: l10n,
+                              textTheme: textTheme,
+                            ),
                           ),
+
                           /// all days list
                           const SliverGap(Spacing.xxLarge),
                           SliverSafeArea(
                             sliver: SliverList.separated(
                               itemCount: days.length,
                               itemBuilder: (context, index) {
-                                return AvailableDaysListView(days: days[index], dayIndex: index,l10n: l10n,textTheme: textTheme,colorScheme: colorScheme,);
+                                return AvailableDaysListView(
+                                  days: days[index],
+                                  dayIndex: index,
+                                  l10n: l10n,
+                                  textTheme: textTheme,
+                                  colorScheme: colorScheme,
+                                );
                               },
                               separatorBuilder: (context, index) => const Gap(Spacing.xLarge),
                             ),
@@ -116,6 +139,7 @@ class _AvailabilitySettingViewState extends State<_AvailabilitySettingView> {
                 ),
               ),
             ),
+
             /// save btn and dot indicator
             AvailableDayBottomView(
               colorScheme: colorScheme,

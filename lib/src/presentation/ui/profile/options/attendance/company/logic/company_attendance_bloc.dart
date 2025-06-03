@@ -1,14 +1,24 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:security_saas/src/core/base/base_bloc.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/logic/company_attendance_event.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/logic/company_attendance_state.dart';
+import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/logic/pagination_list.dart';
+import 'package:security_saas/src/data/repository/attendance_repository.dart';
+import 'package:security_saas/src/data/repository/company_repository.dart';
+import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 
-base class CompanyAttendanceBloc extends BaseBloc<CompanyAttendanceEvent, CompanyAttendanceState> {
-  CompanyAttendanceBloc() : super(const CompanyAttendanceState()) {
-    on<CompanyAttendanceList>(_attendanceList);
-  }
+base class CompanyAttendanceBloc extends PaginationListBloc<AttendanceResponse> {
+  CompanyAttendanceBloc(
+    super.initialState, {
+    required this.attendanceRepository,
+    required this.companyRepository,
+    required this.loadingHandler,
+  });
 
-  void _attendanceList(CompanyAttendanceList event, Emitter<CompanyAttendanceState> emit) {
-    emit(state.copyWith(attendanceList: []));
-  }
+  final CompanyRepository companyRepository;
+  final AttendanceRepository attendanceRepository;
+  final LoadingHandler loadingHandler;
+
+  /// fetch attendance  list
+  @override
+  Future<List<AttendanceResponse>> fetchListData(int page) =>
+      attendanceRepository.companyAttendanceList(request: PaginationRequest(limit: pageSize, page: page));
 }

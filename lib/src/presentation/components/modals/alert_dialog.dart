@@ -7,9 +7,10 @@ class CustomAlertDialog extends StatelessWidget {
     super.key,
     this.icon,
     required this.title,
-    required this.description,
+     this.description,
     this.action,
     this.descriptionWidget,
+    this.descriptionTextAlign,
   });
 
   final Widget? icon;
@@ -17,6 +18,7 @@ class CustomAlertDialog extends StatelessWidget {
   final String? description;
   final Widget? action;
   final Widget? descriptionWidget;
+  final AlignmentGeometry? descriptionTextAlign;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +45,9 @@ class CustomAlertDialog extends StatelessWidget {
                       child: Text(title),
                     ),
                     if (description != null)
-                      DefaultTextStyle.merge(textAlign: TextAlign.center, child: Text(description!)),
+                      Align(
+                          alignment: descriptionTextAlign ?? Alignment.center,
+                          child: DefaultTextStyle.merge(textAlign: TextAlign.start, child: Text(description!))),
                     descriptionWidget ?? Container(),
                   ],
                 ),

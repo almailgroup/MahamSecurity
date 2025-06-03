@@ -6,33 +6,40 @@ import 'package:security_saas/src/data/model/availability_day_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/custom_switch.dart' show CustomSwitch;
-
-import '../../../../../resources/resources.dart';
-import '../logic/availability_setting_bloc.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/availability_setting/logic/availability_setting_bloc.dart';
 
 class AvailableDaysListView extends StatelessWidget {
-  const AvailableDaysListView({super.key, required this.days, required this.dayIndex, required this.textTheme, required this.colorScheme, required this.l10n});
+  const AvailableDaysListView({
+    super.key,
+    required this.days,
+    required this.dayIndex,
+    required this.textTheme,
+    required this.colorScheme,
+    required this.l10n,
+  });
 
   final AvailabilityDayModel days;
   final int dayIndex;
   final TextTheme textTheme;
   final ColorScheme colorScheme;
   final AppLocalizations l10n;
+
   @override
   Widget build(BuildContext context) {
-
     return Container(
-      padding: const EdgeInsets.all(Spacing.xSmall),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(Spacing.xMedium),
       decoration: BoxDecoration(
         color: colorScheme.onPrimary.applyOpacity(0.2),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            blurRadius: 0.1,
+            blurRadius: 2,
             blurStyle: BlurStyle.outer,
             color: colorScheme.onTertiary.applyOpacity(0.2),
-            offset: const Offset(-1, 0),
-            spreadRadius: 4,
+            offset: const Offset(0, -0.4),
+            spreadRadius: -2,
           ),
         ],
       ),
@@ -62,6 +69,7 @@ class AvailableDaysListView extends StatelessWidget {
             onChanged: (val) {
               context.read<AvailabilitySettingBloc>().add(ToggleDayAvailability(dayIndex: dayIndex, isAvailable: val));
             },
+
             value: days.available,
           ),
         ],
@@ -71,36 +79,39 @@ class AvailableDaysListView extends StatelessWidget {
 }
 
 class AvailableDayBottomView extends StatelessWidget {
-  const AvailableDayBottomView({super.key, required this.daysAvailable, required this.onTapSaveAvailableDay, required this.textTheme, required this.l10n, required this.colorScheme});
+  const AvailableDayBottomView({
+    super.key,
+    required this.daysAvailable,
+    required this.onTapSaveAvailableDay,
+    required this.textTheme,
+    required this.l10n,
+    required this.colorScheme,
+  });
+
   final ColorScheme colorScheme;
   final int daysAvailable;
   final VoidCallback onTapSaveAvailableDay;
   final TextTheme textTheme;
   final AppLocalizations l10n;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text(
-            '$daysAvailable days selected • ${7 - daysAvailable} days off',
-            style: textTheme.titleMedium,
-          ),
+          Text('$daysAvailable days selected • ${7 - daysAvailable} days off', style: textTheme.titleMedium),
           const Gap(Spacing.xMedium),
-          DotsIndicator(availableCount: daysAvailable,colorScheme: colorScheme,),
+          DotsIndicator(availableCount: daysAvailable, colorScheme: colorScheme),
           const Gap(Spacing.medium),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               style: const ButtonStyle(maximumSize: WidgetStatePropertyAll(LayoutConstants.maximumButtonSize)),
               onPressed: onTapSaveAvailableDay,
-              child: Text(
-                l10n.saveAvailability,
-                style: textTheme.titleLarge?.copyWith(color: colorScheme.onPrimary),
-              ),
+              child: Text(l10n.saveAvailability, style: textTheme.titleLarge?.copyWith(color: colorScheme.onPrimary)),
             ),
           ),
         ],
@@ -113,7 +124,9 @@ class DotsIndicator extends StatelessWidget {
   final int availableCount;
 
   const DotsIndicator({super.key, required this.availableCount, required this.colorScheme});
+
   final ColorScheme colorScheme;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -124,7 +137,10 @@ class DotsIndicator extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: Spacing.xSmall),
           width: 10,
           height: 10,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: isAvailable ? colorScheme.primary : AppColors.offWhiteColor),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isAvailable ? colorScheme.primary : AppColors.offWhiteColor,
+          ),
         );
       }),
     );
@@ -179,38 +195,42 @@ class AvailableDayShimmer extends StatelessWidget {
   }
 }
 
-
 class TopViewAvailableDay extends StatelessWidget {
-  const TopViewAvailableDay({super.key, required this.totalCurrentDayAvailable, required this.textTheme, required this.l10n});
+  const TopViewAvailableDay({
+    super.key,
+    required this.totalCurrentDayAvailable,
+    required this.textTheme,
+    required this.l10n,
+  });
 
   final int totalCurrentDayAvailable;
   final TextTheme textTheme;
   final AppLocalizations l10n;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.weeklySchedule, style: textTheme.headlineMedium),
-            Text(l10n.manageYourWeeklySchedule, style: textTheme.bodyLarge),
-          ],
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.weeklySchedule, style: textTheme.headlineMedium),
+              Text(l10n.manageYourWeeklySchedule, style: textTheme.bodyLarge),
+            ],
+          ),
         ),
 
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            color: AppColors.lightBlueColor,
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), color: AppColors.lightBlueColor),
 
           child: Text(
             '$totalCurrentDayAvailable/7 days',
-            style: textTheme.bodyMedium?.copyWith(color: AppColors.lightDarkBlueColor),
+            style: textTheme.bodyMedium?.copyWith(color: AppColors.lightDarkBlueColor, letterSpacing: 1.0),
           ),
         ),
       ],

@@ -212,8 +212,8 @@ class _AddSiteFormState extends State<AddSiteForm> {
             builder: (context, description) {
               return CommonTextField(
                 controller: _emailController,
-                hintText: l10n.pleaseEnterEmailAddress,
-                inputFieldLabel: l10n.emailAddress,
+                hintText: l10n.pleaseEnterSiteEmailAddress,
+                inputFieldLabel: l10n.siteEmailAddress,
                 onChanged: (value) => context.read<AddSiteCubit>().onEmailChanged(value),
                 errorText: description.displayError?.getErrorMessage(context),
               );
@@ -225,10 +225,10 @@ class _AddSiteFormState extends State<AddSiteForm> {
             builder: (context, date) {
               return MobileNumberField(
                 isMobileField: true,
-                label: context.localizations.mobileNumber,
+                label: l10n.siteMobileNumber,
                 controller: _mobileController,
-                hintText: l10n.pleaseEnterMobileNumber,
-                labelText: l10n.mobileNumber,
+                hintText: l10n.pleaseEnterSiteMobileNumber,
+                labelText: l10n.siteMobileNumber,
                 errorText: date.displayError?.getErrorMessage(context),
                 onChanged:
                     (value) =>
@@ -262,7 +262,7 @@ class _AddSiteFormState extends State<AddSiteForm> {
               return CommonTextField(
                 controller: _addressController,
                 hintText: l10n.pleaseEnterAddress,
-                inputFieldLabel: l10n.address,
+                inputFieldLabel: l10n.addressLabel,
                 onChanged: (value) => context.read<AddSiteCubit>().onAddressChanged(value),
                 errorText: description.displayError?.getErrorMessage(context),
                 // suffixIcon: const SvgImageFromAsset(SvgIcons.icnLocation),

@@ -23,6 +23,7 @@ export 'ui/profile/options/add_guard/guard_list_view.dart';
 export 'ui/profile/options/assign_guard/add_schedule/assign_guard_view.dart';
 export 'ui/profile/options/assign_guard/schedule_list_view.dart';
 export 'ui/profile/options/attendance/attendance_view.dart';
+export 'ui/profile/options/attendance/company/add_manual_attendance/add_manual_attendance_view.dart';
 export 'ui/profile/options/create_guard_type/create_guard_type_view.dart';
 export 'ui/profile/options/create_site_list/add_site/add_site_view.dart';
 export 'ui/profile/options/create_site_list/create_site_list_view.dart';

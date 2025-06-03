@@ -14,9 +14,9 @@ LeaveSettingRequest _$LeaveSettingRequestFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$LeaveSettingRequestToJson(
-  LeaveSettingRequest instance,
-) => <String, dynamic>{
-  'annualPaidLeave': instance.annualPaidLeave,
-  'annualCompOffsLeave': instance.annualCompOffsLeave,
-  'annualFloaterLeave': instance.annualFloaterLeave,
-};
+        LeaveSettingRequest instance) =>
+    <String, dynamic>{
+      'annualPaidLeave': instance.annualPaidLeave,
+      'annualCompOffsLeave': instance.annualCompOffsLeave,
+      'annualFloaterLeave': instance.annualFloaterLeave,
+    };

@@ -22,6 +22,6 @@ int calculateDaysBetween(String? start, String? end) {
 
     return endDate.difference(startDate).inDays + 1;
   } catch (e) {
-    return 0; // return 0 if parsing fails
+    return 0;
   }
 }

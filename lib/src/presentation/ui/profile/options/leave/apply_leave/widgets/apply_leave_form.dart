@@ -15,7 +15,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_le
 import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'package:syncfusion_flutter_datepicker/datepicker.dart';
 
 class LeaveForm extends StatefulWidget {
@@ -39,7 +38,13 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    final state = context.read<LeaveCubit>().state;
+    final cubit = context.read<LeaveCubit>();
+    final state = cubit.state;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      cubit.getAvailableLeaves();
+    });
+
     _leaveTypeController = TextEditingController(text: state.leaveType.value);
     _noteController = TextEditingController(text: state.note.value);
     _guardDocumentsController = TextEditingController();
@@ -75,14 +80,14 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
             children: [
               const DateRangeCard(),
               InputFieldDecoration(
-                labelText: 'Leave Type',
+                labelText: localizations.leaveTypeTitle,
                 child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
                   selector: (state) => state.leaveType,
                   builder: (context, leaveInput) {
                     return CommonTextField(
                       controller: _leaveTypeController,
                       focusNode: _leaveTypeFocusNode,
-                      hintText: 'Select leave type',
+                      hintText: localizations.selectLeaveType,
                       textInputAction: TextInputAction.next,
                       readOnly: true,
                       onTap: _showLeaveTypeDialog,
@@ -100,7 +105,6 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                   final startDate = data.startDate?.value;
                   final endDate = data.endDate?.value;
                   final selectedIndex = data.selectedIndex;
-                  Log.debug('Start Date $startDate $endDate');
 
                   if (startDate.isNullOrEmpty || endDate.isNullOrEmpty) return const SizedBox();
 
@@ -128,7 +132,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                                       padding: const EdgeInsets.symmetric(vertical: 12),
                                       decoration: BoxDecoration(
                                         color: isSelected ? Colors.white : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: ShapeBorderRadius.small,
                                         boxShadow:
                                             isSelected
                                                 ? [
@@ -169,14 +173,17 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                               LinkText(
                                 spans: [
                                   TextSpan(
-                                    text: 'You are requesting for ',
+                                    text: localizations.youAreRequestingFor,
                                     style: TextStyle(color: context.colorScheme.onSurface),
                                   ),
                                   TextSpan(
                                     text: '$leaveDaysCount day${leaveDaysCount > 1 ? 's' : ''}',
                                     style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.bold),
                                   ),
-                                  TextSpan(text: ' leave', style: TextStyle(color: context.colorScheme.onSurface)),
+                                  TextSpan(
+                                    text: localizations.leave,
+                                    style: TextStyle(color: context.colorScheme.onSurface),
+                                  ),
                                 ],
                               ),
                             ],
@@ -188,14 +195,14 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                 },
               ),
               InputFieldDecoration(
-                labelText: 'Note to approver',
+                labelText: localizations.noteToApprover,
                 child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
                   selector: (state) => state.note,
                   builder: (context, noteInput) {
                     return CommonTextField(
                       controller: _noteController,
                       focusNode: _noteFocusNode,
-                      hintText: 'Ex: Need to attend a family function',
+                      hintText: localizations.exNeedToAttendAFamilyFunction,
                       textInputAction: TextInputAction.done,
                       onChanged: (value) => context.read<LeaveCubit>().onNoteChanged(value),
                       errorText: noteInput.displayError?.getErrorMessage(context),
@@ -279,33 +286,54 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   }
 
   void _showLeaveTypeDialog() {
-    final leaveOptions = ['Unpaid Leave', 'Sick Leave', 'Casual Leave', 'Earned Leave', 'Maternity Leave'];
+    final leaveData = context.read<LeaveCubit>().state.leaveTypeData;
+    final cubit = context.read<LeaveCubit>();
+    final state = cubit.state;
+
+    final leaveOptions = [
+      LeaveRequestType.unpaid.name,
+      LeaveRequestType.paid.name,
+      LeaveRequestType.compOff.name,
+      LeaveRequestType.floater.name,
+    ];
+
+    final leaveTypeToRemaining = {
+      LeaveRequestType.paid.name: leaveData?.remaining?.annualPaidLeave?.toStringAsFixed(1) ?? '0',
+      LeaveRequestType.compOff.name: leaveData?.remaining?.annualCompOffsLeave?.toString() ?? '0',
+      LeaveRequestType.floater.name: leaveData?.remaining?.annualFloaterLeave?.toString() ?? '0',
+      LeaveRequestType.unpaid.name: '∞',
+    };
 
     showDialog<String>(
       context: context,
       builder: (value) {
+        final localizations = context.localizations;
+
         return CommonAlertDialog(
-          title: 'Select Leave Type',
+          title: localizations.selectLeaveType,
           customContent: Column(
             spacing: Spacing.small,
             mainAxisSize: MainAxisSize.min,
             children: [
               const Gap(Spacing.small),
               ...leaveOptions.map((option) {
-                final isUnpaid = option == 'Unpaid Leave';
-                final trailingText = isUnpaid ? '∞' : '0';
+                final isUnpaid = option == LeaveRequestType.unpaid.name;
+                final trailingText = leaveTypeToRemaining[option] ?? '0';
+                final availableLeaves = double.tryParse(trailingText) ?? 0;
+
+                final isSelectable = isUnpaid || (availableLeaves > state.leaveDaysCount);
 
                 return AbsorbPointer(
-                  absorbing: !isUnpaid, // Only allow tap if it's Unpaid Leave
+                  absorbing: !isSelectable,
                   child: Opacity(
-                    opacity: isUnpaid ? 1.0 : 0.5, // Visually indicate disabled items
+                    opacity: isSelectable ? 1.0 : 0.5,
                     child: GestureDetector(
                       onTap: () {
-                        if (isUnpaid) {
+                        if (isSelectable) {
                           _leaveTypeController.text = option;
                           context.read<LeaveCubit>().onLeaveTypeChanged(option);
                           context.pop();
-                          FocusScope.of(context).requestFocus(_noteFocusNode); // move to next
+                          FocusScope.of(context).requestFocus(_noteFocusNode);
                         }
                       },
                       child: CommonCard(
@@ -335,14 +363,20 @@ class _CustomView extends StatefulWidget {
 }
 
 class _CustomViewState extends State<_CustomView> {
-  final List<String> halfLeavesList = [HalfLeaveOption.firstHalf.title, HalfLeaveOption.secondHalf.title];
+  final List<String> halfLeavesList = [LeaveOptions.firstHalf.title, LeaveOptions.secondHalf.title];
 
   @override
   Widget build(BuildContext context) {
     return BlocSelector<
       LeaveCubit,
       LeaveState,
-      ({ExtraInput? startDate, ExtraInput? endDate, String fromCustomHalfDay, String toCustomHalfDay})
+      ({
+        ExtraInput? startDate,
+        ExtraInput? endDate,
+        String fromCustomHalfDay,
+        String toCustomHalfDay,
+        Map<DateTime, String> dailyDurations,
+      })
     >(
       selector:
           (state) => (
@@ -350,63 +384,48 @@ class _CustomViewState extends State<_CustomView> {
             endDate: state.endDate,
             fromCustomHalfDay: state.fromCustomHalfDay,
             toCustomHalfDay: state.toCustomHalfDay,
+            dailyDurations: state.dailyDurations,
           ),
       builder: (context, data) {
         final startDate = data.startDate?.value;
         final endDate = data.endDate?.value;
+        final dailyDurations = data.dailyDurations;
+        final durationOptions = [
+          LeaveOptions.fullDay.title,
+          LeaveOptions.firstHalf.title,
+          LeaveOptions.secondHalf.title,
+        ];
 
         if (startDate == null || endDate == null) {
           return const SizedBox.shrink();
         }
 
-        final difference = calculateDaysBetween(startDate, endDate);
-
-        if (difference == 1) {
-          return InputFieldDecoration(
-            labelText: 'On ${DateFormat('dd MMM, yyyy').format(DateTime.parse(startDate))}',
-            child: CustomDropDown(
-              items: halfLeavesList,
-              value: data.fromCustomHalfDay,
-              onChanged: (value) {
-                // handle single half-day selection
-                // context.read<LeaveCubit>().onFromHalfDayChanged(value ?? '');
-              },
-              hintText: HalfLeaveOption.firstHalf.title,
-            ),
-          );
-        }
-
-        return Row(
+        return Column(
           spacing: Spacing.small,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Flexible(
-              child: InputFieldDecoration(
-                labelText: 'From ${DateFormat('dd MMM, yyyy').format(DateTime.parse(startDate))}',
-                child: CustomDropDown(
-                  items: halfLeavesList,
-                  value: data.fromCustomHalfDay,
-                  onChanged: (value) {
-                    context.read<LeaveCubit>().onFromHalfDayChanged(value ?? '');
-                  },
-                  hintText: HalfLeaveOption.firstHalf.title,
-                ),
-              ),
-            ),
-            Flexible(
-              child: InputFieldDecoration(
-                labelText: 'To ${DateFormat('dd MMM, yyyy').format(DateTime.parse(endDate))}',
-                child: CustomDropDown(
-                  items: halfLeavesList,
-                  value: data.toCustomHalfDay,
-                  onChanged: (value) {
-                    context.read<LeaveCubit>().onToHalfDayChanged(value ?? '');
-                  },
-                  hintText: HalfLeaveOption.secondHalf.title,
-                ),
-              ),
-            ),
-          ],
+          children:
+              dailyDurations.entries.map((entry) {
+                final date = entry.key;
+                final selected = entry.value;
+
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(child: Text(DateFormat('dd MMM yyyy').format(date))),
+                    Flexible(
+                      child: CustomDropDown(
+                        items: durationOptions,
+                        value: selected,
+                        onChanged: (value) {
+                          context.read<LeaveCubit>().updateDailyDuration(date, value!);
+                          // context.read<LeaveCubit>().onFromHalfDayChanged(value ?? '');
+                        },
+                        hintText: LeaveOptions.firstHalf.title,
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
         );
       },
     );
@@ -427,8 +446,6 @@ class _DateRangeCardState extends State<DateRangeCard> {
     final dynamic value = args.value;
     if (value is PickerDateRange) {
       tempRange = value;
-    } else {
-      Log.debug('Unexpected value type: ${value.runtimeType}');
     }
   }
 
@@ -443,7 +460,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
         final endDate = DateTime.parse(end);
 
         if (startDate.isAfter(endDate)) {
-          showErrorMessage(context: context, content: 'Start date cannot be after end date');
+          showErrorMessage(context: context, content: context.localizations.startDateCannotBeAfterEndDate);
           return context.pop();
         }
         final days = calculateDaysBetween(startDate.toString(), cubit.state.endDate.value);
@@ -464,7 +481,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
 
       final startDate = DateTime.parse(start);
       if (end != null && end.isBefore(startDate)) {
-        showErrorMessage(context: context, content: 'End date cannot be earlier than Start date');
+        showErrorMessage(context: context, content: context.localizations.endDateCannotBeEarlierThanStartDate);
         return context.pop();
       }
 
@@ -475,8 +492,6 @@ class _DateRangeCardState extends State<DateRangeCard> {
   }
 
   String? _formatDate(dynamic date) {
-    Log.debug('Format Date >>>>. $date');
-
     if (date == null) return null;
 
     DateTime? parsedDate;
@@ -486,7 +501,6 @@ class _DateRangeCardState extends State<DateRangeCard> {
     } else if (date is String) {
       try {
         parsedDate = DateTime.parse(date);
-        Log.debug('Parsed Date >>>>. $parsedDate');
       } catch (e) {
         return null;
       }
@@ -501,6 +515,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
   Widget build(BuildContext context) {
     final Color borderColor = Colors.grey.applyOpacity(0.3);
     final Color dateColor = context.colorScheme.onPrimary;
+    final localizations = context.localizations;
 
     return Container(
       decoration: BoxDecoration(
@@ -521,7 +536,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       context: context,
                       builder: (context) {
                         return CommonAlertDialog(
-                          title: 'Select Date',
+                          title: localizations.selectDate,
                           customContent: SfDateRangePicker(
                             selectionMode: DateRangePickerSelectionMode.range,
                             onSelectionChanged: _onSelectionChanged,
@@ -543,7 +558,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Start Date', style: TextStyle(color: dateColor, fontSize: 16)),
+                      Text(localizations.startDate, style: TextStyle(color: dateColor, fontSize: 16)),
                       const SizedBox(height: 4),
                       BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
                         selector: (state) => state.startDate,
@@ -565,7 +580,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                     if (startDate.isNullOrEmpty) {
                       ScaffoldMessenger.of(
                         context,
-                      ).showSnackBar(const SnackBar(content: Text('Please select Start Date first')));
+                      ).showSnackBar(SnackBar(content: Text(localizations.pleaseSelectStartDateFirst)));
                       return;
                     }
                     final cubit = context.read<LeaveCubit>();
@@ -579,7 +594,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       context: context,
                       builder: (context) {
                         return CommonAlertDialog(
-                          title: 'Select Date',
+                          title: localizations.selectDate,
                           customContent: SfDateRangePicker(
                             selectionMode: DateRangePickerSelectionMode.range,
                             onSelectionChanged: _onSelectionChanged,
@@ -602,7 +617,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('End Date', style: TextStyle(color: dateColor, fontSize: 16)),
+                      Text(localizations.endDate, style: TextStyle(color: dateColor, fontSize: 16)),
                       const SizedBox(height: 4),
                       BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
                         selector: (state) => state.endDate,

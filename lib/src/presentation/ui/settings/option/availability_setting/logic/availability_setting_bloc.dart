@@ -1,41 +1,39 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
-import 'package:security_saas/src/utils/log.dart';
-
-import '../../../../../../core/core.dart';
 
 part 'availability_setting_event.dart';
 
 part 'availability_setting_state.dart';
 
-base class AvailabilitySettingBloc extends BaseBloc<AvailabilitySettingEvent, AvailabilitySettingState>  {
+base class AvailabilitySettingBloc extends BaseBloc<AvailabilitySettingEvent, AvailabilitySettingState> {
   final CompanyRepository companyRepository;
   final LoadingHandler loadingHandler;
 
   AvailabilitySettingBloc({required this.companyRepository, required this.loadingHandler})
     : super(const AvailabilitySettingState()) {
-    on<SaveAvailability>(_onSaveAvailability);
-    on<UpdateAvailabilityDays>(_onUpdateAvailabilityDays);
+    on<SaveAvailability>(_getAvailability);
+    on<UpdateAvailabilityDays>(_onSaveAvailabilityDays);
     on<ToggleDayAvailability>(_onToggleDayAvailability);
 
     add(const SaveAvailability(availableDays: []));
   }
 
   /// fetch current days available from api
-  Future<void> _onSaveAvailability(SaveAvailability event, Emitter<AvailabilitySettingState> emit) async {
+  Future<void> _getAvailability(SaveAvailability event, Emitter<AvailabilitySettingState> emit) async {
     emit(state.copyWith(loading: true, error: null));
     try {
       var days = await processRequest(
         () {
-          return companyRepository.getAvailabilityDays(state.data);
+          return companyRepository.getAvailabilityDays(request:state.data);
         },
         loadingHandler: loadingHandler.handleLoading,
         throwOnError: true,
+
       );
 
-      Log.error('_getDayList $days');
       emit(state.copyWith(data: days));
       emit(state.copyWith(loading: false, data: days));
     } catch (e, st) {
@@ -45,25 +43,19 @@ base class AvailabilitySettingBloc extends BaseBloc<AvailabilitySettingEvent, Av
   }
 
   /// call set day availability api
-  Future<void> _onUpdateAvailabilityDays(UpdateAvailabilityDays event, Emitter<AvailabilitySettingState> emit) async {
-    emit(state.copyWith(loading: true, error: null));
+  Future<void> _onSaveAvailabilityDays(UpdateAvailabilityDays event, Emitter<AvailabilitySettingState> emit) async {
+    emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
-      final success = await processRequest(
-        () {
-          return companyRepository.updateAvailabilityDays(days: event.activeDays);
-        },
-        loadingHandler: loadingHandler.handleLoading,
-        throwOnError: true,
-      );
+      final result = await processRequest(() {
+        return companyRepository.updateAvailabilityDays(days: event.activeDays);
+      }, loadingHandler: loadingHandler.handleLoading);
 
-      if (success == true) {
-        emit(state.copyWith(loading: false, data: event.activeDays));
-      } else {
-        emit(state.copyWith(loading: false));
+      if (result != null) {
+        emit(state.copyWith(data: event.activeDays, status: ProgressStatus.success(result)));
       }
-    } catch (e, st) {
-      handleError(error, st);
-      emit(state.copyWith(loading: false, error: e));
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
     }
   }
 
@@ -79,5 +71,4 @@ base class AvailabilitySettingBloc extends BaseBloc<AvailabilitySettingEvent, Av
     }
     emit(state.copyWith(data: currentDays));
   }
-
 }

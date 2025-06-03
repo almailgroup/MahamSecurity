@@ -33,9 +33,50 @@ Map<String, dynamic> _$VisitorRequestToJson(VisitorRequest instance) =>
     };
 
 DeleteVisitorRequest _$DeleteVisitorRequestFromJson(
-  Map<String, dynamic> json,
-) => DeleteVisitorRequest(visitorId: json['visitorId'] as String);
+        Map<String, dynamic> json) =>
+    DeleteVisitorRequest(
+      visitorId: json['visitorId'] as String,
+    );
 
 Map<String, dynamic> _$DeleteVisitorRequestToJson(
-  DeleteVisitorRequest instance,
-) => <String, dynamic>{'visitorId': instance.visitorId};
+        DeleteVisitorRequest instance) =>
+    <String, dynamic>{
+      'visitorId': instance.visitorId,
+    };
+
+GuardCheckInRequest _$GuardCheckInRequestFromJson(Map<String, dynamic> json) =>
+    GuardCheckInRequest(
+      schedulingId: json['schedulingId'] as String?,
+      attendanceId: json['attendanceId'] as String?,
+      deviceInfo: json['deviceInfo'] as String,
+      address: json['address'] as String,
+      city: json['city'] as String?,
+      state: json['state'] as String?,
+      country: json['country'] as String,
+      street: json['street'] as String,
+      zipcode: json['zipcode'] as String,
+      countryId: json['countryId'] as String,
+      stateId: json['stateId'] as String?,
+      cityId: json['cityId'] as String?,
+      coordinates: (json['coordinates'] as List<dynamic>)
+          .map((e) => (e as num).toDouble())
+          .toList(),
+    );
+
+Map<String, dynamic> _$GuardCheckInRequestToJson(
+        GuardCheckInRequest instance) =>
+    <String, dynamic>{
+      if (instance.schedulingId case final value?) 'schedulingId': value,
+      if (instance.attendanceId case final value?) 'attendanceId': value,
+      'deviceInfo': instance.deviceInfo,
+      'address': instance.address,
+      if (instance.city case final value?) 'city': value,
+      if (instance.state case final value?) 'state': value,
+      'country': instance.country,
+      'street': instance.street,
+      'zipcode': instance.zipcode,
+      'countryId': instance.countryId,
+      if (instance.stateId case final value?) 'stateId': value,
+      if (instance.cityId case final value?) 'cityId': value,
+      'coordinates': instance.coordinates,
+    };

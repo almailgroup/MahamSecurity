@@ -83,7 +83,7 @@ class Guard {
   final String? name;
   final String? email;
   final String? mobile;
-  final dynamic profileImage;
+  final String? profileImage;
 
   factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
 
@@ -93,7 +93,7 @@ class Guard {
 
   Map<String, dynamic> toJson() => _$GuardToJson(this);
 
-  Guard copyWith({String? id, String? name, String? email, String? mobile, dynamic profileImage}) {
+  Guard copyWith({String? id, String? name, String? email, String? mobile, String? profileImage}) {
     return Guard(
       id: id ?? this.id,
       name: name ?? this.name,

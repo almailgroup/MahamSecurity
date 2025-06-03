@@ -4,7 +4,7 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 final class AssignGuardState extends Equatable with FormzMixin {

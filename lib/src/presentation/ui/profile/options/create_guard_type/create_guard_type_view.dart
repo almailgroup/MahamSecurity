@@ -50,15 +50,19 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
     final ThemeData(:textTheme) = context.theme;
 
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.createGuardType),
+      appBar: CustomAppBar(title: l10n.guardTypeTitle),
       body:
           (list.isEmpty || state.loading)
               ? EmptyStateView<CreateGuardTypeBloc>(
-                loadingWidget: ListView.builder(
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
                   itemCount: 10,
                   physics: const NeverScrollableScrollPhysics(),
                   shrinkWrap: true,
-                  itemBuilder: (_, __) => const GuardTypeShimmer(),
+                  itemBuilder: (_, __) => const GuardTypeItemShimmer(),
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
                 ),
                 onRetry: () => context.read<CreateGuardTypeBloc>().fetchListData(1),
                 placeholder: SafeArea(
@@ -113,29 +117,18 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                                     isActiveBool: list[index].isActive == ActiveStatus.active.value,
                                     data: list[index],
                                     onTapEdit:
-                                        () => context.read<CreateGuardTypeBloc>().createOrUpdateGuardTypeDialog(
+                                        () => createOrUpdateGuardTypeDialog(
                                           context: context,
                                           existingType: list[index],
                                           index: index,
                                         ),
                                     onTapDelete: () {
-
                                       context.pop();
                                       context.read<CreateGuardTypeBloc>().add(
                                         DeleteGuardTypeList(list[index].id ?? ''),
                                       );
-                                      // onDeleteSite(
-                                      //   l10n: l10n,
-                                      //   context: context,
-                                      //   onTap: () {
-                                      //     context.pop();
-                                      //     context.read<CreateGuardTypeBloc>().add(
-                                      //       DeleteGuardTypeList(list[index].id ?? ''),
-                                      //     );
-                                      //   },
-                                      // );
                                     },
-                                    onTapActiveInactive: (newValue) {
+                                    onTapActiveInactive: () {
                                       onActiveInActiveGuardType(
                                         l10n: l10n,
                                         context: context,
@@ -162,7 +155,7 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
 
       floatingActionButton: CommonFloatingButton(
         onPressed: () async {
-          var isRefresh = await context.read<CreateGuardTypeBloc>().createOrUpdateGuardTypeDialog(context: context);
+          var isRefresh = await createOrUpdateGuardTypeDialog(context: context);
           if (isRefresh && context.mounted) {
             context.read<CreateGuardTypeBloc>().add(const RefreshPaginationList());
           }

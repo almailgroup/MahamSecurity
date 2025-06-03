@@ -38,10 +38,7 @@ extension StringExtensions on String {
     int skipNumberCharacter = 0;
     for (final String character in formatCharacters) {
       if (character == '#') {
-        final String numberCharacter = numberCharacters
-            .skip(skipNumberCharacter)
-            .take(1)
-            .first;
+        final String numberCharacter = numberCharacters.skip(skipNumberCharacter).take(1).first;
         buffer.write(numberCharacter);
         skipNumberCharacter++;
       } else {
@@ -73,20 +70,11 @@ extension StringExtensions on String {
 
     if (date.isToday) {
       return "Today";
-    } else if (DateTime
-        .now()
-        .difference(date)
-        .inDays == 1) {
+    } else if (DateTime.now().difference(date).inDays == 1) {
       return "Yesterday";
-    } else if (DateTime
-        .now()
-        .difference(date)
-        .inDays <= 7) {
+    } else if (DateTime.now().difference(date).inDays <= 7) {
       return "Last 7 Days";
-    } else if (DateTime
-        .now()
-        .difference(date)
-        .inDays <= 30) {
+    } else if (DateTime.now().difference(date).inDays <= 30) {
       return "Last 30 Days";
     } else {
       return "Older";
@@ -103,35 +91,14 @@ extension StringExtensions on String {
 
     final DateTime date = DateTime(year, month, day, hour, minute);
 
-    if (DateTime
-        .now()
-        .difference(date)
-        .inMinutes < 1) {
+    if (DateTime.now().difference(date).inMinutes < 1) {
       return "Just Now";
-    } else if (DateTime
-        .now()
-        .difference(date)
-        .inHours < 1) {
-      return "${DateTime
-          .now()
-          .difference(date)
-          .inMinutes}m";
-    } else if (DateTime
-        .now()
-        .difference(date)
-        .inDays < 1) {
-      return "${DateTime
-          .now()
-          .difference(date)
-          .inHours}h";
-    } else if (DateTime
-        .now()
-        .difference(date)
-        .inDays < 30) {
-      return "${DateTime
-          .now()
-          .difference(date)
-          .inDays}d";
+    } else if (DateTime.now().difference(date).inHours < 1) {
+      return "${DateTime.now().difference(date).inMinutes}m";
+    } else if (DateTime.now().difference(date).inDays < 1) {
+      return "${DateTime.now().difference(date).inHours}h";
+    } else if (DateTime.now().difference(date).inDays < 30) {
+      return "${DateTime.now().difference(date).inDays}d";
     } else {
       return date.toLocalString("dd MMM yyyy");
     }
@@ -175,19 +142,21 @@ extension StringExtensions on String {
     return (toLowerCase().endsWith('svg'));
   }
 
-  String  convertToHHmmFormat({required DateFormat inputFormat, required DateFormat outputFormat,}) {
+  String convertToHHmmFormat({required DateFormat inputFormat, required DateFormat outputFormat}) {
     /*  final inputFormat = DateFormat('h:mm a');
     final outputFormat = DateFormat('HH:mm');*/
     final dateTime = inputFormat.parse(this);
     return outputFormat.format(dateTime);
   }
+
+  TimeOfDay get parseTimeOfDay {
+    final dateTime = DateFormat.jm().parse(this);
+    return TimeOfDay.fromDateTime(dateTime);
+  }
 }
 
 extension NullableStringExtensions on String? {
-  bool get isNullOrEmpty =>
-      this
-          ?.trim()
-          .isEmpty ?? true;
+  bool get isNullOrEmpty => this?.trim().isEmpty ?? true;
 
   int toInt() {
     return this == null ? 0 : int.tryParse(this!) ?? 0;

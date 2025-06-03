@@ -19,17 +19,35 @@ class LeaveSettingResponse extends Equatable {
 }
 
 @JsonSerializable()
-class LeaveData extends Equatable {
-  const LeaveData({this.annualPaidLeave, this.annualCompOffsLeave, this.annualFloaterLeave});
+class LeaveData {
+  LeaveData({
+    this.allowed,
+    this.remaining,
+  });
 
-  final double? annualPaidLeave;
-  final double? annualCompOffsLeave;
-  final double? annualFloaterLeave;
-
-  @override
-  List<Object?> get props => [annualPaidLeave, annualCompOffsLeave, annualFloaterLeave];
+  final LeaveDataMetaData? allowed;
+  final LeaveDataMetaData? remaining;
 
   factory LeaveData.fromJson(Map<String, dynamic> json) => _$LeaveDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$LeaveDataToJson(this);
+
+}
+
+@JsonSerializable()
+class LeaveDataMetaData {
+  LeaveDataMetaData({
+    required this.annualPaidLeave,
+    required this.annualCompOffsLeave,
+    required this.annualFloaterLeave,
+  });
+
+  final double? annualPaidLeave;
+  final int? annualCompOffsLeave;
+  final int? annualFloaterLeave;
+
+  factory LeaveDataMetaData.fromJson(Map<String, dynamic> json) => _$LeaveDataMetaDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$LeaveDataMetaDataToJson(this);
+
 }

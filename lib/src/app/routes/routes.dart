@@ -3,9 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/add_instruction_view.dart';
@@ -202,6 +202,12 @@ class AppRoutes with ChangeNotifier {
                     builder: (context, state) => const AttendanceView(),
                     routes: [
                       GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
+
+                      ///create manual attendance view
+                      GoRoute(
+                        path: 'create-manual-attendance',
+                        builder: (context, state) => const AddManualAttendanceView(),
+                      ),
                     ],
                   ),
 
@@ -487,9 +493,9 @@ class AppRoutes with ChangeNotifier {
                   GoRoute(
                     path: 'add-leave-policy',
                     builder: (context, state) {
-                      LeaveRequest? data;
-                      if (state.extra is LeaveRequest?) {
-                        data = state.extra as LeaveRequest?;
+                      LeavePolicyRequest? data;
+                      if (state.extra is LeavePolicyRequest?) {
+                        data = state.extra as LeavePolicyRequest?;
                       }
                       return AddLeavePolicyView(args: data);
                     },

@@ -1,34 +1,66 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/repository/leave_repository.dart';
+import 'package:security_saas/src/data/services/network/request/leave_request.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 import 'apply_leave_state.dart';
 
 base class LeaveCubit extends BaseCubit<LeaveState> {
   LeaveCubit({
-    // required LeaveRepository visitorRepository,
     required LoadingHandler loadingHandler,
     required UserRepository userRepository,
-  }) : /*_visitorRepository = visitorRepository,*/
-       _userRepository = userRepository,
+    required LeaveRepository leaveRepository,
+  }) : _userRepository = userRepository,
+       _leaveRepository = leaveRepository,
 
        _loadingHandler = loadingHandler,
        super(
-         LeaveState(
-           fromCustomHalfDay: HalfLeaveOption.firstHalf.title,
-           toCustomHalfDay: HalfLeaveOption.secondHalf.title,
-         ),
+         LeaveState(fromCustomHalfDay: LeaveOptions.firstHalf.title, toCustomHalfDay: LeaveOptions.secondHalf.title),
        );
 
-  // final LeaveRepository _visitorRepository;
   final UserRepository _userRepository;
+  final LeaveRepository _leaveRepository;
   final LoadingHandler _loadingHandler;
+
+  Future<void> getAvailableLeaves() async {
+    try {
+      final result = await processRequest(
+        _leaveRepository.getAvailableLeaves,
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(leaveTypeData: result));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
 
   void onLeaveTypeChanged(String value) {
     emit(state.copyWith(leaveType: ExtraInput.dirty(value)));
+  }
+
+  void initDailyDurations(DateTime start, DateTime end) {
+    final days = getDateRange(start, end);
+    final defaultMap = {for (final day in days) day: LeaveOptions.fullDay.title};
+    emit(state.copyWith(dailyDurations: defaultMap));
+  }
+
+  List<DateTime> getDateRange(DateTime start, DateTime end) {
+    return List.generate(end.difference(start).inDays + 1, (i) => DateTime(start.year, start.month, start.day + i));
+  }
+
+  void updateDailyDuration(DateTime date, String value) {
+    final updated = Map<DateTime, String>.from(state.dailyDurations)..[date] = value;
+    emit(state.copyWith(dailyDurations: updated));
+    recalculateLeaveDaysCount();
   }
 
   void onNoteChanged(String value) {
@@ -63,6 +95,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   void setStartDate(DateTime date) {
     emit(state.copyWith(startDate: ExtraInput.dirty(date.toString())));
+    initDailyDurations(DateTime.parse(state.startDate.value), date);
   }
 
   void setLeaveDaysCount(double days) {
@@ -71,24 +104,9 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   void setEndDate(DateTime date, double days) {
     emit(state.copyWith(endDate: ExtraInput.dirty(date.toString()), leaveDaysCount: days));
+    initDailyDurations(DateTime.parse(state.startDate.value), date);
   }
 
-  /*void onSelectedIndexChanged(int value) {
-    if (value == LeaveType.fullDay.value) {
-      final days = calculateDaysBetween(state.startDate.value, state.endDate.value);
-      emit(state.copyWith(leaveDaysCount: days.toDouble()));
-    }
-    if (state.leaveDaysCount == 1 && value == LeaveType.custom.value) {
-      emit(state.copyWith(leaveDaysCount: 0.5));
-    }
-    emit(
-      state.copyWith(
-        selectedIndex: value,
-        fromCustomHalfDay: HalfLeaveOption.firstHalf.title,
-        toCustomHalfDay: HalfLeaveOption.secondHalf.title,
-      ),
-    );
-  }*/
   void onSelectedIndexChanged(int value) {
     double newLeaveDaysCount = state.leaveDaysCount;
     String fromHalfDay = state.fromCustomHalfDay;
@@ -104,8 +122,8 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     }
 
     // Always reset half-day options when changing leave type
-    fromHalfDay = HalfLeaveOption.firstHalf.title;
-    toHalfDay = HalfLeaveOption.secondHalf.title;
+    fromHalfDay = LeaveOptions.firstHalf.title;
+    toHalfDay = LeaveOptions.secondHalf.title;
 
     // Single state emission with all changes
     emit(
@@ -118,54 +136,18 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     );
   }
 
-  void onFromHalfDayChanged(String value) {
-    if (state.fromCustomHalfDay == value) return;
+  void recalculateLeaveDaysCount() {
+    final count = state.dailyDurations.entries.fold<double>(0.0, (sum, entry) {
+      final type = entry.value;
+      if (type == LeaveOptions.fullDay.title) return sum + 1.0;
+      if (type == LeaveOptions.firstHalf.title || type == LeaveOptions.secondHalf.title) return sum + 0.5;
+      return sum;
+    });
 
-    final bool isChangingToFirstHalf = value == HalfLeaveOption.firstHalf.title;
-    final double daysAdjustment = isChangingToFirstHalf ? 0.5 : -0.5;
-
-    // When changing to first half, check if we need to add 0.5 days
-    if (isChangingToFirstHalf) {
-      final days = calculateDaysBetween(state.startDate.value, state.endDate.value);
-      if (state.leaveDaysCount < days) {
-        emit(state.copyWith(fromCustomHalfDay: value, leaveDaysCount: state.leaveDaysCount + daysAdjustment));
-        return;
-      }
-    } else {
-      // When changing from first half, subtract 0.5 days
-      emit(state.copyWith(fromCustomHalfDay: value, leaveDaysCount: state.leaveDaysCount + daysAdjustment));
-      return;
-    }
-
-    // If we just need to update half day without count changes
-    emit(state.copyWith(fromCustomHalfDay: value));
-  }
-
-  void onToHalfDayChanged(String value) {
-    if (state.toCustomHalfDay == value) return;
-
-    final bool isChangingToSecondHalf = value == HalfLeaveOption.secondHalf.title;
-    final double daysAdjustment = isChangingToSecondHalf ? 0.5 : -0.5;
-
-    // When changing to second half, check if we need to add 0.5 days
-    if (isChangingToSecondHalf) {
-      final days = calculateDaysBetween(state.startDate.value, state.endDate.value);
-      if (state.leaveDaysCount < days) {
-        emit(state.copyWith(toCustomHalfDay: value, leaveDaysCount: state.leaveDaysCount + daysAdjustment));
-        return;
-      }
-    } else {
-      // When changing from second half, subtract 0.5 days
-      emit(state.copyWith(toCustomHalfDay: value, leaveDaysCount: state.leaveDaysCount + daysAdjustment));
-      return;
-    }
-
-    // If we just need to update half day without count changes
-    emit(state.copyWith(toCustomHalfDay: value));
+    emit(state.copyWith(leaveDaysCount: count));
   }
 
   Future<void> uploadLeaveDocuments(List<dynamic> paths, {bool isEdit = false}) async {
-    // emit(state.copyWith(loadingStatus: const ProgressStatus.processing()));
     try {
       final result = await processRequest(
         () => _userRepository.uploadMultipleFiles(files: paths, type: 'document'),
@@ -174,32 +156,55 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
       if (result != null) {
         emit(state.copyWith(leaveDocument: result));
-        // updateProfile(result.first.path);
       }
     } catch (error, stackTrace) {
-      // emit(state.copyWith(loadingStatus: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }
 
   Future<void> submitEntry() async {
     if (state.isNotValid) return;
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+
     if (state.selectImageList.isNotEmpty) {
       final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
       await uploadLeaveDocuments(uploadList);
     }
-    /* await handleLoading(
-      handler: _loadingHandler,
-      emit: emit,
-      future: () async {
-        final visitorData = LeaveData(
 
-        );
-        await _visitorRepository.submitLeave(visitorData);
-        return visitorData;
-      },
-      onSuccess: (data) => state.copyWith(status: ProgressStatus.success(data)),
-      onFailure: (e) => state.copyWith(status: ProgressStatus.failure(e)),
-    );*/
+    final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
+
+    final leaveDate = convertMapToLeaveDates(state.dailyDurations);
+    Log.debug('Leave Date ${leaveDate[0].date?.toLocalString('yyyy-MM-dd')} ${leaveDate[0].durationType}');
+    try {
+      final result = await processRequest(
+        () => _leaveRepository.applyLeave(
+          leaveType: matchedLeaveType.value,
+          leaveDate: leaveDate,
+          reason: state.note.value,
+          attachments: state.leaveDocument ?? [],
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+
+  List<LeaveDate> convertMapToLeaveDates(Map<DateTime, String> map) {
+    return map.entries.map((entry) {
+      final date = entry.key;
+      final durationLabel = entry.value;
+
+      final matchingOption = LeaveOptions.values.firstWhere(
+        (e) => e.title == durationLabel,
+        orElse: () => LeaveOptions.fullDay,
+      );
+
+      return LeaveDate(date: date, durationType: matchingOption.value);
+    }).toList();
   }
 }

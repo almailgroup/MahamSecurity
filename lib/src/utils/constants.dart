@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
 abstract interface class AppConstants {
@@ -30,6 +31,25 @@ abstract interface class AppConstants {
 
   static const String playStoreDeepLink = '';
   static const String appStoreDeepLink = '';
+
+  static Future<String?> get getDeviceUniqueName async {
+    String? deviceIdentifier = '';
+    DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
+
+    if (kIsWeb) {
+      WebBrowserInfo webInfo = await deviceInfo.webBrowserInfo;
+      deviceIdentifier = '${webInfo.browserName.name} - ${webInfo.userAgent}';
+    } else {
+      if (Platform.isAndroid) {
+        AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        deviceIdentifier = '${androidInfo.manufacturer}${androidInfo.model}';
+      } else if (Platform.isIOS) {
+        IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        deviceIdentifier = '${iosInfo.name}${iosInfo.model}';
+      }
+    }
+    return deviceIdentifier;
+  }
 
   static String googleMapKey =
       kIsWeb

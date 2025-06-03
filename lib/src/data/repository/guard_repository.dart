@@ -181,8 +181,6 @@ final class GuardRepository extends BaseRepository {
   Future<bool> createVisitor({
     required String name,
     required String mobile,
-    // required String checkIn,
-    // required String checkOut,
     required String vehicleNo,
     required int purpose,
     String? notes,
@@ -190,16 +188,7 @@ final class GuardRepository extends BaseRepository {
   }) async {
     try {
       await _apiClientService.addVisitor(
-        VisitorRequest(
-          name: name,
-          mobile: mobile,
-          // checkIn: checkIn,
-          // checkOut: checkOut,
-          vehicleNo: vehicleNo,
-          purpose: purpose,
-          notes: notes,
-          site: site,
-        ),
+        VisitorRequest(name: name, mobile: mobile, vehicleNo: vehicleNo, purpose: purpose, notes: notes, site: site),
       );
       return true;
     } catch (error, stackTrace) {
@@ -257,6 +246,80 @@ final class GuardRepository extends BaseRepository {
   Future<void> deleteVisitor({required String visitorId}) async {
     try {
       await _apiClientService.deleteVisitor(DeleteVisitorRequest(visitorId: visitorId));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<GuardCheckInResponse> guardCheckIn({
+    required String schedulingId,
+    required String deviceInfo,
+    required String address,
+    required String countryId,
+    required String country,
+    required String street,
+    required List<double> coordinates,
+    required String zipcode,
+    String? city,
+    String? state,
+    String? cityId,
+    String? stateId,
+  }) async {
+    try {
+      final result = await _apiClientService.guardCheckIn(
+        GuardCheckInRequest(
+          countryId: countryId,
+          country: country,
+          address: address,
+          street: street,
+          coordinates: coordinates,
+          zipcode: zipcode,
+          deviceInfo: deviceInfo,
+          schedulingId: schedulingId,
+          city: city,
+          state: state,
+          cityId: cityId,
+          stateId: stateId,
+        ),
+      );
+      return result;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> guardCheckOut({
+    required String attendanceId,
+    required String deviceInfo,
+    required String address,
+    required String countryId,
+    required String country,
+    required String street,
+    required List<double> coordinates,
+    required String zipcode,
+    String? city,
+    String? state,
+    String? cityId,
+    String? stateId,
+  }) async {
+    try {
+      await _apiClientService.guardCheckOut(
+        GuardCheckInRequest(
+          countryId: countryId,
+          country: country,
+          address: address,
+          street: street,
+          coordinates: coordinates,
+          zipcode: zipcode,
+          deviceInfo: deviceInfo,
+          attendanceId: attendanceId,
+          city: city,
+          state: state,
+          cityId: cityId,
+          stateId: stateId,
+        ),
+      );
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

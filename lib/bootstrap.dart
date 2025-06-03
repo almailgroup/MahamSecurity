@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:security_saas/src/data/repository/attendance_repository.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/repository/instruction_repository.dart';
+import 'package:security_saas/src/data/repository/leave_repository.dart';
 import 'package:security_saas/src/data/repository/setting_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -92,6 +94,18 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
             RepositoryProvider(
               create: (context) {
                 return SettingRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return AttendanceRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return LeaveRepository(apiClientService: dependencyHelper.get());
               },
               dispose: (value) => value.dispose(),
             ),

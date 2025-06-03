@@ -7,12 +7,16 @@ part of 'shifting.dart';
 // **************************************************************************
 
 DeleteShiftingRequest _$DeleteShiftingRequestFromJson(
-  Map<String, dynamic> json,
-) => DeleteShiftingRequest(shiftingId: json['shiftingId'] as String);
+        Map<String, dynamic> json) =>
+    DeleteShiftingRequest(
+      shiftingId: json['shiftingId'] as String,
+    );
 
 Map<String, dynamic> _$DeleteShiftingRequestToJson(
-  DeleteShiftingRequest instance,
-) => <String, dynamic>{'shiftingId': instance.shiftingId};
+        DeleteShiftingRequest instance) =>
+    <String, dynamic>{
+      'shiftingId': instance.shiftingId,
+    };
 
 ShiftingRequest _$ShiftingRequestFromJson(Map<String, dynamic> json) =>
     ShiftingRequest(

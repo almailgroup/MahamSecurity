@@ -7,12 +7,12 @@ part of 'auth.dart';
 // **************************************************************************
 
 LoginRequest _$LoginRequestFromJson(Map<String, dynamic> json) => LoginRequest(
-  type: (json['type'] as num).toInt(),
-  email: json['email'] as String,
-  password: json['password'] as String,
-  pushToken: json['pushToken'] as String?,
-  deviceId: json['deviceId'] as String?,
-);
+      type: (json['type'] as num).toInt(),
+      email: json['email'] as String,
+      password: json['password'] as String,
+      pushToken: json['pushToken'] as String?,
+      deviceId: json['deviceId'] as String?,
+    );
 
 Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
     <String, dynamic>{
@@ -24,31 +24,38 @@ Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
     };
 
 ForgotPasswordRequest _$ForgotPasswordRequestFromJson(
-  Map<String, dynamic> json,
-) => ForgotPasswordRequest(
-  email: json['email'] as String?,
-  type: (json['type'] as num?)?.toInt() ?? 1,
-  mobile: json['mobile'] as String?,
-);
+        Map<String, dynamic> json) =>
+    ForgotPasswordRequest(
+      email: json['email'] as String?,
+      type: (json['type'] as num?)?.toInt() ?? 1,
+      mobile: json['mobile'] as String?,
+    );
 
 Map<String, dynamic> _$ForgotPasswordRequestToJson(
-  ForgotPasswordRequest instance,
-) => <String, dynamic>{
-  'email': instance.email,
-  'mobile': instance.mobile,
-  'type': instance.type,
-};
+        ForgotPasswordRequest instance) =>
+    <String, dynamic>{
+      'email': instance.email,
+      'mobile': instance.mobile,
+      'type': instance.type,
+    };
 
 RemoveProfilePictureRequest _$RemoveProfilePictureRequestFromJson(
-  Map<String, dynamic> json,
-) => RemoveProfilePictureRequest(filepath: json['filepath'] as String);
+        Map<String, dynamic> json) =>
+    RemoveProfilePictureRequest(
+      filepath: json['filepath'] as String,
+    );
 
 Map<String, dynamic> _$RemoveProfilePictureRequestToJson(
-  RemoveProfilePictureRequest instance,
-) => <String, dynamic>{'filepath': instance.filepath};
+        RemoveProfilePictureRequest instance) =>
+    <String, dynamic>{
+      'filepath': instance.filepath,
+    };
 
-DeleteGuard _$DeleteGuardFromJson(Map<String, dynamic> json) =>
-    DeleteGuard(guardId: json['guardId'] as String);
+DeleteGuard _$DeleteGuardFromJson(Map<String, dynamic> json) => DeleteGuard(
+      guardId: json['guardId'] as String,
+    );
 
 Map<String, dynamic> _$DeleteGuardToJson(DeleteGuard instance) =>
-    <String, dynamic>{'guardId': instance.guardId};
+    <String, dynamic>{
+      'guardId': instance.guardId,
+    };

@@ -160,13 +160,13 @@ class _SecurityVisitorListView extends StatelessWidget {
       floatingActionButton: CommonFloatingButton(
         onPressed: () async {
           final value = await context.read<VisitorListBloc>().getRunningSchedule();
-          if (value.site?.id != null && context.mounted) {
+          if (value?.site?.id != null && context.mounted) {
             context
                 .push(
                   '${context.currentPath}/visitor-entry',
                   extra: AddVisitorArgs(
                     moduleType: VisitorType.add.value,
-                    visitorId: value.site?.id,
+                    visitorId: value?.site?.id,
                     checkIn: DateTime.now().toLocal(),
                     checkOut: DateTime.now().toLocal(),
                   ),

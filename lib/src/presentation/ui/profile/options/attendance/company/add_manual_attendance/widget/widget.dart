@@ -1,0 +1,304 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_event.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/add_manual_attendance/logic/add_manual_attendance_state.dart';
+import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs.dart';
+
+class AddManualAttendanceForm extends StatefulWidget {
+  const AddManualAttendanceForm({super.key});
+
+  @override
+  State<AddManualAttendanceForm> createState() => _AddManualAttendanceFormState();
+}
+
+class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
+  late final TextEditingController _dateController;
+  late final TextEditingController _checkInTimeController;
+  late final TextEditingController _checkOutTimeController;
+
+  late final FocusNode _scheduleFocusNode;
+  late final FocusNode _dateFocusNode;
+  late final FocusNode _checkInTimeFocusNode;
+  late final FocusNode _checkOutTimeFocusNode;
+
+  @override
+  void initState() {
+    _dateController = TextEditingController();
+    _checkInTimeController = TextEditingController();
+    _checkOutTimeController = TextEditingController();
+
+    _scheduleFocusNode = FocusNode();
+    _dateFocusNode = FocusNode();
+    _checkInTimeFocusNode = FocusNode();
+    _checkOutTimeFocusNode = FocusNode();
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _dateController.dispose();
+    _checkInTimeController.dispose();
+    _checkOutTimeController.dispose();
+
+    _scheduleFocusNode.dispose();
+    _dateFocusNode.dispose();
+    _checkInTimeFocusNode.dispose();
+    _checkOutTimeFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+    return AutofillGroup(
+      child: Column(
+        children: [
+          InputFieldDecoration(
+            labelText: l10n.guard,
+            child: BlocSelector<
+              AddManualAttendanceBloc,
+              AddManualAttendanceState,
+              ({ExtraInput guard, List<GuardResponseData> guardList})
+            >(
+              selector: (state) => (guard: state.guard, guardList: state.guardList),
+              builder: (context, value) {
+                final guard = value.guard;
+                final guardList =
+                    value.guardList
+                        .where((e) => e.isActive == ActiveStatus.active.value)
+                        .map((e) => e.name ?? '')
+                        .toList();
+                return CustomDropDown(
+                  key: ValueKey(guardList),
+                  items: guardList,
+                  noDataText: l10n.noGuardAvailable,
+                  value: guard.value,
+                  onChanged: (value) {
+                    _scheduleFocusNode.requestFocus();
+                    context.read<AddManualAttendanceBloc>().add(ChangeGuard(value: value ?? ''));
+                  },
+                  hintText: l10n.selectGuard,
+                );
+              },
+            ),
+          ),
+          InputFieldDecoration(
+            labelText: l10n.schedule,
+            child: BlocSelector<
+              AddManualAttendanceBloc,
+              AddManualAttendanceState,
+              ({ScheduleResponseData? scheduling, List<ScheduleResponseData> schedulingList, ExtraInput guard})
+            >(
+              selector:
+                  (state) => (
+                    scheduling: state.selectSchedule,
+                    schedulingList: state.schedulingList,
+                    guard: state.guard,
+                  ),
+              builder: (context, value) {
+                final scheduling = value.scheduling;
+                final schedulingList = value.schedulingList.where((e) => e.isCancel == CancelStatus.no.value).toList();
+                return CustomDropDown<ScheduleResponseData>(
+                  key: ValueKey(schedulingList),
+                  items: schedulingList,
+                  noDataText: value.guard.isValid ? l10n.noSchedulingAvailable : l10n.selectGuardFirst,
+                  value: scheduling,
+                  onChanged: (value) {
+                    _dateFocusNode.requestFocus();
+                    context.read<AddManualAttendanceBloc>().add(ChangeSchedule(value: value));
+                  },
+                  hintText: l10n.selectScheduling,
+                  focus: _scheduleFocusNode,
+                  itemModel:
+                      (e) =>
+                          e != null && e != const ScheduleResponseData()
+                              ? '${e.site?.name ?? ''} (${e.shift?.shiftName ?? ''} / ${e.shift?.startTime ?? ''}-${e.shift?.endTime ?? ''})'
+                              : '',
+                );
+              },
+            ),
+          ),
+
+          /// date
+          InputFieldDecoration(
+            labelText: l10n.date,
+            child: BlocSelector<AddManualAttendanceBloc, AddManualAttendanceState, ExtraInput>(
+              selector: (state) => state.selectDate,
+              builder: (context, dateOfBirth) {
+                return CommonTextField(
+                  controller: _dateController,
+                  focusNode: _dateFocusNode,
+                  hintText: l10n.selectDate,
+                  readOnly: true,
+                  suffixIcon: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    await pickDate(
+                      context: context,
+                      controller: _dateController,
+                      maxSelectableDate: DateTime.now(),
+                      onChanged: (date) {
+                        final cubit = context.read<AddManualAttendanceBloc>();
+                        cubit.add(ChangeDate(value: date));
+                        _checkInTimeFocusNode.requestFocus();
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          const Gap(Spacing.small),
+
+          /// check in - out time
+          IntrinsicHeight(
+            child: BlocSelector<
+              AddManualAttendanceBloc,
+              AddManualAttendanceState,
+              ({ExtraInput checkInTime, ExtraInput checkOutTime})
+            >(
+              selector: (state) => (checkInTime: state.checkInTime, checkOutTime: state.checkOutTime),
+              builder: (context, state) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: InputFieldDecoration(
+                        labelText: l10n.checkinTime,
+                        child: CommonTextField(
+                          controller: _checkInTimeController,
+                          readOnly: true,
+                          onTap:
+                              () => _onPickTime(
+                                context: context,
+                                timeController: _checkInTimeController,
+                                type: CheckTimeType.checkIn,
+                              ),
+                          hintText: l10n.selectTime,
+                          suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnClock, size: 20),
+                        ),
+                      ),
+                    ),
+                    const Gap(Spacing.small),
+                    Expanded(
+                      child: IgnorePointer(
+                        ignoring: state.checkInTime.value.isNullOrEmpty,
+                        child: InputFieldDecoration(
+                          labelText: l10n.checkoutTime,
+                          child: CommonTextField(
+                            controller: _checkOutTimeController,
+                            readOnly: true,
+                            onTap:
+                                () => _onPickTime(
+                                  context: context,
+                                  timeController: _checkOutTimeController,
+                                  type: CheckTimeType.checkOut,
+                                ),
+                            hintText: l10n.selectTime,
+                            suffixIcon: const SvgImageFromAsset.square(SvgIcons.icnClock, size: 20),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> pickDate({
+    required BuildContext context,
+    required TextEditingController controller,
+    required void Function(String formattedDate) onChanged,
+    DateTime? minSelectableDate,
+    DateTime? maxSelectableDate,
+  }) async {
+    final today = DateTime.now();
+
+    final defaultLastDate = DateTime.now();
+
+    final firstDate = minSelectableDate ?? DateTime(DateTime.now().year - 2, 1, 1);
+    final lastDate = maxSelectableDate ?? defaultLastDate;
+
+    DateTime initialDate;
+    if (controller.text.isNotEmpty) {
+      try {
+        initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
+      } catch (_) {
+        initialDate = today;
+      }
+    } else {
+      initialDate = today;
+    }
+
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
+
+    final DateTime? dateTime = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+    );
+
+    if (dateTime != null) {
+      final formattedDate = dateTime.dateFormat('yyyy-MM-dd');
+      controller.text = formattedDate;
+
+      if (context.mounted) {
+        onChanged(formattedDate);
+      }
+    }
+  }
+
+  Future<void> _onPickTime({
+    required BuildContext context,
+    required TextEditingController timeController,
+    required CheckTimeType type,
+  }) async {
+    final cubit = context.read<AddManualAttendanceBloc>();
+    await onTimePickerOpen(context).then((value) {
+      if (value == null) return;
+      DateTime now = DateTime.now();
+      if (type == CheckTimeType.checkOut) {
+        final tempVal = cubit.state.checkInTime.value.parseTimeOfDay;
+        final tempVal2 = value;
+
+        if (tempVal.hour > tempVal2.hour && context.mounted) {
+          return showErrorMessage(context: context, content: AppLocalizations.of(context).checkOutLowerDes);
+        }
+      } else if (!cubit.state.checkOutTime.value.isNullOrEmpty) {
+        final tempVal = value;
+        final tempVal2 = cubit.state.checkOutTime.value.parseTimeOfDay;
+
+        if (tempVal.hour > tempVal2.hour && context.mounted) {
+          return showErrorMessage(context: context, content: AppLocalizations.of(context).checkInGreaterDes);
+        }
+      }
+
+      DateTime timePickedDateTime = DateTime(now.year, now.month, now.day, value.hour, value.minute);
+      timeController.text = DateFormat('hh:mm a').format(timePickedDateTime);
+      if (context.mounted) {
+        context.read<AddManualAttendanceBloc>().add(ChangeCheckTime(value: timeController.text, type: type));
+      }
+    });
+  }
+}

@@ -7,6 +7,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
@@ -19,13 +20,38 @@ import 'package:security_saas/src/presentation/ui/home/security/logic/home_event
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_state.dart';
 import 'package:security_saas/src/presentation/ui/home/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
+  void _onStatusChanged(BuildContext context, HomeState state) {
+    if (state.status case ProgressStatusSuccess<bool>()) {
+      Log.debug('info======>checkIn');
+      context.read<HomeBloc>().add(const LogsList());
+      context.read<HomeBloc>().add(const CheckInEvent());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (context) => HomeBloc()..add(const CurrentLocation()), child: const _HomeView());
+    return BlocProvider(
+      create:
+          (context) =>
+              HomeBloc(
+                  guardRepository: RepositoryProvider.of(context),
+                  loadingHandler: LoadingDialogHandler(context: context),
+                  commonRepository: RepositoryProvider.of(context),
+                )
+                ..add(const CurrentLocation())
+                ..add(const RunningSchedule()),
+      child: BlocListener<HomeBloc, HomeState>(
+        listener: _onStatusChanged,
+        listenWhen: (previous, current) => previous.status != current.status,
+        child: const _HomeView(),
+      ),
+    );
   }
 }
 
@@ -189,8 +215,11 @@ class _HomeViewState extends State<_HomeView> {
                                   context,
                                   onTap: () {
                                     context.pop();
-                                    context.read<HomeBloc>().add(const LogsList());
-                                    context.read<HomeBloc>().add(const CheckInEvent());
+                                    if (!state.isCheckIn) {
+                                      context.read<HomeBloc>().add(const GuardCheckIn());
+                                    } else {
+                                      context.read<HomeBloc>().add(const GuardCheckOut());
+                                    }
                                   },
                                   isCheckIn: state.isCheckIn,
                                 ),

@@ -3,7 +3,6 @@ import 'package:security_saas/src/data/services/network/response/document_respon
 
 part 'guard_response_data.g.dart';
 
-
 @JsonSerializable()
 class GuardResponseData {
   GuardResponseData({
@@ -68,7 +67,6 @@ class GuardResponseData {
       guardDocuments: guardDocuments ?? this.guardDocuments,
     );
   }
-
 }
 
 @JsonSerializable()
@@ -92,7 +90,6 @@ class Address {
   factory Address.fromJson(Map<String, dynamic> json) => _$AddressFromJson(json);
 
   Map<String, dynamic> toJson() => _$AddressToJson(this);
-
 }
 
 @JsonSerializable()
@@ -110,23 +107,17 @@ class Guard {
   final DateTime? dateOfBirth;
   final String? height;
   final String? weight;
-
   final DateTime? joinDate;
   final String? notes;
 
   factory Guard.fromJson(Map<String, dynamic> json) => _$GuardFromJson(json);
 
   Map<String, dynamic> toJson() => _$GuardToJson(this);
-
 }
 
 @JsonSerializable()
 class GuardType {
-  GuardType({
-    required this.id,
-    required this.title,
-    required this.isActive,
-  });
+  GuardType({required this.id, required this.title, required this.isActive});
 
   @JsonKey(name: '_id')
   final String? id;
@@ -137,16 +128,23 @@ class GuardType {
 
   Map<String, dynamic> toJson() => _$GuardTypeToJson(this);
 
-  GuardType copyWith({
-    String? id,
-    String? title,
-    int? isActive,
-  }) {
-    return GuardType(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      isActive: isActive ?? this.isActive,
-    );
+  GuardType copyWith({String? id, String? title, int? isActive}) {
+    return GuardType(id: id ?? this.id, title: title ?? this.title, isActive: isActive ?? this.isActive);
   }
+}
 
+@JsonSerializable()
+class GuardCheckInResponse {
+  GuardCheckInResponse({required this.id});
+
+  @JsonKey(name: '_id')
+  final String? id;
+
+  factory GuardCheckInResponse.fromJson(Map<String, dynamic> json) => _$GuardCheckInResponseFromJson(json);
+
+  Map<String, dynamic> toJson() => _$GuardCheckInResponseToJson(this);
+
+  GuardCheckInResponse copyWith({String? id}) {
+    return GuardCheckInResponse(id: id ?? this.id);
+  }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/menu_list.dart';
@@ -33,7 +33,7 @@ class _LeavePolicyView extends StatelessWidget {
         onTap:
             () => context.push(
               '${context.currentPath}/add-leave-policy',
-              extra: LeaveRequest(leaveType: LeavePolicy.paid.value),
+              extra: LeavePolicyRequest(leaveType: LeavePolicy.paid.value),
             ),
       ),
       MenuListWidget(
@@ -42,7 +42,7 @@ class _LeavePolicyView extends StatelessWidget {
         onTap:
             () => context.push(
               '${context.currentPath}/add-leave-policy',
-              extra: LeaveRequest(leaveType: LeavePolicy.unpaid.value),
+              extra: LeavePolicyRequest(leaveType: LeavePolicy.unpaid.value),
             ),
       ),
       MenuListWidget(
@@ -51,7 +51,7 @@ class _LeavePolicyView extends StatelessWidget {
         onTap:
             () => context.push(
               '${context.currentPath}/add-leave-policy',
-              extra: LeaveRequest(leaveType: LeavePolicy.compOff.value),
+              extra: LeavePolicyRequest(leaveType: LeavePolicy.compOff.value),
             ),
       ),
       MenuListWidget(
@@ -60,7 +60,7 @@ class _LeavePolicyView extends StatelessWidget {
         onTap:
             () => context.push(
               '${context.currentPath}/add-leave-policy',
-              extra: LeaveRequest(leaveType: LeavePolicy.floater.value),
+              extra: LeavePolicyRequest(leaveType: LeavePolicy.floater.value),
             ),
       ),
     ];

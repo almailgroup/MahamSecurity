@@ -1,6 +1,7 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
@@ -8,6 +9,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/create_guard_type/logic/create_guard_type_bloc.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class GuardTypeItemShimmer extends StatelessWidget {
@@ -18,24 +20,32 @@ class GuardTypeItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const TransparentCard(
-          shape: BorderRadius.all(RadiusValues.medium),
-          margin: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-          child: ListTile(
-            leading: IconShimmer(),
-            contentPadding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-            titleAlignment: ListTileTitleAlignment.titleHeight,
-            title: TextShimmer(),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextShimmer(width: 100),
-                Gap(Spacing.xSmall),
-                TextShimmer(width: 140),
-                Gap(Spacing.xSmall),
-                TextShimmer(width: 120),
-              ],
-            ),
+        child: const CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(Spacing.normal),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Row(children: [IconShimmer(size: 40), Gap(Spacing.normal), TextShimmer(width: 100)]),
+                    ),
+                    TextShimmer(width: 70),
+                  ],
+                ),
+              ),
+              CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(child: Center(child: TextShimmer(width: 50))),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -63,27 +73,6 @@ class SliverGuardTypeList extends StatelessWidget {
   }
 }
 
-class GuardTypeList extends StatelessWidget {
-  const GuardTypeList({super.key, required this.itemCount, required this.itemBuilder});
-
-  final int itemCount;
-  final NullableIndexedWidgetBuilder itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: ListView.separated(
-        padding: const EdgeInsetsDirectional.only(top: Spacing.large),
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, index) => const Gap(Spacing.large),
-      ),
-    );
-  }
-}
-
 class GuardTypeView extends StatelessWidget {
   const GuardTypeView({
     super.key,
@@ -99,7 +88,7 @@ class GuardTypeView extends StatelessWidget {
 
   final GuardType data;
   final VoidCallback onTapEdit;
-  final void Function(bool newValue) onTapActiveInactive;
+  final VoidCallback onTapActiveInactive;
   final VoidCallback onTapDelete;
   final bool isActiveBool;
 
@@ -109,103 +98,135 @@ class GuardTypeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Spacing.medium),
-      child: Slidable(
-        endActionPane: ActionPane(
-          motion: const ScrollMotion(),
-          dragDismissible: false,
-          extentRatio: 0.25,
-          children: [
-            SlidableAction(
-              onPressed: (_) async {
-                if (!isActiveBool) {
-                  showErrorMessage(context: context, content: l10n.pleaseActiveGuardTypeToDelete);
-                  context.pop();
-                  return;
-                }
-                await onDeleteSite(l10n: l10n, context: context, onTap: onTapDelete);
-              },
-              backgroundColor: context.colorScheme.error,
-              foregroundColor: context.colorScheme.onPrimary,
-
-              label: l10n.delete,
-              spacing: 4,
-              padding: const EdgeInsets.all(Spacing.xSmall),
-              borderRadius: const BorderRadius.only(topRight: Radius.circular(12), bottomRight: Radius.circular(12)),
-            ),
-            const Gap(Spacing.large),
-          ],
-        ),
-        child: Card(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Spacing.normal)),
-          elevation: 1,
-          child: Padding(
-            padding: const EdgeInsets.all(Spacing.small),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: colorScheme.primary,
-                  child: SvgImageFromAsset.square(SvgIcons.icnGuardType, size: 44, color: colorScheme.surface),
+    return ConstrainedBox(
+      constraints: LayoutConstraints.medium,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
+        child: CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: Spacing.normal,
+                  end: Spacing.normal,
+                  top: Spacing.normal,
+                  bottom: Spacing.normal,
                 ),
-                const Gap(12),
-
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(data.title ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Row(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: colorScheme.primary,
+                      child: SvgImageFromAsset.square(SvgIcons.icnGuardType, size: 24, color: colorScheme.surface),
+                    ),
+                    const SizedBox(width: Spacing.normal),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.circle,
-                            size: 10,
-                            color: isActiveBool ? StatusColor.of(context).success : context.colorScheme.error,
-                          ),
-                          const Gap(4),
-                          Text(
-                            isActiveBool ? ActiveStatus.active.title : ActiveStatus.inactive.title,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              color:
-                                  isActiveBool
-                                      ? StatusColor.of(context).success.applyOpacity(0.6)
-                                      : colorScheme.error.applyOpacity(0.6),
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  data.title ?? '',
+                                  style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                              const Gap(Spacing.xSmall),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    height: 8,
+                                    width: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color:
+                                          data.isActive == ActiveStatus.active.value
+                                              ? StatusColor.of(context).success
+                                              : context.colorScheme.error,
+                                    ),
+                                  ),
+                                  const Gap(Spacing.xSmall),
+                                  Text(
+                                    data.isActive == ActiveStatus.active.value
+                                        ? (ActiveStatus.active.title)
+                                        : (ActiveStatus.inactive.title),
+                                    style: context.textTheme.bodyMedium?.copyWith(
+                                      color:
+                                          data.isActive == ActiveStatus.active.value
+                                              ? StatusColor.of(context).success.applyOpacity(0.6)
+                                              : context.colorScheme.error.applyOpacity(0.6),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: IconButton(onPressed: onTapEdit, icon: Icon(Icons.edit, color: colorScheme.primary)),
+              ),
+              const CommonDivider(paddingSize: Spacing.none),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: onTapActiveInactive,
+                      child: Text(
+                        data.isActive == ActiveStatus.active.value
+                            ? (ActiveStatus.inactive.title)
+                            : (ActiveStatus.active.title),
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: data.isActive == 1 ? context.colorScheme.error : StatusColor.of(context).success,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-
-                /// active or inactive switch
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Switch(
-                    value: isActiveBool,
-                    onChanged: onTapActiveInactive,
-                    thumbColor: WidgetStatePropertyAll(colorScheme.onPrimary),
-                    activeTrackColor: colorScheme.primary,
-                    inactiveTrackColor: AppColors.offWhiteColor,
-                    trackOutlineColor: WidgetStatePropertyAll(colorScheme.surfaceTint),
-                    padding: EdgeInsets.zero,
+                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed: onTapEdit,
+                      child: Text(
+                        AppLocalizations.of(context).edit,
+                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(
+                    child: TextButton(
+                      style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                      onPressed:
+                          data.isActive == ActiveStatus.active.value
+                              ? () {
+                                if (!isActiveBool) {
+                                  showErrorMessage(context: context, content: l10n.pleaseActiveGuardTypeToDelete);
+                                  context.pop();
+                                  return;
+                                }
+                                onDeleteGuardType(l10n: l10n, context: context, onTap: onTapDelete);
+                              }
+                              : () {
+                                showErrorMessage(
+                                  context: context,
+                                  content: AppLocalizations.of(context).pleaseActiveSiteToDelete,
+                                );
+                              },
+                      child: Text(
+                        AppLocalizations.of(context).delete,
+                        style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -213,7 +234,7 @@ class GuardTypeView extends StatelessWidget {
   }
 }
 
-Future<void> onDeleteSite({
+Future<void> onDeleteGuardType({
   required VoidCallback onTap,
   required BuildContext context,
   required AppLocalizations l10n,
@@ -261,8 +282,9 @@ Future<void> onActiveInActiveGuardType({
     context: context,
     builder: (context) {
       return CustomAlertDialog(
-        title: isActive ? l10n.inactiveGuardType : l10n.activeGuardType,
-        description: l10n.activeInactiveGuardDesc(isActive ? l10n.inactiveGuardType : l10n.activeGuardType),
+        title: isActive ? l10n.inactiveGuardTypeTitle : l10n.activeGuardTypeTitle,
+        description:
+            isActive ? l10n.areYouSureWantToInactiveGuardTypeDesc : l10n.areYouSureWantToActiveGuardTypeDesc,
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -314,23 +336,9 @@ class GuardTypeShimmer extends StatelessWidget {
                           children: [TextShimmer(width: 120), TextShimmer(width: 90)],
                         ),
                       ),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            TextShimmer(width: 60),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                TextShimmer(width: 60, style: TextStyle(fontSize: 30)),
-                                TextShimmer(width: 60, style: TextStyle(fontSize: 30)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+                      TextShimmer(width: 30, style: TextStyle(fontSize: 30)),
+                      Gap(Spacing.small),
+                      TextShimmer(width: 60, style: TextStyle(fontSize: 30)),
                     ],
                   ),
                 ),
@@ -343,53 +351,76 @@ class GuardTypeShimmer extends StatelessWidget {
   }
 }
 
-/*
-  Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Edit Button
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: colorScheme.primary),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: TextButton(
-                              style: ButtonStyle(overlayColor: WidgetStatePropertyAll(colorScheme.surfaceTint)),
-                              onPressed: onTapEdit,
-                              child: Text(
-                                l10n.edit,
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const Gap(8),
-                        // Delete Button
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: colorScheme.error),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: TextButton(
-                              style: ButtonStyle(overlayColor: WidgetStatePropertyAll(colorScheme.surfaceTint)),
-                              onPressed:
-                                  isActiveBool
-                                      ? onTapDelete
-                                      : () {
-                                        showErrorMessage(
-                                          context: context,
-                                          content: l10n.pleaseActiveGuardTypeToDelete,
-                                        );
-                                      },
-                              child: Text(
-                                l10n.delete,
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
- */
+/// create or update guard type dialog
+Future<bool> createOrUpdateGuardTypeDialog({required BuildContext context, GuardType? existingType, int? index}) async {
+  final l10n = context.localizations;
+  final typeTextController = TextEditingController(text: existingType?.title ?? '');
+
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (_) {
+      final isEdit = existingType != null;
+
+      return CustomAlertDialog(
+        title: isEdit ? l10n.updateGuardType : l10n.createGuardType,
+        descriptionWidget: Padding(
+          padding: EdgeInsets.only(top: Spacing.small + 2.0),
+          child: Column(
+            spacing: Spacing.small,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CommonTextField(
+                controller: typeTextController,
+                hintText: l10n.enterGuardType,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+              ),
+            ],
+          ),
+        ),
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () => context.pop(),
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(context.localizations.cancel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () async {
+                  if (typeTextController.text.isEmpty) {
+                    showErrorMessage(context: context, content: l10n.pleaseAddGuardType);
+                    return;
+                  }
+                  final name = typeTextController.text.trim();
+                  bool isSuccess = false;
+
+                  if (isEdit) {
+                    isSuccess = await context.read<CreateGuardTypeBloc>().onUpdateGuardType(
+                      updatedType: existingType.copyWith(title: name),
+                      index: index!,
+                    );
+                  } else {
+                    isSuccess = await context.read<CreateGuardTypeBloc>().onCreateGuardType(guardType: name);
+                  }
+
+                  if (context.mounted) {
+                    Navigator.of(context).pop(isSuccess);
+                  }
+                },
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(isEdit ? l10n.update : l10n.create),
+              ),
+            ),
+          ],
+        ),
+        // description: '------------------------------------',
+        descriptionTextAlign: AlignmentDirectional.center,
+      );
+    },
+  );
+
+  return result ?? false;
+}

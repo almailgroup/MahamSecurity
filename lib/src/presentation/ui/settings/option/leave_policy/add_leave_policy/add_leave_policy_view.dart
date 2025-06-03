@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -16,7 +16,7 @@ import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class AddLeavePolicyView extends StatelessWidget {
-  final LeaveRequest? args;
+  final LeavePolicyRequest? args;
 
   const AddLeavePolicyView({super.key, this.args});
 
@@ -84,7 +84,7 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
 
     return Scaffold(
       bottomNavigationBar: BottomButtonView(
-        child: BlocSelector<AddLeavePolicyCubit, AddLeavePolicyState, ({bool isValid, LeaveRequest? args})>(
+        child: BlocSelector<AddLeavePolicyCubit, AddLeavePolicyState, ({bool isValid, LeavePolicyRequest? args})>(
           selector: (state) => (isValid: state.isValid, args: state.args),
           builder: (context, value) {
             return ElevatedButton(
@@ -121,7 +121,7 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
                             child: AddLeavePolicyForm(
                               args:
                                   state.args ??
-                                  LeaveRequest(leaveType: state.args?.leaveType ?? LeavePolicy.paid.value),
+                                  LeavePolicyRequest(leaveType: state.args?.leaveType ?? LeavePolicy.paid.value),
                             ),
                           );
                         },

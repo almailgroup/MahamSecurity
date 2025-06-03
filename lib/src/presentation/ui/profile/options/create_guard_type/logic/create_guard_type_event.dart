@@ -14,28 +14,24 @@ class ActiveDeActiveGuardTypeList extends PaginationListEvent {
   final String id;
   final int index;
 }
+
 class AddGuardType extends PaginationListEvent {
   final GuardType guardType;
   final ProgressStatus<bool>? loadingStatus;
-  const AddGuardType( {required this.guardType,required this.loadingStatus});
+
+  const AddGuardType({required this.guardType, required this.loadingStatus});
 }
 
 class UpdateGuardType extends PaginationListEvent {
   final List<GuardType> guardTypeList;
 
   const UpdateGuardType({required this.guardTypeList});
-
-
 }
 
 class SaveGuardType extends PaginationListEvent {
   final GuardType guardType;
   final int? index;
   final ProgressStatus<bool>? loadingStatus;
-  const SaveGuardType({
-    required this.guardType,
-    this.index,
-    this.loadingStatus,
-  });
 
+  const SaveGuardType({required this.guardType, this.index, this.loadingStatus});
 }

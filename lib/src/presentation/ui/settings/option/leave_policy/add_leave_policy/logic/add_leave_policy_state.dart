@@ -2,12 +2,12 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 final class AddLeavePolicyState extends Equatable with FormzMixin {
   final ExtraInput leavePolicy;
-  final LeaveRequest? args;
+  final LeavePolicyRequest? args;
   final quill.QuillController leavePolicyQuillController;
 
   final ProgressStatus<bool> status;
@@ -28,7 +28,7 @@ final class AddLeavePolicyState extends Equatable with FormzMixin {
 
   AddLeavePolicyState copyWith({
     ExtraInput? leavePolicy,
-    LeaveRequest? args,
+    LeavePolicyRequest? args,
     quill.QuillController? leavePolicyQuillController,
     ProgressStatus<bool>? status,
   }) {

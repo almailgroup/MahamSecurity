@@ -19,7 +19,7 @@ base class VisitorListBloc extends PaginationListBloc<VisitorData> {
     return await guardRepository.getVisitorList(limit: pageSize, page: page);
   }
 
-  Future<VisitorRunningScheduleData> getRunningSchedule() async {
+  Future<VisitorRunningScheduleData?> getRunningSchedule() async {
     try {
       final result = await processRequest(
         guardRepository.getRunningSchedule,
@@ -31,7 +31,7 @@ base class VisitorListBloc extends PaginationListBloc<VisitorData> {
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
-    return const VisitorRunningScheduleData(site: null);
+    return null;
   }
 
   Future<void> _deleteVisitor(DeleteVisitor event, Emitter<PaginationListState<VisitorData>> emit) async {

@@ -3,11 +3,11 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/company.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/data/services/network/request/scheduling.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
-import 'package:security_saas/src/data/services/network/response/leave_response.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/leave_policy_response.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/utils/constants.dart';
 
 import '../model/shifting_model.dart';
@@ -205,7 +205,7 @@ final class CompanyRepository extends BaseRepository {
 
   Future<bool> createGuardType({required String guardType}) async {
     try {
-      await _apiClientService.addGuardType({'title': guardType});
+      await _apiClientService.addGuardType(request: {'title': guardType});
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -214,16 +214,17 @@ final class CompanyRepository extends BaseRepository {
 
   Future<bool> updateGuardType({required GuardType guardType}) async {
     try {
-      await _apiClientService.updateGuardType(guardType);
+      await _apiClientService.updateGuardType(request: guardType);
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
   }
 
-  Future<dynamic> deleteGuardType({required String id}) async {
+  Future<bool> deleteGuardType({required String id}) async {
     try {
       await _apiClientService.deleteGuardType(id);
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }
@@ -238,9 +239,16 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<List<ScheduleResponseData>> getScheduleList({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<ScheduleResponseData>> getScheduleList({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? guardId,
+  }) async {
     try {
-      final response = await _apiClientService.getScheduleList(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getScheduleList(
+        PaginationRequest(page: page, limit: limit),
+        guardId: guardId,
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -282,9 +290,9 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<List<int>> getAvailabilityDays(List<int> request) async {
+  Future<List<int>> getAvailabilityDays({required List<int> request}) async {
     try {
-      final response = await _apiClientService.getAvailabilityDays(request);
+      final response = await _apiClientService.getAvailabilityDays(request: request);
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -300,9 +308,9 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
-  Future<LeaveResponseData> getLeavePolicy({required int leaveType}) async {
+  Future<LeavePolicyResponseData> getLeavePolicy({required int leaveType}) async {
     try {
-      final response = await _apiClientService.getLeavePolicy(LeaveRequest(leaveType: leaveType));
+      final response = await _apiClientService.getLeavePolicy(LeavePolicyRequest(leaveType: leaveType));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -311,7 +319,7 @@ final class CompanyRepository extends BaseRepository {
 
   Future<bool> addLeavePolicy({required int leaveType, required String leavePolicy}) async {
     try {
-      await _apiClientService.addLeavePolicy(LeaveRequest(leaveType: leaveType, description: leavePolicy));
+      await _apiClientService.addLeavePolicy(LeavePolicyRequest(leaveType: leaveType, description: leavePolicy));
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

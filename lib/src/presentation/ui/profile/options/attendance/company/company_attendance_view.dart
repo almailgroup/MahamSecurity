@@ -1,9 +1,19 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/logic/company_attendance_state.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'logic/company_attendance_bloc.dart';
-import 'logic/company_attendance_event.dart';
 
 class CompanyAttendanceView extends StatelessWidget {
   const CompanyAttendanceView({super.key});
@@ -11,7 +21,13 @@ class CompanyAttendanceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => CompanyAttendanceBloc()..add(CompanyAttendanceList()),
+      create:
+          (context) => CompanyAttendanceBloc(
+            const CompanyAttendanceState(),
+            attendanceRepository: RepositoryProvider.of(context),
+            companyRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
       child: const _CompanyAttendanceView(),
     );
   }
@@ -28,7 +44,64 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
+    final list = context.select<CompanyAttendanceBloc, List<AttendanceResponse>>((value) => value.state.data);
+    final mediaQueryPadding = context.mediaQueryPadding;
+    final state = context.read<CompanyAttendanceBloc>().state;
 
-    return Scaffold(appBar: CustomAppBar(title: l10n.attendance), body: const SafeArea(child: SizedBox()));
+    return Scaffold(
+      appBar: CustomAppBar(title: l10n.attendance),
+      body:
+          (list.isEmpty || state.loading)
+              ? EmptyStateView<CompanyAttendanceBloc>(
+                loadingWidget: ListView.builder(
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const SizedBox(),
+                ),
+                onRetry: () => context.read<CompanyAttendanceBloc>().fetchListData(1),
+                placeholder: SafeArea(
+                  minimum: const EdgeInsets.all(Spacing.xLarge),
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: l10n.noAttendanceListFound,
+                    description: l10n.addManualAttendanceUsingTheBottomRightButton,
+                  ),
+                ),
+              )
+              : SafeArea(
+                top: false,
+                child: Scrollbar(
+                  child: RefreshIndicator(
+                    displacement: mediaQueryPadding.top + Spacing.small,
+                    onRefresh: () {
+                      context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
+                      return Future.value();
+                    },
+                    child: LoadMoreListener(
+                      onScrollToEnd: () => context.read<CompanyAttendanceBloc>().add(const LoadMorePaginationList()),
+                      child: Builder(
+                        builder: (context) {
+                          return CustomScrollView(
+                            slivers: [
+                              const SliverGap(Spacing.large),
+                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      floatingActionButton: CommonFloatingButton(
+        onPressed:
+            () => context.push('${context.currentPath}/create-manual-attendance').then((value) {
+              if (value == true && context.mounted) {
+                context.read<CompanyAttendanceBloc>().add(const RefreshPaginationList());
+              }
+            }),
+      ),
+    );
   }
 }

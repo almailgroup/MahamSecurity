@@ -7,10 +7,14 @@ part of 'company.dart';
 // **************************************************************************
 
 DeleteSiteRequest _$DeleteSiteRequestFromJson(Map<String, dynamic> json) =>
-    DeleteSiteRequest(siteId: json['siteId'] as String);
+    DeleteSiteRequest(
+      siteId: json['siteId'] as String,
+    );
 
 Map<String, dynamic> _$DeleteSiteRequestToJson(DeleteSiteRequest instance) =>
-    <String, dynamic>{'siteId': instance.siteId};
+    <String, dynamic>{
+      'siteId': instance.siteId,
+    };
 
 AddSiteRequest _$AddSiteRequestFromJson(Map<String, dynamic> json) =>
     AddSiteRequest(

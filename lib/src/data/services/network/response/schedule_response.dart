@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/data.dart';
 
-part 'schedule.g.dart';
+part 'schedule_response.g.dart';
 
 @JsonSerializable()
 class ScheduleResponseData extends Equatable {
@@ -55,7 +55,25 @@ class ScheduleResponseData extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, companyId, shiftId, guardId, siteId, assignedBy, fromDate, toDate, isCancel, isDeleted, instructions, createdAt, updatedAt, v, guard, site, shift,moduleType ];
+    id,
+    companyId,
+    shiftId,
+    guardId,
+    siteId,
+    assignedBy,
+    fromDate,
+    toDate,
+    isCancel,
+    isDeleted,
+    instructions,
+    createdAt,
+    updatedAt,
+    v,
+    guard,
+    site,
+    shift,
+    moduleType,
+  ];
 
   ScheduleResponseData copyWith({
     String? id,
@@ -117,13 +135,7 @@ class Guard extends Equatable {
   final String? mobile;
   final dynamic profileImage;
 
-  Guard copyWith({
-    String? id,
-    String? name,
-    String? email,
-    String? mobile,
-    dynamic profileImage,
-  }) {
+  Guard copyWith({String? id, String? name, String? email, String? mobile, dynamic profileImage}) {
     return Guard(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -138,18 +150,12 @@ class Guard extends Equatable {
   Map<String, dynamic> toJson() => _$GuardToJson(this);
 
   @override
-  List<Object?> get props => [
-    id, name, email, mobile, profileImage, ];
+  List<Object?> get props => [id, name, email, mobile, profileImage];
 }
 
 @JsonSerializable()
 class Shift extends Equatable {
-  const Shift({
-    required this.id,
-    required this.shiftName,
-    required this.startTime,
-    required this.endTime,
-  });
+  const Shift({required this.id, required this.shiftName, required this.startTime, required this.endTime});
 
   @JsonKey(name: '_id')
   final String? id;
@@ -157,12 +163,7 @@ class Shift extends Equatable {
   final String? startTime;
   final String? endTime;
 
-  Shift copyWith({
-    String? id,
-    String? shiftName,
-    String? startTime,
-    String? endTime,
-  }) {
+  Shift copyWith({String? id, String? shiftName, String? startTime, String? endTime}) {
     return Shift(
       id: id ?? this.id,
       shiftName: shiftName ?? this.shiftName,
@@ -176,6 +177,5 @@ class Shift extends Equatable {
   Map<String, dynamic> toJson() => _$ShiftToJson(this);
 
   @override
-  List<Object?> get props => [
-    id, shiftName, startTime, endTime, ];
+  List<Object?> get props => [id, shiftName, startTime, endTime];
 }

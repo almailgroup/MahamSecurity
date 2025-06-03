@@ -7,14 +7,14 @@ import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
-class CustomDropDown extends StatefulWidget {
-  final String? value;
+class CustomDropDown<T> extends StatefulWidget {
+  final T? value;
   final String? hintText;
   final String? labelText;
   final String? noDataText;
-  final ValueChanged<String?>? onChanged;
-  final List<String> items;
-  final FormFieldValidator<String>? validator;
+  final ValueChanged<T?>? onChanged;
+  final List<T> items;
+  final FormFieldValidator<T>? validator;
   final FocusNode? focus;
   final VoidCallback? onPressed;
   final VoidCallback? onCannotPick;
@@ -25,6 +25,7 @@ class CustomDropDown extends StatefulWidget {
   final Color? dropDownBorderColor;
   final Color? dropDownFillColor;
   final Color? dropDownListBackgroundColor;
+  final String Function(T? value)? itemModel;
 
   const CustomDropDown({
     required this.items,
@@ -45,23 +46,24 @@ class CustomDropDown extends StatefulWidget {
     this.dropDownBorderColor,
     this.dropDownFillColor,
     this.dropDownListBackgroundColor,
+    this.itemModel,
   });
 
   @override
-  State<CustomDropDown> createState() => _CustomDropDownState();
+  State<CustomDropDown<T>> createState() => _CustomDropDownState();
 }
 
-class _CustomDropDownState extends State<CustomDropDown> {
+class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
   late final FocusNode _focus;
-  final ValueNotifier<Iterable<String>> _itemList = ValueNotifier([]);
+  final ValueNotifier<Iterable<T>> _itemList = ValueNotifier([]);
   final ValueNotifier<bool> _isOptionVisible = ValueNotifier(false);
   final GlobalKey<FormState> _key = GlobalKey<FormState>();
   final _controller = TextEditingController();
-  String? _selectedItem;
+  T? _selectedItem;
 
-  void _updateSelectedItem(String? value) {
+  void _updateSelectedItem(T? value) {
     _selectedItem = value;
-    Timer.run(() => _controller.text = value ?? '');
+    Timer.run(() => _controller.text = widget.itemModel?.call(value) ?? (value == null ? '' : value.toString()));
   }
 
   @override
@@ -76,7 +78,7 @@ class _CustomDropDownState extends State<CustomDropDown> {
   }
 
   @override
-  void didUpdateWidget(covariant CustomDropDown oldWidget) {
+  void didUpdateWidget(covariant CustomDropDown<T> oldWidget) {
     _updateSelectedItem(
       widget.value == null ? null : widget.items.firstWhereOrNull((element) => element == widget.value),
     );
@@ -89,7 +91,7 @@ class _CustomDropDownState extends State<CustomDropDown> {
     super.dispose();
   }
 
-  void _onOptionSelected(String item) {
+  void _onOptionSelected(T item) {
     _isOptionVisible.value = !_isOptionVisible.value;
     setState(() => _updateSelectedItem(item));
     _key.currentState?.validate();
@@ -167,7 +169,7 @@ class _CustomDropDownState extends State<CustomDropDown> {
                             ? 90
                             : 48,
                   ),
-                  child: ValueListenableBuilder<Iterable<String>>(
+                  child: ValueListenableBuilder<Iterable<T>>(
                     valueListenable: _itemList,
                     builder: (context, list, __) {
                       return list.isEmpty
@@ -207,7 +209,7 @@ class _CustomDropDownState extends State<CustomDropDown> {
                                           tileColor: Colors.transparent,
                                           visualDensity: VisualDensity.compact,
                                           title: Text(
-                                            item.toString(),
+                                            widget.itemModel?.call(item) ?? (item == null ? '' : item.toString()),
                                             style: context.textTheme.bodyMedium?.copyWith(
                                               color:
                                                   item == _selectedItem

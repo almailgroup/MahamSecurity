@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:gap/gap.dart';
-import 'package:security_saas/src/data/services/network/request/leave_request.dart';
+import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_input_field.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -12,7 +12,7 @@ import 'package:security_saas/src/presentation/ui/settings/option/leave_policy/a
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 class AddLeavePolicyForm extends StatefulWidget {
-  final LeaveRequest args;
+  final LeavePolicyRequest args;
 
   const AddLeavePolicyForm({super.key, required this.args});
 

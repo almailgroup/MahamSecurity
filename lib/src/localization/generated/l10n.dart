@@ -2409,6 +2409,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Total Days: {totalDays} ({durationType})`
+  String totalDays(Object totalDays, Object durationType) {
+    return Intl.message(
+      'Total Days: $totalDays ($durationType)',
+      name: 'totalDays',
+      desc: '',
+      args: [totalDays, durationType],
+    );
+  }
+
   /// `In active this guard`
   String get inActiveThisGuard {
     return Intl.message(
@@ -2534,10 +2544,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Guard Type`
+  /// `Add Guard Type`
   String get createGuardType {
     return Intl.message(
-      'Guard Type',
+      'Add Guard Type',
       name: 'createGuardType',
       desc: '',
       args: [],
@@ -3164,6 +3174,401 @@ class AppLocalizations {
     return Intl.message(
       'No List Found!',
       name: 'noListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter site email address`
+  String get pleaseEnterSiteEmailAddress {
+    return Intl.message(
+      'Please enter site email address',
+      name: 'pleaseEnterSiteEmailAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site Email Address`
+  String get siteEmailAddress {
+    return Intl.message(
+      'Site Email Address',
+      name: 'siteEmailAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site Mobile Number`
+  String get siteMobileNumber {
+    return Intl.message(
+      'Site Mobile Number',
+      name: 'siteMobileNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter site mobile number`
+  String get pleaseEnterSiteMobileNumber {
+    return Intl.message(
+      'Please enter site mobile number',
+      name: 'pleaseEnterSiteMobileNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add Attendance`
+  String get addAttendance {
+    return Intl.message(
+      'Add Attendance',
+      name: 'addAttendance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Schedule`
+  String get schedule {
+    return Intl.message('Schedule', name: 'schedule', desc: '', args: []);
+  }
+
+  /// `No scheduling available`
+  String get noSchedulingAvailable {
+    return Intl.message(
+      'No scheduling available',
+      name: 'noSchedulingAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select guard first`
+  String get selectGuardFirst {
+    return Intl.message(
+      'Select guard first',
+      name: 'selectGuardFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select scheduling`
+  String get selectScheduling {
+    return Intl.message(
+      'Select scheduling',
+      name: 'selectScheduling',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Date`
+  String get selectDate {
+    return Intl.message('Select Date', name: 'selectDate', desc: '', args: []);
+  }
+
+  /// `Check-In Time`
+  String get checkinTime {
+    return Intl.message(
+      'Check-In Time',
+      name: 'checkinTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Time`
+  String get selectTime {
+    return Intl.message('Select Time', name: 'selectTime', desc: '', args: []);
+  }
+
+  /// `Check-Out Time`
+  String get checkoutTime {
+    return Intl.message(
+      'Check-Out Time',
+      name: 'checkoutTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `check out time not lower than check in time`
+  String get checkOutLowerDes {
+    return Intl.message(
+      'check out time not lower than check in time',
+      name: 'checkOutLowerDes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `check In time not greater than check out time`
+  String get checkInGreaterDes {
+    return Intl.message(
+      'check In time not greater than check out time',
+      name: 'checkInGreaterDes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Type`
+  String get guardTypeTitle {
+    return Intl.message(
+      'Guard Type',
+      name: 'guardTypeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please add guard type`
+  String get pleaseAddGuardType {
+    return Intl.message(
+      'Please add guard type',
+      name: 'pleaseAddGuardType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In-active guard type`
+  String get inactiveGuardTypeTitle {
+    return Intl.message(
+      'In-active guard type',
+      name: 'inactiveGuardTypeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active guard type`
+  String get activeGuardTypeTitle {
+    return Intl.message(
+      'Active guard type',
+      name: 'activeGuardTypeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to In-active guard type?`
+  String get areYouSureWantToInactiveGuardTypeDesc {
+    return Intl.message(
+      'Are you sure want to In-active guard type?',
+      name: 'areYouSureWantToInactiveGuardTypeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to Active guard type?`
+  String get areYouSureWantToActiveGuardTypeDesc {
+    return Intl.message(
+      'Are you sure want to Active guard type?',
+      name: 'areYouSureWantToActiveGuardTypeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No attendance list found!`
+  String get noAttendanceListFound {
+    return Intl.message(
+      'No attendance list found!',
+      name: 'noAttendanceListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add Manual Attendance Using The Bottom Right Button`
+  String get addManualAttendanceUsingTheBottomRightButton {
+    return Intl.message(
+      'Add Manual Attendance Using The Bottom Right Button',
+      name: 'addManualAttendanceUsingTheBottomRightButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Type`
+  String get leaveTypeTitle {
+    return Intl.message(
+      'Leave Type',
+      name: 'leaveTypeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select leave type`
+  String get selectLeaveType {
+    return Intl.message(
+      'Select leave type',
+      name: 'selectLeaveType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You are requesting for`
+  String get youAreRequestingFor {
+    return Intl.message(
+      'You are requesting for',
+      name: 'youAreRequestingFor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note to approver`
+  String get noteToApprover {
+    return Intl.message(
+      'Note to approver',
+      name: 'noteToApprover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ex: Need to attend a family function`
+  String get exNeedToAttendAFamilyFunction {
+    return Intl.message(
+      'Ex: Need to attend a family function',
+      name: 'exNeedToAttendAFamilyFunction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start date cannot be after end date`
+  String get startDateCannotBeAfterEndDate {
+    return Intl.message(
+      'Start date cannot be after end date',
+      name: 'startDateCannotBeAfterEndDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `End date cannot be earlier than Start date`
+  String get endDateCannotBeEarlierThanStartDate {
+    return Intl.message(
+      'End date cannot be earlier than Start date',
+      name: 'endDateCannotBeEarlierThanStartDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start Date`
+  String get startDate {
+    return Intl.message('Start Date', name: 'startDate', desc: '', args: []);
+  }
+
+  /// `Please select Start Date first`
+  String get pleaseSelectStartDateFirst {
+    return Intl.message(
+      'Please select Start Date first',
+      name: 'pleaseSelectStartDateFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `End Date`
+  String get endDate {
+    return Intl.message('End Date', name: 'endDate', desc: '', args: []);
+  }
+
+  /// `Apply for your next leave here`
+  String get applyForYourNextLeaveHere {
+    return Intl.message(
+      'Apply for your next leave here',
+      name: 'applyForYourNextLeaveHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Balances`
+  String get leaveBalances {
+    return Intl.message(
+      'Leave Balances',
+      name: 'leaveBalances',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View your leave balances and history`
+  String get viewYourLeaveBalancesAndHistory {
+    return Intl.message(
+      'View your leave balances and history',
+      name: 'viewYourLeaveBalancesAndHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Leave list found!`
+  String get noLeaveListFound {
+    return Intl.message(
+      'No Leave list found!',
+      name: 'noLeaveListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Balance and History`
+  String get leaveBalanceAndHistory {
+    return Intl.message(
+      'Leave Balance and History',
+      name: 'leaveBalanceAndHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reason`
+  String get reason {
+    return Intl.message('Reason', name: 'reason', desc: '', args: []);
+  }
+
+  /// `Rejection Reason`
+  String get rejectionReason {
+    return Intl.message(
+      'Rejection Reason',
+      name: 'rejectionReason',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave List`
+  String get leaveList {
+    return Intl.message('Leave List', name: 'leaveList', desc: '', args: []);
+  }
+
+  /// `Leave applied successfully!`
+  String get leaveAppliedSuccessfully {
+    return Intl.message(
+      'Leave applied successfully!',
+      name: 'leaveAppliedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual attendance created successfully.`
+  String get manualAttendanceCreatedSuccessfully {
+    return Intl.message(
+      'Manual attendance created successfully.',
+      name: 'manualAttendanceCreatedSuccessfully',
       desc: '',
       args: [],
     );

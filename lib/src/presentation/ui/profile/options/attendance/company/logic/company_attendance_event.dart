@@ -1,7 +1,7 @@
-sealed class CompanyAttendanceEvent {}
+import 'package:security_saas/src/core/core.dart';
 
-final class CompanyAttendanceList extends CompanyAttendanceEvent {
-  CompanyAttendanceList();
+class DeleteAttendanceData extends PaginationListEvent {
+  const DeleteAttendanceData(this.id);
+
+  final String id;
 }
-
-

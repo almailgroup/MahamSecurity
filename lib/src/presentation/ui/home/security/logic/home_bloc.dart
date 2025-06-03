@@ -1,21 +1,45 @@
 import 'dart:async';
+import 'package:common_extensions/common_extensions.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
+import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/data.dart' hide GuardCheckIn;
+import 'package:security_saas/src/data/repository/guard_repository.dart';
+import 'package:security_saas/src/data/services/network/response/visitor.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
+import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
 base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
-  HomeBloc() : super(const HomeState(destination: MainNavDestination.home)) {
+  HomeBloc({
+    required GuardRepository guardRepository,
+    required CommonRepository commonRepository,
+    required LoadingHandler loadingHandler,
+  }) : _guardRepository = guardRepository,
+       _commonRepository = commonRepository,
+       _loadingHandler = loadingHandler,
+       super(const HomeState(destination: MainNavDestination.home)) {
     hydrate();
     on<CheckInEvent>(_checkIn);
     on<CurrentLocation>(getLocation);
     on<LogsList>(addLogEntry);
+    on<RunningSchedule>(getRunningSchedule);
+    on<GuardCheckIn>(guardCheckIn);
+    on<GuardCheckOut>(guardCheckOut);
+    on<GetCountryEvent>(getCountryList);
+    on<GetStateEvent>(getStateList);
+    on<GetCityEvent>(getCityList);
   }
+
+  final GuardRepository _guardRepository;
+  final LoadingHandler _loadingHandler;
+  final CommonRepository _commonRepository;
 
   Future<void> _checkIn(CheckInEvent event, Emitter<HomeState> emit) async {
     final isNowCheckedIn = !state.isCheckIn;
@@ -26,6 +50,157 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       emit(state.copyWith(checkInTime: DateTime.now()));
     } else {
       emit(state.checkOut());
+    }
+  }
+
+  Future<VisitorRunningScheduleData?> getRunningSchedule(RunningSchedule event, Emitter<HomeState> emit) async {
+    try {
+      final result = await processRequest(_guardRepository.getRunningSchedule);
+      if (result != null) {
+        emit(state.copyWith(runningScheduleData: result));
+        return result;
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+    return null;
+  }
+
+  Future<void> getCountryList(GetCountryEvent event, Emitter<HomeState> emit) async {
+    try {
+      final result = await processRequest(_commonRepository.getCountryList);
+      if (result != null) {
+        emit(state.copyWith(countryList: result, stateList: [], cityList: []));
+        final countryId =
+            state.countryList?.firstWhereOrNull((element) {
+              Log.debug('countryName----->${element.name}-------->${state.country}');
+              return element.name?.toLowerCase().trim() == state.country.toLowerCase().trim();
+            })?.id;
+
+        add(GetStateEvent(countryId ?? ''));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<bool> getStateList(GetStateEvent event, Emitter<HomeState> emit) async {
+    try {
+      final result = await processRequest(
+        () => _commonRepository.getStateList(countryId: event.countryId),
+        // loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(stateList: result));
+        final stateId =
+            state.stateList?.firstWhereOrNull((element) {
+              Log.debug('stateName----->${element.name}-------->${state.state}');
+              return element.name?.toLowerCase().trim() == state.state.toLowerCase().trim();
+            })?.id;
+        add(GetCityEvent(stateId ?? ''));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+    return false;
+  }
+
+  Future<void> getCityList(GetCityEvent event, Emitter<HomeState> emit) async {
+    try {
+      final result = await processRequest(
+        () => _commonRepository.getCityList(stateId: event.stateId),
+        // loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(cityList: result));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<void> guardCheckIn(GuardCheckIn event, Emitter<HomeState> emit) async {
+    // final deviceInfoPlugin = DeviceInfoPlugin();
+    // final androidInfo = await deviceInfoPlugin.androidInfo;
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+    final countryId =
+        state.countryList
+            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.country.toLowerCase().trim())
+            ?.id;
+    final stateId =
+        state.stateList
+            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.state.toLowerCase().trim())
+            ?.id;
+    final cityId =
+        state.cityList
+            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.city.toLowerCase().trim())
+            ?.id;
+    try {
+      final result = await processRequest(
+        () async => _guardRepository.guardCheckIn(
+          schedulingId: state.runningScheduleData?.id ?? '',
+          deviceInfo: await AppConstants.getDeviceUniqueName ?? '',
+          zipcode: state.postalCode,
+          coordinates: [state.position?.latitude ?? 0, state.position?.longitude ?? 0],
+          street: state.street,
+          address: state.fullAddress,
+          country: state.country,
+          countryId: countryId ?? '',
+          stateId: stateId ?? '',
+          cityId: cityId ?? '',
+          state: state.state,
+          city: state.city,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(attendanceId: result.id));
+        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<void> guardCheckOut(GuardCheckOut event, Emitter<HomeState> emit) async {
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+    final countryId =
+        state.countryList
+            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.country.toLowerCase().trim())
+            ?.id;
+    final stateId =
+        state.stateList
+            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.state.toLowerCase().trim())
+            ?.id;
+    final cityId =
+        state.cityList
+            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.city.toLowerCase().trim())
+            ?.id;
+    try {
+      final result = await processRequest(
+        () async => _guardRepository.guardCheckOut(
+          attendanceId: state.attendanceId,
+          deviceInfo: await AppConstants.getDeviceUniqueName ?? '',
+          zipcode: state.postalCode,
+          coordinates: [state.position?.latitude ?? 0, state.position?.longitude ?? 0],
+          street: state.street,
+          address: state.fullAddress,
+          country: state.country,
+          countryId: countryId ?? '',
+          stateId: stateId ?? '',
+          cityId: cityId ?? '',
+          state: state.state,
+          city: state.city,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result ?? false) {
+        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
     }
   }
 
@@ -64,7 +239,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     return completer.future;
   }
 
-  Future<String?> getAddressFromCoordinates(double latitude, double longitude) async {
+  Future<Map<String, String>?> getAddressFromCoordinates(double latitude, double longitude) async {
     try {
       List<Placemark> placeMarks = await placemarkFromCoordinates(latitude, longitude);
       if (placeMarks.isNotEmpty) {
@@ -78,11 +253,21 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         String country = place.country ?? '';
 
         List<String> addressParts = [name, street, subLocality, locality, administrativeArea, postalCode, country];
-        return addressParts.where((part) => part.isNotEmpty).join(', ');
+        Log.debug('country111111====>$country');
+
+        return {
+          'fullAddress': addressParts.where((part) => part.isNotEmpty).join(', '),
+          'city': locality,
+          'state': administrativeArea,
+          'country': country,
+          'postalCode': postalCode,
+          'street': street,
+        };
       } else {
-        return 'No address found for the given coordinates.';
+        return null;
       }
     } catch (e) {
+      Log.debug('Error fetching address: $e');
       return null;
     }
   }
@@ -92,14 +277,26 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       final position = await getCurrentLocation();
       if (emit.isDone) return;
 
-      String? fullAddress = await getAddressFromCoordinates(position?.latitude ?? 0, position?.longitude ?? 0);
+      final fullAddress = await getAddressFromCoordinates(position?.latitude ?? 0, position?.longitude ?? 0);
 
       /// when billing will be enable in console account comment above code and uncomment below code for get proper address.
       // final api = GoogleGeocodingApi(AppConstants.googleMapKey);
       // final address = await api.reverse('${position?.latitude ?? 0},${position?.longitude ?? 0}', language: 'en');
       // final fullAddress = address.results.first.formattedAddress;
 
-      emit(state.copyWith(fullAddress: fullAddress ?? ''));
+      emit(
+        state.copyWith(
+          fullAddress: fullAddress?['fullAddress'] ?? '',
+          position: position,
+          country: fullAddress?['country'],
+          city: fullAddress?['city'],
+          state: fullAddress?['state'],
+          postalCode: fullAddress?['postalCode'],
+          street: fullAddress?['street'],
+        ),
+      );
+      add(const GetCountryEvent());
+      Log.debug('country====>${state.country}');
     } catch (error) {
       Log.debug('Location fetch error: $error');
     }

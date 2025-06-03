@@ -1,94 +1,189 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/services/network/response/leave_response.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/leave_history_logic/leave_history_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/widgets/widgets.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
-class SecurityLeaveScreen extends StatefulWidget {
+import 'leave_balances/leave_history_logic/leave_history_bloc.dart';
+
+class SecurityLeaveScreen extends StatelessWidget {
   const SecurityLeaveScreen({super.key});
 
   @override
-  State<SecurityLeaveScreen> createState() => _SecurityLeaveScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create:
+          (context) => LeaveHistoryBloc(
+            const LeaveHistoryState(),
+            leaveRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
+      child: const _SecurityLeaveScreen(),
+    );
+  }
 }
 
-class _SecurityLeaveScreenState extends State<SecurityLeaveScreen> {
+class _SecurityLeaveScreen extends StatefulWidget {
+  const _SecurityLeaveScreen({super.key});
+
+  @override
+  State<_SecurityLeaveScreen> createState() => _SecurityLeaveScreenState();
+}
+
+class _SecurityLeaveScreenState extends State<_SecurityLeaveScreen> {
   @override
   Widget build(BuildContext context) {
+    final localizations = context.localizations;
+    final mediaQueryPadding = context.mediaQueryPadding;
+
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Leave'),
-      body: Padding(
-        padding: PaddingValue.normal,
+      appBar: CustomAppBar(title: localizations.leave),
+      body: RefreshIndicator(
+        displacement: mediaQueryPadding.top + Spacing.small,
+        onRefresh: () {
+          context.read<LeaveHistoryBloc>().add(const RefreshPaginationList());
+          return Future.value();
+        },
         child: Column(
+          spacing: Spacing.small,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              spacing: Spacing.normal,
-              children: [
-                Expanded(
-                  child: Material(
-                    child: InkWell(
-                      splashColor: context.colorScheme.primary,
-                      overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
-                      borderRadius: ShapeBorderRadius.medium,
-                      onTap: () => context.push('${context.currentPath}/apply-leave'),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 150),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: context.colorScheme.primary),
-                          borderRadius: ShapeBorderRadius.medium,
-                        ),
-                        padding: PaddingValue.small,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Column(
-                            spacing: Spacing.xMedium,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SvgImageFromAsset(SvgIcons.leave),
-                              Text('Apply Leave', style: context.textTheme.titleMedium),
-                              Text('Apply for your next leave here', style: context.textTheme.bodySmall),
-                            ],
+            Padding(
+              padding: PaddingValue.normal,
+              child: Column(
+                spacing: Spacing.small,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    spacing: Spacing.normal,
+                    children: [
+                      Expanded(
+                        child: Material(
+                          child: InkWell(
+                            splashColor: context.colorScheme.primary,
+                            overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
+                            borderRadius: ShapeBorderRadius.medium,
+                            onTap: () => context.push('${context.currentPath}/apply-leave'),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 150),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: context.colorScheme.primary),
+                                borderRadius: ShapeBorderRadius.medium,
+                              ),
+                              padding: PaddingValue.small,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                child: Column(
+                                  spacing: Spacing.xMedium,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SvgImageFromAsset(SvgIcons.leave),
+                                    Text(localizations.applyLeave, style: context.textTheme.titleMedium),
+                                    Text(localizations.applyForYourNextLeaveHere, style: context.textTheme.bodySmall),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Material(
-                    child: InkWell(
-                      splashColor: context.colorScheme.primary,
-                      overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
-                      borderRadius: ShapeBorderRadius.medium,
-                      onTap: () => context.push('${context.currentPath}/leave-balance'),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 150),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: context.colorScheme.primary), // Border color
-                          borderRadius: BorderRadius.circular(12), // Rounded corners
-                        ),
-                        padding: PaddingValue.small,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Column(
-                            spacing: Spacing.xMedium,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SvgImageFromAsset(SvgIcons.leave),
-                              Text('Leave Balances', style: context.textTheme.titleMedium),
-                              Text('View your leave balances and history', style: context.textTheme.bodySmall),
-                            ],
+                      Expanded(
+                        child: Material(
+                          child: InkWell(
+                            splashColor: context.colorScheme.primary,
+                            overlayColor: WidgetStatePropertyAll(context.colorScheme.primary.applyOpacity(0.3)),
+                            borderRadius: ShapeBorderRadius.medium,
+                            onTap: () => context.push('${context.currentPath}/leave-balance'),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 150),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: context.colorScheme.primary), // Border color
+                                borderRadius: ShapeBorderRadius.medium, // Rounded corners
+                              ),
+                              padding: PaddingValue.small,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                child: Column(
+                                  spacing: Spacing.xMedium,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SvgImageFromAsset(SvgIcons.leave),
+                                    Text(localizations.leaveBalances, style: context.textTheme.titleMedium),
+                                    Text(
+                                      localizations.viewYourLeaveBalancesAndHistory,
+                                      style: context.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-              ],
+                  Text(localizations.leaveList, style: context.textTheme.titleMedium),
+                ],
+              ),
             ),
+            const Expanded(child: _LeaveHistoryView()),
+            // SizedBox(height: context.height - 310, child: const _LeaveHistoryView()),
           ],
         ),
       ),
     );
+  }
+}
+
+class _LeaveHistoryView extends StatelessWidget {
+  const _LeaveHistoryView();
+
+  @override
+  Widget build(BuildContext context) {
+    final list = context.select<LeaveHistoryBloc, List<LeaveResponseData>>((value) => value.state.data);
+    final mediaQueryPadding = context.mediaQueryPadding;
+    final state = context.read<LeaveHistoryBloc>().state;
+    final localizations = context.localizations;
+
+    return (list.isEmpty || state.loading)
+        ? EmptyStateView<LeaveHistoryBloc>(
+          loadingWidget: ListView.separated(
+            separatorBuilder: (context, index) {
+              return const Gap(Spacing.large);
+            },
+            padding: PaddingValue.large,
+            itemCount: 20,
+            physics: const NeverScrollableScrollPhysics(),
+            shrinkWrap: true,
+            itemBuilder: (_, __) => const LeaveBalanceItemShimmer(),
+          ),
+          onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
+          placeholder: EmptyDataView(
+            icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+            title: localizations.noLeaveListFound,
+          ),
+        )
+        : LoadMoreListener(
+          onScrollToEnd: () => context.read<LeaveHistoryBloc>().add(const LoadMorePaginationList()),
+          child: CustomScrollView(
+            slivers: [
+              SliverLeaveBalance(
+                itemCount: list.length,
+                itemBuilder: (context, index) => LeaveBalanceItemView(data: list[index]),
+              ),
+              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+            ],
+          ),
+        );
   }
 }

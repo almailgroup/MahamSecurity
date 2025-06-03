@@ -8,7 +8,7 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
-import 'package:security_saas/src/data/services/network/response/schedule.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -105,18 +105,18 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
           InputFieldDecoration(
             labelText: localizations.guard,
             child: BlocSelector<
-                AssignGuardCubit,
-                AssignGuardState,
-                ({ExtraInput guard, List<GuardResponseData> guardList})
+              AssignGuardCubit,
+              AssignGuardState,
+              ({ExtraInput guard, List<GuardResponseData> guardList})
             >(
               selector: (state) => (guard: state.guard, guardList: state.guardList),
               builder: (context, value) {
                 final guard = value.guard;
                 final guardList =
-                value.guardList
-                    .where((e) => e.isActive == ActiveStatus.active.value)
-                    .map((e) => e.name ?? '')
-                    .toList();
+                    value.guardList
+                        .where((e) => e.isActive == ActiveStatus.active.value)
+                        .map((e) => e.name ?? '')
+                        .toList();
                 return CustomDropDown(
                   key: ValueKey(guardList),
                   items: guardList,
@@ -197,6 +197,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
               },
             ),
           ),
+
           /// from date to date
           Row(
             spacing: Spacing.small,
@@ -334,53 +335,53 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
       ),
     );
   }
-}
 
-Future<void> pickDate({
-  required BuildContext context,
-  required TextEditingController controller,
-  required void Function(String formattedDate) onChanged,
-  DateTime? minSelectableDate,
-  DateTime? maxSelectableDate,
-}) async {
-  final today = DateTime.now();
+  Future<void> pickDate({
+    required BuildContext context,
+    required TextEditingController controller,
+    required void Function(String formattedDate) onChanged,
+    DateTime? minSelectableDate,
+    DateTime? maxSelectableDate,
+  }) async {
+    final today = DateTime.now();
 
-  final defaultLastDate = DateTime(2100, 1, 1);
+    final defaultLastDate = DateTime(2100, 1, 1);
 
-  final firstDate = minSelectableDate ?? DateTime.now();
-  final lastDate = maxSelectableDate ?? defaultLastDate;
+    final firstDate = minSelectableDate ?? DateTime.now();
+    final lastDate = maxSelectableDate ?? defaultLastDate;
 
-  DateTime initialDate;
-  if (controller.text.isNotEmpty) {
-    try {
-      initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
-    } catch (_) {
-      initialDate = today;
+    DateTime initialDate;
+    if (controller.text.isNotEmpty) {
+      try {
+        initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
+      } catch (_) {
+        initialDate = today;
+      }
+    } else {
+      initialDate = firstDate;
     }
-  } else {
-    initialDate = firstDate;
-  }
 
-  if (initialDate.isBefore(firstDate)) {
-    initialDate = firstDate;
-  } else if (initialDate.isAfter(lastDate)) {
-    initialDate = lastDate;
-  }
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
 
-  final DateTime? dateTime = await showDatePicker(
-    context: context,
-    initialDate: initialDate,
-    firstDate: firstDate,
-    lastDate: lastDate,
-    initialEntryMode: DatePickerEntryMode.calendarOnly,
-  );
+    final DateTime? dateTime = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+    );
 
-  if (dateTime != null) {
-    final formattedDate = dateTime.dateFormat('yyyy-MM-dd');
-    controller.text = formattedDate;
+    if (dateTime != null) {
+      final formattedDate = dateTime.dateFormat('yyyy-MM-dd');
+      controller.text = formattedDate;
 
-    if (context.mounted) {
-      onChanged(formattedDate);
+      if (context.mounted) {
+        onChanged(formattedDate);
+      }
     }
   }
 }
