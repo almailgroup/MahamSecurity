@@ -10,7 +10,7 @@ const taxRoutesArray: RouteProps[] = [
     {
         method: "post",
         path: "/add-tax-setting",
-        handler: taxSettingController.createtaxSetting,
+        handler: taxSettingController.createOrUpdateTaxSetting,
         validation: validation("taxSettingValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
@@ -20,13 +20,6 @@ const taxRoutesArray: RouteProps[] = [
         handler: taxSettingController.gettaxSetting,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR,UserType.GUARD])],
     },
-    {
-        method: "put",
-        path: "/update-tax-setting",
-        handler: taxSettingController.updatetaxSetting,
-        validation: validation("updatetaxSettingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
-    }
 ];
 
 const router = Router();

@@ -64,54 +64,6 @@ export const taxSettingValidator = (req: Request) => {
     });
 };
 
-export const updatetaxSettingValidator = (req: Request) => {
-  return z
-    .object({
-      _id: z
-        .string({
-          required_error: req.t("validation.taxSettingId_required"),
-          invalid_type_error: req.t("validation.taxSettingId_invalid"),
-        })
-        .min(1, req.t("validation.taxSettingId_required")),
-
-      countryId: z
-        .string({
-          invalid_type_error: req.t("validation.country_invalid"),
-        })
-        .optional()
-        .nullable(),
-
-      taxSlabs: z
-        .array(
-          z.object({
-            slab: z.object({
-              from: z.number({
-                required_error: req.t("validation.slab_from_required"),
-                invalid_type_error: req.t("validation.slab_from_invalid"),
-              }),
-              to: z.number({
-                invalid_type_error: req.t("validation.slab_to_invalid"),
-              }).optional().nullable(),
-            }),
-            rate: z.number({
-              required_error: req.t("validation.rate_required"),
-              invalid_type_error: req.t("validation.rate_invalid"),
-            }).min(0, req.t("validation.rate_invalid")).max(100, req.t("validation.rate_invalid")),
-          })
-        )
-        .optional()
-        .nullable()
-        .refine((slabs) => {
-          if (!slabs) return true; // optional
-          // You can add custom logic if needed, e.g. no overlapping slabs
-          return true;
-        }, {
-          message: req.t("validation.tax_slabs_invalid"),
-        }),
-    });
-};
-
 export default {
-    taxSettingValidator,
-    updatetaxSettingValidator
+    taxSettingValidator
 };
