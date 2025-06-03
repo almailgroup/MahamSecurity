@@ -17,6 +17,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { Attendance } from "../../models/attendanceModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
+import { calculateTax } from "../../utils/helper/commonHelper";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -87,6 +88,7 @@ const getMonthlyAttendanceSummaryData = async (
               name: 1,
               email: 1,
               mobile: 1,
+              countryId: 1,
             },
           },
         ],
@@ -783,6 +785,61 @@ const getMonthlyAttendanceSummaryData = async (
       },
     },
 
+    {
+      $lookup: {
+        from: "taxes",
+        let: {
+          companyId: new mongoose.Types.ObjectId(companyId),
+          countryId: "$guard.countryId",
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$company", "$$companyId"] },
+                  { $eq: ["$countryId", "$$countryId"] },
+                  { $eq: ["$isDeleted", 0] },
+                ],
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: "countries",
+              localField: "countryId",
+              foreignField: "_id",
+              pipeline: [
+                {
+                  $project: {
+                    _id: 1,
+                    code: 1,
+                    name: 1,
+                    phoneCode: 1,
+                  },
+                },
+              ],
+              as: "country",
+            },
+          },
+          {
+            $unwind: { path: "$country", preserveNullAndEmptyArrays: true },
+          },
+          {
+            $project: {
+              _id: 1,
+              taxSlabs: 1,
+              country: 1,
+            },
+          },
+        ],
+        as: "taxSettings",
+      },
+    },
+    {
+      $unwind: { path: "$taxSettings", preserveNullAndEmptyArrays: true },
+    },
+
     // Project final output
     {
       $project: {
@@ -791,6 +848,7 @@ const getMonthlyAttendanceSummaryData = async (
         summary: 1,
         payrollSetting: 1,
         payrollSummary: 1,
+        taxSettings: 1,
         // dailyAttendances: {
         //   $map: {
         //     input: "$dailyAttendances",
@@ -829,6 +887,20 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
       year
     );
 
+    // Calculate taxes for each guard's salary
+    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+      const taxAmount = calculateTax(
+        result.payrollSummary.finalPay,
+        result.taxSettings.taxSlabs
+      );
+
+      result.payrollSummary.taxAmount = taxAmount;
+      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    } else {
+      result.payrollSummary.taxAmount = 0;
+      result.payrollSummary.netSalary = result.payrollSummary?.finalPay || 0;
+    }
+    delete result.payrollSummary.finalPay;
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,

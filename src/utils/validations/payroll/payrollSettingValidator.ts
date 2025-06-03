@@ -59,21 +59,6 @@ const basePayrollSettingSchema = (req: Request) =>
         invalid_type_error: req.t("validation.overtime_wage_must_be_number"),
       })
       .min(1, req.t("validation.overtime_wage_must_be_at_least_one")),
-    taxDeductions: z
-      .number({
-        // required_error: req.t("validation.tax_deductions_required"),
-        invalid_type_error: req.t("validation.tax_deductions_must_be_number"),
-      })
-      .min(0, req.t("validation.tax_deductions_must_be_positive"))
-      .optional(),
-    taxDeductionsType: z
-      .number({
-        // required_error: req.t("validation.tax_deductions_type_required"),
-      })
-      .int()
-      .min(1)
-      .max(2)
-      .optional(),
     pfContribution: z
       .number({
         // required_error: req.t("validation.pf_contribution_required"),

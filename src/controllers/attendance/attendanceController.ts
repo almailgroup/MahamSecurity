@@ -9,15 +9,15 @@ import {
 } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { Types, PipelineStage } from "mongoose";
-import mongoose, { Types as MongooseTypes } from "mongoose";
-import { LeaveStatus, LeaveType, UserType } from "../../utils/enum";
+import mongoose from "mongoose";
+import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
 import moment from "moment-timezone";
 import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
+  updateDailyAttendanceMinutesOnDelete,
 } from "../../utils/helper/dailyAttendanceHelper";
-import { DailyAttendance } from "../../models/dailyAttendanceModel";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -1588,67 +1588,6 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
-  }
-};
-
-// Helper function to update daily attendance minutes when an attendance is deleted
-const updateDailyAttendanceMinutesOnDelete = async (
-  attendance: any,
-  startOfDay: Date
-): Promise<void> => {
-  try {
-    // Find the daily attendance record
-    const dailyAttendance = await DailyAttendance.findOne({
-      guardId: attendance.userId,
-      companyId: (attendance.schedulingId as any).companyId,
-      date: startOfDay,
-      isDeleted: 0
-    });
-
-    if (dailyAttendance) {
-      // Calculate minutes to subtract
-      let minutesToSubtract = 0;
-      if (attendance.checkIn && attendance.checkOut) {
-        const diffInMs = attendance.checkOut.getTime() - attendance.checkIn.getTime();
-        minutesToSubtract = Math.round(diffInMs / (1000 * 60));
-      }
-
-      // Subtract the minutes from effectiveMinutes, ensuring it doesn't go below 0
-      const newEffectiveMinutes = dailyAttendance.effectiveMinutes - minutesToSubtract;
-      dailyAttendance.effectiveMinutes = Math.max(0, newEffectiveMinutes);
-
-      // For grossMinutes, we'll recalculate based on shift timing
-      if (dailyAttendance.scheduleId) {
-        const scheduling = await mongoose.model('Scheduling').findById(dailyAttendance.scheduleId).populate('shiftId');
-        if (scheduling && scheduling.shiftId) {
-          const shift = scheduling.shiftId;
-          const [startHour, startMinute] = shift.startTime.split(':').map(Number);
-          const [endHour, endMinute] = shift.endTime.split(':').map(Number);
-
-          const startTime = new Date(startOfDay);
-          startTime.setHours(startHour, startMinute, 0, 0);
-
-          const endTime = new Date(startOfDay);
-          endTime.setHours(endHour, endMinute, 0, 0);
-
-          // If end time is before start time, it means the shift goes to next day
-          if (endTime < startTime) {
-            endTime.setDate(endTime.getDate() + 1);
-          }
-
-          const diffInMs = endTime.getTime() - startTime.getTime();
-          const calculatedGrossMinutes = Math.round(diffInMs / (1000 * 60));
-          // Ensure grossMinutes doesn't go below 0
-          dailyAttendance.grossMinutes = Math.max(0, calculatedGrossMinutes);
-        }
-      }
-
-      // Save without triggering pre-save middleware
-      await dailyAttendance.save({ validateBeforeSave: false });
-    }
-  } catch (error) {
-    console.error('Error updating daily attendance minutes:', error);
-    throw error;
   }
 };
 
