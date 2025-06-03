@@ -9,9 +9,9 @@ import { validation } from "../../utils/validations/validateRequest";
 const sosRoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/add-notification",
-        handler: sosController.createNotification,
-        validation: validation("notificationValidator"),
+        path: "/send-alert",
+        handler: sosController.sosAlertNotification,
+        validation: validation("sosAlertValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
     {

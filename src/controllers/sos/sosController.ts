@@ -11,10 +11,10 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 
 
-export const createNotification = async (req: Request, res: Response) => {
+export const sosAlertNotification = async (req: Request, res: Response) => {
   try {
     const senderId = (req.user as any)?._id
-
+    const { address, country, city, state, street, zipcode, coordinates, message } = req.body;
     // Find sender guard and their company ID
     const senderGuard = await User.findOne({
       _id: senderId,
@@ -88,42 +88,43 @@ export const createNotification = async (req: Request, res: Response) => {
         isDeleted: 0
       }).select('_id name email userType')
     ]);
-
+    console.log(guards, sites, supervisors);
     const allRecipients = [...guards, ...sites, ...supervisors];
-    if (!allRecipients.length) {
-      return throwError("notification.No_recipients_found", StatusCodes.NOT_FOUND)
-    }
+    console.log(allRecipients);
+    // if (!allRecipients.length) {
+    //   return throwError("notification.No_recipients_found", StatusCodes.NOT_FOUND)
+    // }
 
-    // Create notifications for all recipients
-    const notifications = await Promise.all(
-      allRecipients.map(recipient =>
-        Notification.create({
-          userId: recipient._id,
-          senderId,
-          userType: recipient.userType,
-          title: "New Company Notification",
-          senderType: UserType.GUARD,
-          description: "You have a new notification from your company",
-          notificationType: "info",
-          isRead: false,
-        })
-      )
-    );
+    // // Create notifications for all recipients
+    // const notifications = await Promise.all(
+    //   allRecipients.map(recipient =>
+    //     Notification.create({
+    //       userId: recipient._id,
+    //       senderId,
+    //       userType: recipient.userType,
+    //       title: "New Company Notification",
+    //       senderType: UserType.GUARD,
+    //       description: "You have a new notification from your company",
+    //       notificationType: "info",
+    //       isRead: false,
+    //     })
+    //   )
+    // );
 
-    // Prepare response data
-    const responseData = {
-      notifications,
-      totalRecipients: {
-        guards: guards.length,
-        sites: sites.length,
-        supervisors: supervisors.length
-      },
-      recipients: {
-        guards: guards.map(({ _id, name, email, checkInTime }) => ({ _id, name, email, checkInTime })),
-        sites: sites.map(({ _id, name, email }) => ({ _id, name, email })),
-        supervisors: supervisors.map(({ _id, name, email }) => ({ _id, name, email }))
-      }
-    };
+    // // Prepare response data
+    // const responseData = {
+    //   notifications,
+    //   totalRecipients: {
+    //     guards: guards.length,
+    //     sites: sites.length,
+    //     supervisors: supervisors.length
+    //   },
+    //   recipients: {
+    //     guards: guards.map(({ _id, name, email, checkInTime }) => ({ _id, name, email, checkInTime })),
+    //     sites: sites.map(({ _id, name, email }) => ({ _id, name, email })),
+    //     supervisors: supervisors.map(({ _id, name, email }) => ({ _id, name, email }))
+    //   }
+    // };
 
     return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notifications_created")
   } catch (error: any) {
@@ -323,7 +324,6 @@ export const getsos = async (req: Request, res: Response) => {
 
 
 export default {
-  createNotification,
-  // createSOSAlert,
+  sosAlertNotification,
   getsos
 }

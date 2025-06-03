@@ -104,7 +104,5 @@ export default {
   payrollValidator: payrollValidator.payrollValidator,
 
   //sos validator
-  sosValidator: sosValidator.sosValidator,
-  notificationValidator: sosValidator.notificationValidator,
-
+  sosAlertValidator: sosValidator.sosAlertValidator,
 };
