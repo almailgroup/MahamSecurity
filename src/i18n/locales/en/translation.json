@@ -447,6 +447,7 @@
     "payroll_list": "Payroll List",
     "id": "Id",
     "name": "Name",
+    "email": "Email",
     "basicwage": "Basic Wage",
     "grosswage": "Gross Wage",
     "netwage": "Net Wage",
