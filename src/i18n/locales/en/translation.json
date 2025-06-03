@@ -438,8 +438,9 @@
     "create_attendance": "Create Attendance",
     "schedule": "Schedule",
     "select_schedule": "Select Schedule",
-    "no_schedule_found": "No Schedule Found"
-  
+    "no_schedule_found": "No Schedule Found",
+    "date_required": "Date is required",
+    "date": "Date"
   },
   "payroll": {
     "payroll": "Payroll",

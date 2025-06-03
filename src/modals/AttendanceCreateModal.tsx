@@ -15,6 +15,7 @@ import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { schedulingListApi } from "@/actions/schedulingAction";
 import moment from "moment";
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 
 interface Props {
     open: boolean;
@@ -44,6 +45,12 @@ const AttendanceCreateModal: FC<Props> = ({
             refetchOnWindowFocus: false,
         },
     )
+
+    useEffect(() => {
+        if (editData?.guard?._id) {
+            setSelectedGuardId(editData.guard._id);
+        }
+    }, [editData]);
 
     useEffect(() => {
         if (guardData?._id) {
@@ -156,6 +163,7 @@ const AttendanceCreateModal: FC<Props> = ({
                                             <Select
                                                 value={getFieldProps("guardId").value}
                                                 onValueChange={handleGuardChange}
+                                                disabled={editData?.guard?._id ? true : false}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -181,10 +189,10 @@ const AttendanceCreateModal: FC<Props> = ({
                                             <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
                                                 {t("attendance.schedule")}
                                             </label>
-
                                             <Select
                                                 value={getFieldProps("schedulingId").value}
                                                 onValueChange={(value) => setFieldValue("schedulingId", value)}
+                                                disabled={editData?.schedule?._id ? true : false}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("attendance.select_schedule")} />
@@ -202,14 +210,32 @@ const AttendanceCreateModal: FC<Props> = ({
                                                             return (
                                                                 <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
                                                                     {schedule?.site?.name} ({schedule?.shift?.shiftName} {start} - {end})
+                                                                    {schedule?.fromDate && ` - ${moment(schedule.fromDate).format("DD/MM/YYYY")}`}
+                                                                    {schedule?.toDate && ` to ${moment(schedule.toDate).format("DD/MM/YYYY")}`}
                                                                 </SelectItem>
                                                             );
                                                         })
                                                     )}
                                                 </SelectContent>
                                             </Select>
-
                                             <ErrorMessage name="schedulingId" component="p" className="text-red-600 text-sm mt-1" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="date" className="block text-sm font-medium mb-1">
+                                                {t("attendance.date")}
+                                            </label>
+                                            <SingleDatePicker
+                                                date={values.date ? new Date(values.date) : undefined}
+                                                onDateChange={(date) => {
+                                                    const formattedDate = date ? moment(date).format("YYYY-MM-DD") : "";
+                                                    setFieldValue("date", formattedDate);
+                                                }}
+                                                placeholder="dd/mm/yyyy"
+                                                disabledFuture={true}
+                                                disabled={editData?.date ? true : false}
+                                            />
+                                            <ErrorMessage name="date" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
                                         <div>

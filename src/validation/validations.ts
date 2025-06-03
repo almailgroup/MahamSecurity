@@ -1109,6 +1109,10 @@ export const manualCreateAttendanceValidationSchema = (t: any) => {
       .refine((val) => val !== "", {
         message: t("attendance.guardId_required"),
       }),
+    date: z
+      .string()
+      .trim()
+      .min(1, { message: t("attendance.date_required") }),
     checkInTime: z
       .string()
       .trim()
