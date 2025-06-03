@@ -133,10 +133,29 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
                 fromDate: 1,
                 toDate: 1,
                 siteId: 1,
+                shiftId: 1,
               },
             },
           ],
           as: "schedule",
+        },
+      },
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "schedule.shiftId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+              },
+            },
+          ],
+          as: "shifting",
         },
       },
       {
@@ -163,12 +182,12 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       },
       ...(siteId && Types.ObjectId.isValid(siteId)
         ? [
-          {
-            $match: {
-              "schedule.siteId": new Types.ObjectId(siteId),
+            {
+              $match: {
+                "schedule.siteId": new Types.ObjectId(siteId),
+              },
             },
-          },
-        ]
+          ]
         : []),
       {
         $lookup: {
@@ -217,6 +236,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           holiday: { $arrayElemAt: ["$holiday", 0] },
           schedule: { $arrayElemAt: ["$schedule", 0] },
           site: { $arrayElemAt: ["$site", 0] },
+          shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
         },
       },
@@ -388,10 +408,29 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                 fromDate: 1,
                 toDate: 1,
                 siteId: 1,
+                shiftId: 1,
               },
             },
           ],
           as: "schedule",
+        },
+      },
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "schedule.shiftId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+              },
+            },
+          ],
+          as: "shifting",
         },
       },
       {
@@ -463,6 +502,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           holiday: { $arrayElemAt: ["$holiday", 0] },
           schedule: { $arrayElemAt: ["$schedule", 0] },
           site: { $arrayElemAt: ["$site", 0] },
+          shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
         },
       },
@@ -579,6 +619,8 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
                 _id: 1,
                 fromDate: 1,
                 toDate: 1,
+                siteId: 1,
+                shiftId: 1,
               },
             },
           ],
@@ -587,9 +629,41 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
       },
       {
         $lookup: {
-          from: "sites",
+          from: "shiftings",
+          localField: "schedule.shiftId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+              },
+            },
+          ],
+          as: "shifting",
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
           localField: "schedule.siteId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$userType", UserType.SITES] },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                address: 1,
+              },
+            },
+          ],
           as: "site",
         },
       },
@@ -618,7 +692,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
                 checkOutLocation: 1,
                 manualCheckIn: 1,
                 manualCheckOut: 1,
-                autoCheckedOut: 1
+                autoCheckedOut: 1,
               },
             },
           ],
@@ -640,6 +714,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           holiday: { $arrayElemAt: ["$holiday", 0] },
           schedule: { $arrayElemAt: ["$schedule", 0] },
           site: { $arrayElemAt: ["$site", 0] },
+          shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
         },
       },
