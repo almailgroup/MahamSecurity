@@ -54,6 +54,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
                     { $eq: ["$userId", "$$guardId"] },
                     { $gte: ["$checkIn", today] },
                     { $lt: ["$checkIn", tomorrow] },
+                    { $eq: ["$checkOut", null] },
                     { $eq: ["$isDeleted", 0] }
                   ]
                 }
