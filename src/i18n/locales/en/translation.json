@@ -446,7 +446,17 @@
     "payrollSettingId_required": "Payroll Setting ID is required.",
     "payrollSettingId_string": "Payroll Setting ID must be a string.",
     "payrollSettingId_invalid": "Invalid Payroll Setting ID.",
-    "required": "Leave date(s) required"
+    "required": "Leave date(s) required",
+
+    "country_invalid": "Country ID must be a valid string.",
+    "tax_slabs_required": "At least one tax slab is required.",
+    "slab_from_required": "Slab 'from' value is required.",
+    "slab_from_invalid": "Slab 'from' must be a number.",
+    "slab_to_invalid": "Slab 'to' must be a number if provided.",
+    "rate_required": "Tax rate is required.",
+    "rate_invalid": "Tax rate must be a number between 0 and 100.",
+    "taxSettingId_required": "Tax setting ID is required.",
+    "taxSettingId_invalid": "Tax setting ID must be a valid string."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -676,7 +686,8 @@
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "Cannot_update_running_scheduling": "Cannot update running scheduling. Only end date can be modified.",
     "ToDate_must_be_future": "End date must be a future date.",
-    "Not_found": "Leave settings not found."
+    "Not_found": "Leave settings not found.",
+    "Guard_not_found_or_unauthorized": "The guard does not belong to your company."
   },
   "leave": {
     "Leave_applied": "Leave applied successfully.",
@@ -771,5 +782,13 @@
   },
   "sos": {
     "sos_send": "Alert sent successfully."
-  }
+  },
+  "taxSetting": {
+  "already_exists": "Tax setting already exists for this company and country.",
+  "created_successfully": "Tax setting created successfully.",
+  "not_found": "Tax setting not found.",
+  "already_exists_for_country": "Tax setting already exists for the specified country.",
+  "updated_successfully": "Tax setting updated successfully.",
+  "already_updated": "Tax setting already updated successfully."
+}
 }

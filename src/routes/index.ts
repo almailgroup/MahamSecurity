@@ -21,6 +21,7 @@ import availabilitySettingRouter from "./availability/availabilitySettingRouter"
 import sosRoutes from "./sos/sosRoutes";
 import payrollRouter from "./payroll";
 import noteRoutes from "./note/noteRoutes";
+import taxSettingRouter from "./tax/taxSettingRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -46,5 +47,6 @@ router.use('/sos', sosRoutes)
 router.use('/availability-setting',availabilitySettingRouter)
 router.use('/note', noteRoutes)
 router.use('/payroll', payrollRouter)
+router.use('/tax',taxSettingRouter)
 
 export default router;

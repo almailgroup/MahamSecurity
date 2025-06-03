@@ -19,6 +19,7 @@ import sosValidator from "./sos/sosValidator";
 import payrollSettingValidator from "./payroll/payrollSettingValidator";
 import payrollValidator from "./payroll/payrollValidator";
 import noteValidator from "./note/noteValidator";
+import taxSettingValidator from "./tax/taxSettingValidator";
 
 export default {
   // User auth validator
@@ -105,4 +106,8 @@ export default {
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,
+
+  //tax validator
+  taxSettingValidator: taxSettingValidator.taxSettingValidator,
+  updatetaxSettingValidator: taxSettingValidator.updatetaxSettingValidator
 };
