@@ -455,8 +455,6 @@
     "GuardType_already_deleted": "Guard type already deleted.",
     "GuardType_deleted": "Guard type deleted successfully.",
     "GuardType_fetched": "Guard type fetched successfully.",
-    "Already_deactivated": "Guard type is already deactivated.",
-    "Already_activated": "Guard type is already activated.",
     "GuardType_activated": "Guard type activated successfully.",
     "GuardType_deactivated": "Guard type deactivated successfully.",
     "Can_not_delete_GuardType": "Cannot delete guard type because it is assigned to a guard.",
@@ -492,13 +490,7 @@
     "user_type_number": "User type must be a number",
     "user_type_invalid": "Invalid user type",
     "title_required": "Title is required",
-    "title_string": "Title must be a string",
-    "sender_type_required": "Sender type is required",
-    "sender_type_number": "Sender type must be a number",
-    "sender_type_invalid": "Invalid sender type",
-    "description_required": "Description is required",
-    "description_string": "Description must be a string",
-    "notification_type_invalid": "Invalid notification type"
+    "title_string": "Title must be a string"
   },
   "guard": {
     "Guard_created": "Guard created successfully.",
@@ -707,7 +699,9 @@
     "Invalid_leave_id": "Invalid leave id.",
     "Only_pending_can_be_updated": "Only pending leave can be updated.",
     "Duplicate_leave_date": "Leave for the date {{date}} has already been added. Please select a different date.",
-    "No_scheduling_found": "No scheduling found"
+    "No_scheduling_found": "No scheduling found",
+    "Cannot_apply_on_holiday": "Cannot apply leave on a holiday: {{date}}",
+    "Cannot_apply_on_unavailable_day": "Cannot apply leave on an unavailable working day: {{date}}"
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",
