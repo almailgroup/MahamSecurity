@@ -17,6 +17,7 @@ export interface AttendanceData {
   _id: string
   date: string
   status: number
+  autoAttendanceStatus: number
   effectiveMinutes: number
   grossMinutes: number
   guard: {
@@ -123,23 +124,24 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
       2: { label: "ABSENT", color: "bg-red-100 text-red-800 border-red-200" },
       3: { label: "LEAVE", color: "bg-yellow-100 text-yellow-800 border-yellow-200" },
       4: { label: "HOLIDAY", color: "bg-blue-100 text-blue-800 border-blue-200" },
-      5: { label: "NOT AVAILABLE", color: "bg-gray-100 text-gray-800 border-gray-200" },
+      5: { label: "W-OFF", color: "bg-gray-200 text-gray-500 border-gray-300" },
       6: { label: "SCHEDULED", color: "bg-purple-100 text-purple-800 border-purple-200" },
+
     }
     return (
       statusMap[status as keyof typeof statusMap] || {
-        label: "NKUNOWN",
+        label: "UNKNOWN",
         color: "bg-gray-100 text-gray-800 border-gray-200",
       }
     )
   }
 
   // Check if it's a weekly off
-  const dayOfWeek = moment(attendanceData.date).day()
-  const isWeeklyOff = dayOfWeek === 0 || dayOfWeek === 6
-  const weeklyOffType = dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : ""
+  // const dayOfWeek = moment(attendanceData.date).day()
+  // const isWeeklyOff = dayOfWeek === 0 || dayOfWeek === 6
+  // const weeklyOffType = dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : ""
 
-  const statusInfo = getStatusInfo(attendanceData.status)
+  const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus)
   const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes)
   const grossHours = convertMinutesToHours(attendanceData.grossMinutes)
 
@@ -205,7 +207,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   return (
     <>
       <div
-        className={`body w-full flex text-muted border-b border-border cursor-default text-sm font-medium relative ${isWeeklyOff ? "bg-lightPrimary" : "hover:bg-gray-50"
+        className={`body w-full flex text-muted border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
           }`}
       >
 
@@ -215,17 +217,17 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <span className="text-[13px] font-medium text-gray-900">
               {moment(attendanceData.date).format("MMM DD, ddd")}
             </span>
-            {(attendanceData.status !== 5 &&
-              <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
-                {statusInfo.label}
-              </span>
-            )}
+            {/* {(attendanceData.status !== 5 && */}
+            <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
+              {statusInfo.label}
+            </span>
+            {/* )} */}
             {/* Weekly Off Badge */}
-            {isWeeklyOff && (
+            {/* {isWeeklyOff && (
               <span className="px-2 py-[2px] rounded bg-[#f5deb3] text-[#6C6C80] text-[11px] font-semibold border border-[#e2cfa3]">
                 W-OFF
               </span>
-            )}
+            )} */}
           </div>
         </div>
 
@@ -243,9 +245,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           </div>
         </div>
 
-        {isWeeklyOff ? (
+        {attendanceData?.autoAttendanceStatus === 5 ? (
           <div className="w-[40%] flex items-center justify-center py-3 col-span-3">
-            <span className="text-[#6C6C80] font-small">Full Day {weeklyOffType} Weekly Off</span>
+            <span className="text-[#6C6C80] font-small">Full Day Off</span>
           </div>
         ) : (
           <>
@@ -340,7 +342,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                               <Edit size={16} />
                             </Button>
                           </span>
-                        </div>  
+                        </div>
                         <div>
                           <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
                             <Trash2 size={20} />
