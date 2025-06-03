@@ -114,36 +114,36 @@ const basePayrollSettingSchema = (req: Request) =>
     notes: z.string().optional(),
   });
 
-const payrollSettingValidator = (req: Request) =>
-  basePayrollSettingSchema(req).superRefine(async (data, ctx) => {
-    // Add any custom validations here if needed
-    if (data.grossWage < data.basicWage) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: req.t("validation.gross_wage_must_be_greater_than_basic"),
-        path: ["grossWage"],
-      });
-    }
-  });
+const payrollSettingValidator = (req: Request) => basePayrollSettingSchema(req);
+// .superRefine(async (data, ctx) => {
+// Add any custom validations here if needed
+// if (data.grossWage < data.basicWage) {
+//   ctx.addIssue({
+//     code: z.ZodIssueCode.custom,
+//     message: req.t("validation.gross_wage_must_be_greater_than_basic"),
+//     path: ["grossWage"],
+//   });
+// }
+// });
 
 const updatePayrollSettingValidator = (req: Request) =>
   basePayrollSettingSchema(req)
     .partial()
     .extend({
       payrollSettingId: objectIdValidator(req, "payrollSettingId"),
-    })
-    .superRefine(async (data, ctx) => {
-      if (
-        data.grossWage !== undefined &&
-        data.basicWage !== undefined &&
-        data.grossWage < data.basicWage
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: req.t("validation.gross_wage_must_be_greater_than_basic"),
-          path: ["grossWage"],
-        });
-      }
     });
+// .superRefine(async (data, ctx) => {
+//   if (
+//     data.grossWage !== undefined &&
+//     data.basicWage !== undefined &&
+//     data.grossWage < data.basicWage
+//   ) {
+//     ctx.addIssue({
+//       code: z.ZodIssueCode.custom,
+//       message: req.t("validation.gross_wage_must_be_greater_than_basic"),
+//       path: ["grossWage"],
+//     });
+//   }
+// });
 
 export default { payrollSettingValidator, updatePayrollSettingValidator };

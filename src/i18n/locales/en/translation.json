@@ -724,7 +724,11 @@
     "Time_conflict_exists": "Already check-in for this guard at this time.",
     "Running_attendance_fetched_successfully": "Running attendance fetched successfully.",
     "Invalid_month_or_year": "Invalid month or year.",
-    "Monthly_summary_fetched_successfully": "Monthly attendance summary fetched successfully."
+    "Monthly_summary_fetched_successfully": "Monthly attendance summary fetched successfully.",
+    "Invalid_attendance_id": "Invalid attendance ID.",
+    "attendance_not_found": "Attendance not found.",
+    "attendance_already_deleted": "Attendance already deleted.",
+    "attendance_deleted": "Attendance deleted successfully."
   },
   "holidaySetting":{
     "Duplicate_in_request": "Duplicate holidays in request.",
