@@ -40,7 +40,13 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/running",
     handler: attendanceController.getRunningAttendance,
     middleware: [JwtAuth([UserType.GUARD])],
-  }
+  },
+  {
+    method: "delete",
+    path: "/delete_attendance",
+    handler: attendanceController.deleteAttendance,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
 ];
 
 const router = Router();
