@@ -54,7 +54,7 @@ export async function leaveList(params: leaveListPayload) {
 export interface approveRejectLeavePayload {
     leaveId: string;
     rejectionReason?: string;
-    status: number; 
+    status: number;
 }
 
 export async function approveRejectLeave(payload: approveRejectLeavePayload) {
@@ -74,6 +74,29 @@ export async function approveRejectLeave(payload: approveRejectLeavePayload) {
 export async function getLeaveDetails(id: string) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getLeaveById}/${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export interface applyLeavePayload {
+    leaveType: number;
+    startDate?: Date | string;
+    endDate?: Date | string;
+    durationType: number;
+    reason: string;
+    attachments?: string[];
+}
+
+export async function applyLeave(payload: applyLeavePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.applyLeave, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

@@ -19,7 +19,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
     const { data: leaveSettingData, isFetching } = useQuery(
         useMemo(() => ["getLeaveSettingData"], []),
         async () => {
-            const response = await getLeaveSetting();
+            const response = await getLeaveSetting({});
             if (response?.status == 2) {
                 handleApiError(response)
             }

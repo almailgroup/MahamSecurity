@@ -151,9 +151,13 @@ export async function getAvailabilitySetting() {
     }
 }
 
-export async function getLeaveSetting() {
+export interface leaveSettingPayload {
+    guardId?: string;
+}
+
+export async function getLeaveSetting(payload: leaveSettingPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveSetting)
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.leaveSetting, { params: payload })
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -164,6 +168,7 @@ export async function getLeaveSetting() {
         }));
     }
 }
+
 
 export interface CreateLeaveSettingsPayload {
     annualPaidLeave: number;

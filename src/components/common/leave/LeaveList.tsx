@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Check, EyeIcon, Plus, Trash2, X } from "lucide-react"
+import { Check, Edit, EyeIcon, Plus, Trash2, X } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery } from "react-query"
 import Loading from "../loader"
@@ -33,6 +33,7 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
+    const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, endDate], [currentPage, limit, searchText, filterOption, endDate]),
@@ -86,6 +87,16 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     const handleModalClose = () => {
         setOpenModal(false)
         setEditData(null)
+    }
+
+    const handleLeaveApplyData = (data: LeavePayload) => {
+        setEditLeaveData(data)
+        setOpenLeaveModal(true)
+    }
+
+    const handleLeaveApplyModalClose = () => {
+        setOpenLeaveModal(false)
+        setEditLeaveData(null)
     }
 
     // approve leave
@@ -206,6 +217,17 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(row.original)}>
+                                        <Edit size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
                             {String(row?.original?.status) === "1" && (
                                 <>
                                     <Tooltip>
@@ -301,8 +323,9 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             )}
             {openLeaveModal && (
                 <ApplyLeaveModal
-                    isOpen={openLeaveModal}
-                    setIsOpen={() => setOpenLeaveModal(false)}
+                    open={openLeaveModal}
+                    close={handleLeaveApplyModalClose}
+                    editData={editLeaveData}
                     t={t}
                 />
             )}
