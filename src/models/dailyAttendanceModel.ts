@@ -141,7 +141,8 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
           endTime.setDate(endTime.getDate() + 1);
         }
 
-        this.grossMinutes = calculateMinutes(startTime, endTime);
+        const calculatedGrossMinutes = calculateMinutes(startTime, endTime);
+        this.grossMinutes = Math.max(0, calculatedGrossMinutes);
         console.log("Gross minutes:", this.grossMinutes);
       }
     }
@@ -161,7 +162,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
           console.log("Minutes for attendance:", minutes);
         }
       }
-      this.effectiveMinutes = totalEffectiveMinutes;
+      this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
       console.log("Total effective minutes:", this.effectiveMinutes);
     }
   } catch (error) {

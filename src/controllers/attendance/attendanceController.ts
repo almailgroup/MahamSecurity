@@ -17,6 +17,7 @@ import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
 } from "../../utils/helper/dailyAttendanceHelper";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -1590,6 +1591,67 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
   }
 };
 
+// Helper function to update daily attendance minutes when an attendance is deleted
+const updateDailyAttendanceMinutesOnDelete = async (
+  attendance: any,
+  startOfDay: Date
+): Promise<void> => {
+  try {
+    // Find the daily attendance record
+    const dailyAttendance = await DailyAttendance.findOne({
+      guardId: attendance.userId,
+      companyId: (attendance.schedulingId as any).companyId,
+      date: startOfDay,
+      isDeleted: 0
+    });
+
+    if (dailyAttendance) {
+      // Calculate minutes to subtract
+      let minutesToSubtract = 0;
+      if (attendance.checkIn && attendance.checkOut) {
+        const diffInMs = attendance.checkOut.getTime() - attendance.checkIn.getTime();
+        minutesToSubtract = Math.round(diffInMs / (1000 * 60));
+      }
+
+      // Subtract the minutes from effectiveMinutes, ensuring it doesn't go below 0
+      const newEffectiveMinutes = dailyAttendance.effectiveMinutes - minutesToSubtract;
+      dailyAttendance.effectiveMinutes = Math.max(0, newEffectiveMinutes);
+
+      // For grossMinutes, we'll recalculate based on shift timing
+      if (dailyAttendance.scheduleId) {
+        const scheduling = await mongoose.model('Scheduling').findById(dailyAttendance.scheduleId).populate('shiftId');
+        if (scheduling && scheduling.shiftId) {
+          const shift = scheduling.shiftId;
+          const [startHour, startMinute] = shift.startTime.split(':').map(Number);
+          const [endHour, endMinute] = shift.endTime.split(':').map(Number);
+
+          const startTime = new Date(startOfDay);
+          startTime.setHours(startHour, startMinute, 0, 0);
+
+          const endTime = new Date(startOfDay);
+          endTime.setHours(endHour, endMinute, 0, 0);
+
+          // If end time is before start time, it means the shift goes to next day
+          if (endTime < startTime) {
+            endTime.setDate(endTime.getDate() + 1);
+          }
+
+          const diffInMs = endTime.getTime() - startTime.getTime();
+          const calculatedGrossMinutes = Math.round(diffInMs / (1000 * 60));
+          // Ensure grossMinutes doesn't go below 0
+          dailyAttendance.grossMinutes = Math.max(0, calculatedGrossMinutes);
+        }
+      }
+
+      // Save without triggering pre-save middleware
+      await dailyAttendance.save({ validateBeforeSave: false });
+    }
+  } catch (error) {
+    console.error('Error updating daily attendance minutes:', error);
+    throw error;
+  }
+};
+
 export const deleteAttendance = async (req: Request, res: Response) => {
   try {
     const _id = req.query._id as string;
@@ -1649,6 +1711,12 @@ export const deleteAttendance = async (req: Request, res: Response) => {
     // Soft delete the attendance
     attendance.isDeleted = 1;
     await attendance.save();
+
+    // Get the start of day for the attendance date
+    const startOfDay = moment(attendance.checkIn).utc().startOf('day').toDate();
+
+    // Update daily attendance minutes after marking attendance as deleted
+    await updateDailyAttendanceMinutesOnDelete(attendance, startOfDay);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
