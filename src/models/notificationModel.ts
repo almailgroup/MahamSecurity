@@ -5,13 +5,13 @@ import { NotificationType } from '../utils/enum';
 export interface INotification {
   userId: String;
   senderId: String;
-  description: String,
+  message?: String,
   notificationType: number;
-  location: {
-    type: string;
+  location?: {
+    type?: string;
     coordinates: [number, number];
   };
-  address: {
+  address?: {
     fullAddress: string;
     country: string;
     state: string;
@@ -19,7 +19,7 @@ export interface INotification {
     street: string;
     zipCode: string;
   };
-  isRead: Boolean;
+  isRead?: Boolean;
 }
 
 const notificationSchema = new Schema<INotification>(
@@ -32,7 +32,7 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel
     },
-    description: {
+    message: {
       type: String
     },
     notificationType: {
