@@ -8,7 +8,8 @@ import { useTranslation } from "@/i18n/client";
 export default function DashboardClient() {
   const { admin, permissions } = permissionProvider();
   const [hideShow, setHideShow] = useState(true);
-  const { lng } = useParams()
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
   useEffect(() => {

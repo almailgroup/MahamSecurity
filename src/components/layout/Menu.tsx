@@ -30,9 +30,10 @@ interface MenuProps {
 }
 
 export function Menu({ isOpen }: MenuProps) {
-  const { lng } = useParams();
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng);
-  const pathname = usePathname();
+  const pathname: any = usePathname();
   const route = useRouter();
   const menuList = useMenuList(pathname);
   const { removeAdminData } = authStore();

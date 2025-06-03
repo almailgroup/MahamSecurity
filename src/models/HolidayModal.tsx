@@ -43,7 +43,8 @@ const HolidayModal: FC<HolidayModalProps> = ({
     currentYear,
     handleSubmitLeave
 }) => {
-    const { lng } = useParams();
+    const params = useParams() as { lng: string };
+    const { lng } = params;
     const { t } = useTranslation(lng, "validations");
     const [leaveTitle, setLeaveTitle] = useState("")
     const handleClose = () => {

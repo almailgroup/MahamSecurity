@@ -34,7 +34,8 @@ const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
 const UserMenu = ({ }: userMenuProps) => {
-  const { lng } = useParams();
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng);
   const route = useRouter();
   const { removeAdminData, adminData } = authStore();

@@ -13,7 +13,8 @@ import { useEffect } from "react";
 export default function InstructionPage() {
   const { adminData } = authStore();
   const router = useRouter();
-  const { lng } = useParams()
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
   if (adminData?.userType !== 3 && adminData?.userType !== 4) {

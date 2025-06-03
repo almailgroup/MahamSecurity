@@ -49,7 +49,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
     const [stateId, setStateId] = useState<any>()
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const searchParams = useSearchParams();
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const payrollSettingId: any = searchParams.get("id");
     const addPayrollSchema = payRollValidationSchema(t);
 

@@ -23,7 +23,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const queryClient = useQueryClient()
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
-    const searchParams = useSearchParams()
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const siteId: any = searchParams.get("id")
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
     const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true)

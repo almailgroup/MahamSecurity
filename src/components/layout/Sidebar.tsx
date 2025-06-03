@@ -17,7 +17,8 @@ interface SidebarProps {
 
 export default function Sidebar({ }: SidebarProps) {
   const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
-  const { lng } = useParams();
+  const params = useParams() as { lng: string };
+  const { lng } = params;
 
   return (
     <>

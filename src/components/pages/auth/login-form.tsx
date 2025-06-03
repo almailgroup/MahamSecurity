@@ -33,7 +33,8 @@ const LoginForm = () => {
 
   const { setAdminData } = authStore();
   const router = useRouter();
-  const { lng } = useParams();
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations");
   const emailSchema = loginEmailValidationSchema(t);
   const mobileSchema = loginMobileValidationSchema(t);

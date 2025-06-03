@@ -25,7 +25,7 @@ type Menu = {
   href: string;
   label: string;
   active: boolean;
-  icon: LucideIcon
+  icon: JSX.Element;
   submenus: Submenu[];
 };
 
@@ -39,7 +39,8 @@ export function useMenuList(pathname: string): Group[] {
   const { adminData } = authStore();
   const hasSubAdmin = admin == 1;
 
-  const { lng } = useParams();
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng);
 
   const payoutPermissions =

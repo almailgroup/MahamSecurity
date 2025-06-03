@@ -42,7 +42,7 @@ export enum LeaveDurationType {
 
 const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter()
-    const searchParams = useSearchParams()
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const leaveId: any = searchParams.get("id")
     const [showError404, setShowError404] = useState(false)
     const [imagePreviewModal, setImagePreviewModal] = useState(false);

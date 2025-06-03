@@ -19,7 +19,8 @@ import { useTranslation } from "@/i18n/client"
 import { useParams, useRouter } from "next/navigation"
 
 export default function GuardTypePage() {
-  const { lng } = useParams()
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
   return (

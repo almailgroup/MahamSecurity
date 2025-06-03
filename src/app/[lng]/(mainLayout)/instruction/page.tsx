@@ -8,8 +8,8 @@ import { useTranslation } from "@/i18n/client"
 import { useParams } from "next/navigation"
 
 export default function InstructionPage() {
- 
-  const { lng } = useParams()
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
   // if (adminData?.userType !== 3 && adminData?.userType !== 4) {

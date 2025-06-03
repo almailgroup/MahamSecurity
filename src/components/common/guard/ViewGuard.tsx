@@ -63,7 +63,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [guardDocument, setGuardDocument] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const searchParams = useSearchParams();
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const updateGuardSchema = updateGuardValidationSchema(t);
     const [isDataLoaded, setIsDataLoaded] = useState(false)

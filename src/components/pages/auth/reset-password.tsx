@@ -20,10 +20,11 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 
 const ResetPassword = () => {
-    const { lng } = useParams();
+    const params = useParams() as { lng: string };
+    const { lng } = params;
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
-    const searchParams = useSearchParams()
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const token = searchParams.get('token')
     const schema = resetPasswordSchema(t)
     const router = useRouter();

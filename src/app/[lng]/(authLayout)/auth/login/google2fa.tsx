@@ -26,7 +26,8 @@ type Google2faProps = {
 };
 
 export default function Google2fa({ values }: Google2faProps) {
-  const { lng } = useParams();
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations");
   const schema = twoFaValidationSchema(t);
   const [btnLoading, setBtnLoading] = useState(false);

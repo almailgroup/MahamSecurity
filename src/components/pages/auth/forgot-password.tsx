@@ -20,7 +20,8 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 
 const ForgotPassword = () => {
-    const { lng } = useParams();
+    const params = useParams() as { lng: string };
+    const { lng } = params;
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
     const [forgotPasswordMethod, setForgotPasswordMethod] = useState("email"); // "email" or "mobile"

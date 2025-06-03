@@ -6,12 +6,13 @@ import { useTranslation } from "@/i18n/client"
 import { useParams } from "next/navigation"
 
 export default function GuardPage() {
-    const { lng } = useParams()
+    const params = useParams() as { lng: string };
+    const { lng } = params;
     const { t } = useTranslation(lng, "validations")
 
     return (
         <ContentLayout title={t("payroll.payroll_list")}>
-            <PayRollList t={t}/>
+            <PayRollList t={t} />
         </ContentLayout>
     );
 

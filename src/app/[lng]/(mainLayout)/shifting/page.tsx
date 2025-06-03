@@ -9,7 +9,8 @@ import { useEffect } from "react";
 type Props = {}
 
 export default function SiteListpage({ }: Props) {
-  const { lng } = useParams()
+  const params = useParams() as { lng: string };
+  const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
   return (
