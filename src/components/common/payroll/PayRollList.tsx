@@ -236,18 +236,26 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
             header: t("payroll.name"),
         },
         {
+            accessorKey: "guardDetails.email",
+            header: t("payroll.email"),
+        },
+        {
             accessorKey: "basicWage",
             header: t("payroll.basicwage"),
+            cell: ({ getValue }) => `$${getValue()}`,
         },
         {
             accessorKey: "grossWage",
             header: t("payroll.grosswage"),
+            cell: ({ getValue }) => `$${getValue()}`,
         },
         {
             accessorKey: "netWage",
             header: t("payroll.netwage"),
+            cell: ({ getValue }) => `$${getValue()}`,
         },
-         {
+
+        {
             accessorKey: "hourlyWage",
             header: t("payroll.hourlywage"),
         },
@@ -303,7 +311,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                 // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={payrollData || []}
-                searchKey="name"
+                searchKey="name, email"
                 searchPlaceholder="Search"
                 onSearch={handleSearch}
                 totalCount={total}

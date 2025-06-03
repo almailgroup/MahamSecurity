@@ -24,6 +24,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
 import moment from "moment"
+import Loading from "../loader";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -147,11 +148,11 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         if (payrollData?.attachments && Array.isArray(payrollData.attachments) && payrollData.attachments.length > 0) {
             const formattedImages = payrollData.attachments.map((doc: any) => {
                 // Ensure we have a valid path
-                const imagePath = doc.fileUrl 
-                    ? `${BASE_URL}/${doc.fileUrl}` 
-                    : doc.path 
-                    ? (doc.path.startsWith('http') ? doc.path : `${BASE_URL}/${doc.path}`)
-                    : '';
+                const imagePath = doc.fileUrl
+                    ? `${BASE_URL}/${doc.fileUrl}`
+                    : doc.path
+                        ? (doc.path.startsWith('http') ? doc.path : `${BASE_URL}/${doc.path}`)
+                        : '';
 
                 return {
                     path: imagePath,
@@ -172,7 +173,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
     }, [payrollData?.attachments]);
 
     const { mutateAsync: editPayroll } = useMutation(
-        async (data: payrollEditPayload) => {            
+        async (data: payrollEditPayload) => {
             return await editPayrollApi(data)
         },
         {
@@ -226,22 +227,22 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
-        
+
         // Validate file types and sizes
         const validFiles = files.filter(file => {
             const isValidType = file.type.startsWith('image/') || file.type === 'application/pdf';
             const isValidSize = file.size <= 10 * 1024 * 1024; // 10MB limit
-            
+
             if (!isValidType) {
                 toast.error(`${file.name} is not a valid file type. Only images and PDFs are allowed.`);
                 return false;
             }
-            
+
             if (!isValidSize) {
                 toast.error(`${file.name} is too large. Maximum file size is 10MB.`);
                 return false;
             }
-            
+
             return true;
         });
 
@@ -249,7 +250,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
         const uploadedDocs = validFiles.map((file: File) => {
             const objectUrl = URL.createObjectURL(file);
-            
+
             return {
                 file,
                 name: file.name,
@@ -263,7 +264,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
 
         const currentAttachments = formik.values.attachments || [];
         formik.setFieldValue('attachments', [...currentAttachments, ...uploadedDocs]);
-        
+
         // Clear the input value to allow uploading the same file again
         e.target.value = '';
     }, [formik.values.attachments, formik.setFieldValue]);
@@ -311,206 +312,212 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
     }, []);
 
     return (
-        <Card className="mb-6">
-            <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
-                <div className="flex justify-end items-center gap-2">
-                    <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
-                        <ArrowLeft className="me-1" /> {t("general_module.back")}
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                <div className="dialog-body">
-                    <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label htmlFor="guard" className="block text-md">
-                                        {t("payroll.select_guard")}
-                                    </label>
-                                    <Select
-                                        value={values.guardId}
-                                        onValueChange={(value) => {
-                                            setFieldValue("guardId", value);
-                                        }}
-                                    >
-                                        <SelectTrigger className="input-class text-muted">
-                                            <SelectValue placeholder="Select Guard" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectLabel>{t("payroll.select_guard")}</SelectLabel>
-                                                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                {guardData?.data && guardData?.data.length > 0 ? (
-                                                    guardData?.data?.map((pkg: any) => (
-                                                        <SelectItem key={pkg._id} value={pkg._id}>
-                                                            {`${pkg.name}`}
-                                                        </SelectItem>
-                                                    ))
-                                                ) : (
-                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                        {t("general_module.no_guards_found")}
-                                                    </div>
-                                                )}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                    <ErrorMessage
-                                        name="guardId"
-                                        component="span"
-                                        className="text-red-600 text-sm"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="basicWage" className="block text-md">{t("payroll.basicwage")}</label>
-                                    <Input 
-                                        id="basicWage" 
-                                        type="number" 
-                                        placeholder={t("payroll.enter_basicwage")} 
-                                        onKeyDown={preventPlusMinus}
-                                        {...getFieldProps("basicWage")} 
-                                    />
-                                    <ErrorMessage name="basicWage" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="grossWage" className="block text-md">{t("payroll.grosswage")}</label>
-                                    <Input 
-                                        id="grossWage" 
-                                        type="number" 
-                                        placeholder={t("payroll.enter_grosswage")} 
-                                        onKeyDown={preventPlusMinus}
-                                        {...getFieldProps("grossWage")} 
-                                    />
-                                    <ErrorMessage name="grossWage" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="netWage" className="block text-md">{t("payroll.netwage")}</label>
-                                    <Input 
-                                        id="netWage" 
-                                        type="number" 
-                                        placeholder={t("payroll.enter_netwage")} 
-                                        onKeyDown={preventPlusMinus}
-                                        {...getFieldProps("netWage")} 
-                                    />
-                                    <ErrorMessage name="netWage" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="hourlyWage" className="block text-md">{t("payroll.hourlywage")}</label>
-                                    <Input 
-                                        id="hourlyWage" 
-                                        type="number" 
-                                        placeholder={t("payroll.enter_hourlywage")} 
-                                        onKeyDown={preventPlusMinus}
-                                        {...getFieldProps("hourlyWage")} 
-                                    />
-                                    <ErrorMessage name="hourlyWage" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="overTimeWage" className="block text-sm">{t("payroll.overTimewage")}</label>
-                                    <Input 
-                                        id="overTimeWage" 
-                                        type="number" 
-                                        placeholder={t("payroll.enter_overTimewage")} 
-                                        onKeyDown={preventPlusMinus}
-                                        {...getFieldProps("overTimeWage")} 
-                                    />
-                                    <ErrorMessage name="overTimeWage" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="accountNumber" className="block text-sm">{t("payroll.accountNumber")}</label>
-                                    <Input id="accountNumber" type="text" placeholder={t("payroll.enter_accountNumber")} {...getFieldProps("accountNumber")} />
-                                    <ErrorMessage name="accountNumber" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="accountHolderName" className="block text-sm">{t("payroll.accountHolderName")}</label>
-                                    <Input id="accountHolderName" type="text" placeholder={t("payroll.enter_accountHolderName")} {...getFieldProps("accountHolderName")} />
-                                    <ErrorMessage name="accountHolderName" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="bankName" className="block text-sm">{t("payroll.bankName")}</label>
-                                    <Input id="bankName" type="text" placeholder={t("payroll.enter_bankName")} {...getFieldProps("bankName")} />
-                                    <ErrorMessage name="bankName" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="swiftCode" className="block text-sm">{t("payroll.swiftCode")}</label>
-                                    <Input id="swiftCode" type="text" placeholder={t("payroll.enter_swiftCode")} {...getFieldProps("swiftCode")} />
-                                    <ErrorMessage name="swiftCode" component="span" className="pt-1 text-red-500 text-sm" />
-                                </div>
-
-                                {/* File Upload */}
-                                <div className="mt-4">
-                                    <label className="block text-sm">Upload Documents</label>
-                                    <input 
-                                        type="file" 
-                                        accept="image/*,.pdf" 
-                                        multiple 
-                                        onChange={handleFileChange}
-                                        // className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                    />
-                                    {formik.values.attachments && formik.values.attachments.length > 0 && (
-                                        <div className="flex flex-wrap mt-4 gap-3">
-                                            {formik.values.attachments.map((file: any, idx: number) => (
-                                                <div key={`${file.name}-${idx}`} className="relative group">
-                                                    <div className="w-24 h-24 border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center">
-                                                        {file.type === 'pdf' || file.path?.endsWith('.pdf') ? (
-                                                            <div className="text-center p-2">
-                                                                <div className="text-red-500 text-xs font-semibold">PDF</div>
-                                                                <div className="text-xs text-gray-600 truncate w-full" title={file.name}>
-                                                                    {file.name}
-                                                                </div>
-                                                            </div>
+        <>
+            {isLoading || isFetching ? (
+                <Loading />
+            ) : (
+                <Card className="mb-6">
+                    <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
+                        <div className="flex justify-end items-center gap-2">
+                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                        <div className="dialog-body">
+                            <FormikProvider value={formik}>
+                                <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label htmlFor="guard" className="block text-md">
+                                                {t("payroll.select_guard")}
+                                            </label>
+                                            <Select
+                                                value={values.guardId}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("guardId", value);
+                                                }}
+                                            >
+                                                <SelectTrigger className="input-class text-muted">
+                                                    <SelectValue placeholder="Select Guard" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectLabel>{t("payroll.select_guard")}</SelectLabel>
+                                                        {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                        {guardData?.data && guardData?.data.length > 0 ? (
+                                                            guardData?.data?.map((pkg: any) => (
+                                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                                    {`${pkg.name}`}
+                                                                </SelectItem>
+                                                            ))
                                                         ) : (
-                                                            <Image
-                                                                src={file.path || file.url}
-                                                                alt={`preview-${idx}`}
-                                                                className="object-cover"
-                                                                fill
-                                                                sizes="96px"
-                                                                onError={(e) => {
-                                                                    console.error('Image load error:', e);
-                                                                    // You could set a fallback image here
-                                                                }}
-                                                            />
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_guards_found")}
+                                                            </div>
                                                         )}
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleRemoveImage(idx)}
-                                                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 shadow-lg transition-colors"
-                                                        title="Remove file"
-                                                    >
-                                                        <X className="w-3 h-3" />
-                                                    </button>
-                                                    <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        {file.name}
-                                                    </div>
-                                                </div>
-                                            ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                            <ErrorMessage
+                                                name="guardId"
+                                                component="span"
+                                                className="text-red-600 text-sm"
+                                            />
                                         </div>
-                                    )}
-                                </div>
-                            </div>
 
-                            {/* Submit Button */}
-                            <div className="p-0 xl:p-0 flex items-center justify-end">
-                                <Button type="submit" disabled={btnLoading} className="min-w-28">
-                                    {btnLoading ? <Loader className="animate-spin" /> : "Submit"}
-                                </Button>
-                            </div>
-                        </form>
-                    </FormikProvider>
-                </div>
-            </CardContent>
-        </Card>
+                                        <div>
+                                            <label htmlFor="basicWage" className="block text-md">{t("payroll.basicwage")}</label>
+                                            <Input
+                                                id="basicWage"
+                                                type="number"
+                                                placeholder={t("payroll.enter_basicwage")}
+                                                onKeyDown={preventPlusMinus}
+                                                {...getFieldProps("basicWage")}
+                                            />
+                                            <ErrorMessage name="basicWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="grossWage" className="block text-md">{t("payroll.grosswage")}</label>
+                                            <Input
+                                                id="grossWage"
+                                                type="number"
+                                                placeholder={t("payroll.enter_grosswage")}
+                                                onKeyDown={preventPlusMinus}
+                                                {...getFieldProps("grossWage")}
+                                            />
+                                            <ErrorMessage name="grossWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="netWage" className="block text-md">{t("payroll.netwage")}</label>
+                                            <Input
+                                                id="netWage"
+                                                type="number"
+                                                placeholder={t("payroll.enter_netwage")}
+                                                onKeyDown={preventPlusMinus}
+                                                {...getFieldProps("netWage")}
+                                            />
+                                            <ErrorMessage name="netWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="hourlyWage" className="block text-md">{t("payroll.hourlywage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means 150%)</label>
+                                            <Input
+                                                id="hourlyWage"
+                                                type="number"
+                                                placeholder={t("payroll.enter_hourlywage")}
+                                                onKeyDown={preventPlusMinus}
+                                                {...getFieldProps("hourlyWage")} 
+                                            />
+                                            <ErrorMessage name="hourlyWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="overTimeWage" className="block text-sm">{t("payroll.overTimewage")}</label>
+                                            <Input
+                                                id="overTimeWage"
+                                                type="number"
+                                                placeholder={t("payroll.enter_overTimewage")}
+                                                onKeyDown={preventPlusMinus}
+                                                {...getFieldProps("overTimeWage")}
+                                            />
+                                            <ErrorMessage name="overTimeWage" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="accountNumber" className="block text-sm">{t("payroll.accountNumber")}</label>
+                                            <Input id="accountNumber" type="text" placeholder={t("payroll.enter_accountNumber")} {...getFieldProps("accountNumber")} />
+                                            <ErrorMessage name="accountNumber" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="accountHolderName" className="block text-sm">{t("payroll.accountHolderName")}</label>
+                                            <Input id="accountHolderName" type="text" placeholder={t("payroll.enter_accountHolderName")} {...getFieldProps("accountHolderName")} />
+                                            <ErrorMessage name="accountHolderName" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="bankName" className="block text-sm">{t("payroll.bankName")}</label>
+                                            <Input id="bankName" type="text" placeholder={t("payroll.enter_bankName")} {...getFieldProps("bankName")} />
+                                            <ErrorMessage name="bankName" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="swiftCode" className="block text-sm">{t("payroll.swiftCode")}</label>
+                                            <Input id="swiftCode" type="text" placeholder={t("payroll.enter_swiftCode")} {...getFieldProps("swiftCode")} />
+                                            <ErrorMessage name="swiftCode" component="span" className="pt-1 text-red-500 text-sm" />
+                                        </div>
+
+                                        {/* File Upload */}
+                                        <div className="mt-4">
+                                            <label className="block text-sm">Upload Documents</label>
+                                            <input
+                                                type="file"
+                                                accept="image/*,.pdf"
+                                                multiple
+                                                onChange={handleFileChange}
+                                            // className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                            />
+                                            {formik.values.attachments && formik.values.attachments.length > 0 && (
+                                                <div className="flex flex-wrap mt-4 gap-3">
+                                                    {formik.values.attachments.map((file: any, idx: number) => (
+                                                        <div key={`${file.name}-${idx}`} className="relative group">
+                                                            <div className="w-24 h-24 border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center">
+                                                                {file.type === 'pdf' || file.path?.endsWith('.pdf') ? (
+                                                                    <div className="text-center p-2">
+                                                                        <div className="text-red-500 text-xs font-semibold">PDF</div>
+                                                                        <div className="text-xs text-gray-600 truncate w-full" title={file.name}>
+                                                                            {file.name}
+                                                                        </div>
+                                                                    </div>
+                                                                ) : (
+                                                                    <Image
+                                                                        src={file.path || file.url}
+                                                                        alt={`preview-${idx}`}
+                                                                        className="object-cover"
+                                                                        fill
+                                                                        sizes="96px"
+                                                                        onError={(e) => {
+                                                                            console.error('Image load error:', e);
+                                                                            // You could set a fallback image here
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveImage(idx)}
+                                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 shadow-lg transition-colors"
+                                                                title="Remove file"
+                                                            >
+                                                                <X className="w-3 h-3" />
+                                                            </button>
+                                                            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                                                                {file.name}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Submit Button */}
+                                    <div className="p-0 xl:p-0 flex items-center justify-end">
+                                        <Button type="submit" disabled={btnLoading} className="min-w-28">
+                                            {btnLoading ? <Loader className="animate-spin" /> : "Submit"}
+                                        </Button>
+                                    </div>
+                                </form>
+                            </FormikProvider>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+        </>
     );
 };
 
