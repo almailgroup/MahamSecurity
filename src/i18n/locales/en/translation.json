@@ -377,6 +377,9 @@
     "checkInTime_required": "Check in time is required.",
     "checkout_after_checkin": "Checkout time must be after checkin time.",
 
+    "message_required": "Message is required.",
+    "message_too_short": "Message must be at least 2 characters.",
+
     "rejectionReason_required": "Rejection reason is required.",
     "rejectionReason_invalid":"Rejection reason must be a string.",
     "rejectionReason_too_short":"Rejection reason must be at least 2 characters.",
