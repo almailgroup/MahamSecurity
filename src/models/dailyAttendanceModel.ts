@@ -109,7 +109,7 @@ const calculateMinutes = (startDate: Date, endDate: Date): number => {
 };
 
 // Method to calculate and update minutes
-dailyAttendanceSchema.methods.calculateAndUpdateHours = async function(): Promise<void> {
+dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promise<void> {
   try {
     // Calculate gross minutes from scheduling's shift
     if (this.scheduleId) {
@@ -143,7 +143,8 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function(): Promis
     // Calculate effective minutes from attendances
     if (this.attendanceIds && this.attendanceIds.length > 0) {
       const attendances = await mongoose.model(AppStatic.modelConstants.AttendanceModel).find({
-        _id: { $in: this.attendanceIds }
+        _id: { $in: this.attendanceIds },
+        isDeleted: 0,
       });
 
       let totalEffectiveMinutes = 0;
@@ -163,7 +164,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function(): Promis
 };
 
 // Pre-save middleware to calculate minutes
-dailyAttendanceSchema.pre('save', async function(next) {
+dailyAttendanceSchema.pre('save', async function (next) {
   if (this.attendanceIds.length > 0 || this.scheduleId) {
     await this.calculateAndUpdateHours();
   }

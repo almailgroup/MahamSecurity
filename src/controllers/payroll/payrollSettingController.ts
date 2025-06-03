@@ -129,6 +129,15 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 isDeleted: 0,
               },
             },
+            {
+              $project: {
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+                thumbnail: 1,
+              },
+            },
           ],
         },
       },
@@ -224,6 +233,15 @@ async function getPayrollSettingById(req: Request, res: Response) {
               $match: {
                 type: UserDocumentType.PAYROLL,
                 isDeleted: 0,
+              },
+            },
+            {
+              $project: {
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+                thumbnail: 1,
               },
             },
           ],
