@@ -61,6 +61,11 @@ export const startAutoCheckoutJob = () => {
                     const [shiftEndHours, shiftEndMinutes] = shift.endTime.split(':').map(Number);
                     expectedCheckout.setHours(shiftEndHours, shiftEndMinutes, 0, 0);
 
+                    // If shift end time is before check-in time, add 24 hours to make it the next day
+                    if (expectedCheckout < checkInDate) {
+                        expectedCheckout.setDate(expectedCheckout.getDate() + 1);
+                    }
+
                     // Add 8 hours to shift end time for auto checkout
                     const autoCheckoutTime = new Date(expectedCheckout);
                     autoCheckoutTime.setHours(autoCheckoutTime.getHours() + 8);
