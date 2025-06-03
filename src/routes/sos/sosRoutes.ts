@@ -14,13 +14,6 @@ const sosRoutesArray: RouteProps[] = [
         validation: validation("notificationValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
-    // {
-    //     method: "post",
-    //     path: "/add-sos",
-    //     handler: sosController.createSOSAlert,
-    //     validation: validation("sosValidator"),
-    //     middleware: [JwtAuth([UserType.GUARD])],
-    // },
     {
         method: "get",
         path: "/get-sos",

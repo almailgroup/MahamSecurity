@@ -136,54 +136,6 @@ export const createNotification = async (req: Request, res: Response) => {
   }
 }
 
-// export const createSOSAlert = async (req: Request, res: Response) => {
-//   try {
-//     const userId = (req.user as any)?._id;
-//     if (!userId) {
-//       return throwError("auth.User_not_authenticated", StatusCodes.UNAUTHORIZED);
-//     }
-
-//     const {
-//       alertType = "emergency",
-//       alertTime,
-//       address,
-//       location,
-//       notes
-//     } = req.body;
-
-//     // Validate required location fields
-//     if (!location || !Array.isArray(location.coordinates) || location.coordinates.length !== 2) {
-//       return throwError("sos.Invalid_location_coordinates", StatusCodes.BAD_REQUEST);
-//     }
-
-
-//     // Create Notification
-//     await Notification.create({
-//       userId: new Types.ObjectId(userId),             // The recipient (could be changed based on your logic)
-//       senderId: new Types.ObjectId(userId),           // The sender (who triggered the SOS)
-//       userType: UserType.GUARD,   // You may customize based on current user role
-//       senderType: UserType.GUARD,
-//       title: "Emergency Alert Triggered",
-//       description: `An SOS alert has been triggered at ${address?.fullAddress || 'an unspecified location'}.`,
-//       notificationType: "alert",
-//       isRead: false,
-//     });
-
-//     return prepareSuccessResponse(StatusCodes.OK, req, res, "sos.SOS_created", { sos: newSos });
-
-//   } catch (error: any) {
-//     return prepareErrorResponse(
-//       req,
-//       res,
-//       error?.message || "error.internal_server_error",
-//       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-//     );
-//   }
-// };
-
-
-
-
 export const getsos = async (req: Request, res: Response) => {
   try {
     const { userType, _id } = req.user as any;
