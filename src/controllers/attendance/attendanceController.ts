@@ -272,13 +272,12 @@ const manualAttendance = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
-
+    const newDate = new Date(date);
     if (type === 1) {
       // Update check-in
       const checkInTime = time
         ? (() => {
           const [hours, minutes] = time.split(":").map(Number);
-          const newDate = new Date(date);
           const baseDate = date
             ? moment(newDate).utc()
             : moment(attendance.checkIn).utc();
@@ -293,6 +292,16 @@ const manualAttendance = async (req: Request, res: Response) => {
           return baseDate.toDate();
         })()
         : moment().utc().toDate();
+
+      // If there's a check-out time, verify check-in is before check-out
+      if (attendance.checkOut && checkInTime >= attendance.checkOut) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Check_in_time_must_be_before_check_out",
+          StatusCodes.BAD_REQUEST
+        );
+      }
 
       attendance.checkIn = checkInTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
@@ -327,7 +336,7 @@ const manualAttendance = async (req: Request, res: Response) => {
         ? (() => {
           const [hours, minutes] = time.split(":").map(Number);
           const checkInDate = moment(attendance.checkIn).utc();
-          const checkOutDate = moment(attendance.checkIn).utc();
+          const checkOutDate = moment(newDate).utc();
 
           // Set the time for check-out
           checkOutDate.set({
@@ -348,6 +357,16 @@ const manualAttendance = async (req: Request, res: Response) => {
           return checkOutDate.toDate();
         })()
         : moment().utc().toDate();
+
+      // Verify check-out is after check-in
+      if (checkOutTime <= attendance.checkIn) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Check_out_time_must_be_after_check_in",
+          StatusCodes.BAD_REQUEST
+        );
+      }
 
       attendance.checkOut = checkOutTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
@@ -508,6 +527,16 @@ const createManualAttendance = async (req: Request, res: Response) => {
           millisecond: 0,
         })
         .toDate();
+
+      // Verify check-out is after check-in
+      if (checkOutDateTime <= checkInDateTime) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Check_out_time_must_be_after_check_in",
+          StatusCodes.BAD_REQUEST
+        );
+      }
     }
 
     // Convert to start and end of day for scheduling check

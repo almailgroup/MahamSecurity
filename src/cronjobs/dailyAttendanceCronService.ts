@@ -119,6 +119,7 @@ const generateDailyAttendanceRecords = async () => {
             companyId: company._id,
             date: today,
             status: +status,
+            autoAttendanceStatus: +status,
             type: +DailyAttendanceType.AUTO,
             leaveId: leave?._id,
             holidayId: holiday?._id,

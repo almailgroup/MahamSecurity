@@ -11,6 +11,7 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
   companyId: mongoose.ObjectId;
   date: Date;
   status: DailyAttendanceStatus;
+  autoAttendanceStatus: DailyAttendanceStatus;
   type: DailyAttendanceType;
   attendanceIds: mongoose.ObjectId[]; // Array of attendance IDs for the day
   leaveId?: mongoose.ObjectId;
@@ -43,6 +44,11 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
       required: true,
     },
     status: {
+      type: Number,
+      enum: DailyAttendanceStatus,
+      required: true,
+    },
+    autoAttendanceStatus: {
       type: Number,
       enum: DailyAttendanceStatus,
       required: true,

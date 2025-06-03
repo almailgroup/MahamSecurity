@@ -733,7 +733,9 @@
     "Invalid_attendance_id": "Invalid attendance ID.",
     "attendance_not_found": "Attendance not found.",
     "attendance_already_deleted": "Attendance already deleted.",
-    "attendance_deleted": "Attendance deleted successfully."
+    "attendance_deleted": "Attendance deleted successfully.",
+    "Check_in_time_must_be_before_check_out": "Check-in time must be before check-out time.",
+    "Check_out_time_must_be_after_check_in": "Check-out time must be after check-in time."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Duplicate holidays in request.",

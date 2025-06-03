@@ -5,8 +5,6 @@ import {
     LeaveDurationType,
 } from "../../utils/enum";
 import moment from "moment-timezone";
-import { Leave } from "../../models/leaveModel";
-import { LeaveStatus } from "../../utils/enum";
 import { Scheduling } from "../../models/schedulingModel";
 import mongoose from "mongoose";
 
@@ -46,7 +44,7 @@ export const updateDailyAttendanceForLeave = async (
                     : DailyAttendanceStatus.ABSENT,
                 type: DailyAttendanceType.MANUAL,
                 leaveId: isApproved ? leaveId : null,
-                scheduleId: scheduling?._id || null,
+                scheduleId: scheduling?._id,
                 notes:
                     durationType === LeaveDurationType.FIRST_HALF
                         ? "First Half Leave"
@@ -86,7 +84,7 @@ export const updateDailyAttendanceForSchedule = async (
                     ? DailyAttendanceStatus.ABSENT
                     : DailyAttendanceStatus.SCHEDULED,
                 type: DailyAttendanceType.MANUAL,
-                scheduleId: isCancelled ? null : scheduleId,
+                scheduleId: scheduleId,
             },
         }
     );
@@ -148,6 +146,10 @@ export const updateDailyAttendanceForCheckIn = async (
             // Add new attendance ID to existing record if not already present
             if (!dailyAttendance.attendanceIds.includes(attendanceId)) {
                 dailyAttendance.attendanceIds.push(attendanceId);
+                dailyAttendance.status = DailyAttendanceStatus.PRESENT;
+
+                if (dailyAttendance.autoAttendanceStatus == DailyAttendanceStatus.SCHEDULED)
+                    dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
             }
             await dailyAttendance.save();
         }
