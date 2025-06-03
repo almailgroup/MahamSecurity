@@ -106,5 +106,14 @@
     "rejectionReason_required": "Reason is required",
     "rejectionReason_min": "Reason must be at least 5 characters",
     "rejectionReason_max": "Reason must be at most 500 characters"
+  },
+  "attendance": {
+    "attendanceId_required": "Attendance id is required",
+    "time_required": "Time is required",
+    "schedulingId_required": "Schedule is required",
+    "guardId_required": "Guard is required",
+    "checkInTime_required": "Check-In time is required",
+    "checkOutTime_required": "Check-Out time is required",
+    "date_required": "Date is required"
   }
 }

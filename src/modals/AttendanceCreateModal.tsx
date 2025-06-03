@@ -1,38 +1,36 @@
-"use client";
-import { Button } from "@/components/ui/button";
-import { FC, useEffect, useMemo, useState } from "react";
-import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useMutation, useQuery, useQueryClient } from "react-query";
-import { toast } from "react-toastify";
-import { Loader, X } from "lucide-react";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { createZodValidator, handleApiError } from "@/lib/validation";
-import { manualCreateAttendanceValidationSchema } from "@/validation/validations";
-import { AttendanceData } from "@/components/common/attendance/AttendanceListItem";
-import { createManualAttendance, CreateManualAttendancePayload } from "@/actions/attendanceAction";
-import TimeInput from "@/components/ui/TimeInput";
-import { getGuardList } from "@/actions/authAction";
+"use client"
+import { Button } from "@/components/ui/button"
+import { type FC, useEffect, useMemo, useState } from "react"
+import { useFormik, FormikProvider, ErrorMessage } from "formik"
+import { useMutation, useQuery, useQueryClient } from "react-query"
+import { toast } from "react-toastify"
+import { Loader, X } from "lucide-react"
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react"
+import { createZodValidator, handleApiError } from "@/lib/validation"
+import { manualCreateAttendanceValidationSchema } from "@/validation/validations"
+import type { AttendanceData } from "@/components/common/attendance/AttendanceListItem"
+import { createManualAttendance, type CreateManualAttendancePayload } from "@/actions/attendanceAction"
+import TimeInput from "@/components/ui/TimeInput"
+import { getGuardList } from "@/actions/authAction"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { schedulingListApi } from "@/actions/schedulingAction";
-import moment from "moment";
-import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
+import { schedulingListApi } from "@/actions/schedulingAction"
+import moment from "moment"
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+import { set } from "date-fns"
 
 interface Props {
-    open: boolean;
-    close: () => void;
-    editData: AttendanceData | null;
+    open: boolean
+    close: () => void
+    editData: AttendanceData | null
     t: (key: string) => string
 }
 
-const AttendanceCreateModal: FC<Props> = ({
-    open,
-    close,
-    editData, t
-}) => {
-    const queryClient = useQueryClient();
-    const [btnLoading, setBtnLoading] = useState(false);
+const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
+    const queryClient = useQueryClient()
+    const [btnLoading, setBtnLoading] = useState(false)
     const [selectedGuardId, setSelectedGuardId] = useState<string>("")
-    const schema = manualCreateAttendanceValidationSchema(t);
+    const [selectedSchedule, setSelectedSchedule] = useState<any>(null)
+    const schema = manualCreateAttendanceValidationSchema(t)
 
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
@@ -48,9 +46,9 @@ const AttendanceCreateModal: FC<Props> = ({
 
     useEffect(() => {
         if (editData?.guard?._id) {
-            setSelectedGuardId(editData.guard._id);
+            setSelectedGuardId(editData.guard._id)
         }
-    }, [editData]);
+    }, [editData])
 
     useEffect(() => {
         if (guardData?._id) {
@@ -78,26 +76,26 @@ const AttendanceCreateModal: FC<Props> = ({
 
     const { mutateAsync: createManualAttendanceApi } = useMutation(
         async (data: CreateManualAttendancePayload) => {
-            return await createManualAttendance(data);
+            return await createManualAttendance(data)
         },
         {
             onSuccess: (data) => {
-                const errorStatus = data?.status;
+                const errorStatus = data?.status
                 if (errorStatus == 2) {
-                    handleApiError(data?.error, setFieldError);
+                    handleApiError(data?.error, setFieldError)
                 } else {
-                    const message = data?.message;
-                    toast.success(message);
-                    handleClose();
-                    queryClient.invalidateQueries(['attendance-list']);
+                    const message = data?.message
+                    toast.success(message)
+                    handleClose()
+                    queryClient.invalidateQueries(["attendance-list"])
                 }
-                setBtnLoading(false);
+                setBtnLoading(false)
             },
             onError: (error) => {
-                setBtnLoading(false);
+                setBtnLoading(false)
             },
-        }
-    );
+        },
+    )
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -111,28 +109,48 @@ const AttendanceCreateModal: FC<Props> = ({
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true);
+            setBtnLoading(true)
             try {
                 await createManualAttendanceApi(values)
             } catch (error) {
-                setBtnLoading(false);
+                setBtnLoading(false)
             }
         },
-    });
+    })
 
     const handleClose = () => {
-        close();
-        resetForm();
-        setBtnLoading(false);
-        setSelectedGuardId(""); // Reset selected guard
-    };
+        close()
+        resetForm()
+        setBtnLoading(false)
+        setSelectedGuardId("") // Reset selected guard
+        setSelectedSchedule(null) // Reset selected schedule
+    }
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik
+    
     const handleGuardChange = (guardId: string) => {
-        setSelectedGuardId(guardId);
-        setFieldValue("guardId", guardId);
-        setFieldValue("schedulingId", ""); // Reset scheduling when guard changes
-    };
+        setSelectedGuardId(guardId)
+        setFieldValue("guardId", guardId)
+        setFieldError("guardId", "")
+        setFieldTouched("guardId", false)
+        setFieldValue("schedulingId", "") // Reset scheduling when guard changes
+        setSelectedSchedule(null) // Reset selected schedule
+        setFieldValue("date", "") // Reset date when guard changes
+        setFieldValue("checkInTime", "") // Reset check-in time
+        setFieldValue("checkOutTime", "") // Reset check-out time
+
+    }
+
+    const handleScheduleChange = (scheduleId: string) => {
+        setFieldValue("schedulingId", scheduleId)
+        setFieldError("schedulingId", "")
+        setFieldTouched("schedulingId", false)
+        const schedule = schedulingData?.find((s: any) => s._id === scheduleId)
+        setSelectedSchedule(schedule)
+        setFieldValue("date", "")
+        setFieldValue("checkInTime", "")
+        setFieldValue("checkOutTime", "")
+    }
 
     return (
         <>
@@ -146,10 +164,14 @@ const AttendanceCreateModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                    {t('attendance.create_attendance')}
+                                    {t("attendance.create_attendance")}
                                 </DialogTitle>
 
-                                <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                                <Button
+                                    onClick={close}
+                                    variant={"outline"}
+                                    className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
+                                >
                                     <X className="h-3 w-3" />
                                 </Button>
                             </div>
@@ -191,7 +213,7 @@ const AttendanceCreateModal: FC<Props> = ({
                                             </label>
                                             <Select
                                                 value={getFieldProps("schedulingId").value}
-                                                onValueChange={(value) => setFieldValue("schedulingId", value)}
+                                                onValueChange={handleScheduleChange}
                                                 disabled={editData?.schedule?._id ? true : false}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
@@ -204,8 +226,8 @@ const AttendanceCreateModal: FC<Props> = ({
                                                         </div>
                                                     ) : (
                                                         schedulingData.map((schedule: any) => {
-                                                            const start = moment(schedule?.shift?.startTime, "HH:mm").format("hh:mm A");
-                                                            const end = moment(schedule?.shift?.endTime, "HH:mm").format("hh:mm A");
+                                                            const start = moment(schedule?.shift?.startTime, "HH:mm").format("hh:mm A")
+                                                            const end = moment(schedule?.shift?.endTime, "HH:mm").format("hh:mm A")
 
                                                             return (
                                                                 <SelectItem key={schedule._id} value={schedule._id} className="text-sm">
@@ -213,7 +235,7 @@ const AttendanceCreateModal: FC<Props> = ({
                                                                     {schedule?.fromDate && ` - ${moment(schedule.fromDate).format("DD/MM/YYYY")}`}
                                                                     {schedule?.toDate && ` to ${moment(schedule.toDate).format("DD/MM/YYYY")}`}
                                                                 </SelectItem>
-                                                            );
+                                                            )
                                                         })
                                                     )}
                                                 </SelectContent>
@@ -228,11 +250,12 @@ const AttendanceCreateModal: FC<Props> = ({
                                             <SingleDatePicker
                                                 date={values.date ? new Date(values.date) : undefined}
                                                 onDateChange={(date) => {
-                                                    const formattedDate = date ? moment(date).format("YYYY-MM-DD") : "";
-                                                    setFieldValue("date", formattedDate);
+                                                    const formattedDate = date ? moment(date).format("YYYY-MM-DD") : ""
+                                                    setFieldValue("date", formattedDate)
                                                 }}
                                                 placeholder="dd/mm/yyyy"
-                                                disabledFuture={true}
+                                                minDate={selectedSchedule?.fromDate ? new Date(selectedSchedule.fromDate) : undefined}
+                                                maxDate={selectedSchedule?.toDate ? new Date(selectedSchedule.toDate) : undefined}
                                                 disabled={editData?.date ? true : false}
                                             />
                                             <ErrorMessage name="date" component="p" className="text-red-600 text-sm mt-1" />
@@ -242,28 +265,20 @@ const AttendanceCreateModal: FC<Props> = ({
                                             <TimeInput
                                                 label={t("attendance.check_in_time")}
                                                 value={values.checkInTime}
-                                                onChange={(value) => setFieldValue('checkInTime', value)}
+                                                onChange={(value) => setFieldValue("checkInTime", value)}
                                                 placeholder={t("attendance.select_time")}
                                             />
-                                            <ErrorMessage
-                                                name="checkInTime"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <ErrorMessage name="checkInTime" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
 
                                         <div>
                                             <TimeInput
                                                 label={t("attendance.check_out_time")}
                                                 value={values.checkOutTime}
-                                                onChange={(value) => setFieldValue('checkOutTime', value)}
+                                                onChange={(value) => setFieldValue("checkOutTime", value)}
                                                 placeholder={t("attendance.select_time")}
                                             />
-                                            <ErrorMessage
-                                                name="checkOutTime"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
+                                            <ErrorMessage name="checkOutTime" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>
                                         <div className="border-t border-border pt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
@@ -275,9 +290,9 @@ const AttendanceCreateModal: FC<Props> = ({
                             </div>
                         </DialogPanel>
                     </div>
-                </div >
-            </Dialog >
+                </div>
+            </Dialog>
         </>
-    );
-};
-export default AttendanceCreateModal;
+    )
+}
+export default AttendanceCreateModal

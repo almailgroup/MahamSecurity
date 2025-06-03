@@ -17,6 +17,7 @@ type SingleDatePickerProps = {
     placeholder?: string
     disabled?: boolean
     minDate?: Date
+    maxDate?: Date
     disabledFuture?: boolean
 }
 
@@ -26,11 +27,13 @@ export function SingleDatePicker({
     placeholder = "DD/MM/YYYY",
     disabled = false,
     minDate,
+    maxDate,
     disabledFuture = false,
 }: SingleDatePickerProps) {
     const [inputValue, setInputValue] = useState("")
     const [isCalendarVisible, setIsCalendarVisible] = useState(false)
     const [isEditingInput, setIsEditingInput] = useState(false)
+    const [calendarMonth, setCalendarMonth] = useState<Date>()
     const calendarRef = useRef<any>(null)
     const inputRef = useRef<any>(null)
 
@@ -41,6 +44,25 @@ export function SingleDatePicker({
             setInputValue("")
         }
     }, [date])
+
+    // Set default calendar month based on available date range
+    useEffect(() => {
+        if (minDate && maxDate) {
+            // If current date is within range, use it; otherwise use minDate
+            const today = new Date()
+            if (today >= minDate && today <= maxDate) {
+                setCalendarMonth(today)
+            } else {
+                setCalendarMonth(minDate)
+            }
+        } else if (minDate) {
+            setCalendarMonth(minDate)
+        } else if (date) {
+            setCalendarMonth(date)
+        } else {
+            setCalendarMonth(new Date())
+        }
+    }, [minDate, maxDate, date])
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
@@ -58,7 +80,15 @@ export function SingleDatePicker({
             const parsedDate = parse(match[1], "dd/MM/yyyy", new Date())
 
             if (isValid(parsedDate)) {
-                onDateChange(parsedDate)
+                // Check if the parsed date is within the allowed range
+                const isWithinRange =
+                    (!minDate || parsedDate >= minDate) &&
+                    (!maxDate || parsedDate <= maxDate) &&
+                    (!disabledFuture || parsedDate <= new Date())
+
+                if (isWithinRange) {
+                    onDateChange(parsedDate)
+                }
             }
         }
     }
@@ -88,6 +118,27 @@ export function SingleDatePicker({
         onDateChange(undefined)
         setInputValue("")
         setIsCalendarVisible(false)
+    }
+
+    // Create disabled date matcher
+    const getDisabledDates = () => {
+        const disabledConditions = []
+
+        if (minDate) {
+            disabledConditions.push({ before: minDate })
+        }
+
+        if (maxDate) {
+            disabledConditions.push({ after: maxDate })
+        }
+
+        if (disabledFuture) {
+            const today = new Date()
+            today.setHours(23, 59, 59, 999) // End of today
+            disabledConditions.push({ after: today })
+        }
+
+        return disabledConditions
     }
 
     useEffect(() => {
@@ -147,17 +198,14 @@ export function SingleDatePicker({
                                     setIsCalendarVisible(false)
                                 }
                             }}
-                            // Fix: Use current date or selected date for default month, but handle month transitions properly
-                            defaultMonth={date ?? new Date()}
-                            // Fix: Prevent automatic month navigation that might cause date changes
+                            // Use the calculated calendar month
+                            defaultMonth={calendarMonth}
+                            month={calendarMonth}
+                            onMonthChange={setCalendarMonth}
                             fromDate={minDate}
+                            toDate={maxDate}
                             showOutsideDays={false}
-                            // disabled={minDate ? { before: minDate } : undefined}
-                            disabled={[
-                                ...(minDate ? [{ before: minDate }] : []),
-                                ...(disabledFuture ? [{ after: new Date() }] : [])
-                            ]}
-
+                            disabled={getDisabledDates()}
                             styles={{
                                 root: { width: "100%" },
                             }}
@@ -166,23 +214,12 @@ export function SingleDatePicker({
                                 today: "bg-purple-300",
                             }}
                             classNames={classNames}
-                            // classNames={{
-                            //     months: "flex flex-col space-y-4",
-                            //     month_caption: "text-center",
-                            //     caption: "flex justify-between items-center",
-                            //     caption_label: "text-base font-medium",
-                            //     day: "h-10 w-10 p-0 font-normal aria-selected:opacity-100 hover:bg-teal-50",
-                            //     nav: "flex flex-rows items-start justify-between",
-                            //     button_previous: "absolute left-1",
-                            //     button_next: "absolute right-1",
-                            //     chevron: "size-5 color-gray-500 dark:color-white-300",
-                            // }}
                             weekStartsOn={1} // Start week on Monday
                             footer={
                                 <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
                                     <Button
                                         type="button"
-                                        variant="lightPrimary"
+                                        variant="outline"
                                         size="sm"
                                         onClick={handleClearDate}
                                         className="text-primary border-gray-300 hover:border-gray-400"

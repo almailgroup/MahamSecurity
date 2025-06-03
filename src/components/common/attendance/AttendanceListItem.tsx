@@ -309,7 +309,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                   <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
                     {attendanceData.attendances.map((attendance, index) => (
                       <li key={attendance._id} className="flex items-center justify-between">
-                        <div>
+
+                        <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1">
                             <ArrowDownLeft className="text-green-400 h-4 w-4" />
                             <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
@@ -339,7 +340,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                               <Edit size={16} />
                             </Button>
                           </span>
-                        </div>
+                        </div>  
                         <div>
                           <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
                             <Trash2 size={20} />
