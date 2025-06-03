@@ -258,6 +258,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "hourlyWage",
             header: t("payroll.hourlywage"),
+            cell: ({ getValue }) => `$${getValue()}`,
         },
 
         {

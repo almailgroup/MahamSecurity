@@ -275,6 +275,16 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+    const limitToTwoDecimalPlaces = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const value = event.target.value;
+        if (value.includes('.')) {
+            const [integerPart, decimalPart] = value.split('.');
+            if (decimalPart.length > 2) {
+                event.target.value = `${integerPart}.${decimalPart.slice(0, 2)}`;
+            }
+        }
+    };
+
     const today = new Date();
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
@@ -374,6 +384,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 type="number"
                                                 placeholder={t("payroll.enter_basicwage")}
                                                 onKeyDown={preventPlusMinus}
+                                                onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("basicWage")}
                                             />
                                             <ErrorMessage name="basicWage" component="span" className="pt-1 text-red-500 text-sm" />
@@ -386,6 +397,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 type="number"
                                                 placeholder={t("payroll.enter_grosswage")}
                                                 onKeyDown={preventPlusMinus}
+                                                onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("grossWage")}
                                             />
                                             <ErrorMessage name="grossWage" component="span" className="pt-1 text-red-500 text-sm" />
@@ -398,30 +410,33 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 type="number"
                                                 placeholder={t("payroll.enter_netwage")}
                                                 onKeyDown={preventPlusMinus}
+                                                onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("netWage")}
                                             />
                                             <ErrorMessage name="netWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="hourlyWage" className="block text-md">{t("payroll.hourlywage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means 150%)</label>
+                                            <label htmlFor="hourlyWage" className="block text-md">{t("payroll.hourlywage")}</label>
                                             <Input
                                                 id="hourlyWage"
                                                 type="number"
                                                 placeholder={t("payroll.enter_hourlywage")}
                                                 onKeyDown={preventPlusMinus}
+                                                onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("hourlyWage")} 
                                             />
                                             <ErrorMessage name="hourlyWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="overTimeWage" className="block text-sm">{t("payroll.overTimewage")}</label>
+                                            <label htmlFor="overTimeWage" className="block text-sm">{t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means 150%)</label>
                                             <Input
                                                 id="overTimeWage"
                                                 type="number"
                                                 placeholder={t("payroll.enter_overTimewage")}
                                                 onKeyDown={preventPlusMinus}
+                                                onInput={limitToTwoDecimalPlaces}
                                                 {...getFieldProps("overTimeWage")}
                                             />
                                             <ErrorMessage name="overTimeWage" component="span" className="pt-1 text-red-500 text-sm" />
