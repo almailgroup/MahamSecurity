@@ -31,4 +31,4 @@ const noteRoutesArray: RouteProps[] = [
 
 
 const router = Router();
-export default apiRouteHandler(noteRoutesArray, router, true);
+export default apiRouteHandler(noteRoutesArray, router, false);
