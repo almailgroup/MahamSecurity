@@ -791,6 +791,7 @@
   "not_found": "Tax setting not found.",
   "already_exists_for_country": "Tax setting already exists for the specified country.",
   "updated_successfully": "Tax setting updated successfully.",
-  "already_updated": "Tax setting already updated successfully."
+  "already_updated": "Tax setting already updated successfully.",
+    "invalid_country":"Country is invalid"
 }
 }

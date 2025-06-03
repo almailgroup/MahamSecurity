@@ -4,44 +4,47 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { TaxSetting } from "../../models/taxSettingModel";
 import { throwError } from "../../utils/handler/errorHandler";
+import { Country } from "../../models/countriesModel";
 
-export const createtaxSetting = async (req: Request, res: Response) => {
+export const createOrUpdateTaxSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
         const { countryId, taxSlabs } = req.body;
 
-        // Check if tax setting already exists for company & country
-        const existing = await TaxSetting.findOne({
-            company: companyId,
-            countryId,
-            isDeleted: 0,
-        });
-
-        if (existing) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "taxSetting.already_exists",
-                StatusCodes.CONFLICT
-            );
+        if (!countryId || !taxSlabs) {
+            return prepareErrorResponse(req, res, "validation.invalid_input", StatusCodes.BAD_REQUEST);
         }
 
-        const newTaxSetting = new TaxSetting({
-            company: companyId,
-            countryId,
-            taxSlabs,
-        });
+        // Validate if the country exists and is active
+        const countryExists = await Country.findOne({ _id: countryId, isActive: 0 });
 
-        await newTaxSetting.save();
+        if (!countryExists) {
+            return prepareErrorResponse(req, res, "taxSetting.invalid_country", StatusCodes.BAD_REQUEST)
+        }
 
-        return await prepareSuccessResponse(
-            StatusCodes.CREATED,
-            req,
-            res,
-            "taxSetting.created_successfully",
-        );
+        const existingTaxSetting = await TaxSetting.findOne({ company: companyId, countryId, isDeleted: 0 });
+
+        if (existingTaxSetting) {
+            const isSameTaxSlabs =
+                JSON.stringify(taxSlabs) === JSON.stringify(existingTaxSetting.taxSlabs);
+
+            if (isSameTaxSlabs) {
+                return prepareSuccessResponse(StatusCodes.OK, req, res, "taxSetting.already_updated")
+            }
+
+            existingTaxSetting.taxSlabs = taxSlabs;
+            await existingTaxSetting.save();
+
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "taxSetting.updated_successfully");
+        } else {
+            const newTaxSetting = new TaxSetting({ company: companyId, countryId, taxSlabs });
+
+            await newTaxSetting.save();
+
+            return prepareSuccessResponse(StatusCodes.CREATED, req, res, "taxSetting.created_successfully");
+        }
     } catch (error: any) {
-        return await prepareErrorResponse(
+        return prepareErrorResponse(
             req,
             res,
             error?.message || "error.internal_server_error",
@@ -49,6 +52,7 @@ export const createtaxSetting = async (req: Request, res: Response) => {
         );
     }
 };
+
 
 export const gettaxSetting = async (req: Request, res: Response) => {
     try {
@@ -100,81 +104,7 @@ export const gettaxSetting = async (req: Request, res: Response) => {
     }
 };
 
-export const updatetaxSetting = async (req: Request, res: Response) => {
-  try {
-    const companyId: any = await getCompanyId(req);
-    const { _id, countryId, taxSlabs } = req.body;
-
-    const existingTaxSetting = await TaxSetting.findOne({
-      _id,
-      company: companyId,
-      isDeleted: 0,
-    });
-
-    if (!existingTaxSetting) {
-      return throwError("taxSetting.not_found", StatusCodes.NOT_FOUND);
-    }
-
-    // Check for country conflict
-    if (countryId && countryId !== existingTaxSetting.countryId.toString()) {
-      const countryConflict = await TaxSetting.findOne({
-        company: companyId,
-        countryId,
-        isDeleted: 0,
-        _id: { $ne: _id },
-      });
-
-      if (countryConflict) {
-        return await prepareErrorResponse(
-          req,
-          res,
-          "taxSetting.already_exists_for_country",
-          StatusCodes.CONFLICT
-        );
-      }
-    }
-
-    // Compare changes
-    const isSameCountry = !countryId || countryId === existingTaxSetting.countryId.toString();
-    const isSameTaxSlabs =
-      !taxSlabs ||
-      JSON.stringify(taxSlabs) === JSON.stringify(existingTaxSetting.taxSlabs);
-
-    if (isSameCountry && isSameTaxSlabs) {
-      return await prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "taxSetting.already_updated"
-      );
-    }
-
-    // Apply updates
-    if (countryId) existingTaxSetting.countryId = countryId;
-    if (taxSlabs) existingTaxSetting.taxSlabs = taxSlabs;
-
-    await existingTaxSetting.save();
-
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "taxSetting.updated_successfully"
-    );
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-};
-
-
-
 export default {
-    createtaxSetting,
-    gettaxSetting,
-    updatetaxSetting,
+    createOrUpdateTaxSetting,
+    gettaxSetting
 };

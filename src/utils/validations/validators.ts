@@ -108,6 +108,5 @@ export default {
   sosAlertValidator: sosValidator.sosAlertValidator,
 
   //tax validator
-  taxSettingValidator: taxSettingValidator.taxSettingValidator,
-  updatetaxSettingValidator: taxSettingValidator.updatetaxSettingValidator
+  taxSettingValidator: taxSettingValidator.taxSettingValidator
 };
