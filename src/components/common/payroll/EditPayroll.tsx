@@ -359,7 +359,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         {guardData?.data && guardData?.data.length > 0 ? (
                                                             guardData?.data?.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {`${pkg.name}`}
+                                                                    {`${pkg.name} (${pkg.email})`}
                                                                 </SelectItem>
                                                             ))
                                                         ) : (
@@ -424,7 +424,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 placeholder={t("payroll.enter_hourlywage")}
                                                 onKeyDown={preventPlusMinus}
                                                 onInput={limitToTwoDecimalPlaces}
-                                                {...getFieldProps("hourlyWage")} 
+                                                {...getFieldProps("hourlyWage")}
                                             />
                                             <ErrorMessage name="hourlyWage" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
