@@ -125,7 +125,7 @@ export const createNotification = async (req: Request, res: Response) => {
       }
     };
 
-    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notifications_created", responseData)
+    return prepareSuccessResponse(StatusCodes.CREATED, req, res, "notification.Notifications_created")
   } catch (error: any) {
     return prepareErrorResponse(
       req,
