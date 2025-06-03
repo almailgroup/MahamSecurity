@@ -181,6 +181,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
                   $and: [
                     { $isArray: "$$attendanceIds" },
                     { $in: ["$_id", "$$attendanceIds"] },
+                    { $eq: ["$isDeleted", 0] },
                   ],
                 },
               },
@@ -425,6 +426,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
                   $and: [
                     { $isArray: "$$attendanceIds" },
                     { $in: ["$_id", "$$attendanceIds"] },
+                    { $eq: ["$isDeleted", 0] },
                   ],
                 },
               },
@@ -600,6 +602,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
                   $and: [
                     { $isArray: "$$attendanceIds" },
                     { $in: ["$_id", "$$attendanceIds"] },
+                    { $eq: ["$isDeleted", 0] },
                   ],
                 },
               },

@@ -7,7 +7,12 @@ import {
 } from "../../utils/handler/responseHandler";
 import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage, Types } from "mongoose";
-import { LeaveStatus, LeaveType, UserType } from "../../utils/enum";
+import {
+  LeaveStatus,
+  LeaveType,
+  UserType,
+  LeaveDurationType,
+} from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Attendance } from "../../models/attendanceModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
@@ -67,10 +72,10 @@ const getMonthlyAttendanceSummaryData = async (
                   { $eq: ["$isDeleted", 0] },
                   ...(guardId && Types.ObjectId.isValid(guardId)
                     ? [
-                      {
-                        $eq: ["$_id", new mongoose.Types.ObjectId(guardId)],
-                      },
-                    ]
+                        {
+                          $eq: ["$_id", new mongoose.Types.ObjectId(guardId)],
+                        },
+                      ]
                     : []),
                 ],
               },
@@ -172,6 +177,22 @@ const getMonthlyAttendanceSummaryData = async (
               },
             },
           },
+          {
+            $addFields: {
+              currentMonthLeaves: {
+                $filter: {
+                  input: "$leaveDate",
+                  as: "ld",
+                  cond: {
+                    $and: [
+                      { $gte: ["$$ld.date", "$$startDate"] },
+                      { $lte: ["$$ld.date", "$$endDate"] },
+                    ],
+                  },
+                },
+              },
+            },
+          },
         ],
         as: "leaves",
       },
@@ -239,7 +260,6 @@ const getMonthlyAttendanceSummaryData = async (
               hourlyWage: 1,
               overTimeWage: 1,
               bankDetails: 1,
-              attachments: 1,
             },
           },
         ],
@@ -250,192 +270,417 @@ const getMonthlyAttendanceSummaryData = async (
       $unwind: { path: "$payrollSetting", preserveNullAndEmptyArrays: true },
     },
 
+    // Get scheduling details for overtime
+    // {
+    //   $lookup: {
+    //     from: "schedulings",
+    //     let: { guardId: "$guard._id" },
+    //     pipeline: [
+    //       {
+    //         $match: {
+    //           $expr: {
+    //             $and: [
+    //               { $eq: ["$guardId", "$$guardId"] },
+    //               { $eq: ["$isCancel", 1] },
+    //               { $eq: ["$isDeleted", 0] },
+    //               { $lte: ["$fromDate", endDate] },
+    //               { $gte: ["$toDate", startDate] },
+    //             ],
+    //           },
+    //         },
+    //       },
+    //       {
+    //         $lookup: {
+    //           from: "shiftings",
+    //           localField: "shiftId",
+    //           foreignField: "_id",
+    //           as: "shift",
+    //         },
+    //       },
+    //       { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+    //       {
+    //         $lookup: {
+    //           from: "users",
+    //           localField: "siteId",
+    //           foreignField: "_id",
+    //           as: "site",
+    //         },
+    //       },
+    //       { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+    //     ],
+    //     as: "schedulingRecords",
+    //   },
+    // },
+
     // Calculate summary
     {
       $addFields: {
         summary: {
-          // total working days calculation
-          totalWorkingDays: {
-            $let: {
-              vars: {
-                daysInMonth: {
-                  $dayOfMonth: new Date(endDate),
-                },
-                workingDays: {
-                  $reduce: {
-                    input: { $range: [0, { $dayOfMonth: new Date(endDate) }] },
-                    initialValue: 0,
+          // All leaves calculation
+          $let: {
+            vars: {
+              paidLeaves: {
+                $sum: {
+                  $map: {
+                    input: {
+                      $filter: {
+                        input: "$leaves",
+                        as: "l",
+                        cond: { $eq: ["$$l.leaveType", LeaveType.PAID] },
+                      },
+                    },
+                    as: "l",
                     in: {
-                      $add: [
-                        "$$value",
-                        {
-                          $cond: {
-                            if: {
-                              $and: [
-                                {
-                                  $in: [
+                      $sum: {
+                        $map: {
+                          input: "$$l.currentMonthLeaves",
+                          as: "ld",
+                          in: {
+                            $cond: {
+                              if: {
+                                $eq: [
+                                  "$$ld.durationType",
+                                  LeaveDurationType.FULL_DAY,
+                                ],
+                              },
+                              then: 1,
+                              else: 0.5,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              unpaidLeaves: {
+                $sum: {
+                  $map: {
+                    input: {
+                      $filter: {
+                        input: "$leaves",
+                        as: "l",
+                        cond: { $eq: ["$$l.leaveType", LeaveType.UNPAID] },
+                      },
+                    },
+                    as: "l",
+                    in: {
+                      $sum: {
+                        $map: {
+                          input: "$$l.currentMonthLeaves",
+                          as: "ld",
+                          in: {
+                            $cond: {
+                              if: {
+                                $eq: [
+                                  "$$ld.durationType",
+                                  LeaveDurationType.FULL_DAY,
+                                ],
+                              },
+                              then: 1,
+                              else: 0.5,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              compOffLeaves: {
+                $sum: {
+                  $map: {
+                    input: {
+                      $filter: {
+                        input: "$leaves",
+                        as: "l",
+                        cond: { $eq: ["$$l.leaveType", LeaveType.COMP_OFFS] },
+                      },
+                    },
+                    as: "l",
+                    in: {
+                      $sum: {
+                        $map: {
+                          input: "$$l.currentMonthLeaves",
+                          as: "ld",
+                          in: {
+                            $cond: {
+                              if: {
+                                $eq: [
+                                  "$$ld.durationType",
+                                  LeaveDurationType.FULL_DAY,
+                                ],
+                              },
+                              then: 1,
+                              else: 0.5,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              floaterLeaves: {
+                $sum: {
+                  $map: {
+                    input: {
+                      $filter: {
+                        input: "$leaves",
+                        as: "l",
+                        cond: { $eq: ["$$l.leaveType", LeaveType.FLOATER] },
+                      },
+                    },
+                    as: "l",
+                    in: {
+                      $sum: {
+                        $map: {
+                          input: "$$l.currentMonthLeaves",
+                          as: "ld",
+                          in: {
+                            $cond: {
+                              if: {
+                                $eq: [
+                                  "$$ld.durationType",
+                                  LeaveDurationType.FULL_DAY,
+                                ],
+                              },
+                              then: 1,
+                              else: 0.5,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            in: {
+              // total working days calculation
+              totalWorkingDays: {
+                $let: {
+                  vars: {
+                    daysInMonth: {
+                      $dayOfMonth: new Date(endDate),
+                    },
+                    workingDays: {
+                      $reduce: {
+                        input: {
+                          $range: [0, { $dayOfMonth: new Date(endDate) }],
+                        },
+                        initialValue: 0,
+                        in: {
+                          $add: [
+                            "$$value",
+                            {
+                              $cond: {
+                                if: {
+                                  $and: [
                                     {
-                                      $subtract: [
+                                      $in: [
                                         {
-                                          $dayOfWeek: {
+                                          $subtract: [
+                                            {
+                                              $dayOfWeek: {
+                                                $dateAdd: {
+                                                  startDate: new Date(
+                                                    startDate
+                                                  ),
+                                                  unit: "day",
+                                                  amount: "$$this",
+                                                },
+                                              },
+                                            },
+                                            1,
+                                          ],
+                                        },
+                                        "$availabilitySettings.days",
+                                      ],
+                                    },
+                                    {
+                                      $not: {
+                                        $in: [
+                                          {
                                             $dateAdd: {
                                               startDate: new Date(startDate),
                                               unit: "day",
                                               amount: "$$this",
                                             },
                                           },
-                                        },
-                                        1,
-                                      ],
+                                          {
+                                            $map: {
+                                              input: "$holidays",
+                                              as: "holiday",
+                                              in: "$$holiday.date",
+                                            },
+                                          },
+                                        ],
+                                      },
                                     },
-                                    "$availabilitySettings.days",
                                   ],
                                 },
-                                {
-                                  $not: {
-                                    $in: [
-                                      {
-                                        $dateAdd: {
-                                          startDate: new Date(startDate),
-                                          unit: "day",
-                                          amount: "$$this",
-                                        },
-                                      },
-                                      {
-                                        $map: {
-                                          input: "$holidays",
-                                          as: "holiday",
-                                          in: "$$holiday.date",
-                                        },
-                                      },
-                                    ],
-                                  },
-                                },
-                              ],
+                                then: 1,
+                                else: 0,
+                              },
                             },
-                            then: 1,
-                            else: 0,
-                          },
+                          ],
                         },
+                      },
+                    },
+                  },
+                  in: "$$workingDays",
+                },
+              },
+              // total present days calculation
+              totalPresentDays: {
+                $size: {
+                  $filter: {
+                    input: "$dailyAttendances",
+                    as: "attendance",
+                    cond: {
+                      $and: [
+                        { $eq: ["$$attendance.status", 1] }, // Present days
+                        { $eq: ["$$attendance.isDeleted", 0] },
                       ],
                     },
                   },
                 },
               },
-              in: "$$workingDays",
-            },
-          },
-          // total present days calculation
-          totalPresentDays: {
-            $size: {
-              $filter: {
-                input: "$dailyAttendances",
-                as: "attendance",
-                cond: { $eq: ["$$attendance.status", 1] }, // Present days
+              leaves: {
+                paid: "$$paidLeaves",
+                unpaid: "$$unpaidLeaves",
+                compOffs: "$$compOffLeaves",
+                floater: "$$floaterLeaves",
               },
-            },
-          },
-          // All leaves calculation
-          leaves: {
-            paid: {
-              $sum: {
-                $map: {
-                  input: {
-                    $filter: {
-                      input: "$leaves",
-                      as: "l",
-                      cond: { $eq: ["$$l.leaveType", LeaveType.PAID] },
-                    },
-                  },
-                  as: "l",
-                  in: "$$l.totalDays",
-                },
+              totalLeaves: {
+                $add: [
+                  "$$paidLeaves",
+                  "$$unpaidLeaves",
+                  "$$compOffLeaves",
+                  "$$floaterLeaves",
+                ],
               },
-            },
-            unpaid: {
-              $sum: {
-                $map: {
-                  input: {
-                    $filter: {
-                      input: "$leaves",
-                      as: "l",
-                      cond: { $eq: ["$$l.leaveType", LeaveType.UNPAID] },
-                    },
-                  },
-                  as: "l",
-                  in: "$$l.totalDays",
-                },
+              // total holidays calculation
+              totalHolidays: { $size: "$holidays" },
+              // total gross minutes calculation
+              totalGrossMinutes: {
+                $sum: "$dailyAttendances.grossMinutes",
               },
-            },
-            compOffs: {
-              $sum: {
-                $map: {
-                  input: {
-                    $filter: {
-                      input: "$leaves",
-                      as: "l",
-                      cond: { $eq: ["$$l.leaveType", LeaveType.COMP_OFFS] },
-                    },
-                  },
-                  as: "l",
-                  in: "$$l.totalDays",
-                },
+              // total effective minutes calculation
+              totalEffectiveMinutes: {
+                $sum: "$dailyAttendances.effectiveMinutes",
               },
-            },
-            floater: {
-              $sum: {
-                $map: {
-                  input: {
-                    $filter: {
-                      input: "$leaves",
-                      as: "l",
-                      cond: { $eq: ["$$l.leaveType", LeaveType.FLOATER] },
+              // total overtime minutes calculation
+              overtimeMinutes: {
+                $sum: {
+                  $map: {
+                    input: "$dailyAttendances",
+                    as: "attendance",
+                    in: {
+                      $cond: {
+                        if: {
+                          $gt: [
+                            "$$attendance.effectiveMinutes",
+                            "$$attendance.grossMinutes",
+                          ],
+                        },
+                        then: {
+                          $subtract: [
+                            "$$attendance.effectiveMinutes",
+                            "$$attendance.grossMinutes",
+                          ],
+                        },
+                        else: 0,
+                      },
                     },
-                  },
-                  as: "l",
-                  in: "$$l.totalDays",
-                },
-              },
-            },
-          },
-          // Total leaves
-          totalLeaves: {
-            $sum: "$leaves.totalDays",
-          },
-          // total holidays calculation
-          totalHolidays: { $size: "$holidays" },
-          // total gross minutes calculation
-          totalGrossMinutes: {
-            $sum: "$dailyAttendances.grossMinutes",
-          },
-          // total effective minutes calculation
-          totalEffectiveMinutes: {
-            $sum: "$dailyAttendances.effectiveMinutes",
-          },
-          // total overtime minutes calculation
-          overtimeMinutes: {
-            $sum: {
-              $map: {
-                input: "$dailyAttendances",
-                as: "attendance",
-                in: {
-                  $cond: {
-                    if: {
-                      $gt: [
-                        "$$attendance.effectiveMinutes",
-                        "$$attendance.grossMinutes",
-                      ],
-                    },
-                    then: {
-                      $subtract: [
-                        "$$attendance.effectiveMinutes",
-                        "$$attendance.grossMinutes",
-                      ],
-                    },
-                    else: 0,
                   },
                 },
               },
+
+              // overtimeDetails: {
+              //   $filter: {
+              //     input: {
+              //       $map: {
+              //         input: "$dailyAttendances",
+              //         as: "attendance",
+              //         in: {
+              //           $let: {
+              //             vars: {
+              //               matchedSchedule: {
+              //                 $first: {
+              //                   $filter: {
+              //                     input: "$schedulingRecords",
+              //                     as: "schedule",
+              //                     cond: {
+              //                       $and: [
+              //                         { $lte: ["$$schedule.fromDate", "$$attendance.date"] },
+              //                         { $gte: ["$$schedule.toDate", "$$attendance.date"] }
+              //                       ]
+              //                     },
+              //                   },
+              //                 },
+              //               },
+              //               overtime: {
+              //                 $cond: {
+              //                   if: {
+              //                     $gt: [
+              //                       "$$attendance.effectiveMinutes",
+              //                       "$$attendance.grossMinutes",
+              //                     ],
+              //                   },
+              //                   then: {
+              //                     $subtract: [
+              //                       "$$attendance.effectiveMinutes",
+              //                       "$$attendance.grossMinutes",
+              //                     ],
+              //                   },
+              //                   else: 0,
+              //                 },
+              //               },
+              //             },
+              //             in: {
+              //               $cond: {
+              //                 if: { $gt: ["$$overtime", 0] },
+              //                 then: {
+              //                   date: "$$attendance.date",
+              //                   overtimeMinutes: "$$overtime",
+              //                   scheduling: {
+              //                     _id: "$$matchedSchedule._id",
+              //                     shift: {
+              //                       _id: "$$matchedSchedule.shift._id",
+              //                       shiftName: "$$matchedSchedule.shift.shiftName",
+              //                       startTime: "$$matchedSchedule.shift.startTime",
+              //                       endTime: "$$matchedSchedule.shift.endTime",
+              //                       duration: "$$matchedSchedule.shift.duration"
+              //                     },
+              //                     site: {
+              //                       _id: "$$matchedSchedule.site._id",
+              //                       name: "$$matchedSchedule.site.name",
+              //                       address: "$$matchedSchedule.site.address"
+              //                     },
+              //                     fromDate: "$$matchedSchedule.fromDate",
+              //                     toDate: "$$matchedSchedule.toDate",
+              //                   },
+              //                   attendance: {
+              //                     status: "$$attendance.status",
+              //                     type: "$$attendance.type",
+              //                     grossMinutes: "$$attendance.grossMinutes",
+              //                     effectiveMinutes: "$$attendance.effectiveMinutes",
+              //                     notes: "$$attendance.notes",
+              //                   }
+              //                 },
+              //                 else: null,
+              //               },
+              //             },
+              //           },
+              //         },
+              //       },
+              //     },
+              //     as: "ot",
+              //     cond: { $ne: ["$$ot", null] },
+              //   },
+              // },
             },
           },
         },
@@ -546,6 +791,20 @@ const getMonthlyAttendanceSummaryData = async (
         summary: 1,
         payrollSetting: 1,
         payrollSummary: 1,
+        // dailyAttendances: {
+        //   $map: {
+        //     input: "$dailyAttendances",
+        //     as: "attendance",
+        //     in: {
+        //       date: "$$attendance.date",
+        //       status: "$$attendance.status",
+        //       type: "$$attendance.type",
+        //       grossMinutes: "$$attendance.grossMinutes",
+        //       effectiveMinutes: "$$attendance.effectiveMinutes",
+        //       notes: "$$attendance.notes",
+        //     },
+        //   },
+        // },
       },
     },
     { $sort: { "guard.name": 1 } },
