@@ -306,82 +306,120 @@ const getLeaveList = async (req: Request, res: Response) => {
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate } = req.query;
 
-    const query: any = { isDeleted: 0 };
-
-    // Logged in user info
     const user = req.user as UserPayload;
 
+    // Build match filter
+    const matchFilter: any = { isDeleted: 0 };
+
+    // Filter based on userType
     if (user.userType === UserType.GUARD || user.userType === UserType.SITES) {
-      query.userId = new mongoose.Types.ObjectId(user._id);
+      matchFilter.userId = new mongoose.Types.ObjectId(user._id);
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
         companyId: user._id,
         isDeleted: 0,
       }).select('_id');
       const companyUserIds = companyUsers.map(u => u._id);
-      query.userId = { $in: companyUserIds };
+      matchFilter.userId = { $in: companyUserIds };
     }
 
+    // Status filter
     if (status) {
-      query.status = Number(status);
+      matchFilter.status = Number(status);
     }
 
+    // Date range filter
     if (startDate && endDate) {
       const queryStartDate = new Date(startDate as string);
       const queryEndDate = new Date(endDate as string);
       queryStartDate.setHours(0, 0, 0, 0);
       queryEndDate.setHours(23, 59, 59, 999);
-      query.startDate = { $lte: queryEndDate };
-      query.endDate = { $gte: queryStartDate };
+      matchFilter.startDate = { $lte: queryEndDate };
+      matchFilter.endDate = { $gte: queryStartDate };
     }
 
-    const userSearchFilter: any = {};
+    // Aggregation pipeline
+    const aggregationPipeline: any[] = [
+      { $match: matchFilter },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'userId',
+          foreignField: '_id',
+          as: 'userId',
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                companyId: 1,
+              }
+            }
+          ]
+        }
+      },
+      { $unwind: { path: '$userId', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'documents',
+          localField: '_id',
+          foreignField: 'leave',
+          as: 'documents',
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+                thumbnail: 1,
+              }
+            }
+          ]
+        }
+      },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'approvedBy',
+          foreignField: '_id',
+          as: 'approvedBy',
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+              }
+            }
+          ]
+        }
+      },
+      { $unwind: { path: '$approvedBy', preserveNullAndEmptyArrays: true } }
+    ];
+
+    // If search is present, filter by user name/email inside aggregation
     if (search) {
-      userSearchFilter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-      ];
-    }
-
-    const leaves = await Leave.find(query)
-      .populate({
-        path: 'userId',
-        match: userSearchFilter,
-        select: 'name email',
-      })
-      .populate({
-        path: 'approvedBy',
-        select: 'name email',
-      })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    // Remove leaves where user info was filtered out due to search
-    const filteredLeaves = leaves.filter(l => l.userId).map(l => l.toObject());
-
-    // Collect all attachment IDs
-    const allAttachmentIds = filteredLeaves.flatMap((l): string[] => l.attachments || []);
-    const documentsMap = new Map();
-
-    if (allAttachmentIds.length > 0) {
-      const documents = await DocumentModel.find({
-        _id: { $in: allAttachmentIds },
-      }).select('name fileUrl fileType fileSize thumbnail');
-
-      documents.forEach(doc => {
-        documentsMap.set(doc._id.toString(), doc);
-      });
-
-      // Replace each attachment ID with its document info
-      filteredLeaves.forEach(leave => {
-        (leave.attachments as any[]) = (leave.attachments || []).map((attId: string) => {
-          return documentsMap.get(attId) || attId;
-        });
+      aggregationPipeline.push({
+        $match: {
+          $or: [
+            { 'userId.name': { $regex: search, $options: 'i' } },
+            { 'userId.email': { $regex: search, $options: 'i' } }
+          ]
+        }
       });
     }
 
-    const totalLeaves = await Leave.countDocuments(query);
+    // Sort, skip and limit
+    aggregationPipeline.push(
+      { $sort: { createdAt: -1 } },
+      { $skip: skip },
+    );
+
+    // Get data with aggregation
+    const leaves = await Leave.aggregate(aggregationPipeline);
+
+    // Count total documents for pagination (separate query)
+    const totalLeaves = await Leave.countDocuments(matchFilter);
 
     const meta = {
       total: totalLeaves,
@@ -389,7 +427,7 @@ const getLeaveList = async (req: Request, res: Response) => {
       limit: limit || totalLeaves,
     };
 
-    return preparePaginationResponse(StatusCodes.OK, req, res, filteredLeaves, meta);
+    return preparePaginationResponse(StatusCodes.OK, req, res, leaves, meta);
   } catch (error: any) {
     return prepareErrorResponse(
       req,
