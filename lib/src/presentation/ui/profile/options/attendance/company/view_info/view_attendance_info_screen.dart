@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/alert_message.dart';
+import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_state.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+class ViewAttendanceInfoArgs {
+  final AttendanceResponse? attendanceResponse;
+
+  const ViewAttendanceInfoArgs({this.attendanceResponse});
+}
+
+class ViewAttendanceInfoScreen extends StatelessWidget {
+  final ViewAttendanceInfoArgs? args;
+
+  const ViewAttendanceInfoScreen({super.key, this.args});
+
+  void _onStatusChanged(BuildContext context, ViewAttendanceInfoState state) {
+    if (state.status case ProgressStatusSuccess<bool>()) {
+      showSuccessMessage(context: context, content: '');
+      context.pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create:
+          (context) => ViewAttendanceInfoBloc(
+            attendanceRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
+      child: BlocListener<ViewAttendanceInfoBloc, ViewAttendanceInfoState>(
+        listenWhen: (prev, curr) => prev.status != curr.status,
+        listener: _onStatusChanged,
+        child: const _ViewAttendanceInfoScreen(),
+      ),
+    );
+  }
+}
+
+class _ViewAttendanceInfoScreen extends StatefulWidget {
+  const _ViewAttendanceInfoScreen();
+
+  @override
+  State<_ViewAttendanceInfoScreen> createState() => _ViewAttendanceInfoScreenState();
+}
+
+class _ViewAttendanceInfoScreenState extends State<_ViewAttendanceInfoScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.localizations;
+    return Scaffold(appBar: CustomAppBar(title: l10n.viewAttendanceInfo), body: const SizedBox());
+  }
+}

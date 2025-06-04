@@ -13,6 +13,8 @@ AttendanceResponse _$AttendanceResponseFromJson(Map<String, dynamic> json) =>
           json['date'] == null ? null : DateTime.parse(json['date'] as String),
       status: (json['status'] as num?)?.toInt(),
       type: (json['type'] as num?)?.toInt(),
+      grossMinutes: (json['grossMinutes'] as num?)?.toInt(),
+      effectiveMinutes: (json['effectiveMinutes'] as num?)?.toInt(),
       guard: json['guard'] == null
           ? null
           : Guard.fromJson(json['guard'] as Map<String, dynamic>),
@@ -36,6 +38,9 @@ Map<String, dynamic> _$AttendanceResponseToJson(AttendanceResponse instance) =>
       if (instance.date?.toIso8601String() case final value?) 'date': value,
       if (instance.status case final value?) 'status': value,
       if (instance.type case final value?) 'type': value,
+      if (instance.grossMinutes case final value?) 'grossMinutes': value,
+      if (instance.effectiveMinutes case final value?)
+        'effectiveMinutes': value,
       if (instance.guard case final value?) 'guard': value,
       if (instance.attendances case final value?) 'attendances': value,
       if (instance.holiday case final value?) 'holiday': value,
@@ -51,6 +56,7 @@ Attendance _$AttendanceFromJson(Map<String, dynamic> json) => Attendance(
       checkOut: json['checkOut'] == null
           ? null
           : DateTime.parse(json['checkOut'] as String),
+      autoCheckedOut: json['autoCheckedOut'] as bool?,
       manualCheckIn: json['manualCheckIn'] as bool?,
       manualCheckOut: json['manualCheckOut'] as bool?,
       checkInLocation: json['checkInLocation'] == null
@@ -70,6 +76,7 @@ Map<String, dynamic> _$AttendanceToJson(Attendance instance) =>
         'checkIn': value,
       if (instance.checkOut?.toIso8601String() case final value?)
         'checkOut': value,
+      if (instance.autoCheckedOut case final value?) 'autoCheckedOut': value,
       if (instance.manualCheckIn case final value?) 'manualCheckIn': value,
       if (instance.manualCheckOut case final value?) 'manualCheckOut': value,
       if (instance.checkInLocation case final value?) 'checkInLocation': value,

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -18,7 +19,9 @@ import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 import 'package:syncfusion_flutter_datepicker/datepicker.dart';
 
 class LeaveForm extends StatefulWidget {
-  const LeaveForm({super.key});
+  const LeaveForm({super.key, this.userType});
+
+  final UserType? userType;
 
   @override
   State<LeaveForm> createState() => _LeaveFormState();
@@ -43,8 +46,14 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cubit.getAvailableLeaves();
-    });
+      if (widget.userType == UserType.company) {
+        cubit.getGuardList();
+      }
 
+      if (widget.userType == UserType.guard) {
+        cubit.setGuardControllerData();
+      }
+    });
     _leaveTypeController = TextEditingController(text: state.leaveType.value);
     _noteController = TextEditingController(text: state.note.value);
     _guardDocumentsController = TextEditingController();
@@ -78,6 +87,33 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
             spacing: Spacing.normal,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.userType == UserType.company) ...[
+                InputFieldDecoration(
+                  labelText: localizations.guard,
+                  child: BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+                    selector: (state) => (guard: state.guard, guardList: state.guardList),
+                    builder: (context, value) {
+                      final guard = value.guard;
+                      final guardList =
+                          value.guardList
+                              .where((e) => e.isActive == ActiveStatus.active.value)
+                              .map((e) => e.name ?? '')
+                              .toList();
+                      return CustomDropDown(
+                        key: ValueKey(guardList),
+                        items: guardList,
+                        noDataText: localizations.noGuardAvailable,
+
+                        value: guard.value,
+                        onChanged: (value) {
+                          context.read<LeaveCubit>().onGuardChanged(value ?? '');
+                        },
+                        hintText: localizations.selectGuard,
+                      );
+                    },
+                  ),
+                ),
+              ],
               const DateRangeCard(),
               InputFieldDecoration(
                 labelText: localizations.leaveTypeTitle,
@@ -177,7 +213,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                                     style: TextStyle(color: context.colorScheme.onSurface),
                                   ),
                                   TextSpan(
-                                    text: '$leaveDaysCount day${leaveDaysCount > 1 ? 's' : ''}',
+                                    text: ' $leaveDaysCount day${leaveDaysCount > 1 ? 's' : ''} ',
                                     style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.bold),
                                   ),
                                   TextSpan(
@@ -440,29 +476,32 @@ class DateRangeCard extends StatefulWidget {
 }
 
 class _DateRangeCardState extends State<DateRangeCard> {
-  PickerDateRange? tempRange;
+  DateTime? tempDate;
 
   void _onSelectionChanged(DateRangePickerSelectionChangedArgs args) {
     final dynamic value = args.value;
-    if (value is PickerDateRange) {
-      tempRange = value;
+    if (value is DateTime) {
+      tempDate = value;
     }
   }
 
   void _handleStartDateSubmit() {
     final cubit = context.read<LeaveCubit>();
     cubit.onSelectedIndexChanged(0);
-    if (tempRange != null && tempRange!.startDate != null) {
-      final startDate = tempRange!.startDate!;
+    if (tempDate != null) {
+      final startDate = tempDate!;
 
       final end = cubit.state.endDate.value;
+
       if (!end.isNullOrEmpty) {
         final endDate = DateTime.parse(end);
 
         if (startDate.isAfter(endDate)) {
-          showErrorMessage(context: context, content: context.localizations.startDateCannotBeAfterEndDate);
+          cubit.clearEndDate();
+          cubit.setStartDate(startDate);
           return context.pop();
         }
+
         final days = calculateDaysBetween(startDate.toString(), cubit.state.endDate.value);
         cubit.setLeaveDaysCount(days.toDouble());
       }
@@ -475,18 +514,18 @@ class _DateRangeCardState extends State<DateRangeCard> {
   void _handleEndDateSubmit() {
     final cubit = context.read<LeaveCubit>();
     cubit.onSelectedIndexChanged(0);
-    if (tempRange != null) {
+    if (tempDate != null) {
       final start = cubit.state.startDate.value;
-      final end = tempRange!.endDate ?? tempRange!.startDate;
+      final endDate = tempDate!;
 
       final startDate = DateTime.parse(start);
-      if (end != null && end.isBefore(startDate)) {
+      if (endDate.isBefore(startDate)) {
         showErrorMessage(context: context, content: context.localizations.endDateCannotBeEarlierThanStartDate);
         return context.pop();
       }
 
-      final days = calculateDaysBetween(start, end.toString());
-      cubit.setEndDate(end!, days.toDouble());
+      final days = calculateDaysBetween(start, endDate.toString());
+      cubit.setEndDate(endDate, days.toDouble());
       context.pop();
     }
   }
@@ -538,7 +577,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                         return CommonAlertDialog(
                           title: localizations.selectDate,
                           customContent: SfDateRangePicker(
-                            selectionMode: DateRangePickerSelectionMode.range,
+                            selectionMode: DateRangePickerSelectionMode.single,
                             onSelectionChanged: _onSelectionChanged,
                             onSubmit: (_) => _handleStartDateSubmit(),
                             onCancel: () => context.pop(),
@@ -557,9 +596,10 @@ class _DateRangeCardState extends State<DateRangeCard> {
                   },
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Spacing.xSmall,
                     children: [
                       Text(localizations.startDate, style: TextStyle(color: dateColor, fontSize: 16)),
-                      const SizedBox(height: 4),
+
                       BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
                         selector: (state) => state.startDate,
                         builder: (context, startDate) {
@@ -583,20 +623,14 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       ).showSnackBar(SnackBar(content: Text(localizations.pleaseSelectStartDateFirst)));
                       return;
                     }
-                    final cubit = context.read<LeaveCubit>();
 
-                    final startDateString = cubit.state.startDate.value;
-                    final endDateString = cubit.state.endDate.value;
-
-                    final selectStartDate = DateTime.parse(startDateString);
-                    final endDate = endDateString.isNotEmpty ? DateTime.parse(endDateString) : null;
                     showDialog<void>(
                       context: context,
                       builder: (context) {
                         return CommonAlertDialog(
                           title: localizations.selectDate,
                           customContent: SfDateRangePicker(
-                            selectionMode: DateRangePickerSelectionMode.range,
+                            selectionMode: DateRangePickerSelectionMode.single,
                             onSelectionChanged: _onSelectionChanged,
                             onSubmit: (_) => _handleEndDateSubmit(),
                             onCancel: () => context.pop(),
@@ -608,7 +642,6 @@ class _DateRangeCardState extends State<DateRangeCard> {
                             todayHighlightColor: context.colorScheme.primary,
                             backgroundColor: context.colorScheme.onPrimary,
                             headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
-                            initialSelectedRange: PickerDateRange(selectStartDate, endDate ?? selectStartDate),
                           ),
                         );
                       },

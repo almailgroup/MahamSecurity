@@ -7,6 +7,9 @@ import 'package:security_saas/src/data/services/network/request/leave_policy_req
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/add_instruction_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/widgets/widgets.dart';
@@ -201,12 +204,33 @@ class AppRoutes with ChangeNotifier {
                     path: 'attendance',
                     builder: (context, state) => const AttendanceView(),
                     routes: [
-                      GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
+                      GoRoute(
+                        path: 'location-provider',
+                        builder: (context, state) {
+                          LocationArgs? data;
+                          if (state.extra is LocationArgs?) {
+                            data = state.extra as LocationArgs?;
+                          }
+                          return LocationProviderView(args: data);
+                        },
+                      ),
 
                       ///create manual attendance view
                       GoRoute(
                         path: 'create-manual-attendance',
                         builder: (context, state) => const AddManualAttendanceView(),
+                      ),
+
+                      ///view info data from Company
+                      GoRoute(
+                        path: 'view-attendance-info',
+                        builder: (context, state) {
+                          ViewAttendanceInfoArgs? data;
+                          if (state.extra is ViewAttendanceInfoArgs?) {
+                            data = state.extra as ViewAttendanceInfoArgs?;
+                          }
+                          return ViewAttendanceInfoScreen(args: data);
+                        },
                       ),
                     ],
                   ),
@@ -292,6 +316,7 @@ class AppRoutes with ChangeNotifier {
                           return AddMarkOrNoteView(
                             args: AddMarkOrNoteArgs(
                               moduleType: data?.moduleType,
+                              noteId: data?.noteId,
                               description: data?.description,
                               date: data?.date,
                               title: data?.title,
@@ -445,13 +470,28 @@ class AppRoutes with ChangeNotifier {
               ///attendance-info screen
               GoRoute(
                 path: 'attendance-info',
-                builder: (context, state) => const AttendanceInfoView(),
+                builder: (context, state) {
+                  AttendanceArgs? data;
+                  if (state.extra is AttendanceArgs?) {
+                    data = state.extra as AttendanceArgs?;
+                  }
+                  return AttendanceInfoView(args: data);
+                },
                 routes: [
                   GoRoute(
                     path: 'attendance',
                     builder: (context, state) => const AttendanceView(),
                     routes: [
-                      GoRoute(path: 'location-provider', builder: (context, state) => const LocationProviderView()),
+                      GoRoute(
+                        path: 'location-provider',
+                        builder: (context, state) {
+                          LocationArgs? data;
+                          if (state.extra is LocationArgs?) {
+                            data = state.extra as LocationArgs?;
+                          }
+                          return LocationProviderView(args: data);
+                        },
+                      ),
                     ],
                   ),
                 ],

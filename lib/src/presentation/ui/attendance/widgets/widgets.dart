@@ -4,7 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
-void showTimeLogDialog(BuildContext context, DateTime date) {
+void showTimeLogDialog({required BuildContext context, required DateTime date, DateTime? checkIn, DateTime? checkOut}) {
   showDialog<void>(
     context: context,
     builder: (context) {
@@ -24,14 +24,14 @@ void showTimeLogDialog(BuildContext context, DateTime date) {
                   children: [
                     SvgImageFromAsset(SvgIcons.icnArrowDownLeft, color: StatusColor.of(context).success, height: 18),
                     const Gap(Spacing.xSmall),
-                    const Text('9:33:04 AM'),
+                    Text(checkIn?.toLocalString('HH:mm:ss') ?? ''),
                   ],
                 ),
                 Row(
                   children: [
                     SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: context.colorScheme.error, height: 18),
                     const Gap(Spacing.xSmall),
-                    const Text('1:05:48 PM'),
+                    Text(checkOut?.toLocalString('HH:mm:ss') ?? ''),
                   ],
                 ),
               ],
@@ -43,4 +43,18 @@ void showTimeLogDialog(BuildContext context, DateTime date) {
       );
     },
   );
+}
+
+class AttendanceArgs {
+  final String? attendanceId;
+
+  const AttendanceArgs({this.attendanceId});
+
+  Map<String, dynamic> toMap() {
+    return {'title': attendanceId};
+  }
+
+  factory AttendanceArgs.fromMap(Map<String, dynamic> map) {
+    return AttendanceArgs(attendanceId: map['attendanceId'] as String?);
+  }
 }

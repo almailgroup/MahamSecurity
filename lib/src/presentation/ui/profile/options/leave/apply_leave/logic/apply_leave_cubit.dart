@@ -1,14 +1,13 @@
-import 'package:common_extensions/common_extensions.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/repository/leave_repository.dart';
 import 'package:security_saas/src/data/services/network/request/leave_request.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 import 'apply_leave_state.dart';
 
@@ -17,16 +16,18 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     required LoadingHandler loadingHandler,
     required UserRepository userRepository,
     required LeaveRepository leaveRepository,
+    required GuardRepository guardRepository,
   }) : _userRepository = userRepository,
        _leaveRepository = leaveRepository,
-
        _loadingHandler = loadingHandler,
+       _guardRepository = guardRepository,
        super(
          LeaveState(fromCustomHalfDay: LeaveOptions.firstHalf.title, toCustomHalfDay: LeaveOptions.secondHalf.title),
        );
 
   final UserRepository _userRepository;
   final LeaveRepository _leaveRepository;
+  final GuardRepository _guardRepository;
   final LoadingHandler _loadingHandler;
 
   Future<void> getAvailableLeaves() async {
@@ -41,6 +42,19 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }
+  }
+
+  Future<void> getGuardList() async {
+    try {
+      final result = await _guardRepository.getGuardList(page: 1);
+      emit(state.copyWith(guardList: result));
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  void setGuardControllerData(){
+    emit(state.copyWith(guard: const ExtraInput.pure('Guard ID')));
   }
 
   void onLeaveTypeChanged(String value) {
@@ -65,6 +79,10 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   void onNoteChanged(String value) {
     emit(state.copyWith(note: ExtraInput.dirty(value)));
+  }
+
+  void onGuardChanged(String value) {
+    emit(state.copyWith(guard: ExtraInput.dirty(value)));
   }
 
   void removeFile(int index) {
@@ -95,7 +113,12 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   void setStartDate(DateTime date) {
     emit(state.copyWith(startDate: ExtraInput.dirty(date.toString())));
-    initDailyDurations(DateTime.parse(state.startDate.value), date);
+
+    if (state.endDate.value.isNotEmpty) {
+      initDailyDurations(DateTime.parse(state.startDate.value), DateTime.parse(state.endDate.value));
+    } else {
+      initDailyDurations(DateTime.parse(state.startDate.value), date);
+    }
   }
 
   void setLeaveDaysCount(double days) {
@@ -174,10 +197,43 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
 
     final leaveDate = convertMapToLeaveDates(state.dailyDurations);
-    Log.debug('Leave Date ${leaveDate[0].date?.toLocalString('yyyy-MM-dd')} ${leaveDate[0].durationType}');
     try {
       final result = await processRequest(
         () => _leaveRepository.applyLeave(
+          leaveType: matchedLeaveType.value,
+          leaveDate: leaveDate,
+          reason: state.note.value,
+          attachments: state.leaveDocument ?? [],
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if (result != null) {
+        emit(state.copyWith(status: const ProgressStatus.success(true)));
+      }
+    } catch (error, stackTrace) {
+      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<void> applyCompanyLeave() async {
+    if (state.isNotValid) return;
+    emit(state.copyWith(status: const ProgressStatus.processing()));
+
+    if (state.selectImageList.isNotEmpty) {
+      final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
+      await uploadLeaveDocuments(uploadList);
+    }
+
+    final matchedLeaveType = LeaveRequestType.values.firstWhere((e) => e.name == state.leaveType.value);
+
+    final guardId = state.guardList.firstWhere((e) => e.name == state.guard.value).id;
+
+    final leaveDate = convertMapToLeaveDates(state.dailyDurations);
+    try {
+      final result = await processRequest(
+        () => _leaveRepository.applyLeave(
+          guardId: guardId,
           leaveType: matchedLeaveType.value,
           leaveDate: leaveDate,
           reason: state.note.value,
@@ -206,5 +262,9 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
       return LeaveDate(date: date, durationType: matchingOption.value);
     }).toList();
+  }
+
+  void clearEndDate() {
+    emit(state.copyWith(endDate: const ExtraInput.dirty('')));
   }
 }

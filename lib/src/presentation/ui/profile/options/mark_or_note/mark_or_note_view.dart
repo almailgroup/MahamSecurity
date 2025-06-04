@@ -1,12 +1,20 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/services/network/response/notes.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/mark_or_note/logic/mark_or_note_event.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/mark_or_note/logic/mark_or_note_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/mark_or_note/widgets/widgets.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
 import 'add_mark_or_note/add_mark_or_note_view.dart';
 import 'logic/mark_or_note_bloc.dart';
 
@@ -15,7 +23,15 @@ class MarkOrNoteView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (context) => MarkOrNoteBloc(), child: const _MarkOrNoteView());
+    return BlocProvider(
+      create:
+          (context) => MarkOrNoteBloc(
+            const MarkOrNoteState(),
+            guardRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
+      child: const _MarkOrNoteView(),
+    );
   }
 }
 
@@ -27,146 +43,104 @@ class _MarkOrNoteView extends StatefulWidget {
 }
 
 class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
-  bool isLoading = true;
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
-    });
-    super.initState();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final list = context.select<MarkOrNoteBloc, List<NoteResponse>>((value) => value.state.data);
+    final mediaQueryPadding = context.mediaQueryPadding;
+    final localizations = context.localizations;
+    final state = context.read<MarkOrNoteBloc>().state;
+
     return Scaffold(
-      appBar: CustomAppBar(
-        title: AppLocalizations.of(context).markOrNote,
-        action: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: Spacing.large),
-            child: GestureDetector(
-              onTap: () {
-                context.push(
+      appBar: CustomAppBar(title: AppLocalizations.of(context).markOrNote),
+      floatingActionButton: CommonFloatingButton(
+        onPressed:
+            () => context
+                .push(
                   '${context.currentPath}/add-mark-or-note',
                   extra: AddMarkOrNoteArgs(moduleType: NotesType.add.value),
-                );
-              },
-              child: const SvgImageFromAsset(SvgIcons.icnAddCircle),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child:
-            isLoading
-                ? ListView.separated(
-                  padding: PaddingValue.large,
-                  itemCount: 5,
-                  itemBuilder: (context, index) => const _MarkOrNoteShimmer(),
-                  separatorBuilder: (context, index) => const Gap(Spacing.large),
                 )
-                : ListView.separated(
-                  padding: PaddingValue.large,
-                  shrinkWrap: true,
-                  itemCount: 5,
-                  itemBuilder: (context, index) {
-                    return MarkOrNoteContainer(
-                      onTapEdit: () {
-                        onEditMarkOrNote(
-                          context,
-                          onTap: () {
-                            context.pop();
-                            context.push(
-                              '${context.currentPath}/add-mark-or-note',
-                              extra: AddMarkOrNoteArgs(
-                                moduleType: NotesType.edit.value,
-                                title: 'Guards to Report',
-                                description: "It's a key tool for guards to report unusual events, routine checks.",
-                                date: '15-11-2025',
-                              ),
-                            );
-                          },
-                        );
-                      },
-                      onTapDelete: () {
-                        onDeleteMarkOrNote(
-                          context,
-                          onTap: () {
-                            context.pop();
-                          },
-                        );
-                      },
-                      title: 'Guards to Report',
-                      description: "It's a key tool for guards to report unusual events, routine checks.",
-                      date: '15-11-2025',
-                    );
-                  },
-                  separatorBuilder: (context, index) => const Gap(Spacing.large),
-                ),
+                .then((value) {
+                  if (value == true && context.mounted) {
+                    context.read<MarkOrNoteBloc>().add(const RefreshPaginationList());
+                  }
+                }),
       ),
-    );
-  }
-}
-
-class _MarkOrNoteShimmer extends StatelessWidget {
-  const _MarkOrNoteShimmer();
-
-  @override
-  Widget build(BuildContext context) {
-    return const CommonCard(
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: Spacing.medium, end: Spacing.medium, top: Spacing.medium),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconShimmer(size: 28),
-                Gap(Spacing.small),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [Expanded(child: TextShimmer()), Gap(Spacing.xSmall), TextShimmer(width: 60)],
+      body:
+          (list.isEmpty || state.loading)
+              ? EmptyStateView<MarkOrNoteBloc>(
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
+                  itemCount: 20,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const MarkOrNoteShimmer(),
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
+                ),
+                onRetry: () => context.read<MarkOrNoteBloc>().fetchListData(1),
+                placeholder: EmptyDataView(
+                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                  title: localizations.noMarkOrNoteListFound,
+                  description: localizations.addNoteDes,
+                ),
+              )
+              : SafeArea(
+                top: false,
+                child: Scrollbar(
+                  child: RefreshIndicator(
+                    displacement: mediaQueryPadding.top + Spacing.small,
+                    onRefresh: () {
+                      context.read<MarkOrNoteBloc>().add(const RefreshPaginationList());
+                      return Future.value();
+                    },
+                    child: LoadMoreListener(
+                      onScrollToEnd: () => context.read<MarkOrNoteBloc>().add(const LoadMorePaginationList()),
+                      child: Builder(
+                        builder: (context) {
+                          return CustomScrollView(
+                            slivers: [
+                              const SliverGap(Spacing.large),
+                              SliverNoteList(
+                                itemCount: list.length,
+                                itemBuilder:
+                                    (context, index) => MarkOrNoteContainer(
+                                      onTapEdit: () {
+                                        final args = AddMarkOrNoteArgs(
+                                          moduleType: NotesType.edit.value,
+                                          noteId: list[index].id,
+                                          title: list[index].title,
+                                          description: list[index].description,
+                                          date: list[index].date?.toLocalString('yyyy-MM-dd'),
+                                        );
+                                        context.push('${context.currentPath}/add-mark-or-note', extra: args).then((
+                                          value,
+                                        ) {
+                                          if (value == true && context.mounted) {
+                                            context.read<MarkOrNoteBloc>().add(const RefreshPaginationList());
+                                          }
+                                        });
+                                      },
+                                      onTapDelete:
+                                          () => onDeleteMarkOrNote(
+                                            context,
+                                            onTap: () {
+                                              context.pop();
+                                              context.read<MarkOrNoteBloc>().add(DeleteNoteData(list[index].id));
+                                            },
+                                          ),
+                                      data: list[index],
+                                    ),
+                              ),
+                              SliverGap(mediaQueryPadding.bottom + Spacing.normal),
+                            ],
+                          );
+                        },
                       ),
-                      Gap(Spacing.xSmall),
-                      TextShimmer(width: 200),
-                    ],
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          Gap(Spacing.small),
-          CommonDivider(paddingSize: Spacing.none),
-          Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(child: TextShimmer(width: 40)),
-                ),
               ),
-              SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(child: TextShimmer(width: 50)),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

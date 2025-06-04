@@ -11,16 +11,13 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class LeaveBalanceItemView extends StatelessWidget {
-  const LeaveBalanceItemView({super.key, required this.data});
+  const LeaveBalanceItemView({super.key, required this.data, required this.onTapCancelLeave});
 
   final LeaveResponseData data;
+  final VoidCallback onTapCancelLeave;
 
   String getLeaveTypeName(int? type) {
     return LeaveRequestType.values.firstWhere((e) => e.value == type, orElse: () => LeaveRequestType.unpaid).name;
-  }
-
-  String getDurationTypeName(int? type) {
-    return LeaveOptions.values.firstWhere((e) => e.title == type, orElse: () => LeaveOptions.fullDay).title;
   }
 
   @override
@@ -28,71 +25,106 @@ class LeaveBalanceItemView extends StatelessWidget {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final dateFormat = DateFormat('MMMM d, yyyy');
 
-    final startDate = data.startDate ?? DateTime.now();
-    final endDate = data.endDate ?? DateTime.now();
+    final startDate = data.leaveDate?[0].date ?? DateTime.now();
+    final lastIndex = data.leaveDate?.length ?? 0;
+    final endDate = data.leaveDate?[lastIndex - 1].date ?? DateTime.now();
     final isSameDate = startDate.isAtSameMomentAs(endDate);
     final dateRange =
         isSameDate ? dateFormat.format(startDate) : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
 
     final leaveType = getLeaveTypeName(data.leaveType?.value);
-    final durationType = getDurationTypeName(data.durationType);
-    final totalDays = data.totalDays ?? 0;
+    final rawTotalDays = data.totalDays?.toDouble() ?? 0;
+    final totalDays = rawTotalDays % 1 == 0 ? rawTotalDays.toInt() : rawTotalDays;
 
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
         child: CommonCard(
-          padding: const EdgeInsets.all(Spacing.normal),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    child: SvgImageFromAsset.square(SvgIcons.calendar, size: 24, color: colorScheme.surface),
-                  ),
-                  const SizedBox(width: Spacing.normal),
-                  Expanded(
-                    child: Column(
+              Padding(
+                padding: PaddingValue.normal,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(leaveType, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: Spacing.xSmall),
-                        Text(dateRange, style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant)),
-                        const SizedBox(height: Spacing.xSmall),
-                        Text(
-                          context.localizations.totalDays(totalDays, durationType),
-                          // 'Total Days: $totalDays ($durationType)',
-                          style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                        CircleAvatar(
+                          radius: 24,
+                          child: SvgImageFromAsset.square(SvgIcons.calendar, size: 24, color: colorScheme.surface),
                         ),
+                        const Gap(Spacing.normal),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(leaveType, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                              const Gap(Spacing.xSmall),
+                              Text(
+                                dateRange,
+                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                              ),
+                              Text(
+                                context.localizations.totalDays(totalDays),
+                                style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                        StatusContainer(status: data.status ?? LeaveRequestStatus.pending),
                       ],
                     ),
-                  ),
-                  StatusContainer(status: data.status ?? LeaveRequestStatus.pending),
-                ],
-              ),
 
-              const SizedBox(height: Spacing.medium),
+                    const Gap(Spacing.medium),
 
-              /// Reason
-              if ((data.reason ?? '').trim().isNotEmpty) ...[
-                Text(context.localizations.reason, style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: Spacing.xSmall),
-                Text(data.reason!, style: textTheme.bodyMedium),
-                const SizedBox(height: Spacing.medium),
-              ],
+                    /// Reason
+                    if ((data.reason ?? '').trim().isNotEmpty) ...[
+                      Text(
+                        context.localizations.reason,
+                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      const Gap(Spacing.xSmall),
+                      Text(data.reason!, style: textTheme.bodyMedium),
+                      const Gap(Spacing.medium),
+                    ],
 
-              /// Rejection Reason (only if rejected)
-              if (data.status == LeaveRequestStatus.rejected &&
-                  (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
-                Text(
-                  context.localizations.rejectionReason,
-                  style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: colorScheme.error),
+                    /// Rejection Reason (only if rejected)
+                    if (data.status == LeaveRequestStatus.rejected &&
+                        (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
+                      Text(
+                        context.localizations.rejectionReason,
+                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: colorScheme.error),
+                      ),
+                      const Gap(Spacing.xSmall),
+                      Text(
+                        data.rejectionReason.toString(),
+                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                      ),
+                      const Gap(Spacing.small),
+                    ],
+                    if (data.status == LeaveRequestStatus.approved) ...[
+                      Text(
+                        context.localizations.approvedBy,
+                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: AppColors.green),
+                      ),
+                      Text('${data.approvedBy?.name ?? ''}', style: textTheme.bodyMedium?.copyWith(color: AppColors.green)),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: Spacing.xSmall),
-                Text(data.rejectionReason.toString(), style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
+              ),
+              if (data.status == LeaveRequestStatus.approved || data.status == LeaveRequestStatus.pending) ...[
+                CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                Center(
+                  child: TextButton(
+                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                    onPressed: onTapCancelLeave,
+                    child: Text(
+                      context.localizations.cancelLeave,
+                      style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                    ),
+                  ),
+                ),
               ],
             ],
           ),
@@ -120,15 +152,15 @@ class LeaveBalanceItemShimmer extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconShimmer(size: 24),
-                  SizedBox(width: Spacing.normal),
+                  Gap(Spacing.normal),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         TextShimmer(width: 100), // Leave type
-                        SizedBox(height: Spacing.xSmall),
+                        Gap(Spacing.xSmall),
                         TextShimmer(width: 180), // Date range
-                        SizedBox(height: Spacing.xSmall),
+                        Gap(Spacing.xSmall),
                         TextShimmer(width: 120), // Total days & duration
                       ],
                     ),
@@ -137,15 +169,15 @@ class LeaveBalanceItemShimmer extends StatelessWidget {
                 ],
               ),
 
-              SizedBox(height: Spacing.medium),
+              Gap(Spacing.medium),
 
               /// Reason Label + Text
               TextShimmer(width: 80),
-              SizedBox(height: Spacing.xSmall),
+              Gap(Spacing.xSmall),
               TextShimmer(width: double.infinity),
-              SizedBox(height: 6),
+              Gap(Spacing.xSmall),
               TextShimmer(width: double.infinity),
-              SizedBox(height: Spacing.medium),
+              Gap(Spacing.medium),
             ],
           ),
         ),
@@ -283,7 +315,6 @@ class LeaveBalanceDetailBottomSheet extends StatelessWidget {
       ),
       child: ListView(
         shrinkWrap: true,
-        // mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -399,4 +430,38 @@ class SliverLeaveBalance extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> onCancelLeave(BuildContext context, {required VoidCallback onTap}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        title: localizations.cancel,
+        description: localizations.areYouSureYouWantToCancelThisLeave,
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () {
+                  context.pop();
+                },
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.goBack),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(localizations.cancel),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

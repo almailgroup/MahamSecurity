@@ -7,3 +7,7 @@ final class OnMapCreated extends LocationProviderEvent {
 
   OnMapCreated({this.controller});
 }
+
+final class OnGetCurrentLocation extends LocationProviderEvent {
+  OnGetCurrentLocation();
+}

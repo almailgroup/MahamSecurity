@@ -4,7 +4,12 @@ import 'package:gap/gap.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
-void showTimeLogDialog(BuildContext context, DateTime date) {
+void showAttendanceTimeLogDialog({
+  required BuildContext context,
+  required DateTime date,
+  List<DateTime>? checkIn,
+  List<DateTime>? checkOut,
+}) {
   showDialog<void>(
     context: context,
     builder: (context) {
@@ -15,37 +20,51 @@ void showTimeLogDialog(BuildContext context, DateTime date) {
           children: [
             const CommonDivider(paddingSize: Spacing.none),
             const Gap(Spacing.small),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [const Text('Total Hours : '), Text('4h 50m', style: context.textTheme.titleSmall)],
-            ),
-            const Gap(Spacing.small),
             const Text('Check-in'),
             const Gap(Spacing.small),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
+            ListView.separated(
+              shrinkWrap: true,
+              itemCount: checkIn?.length ?? 0,
+              itemBuilder: (context, index) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SvgImageFromAsset(SvgIcons.icnArrowDownLeft, color: StatusColor.of(context).success, height: 18),
-                    const Gap(Spacing.xSmall),
-                    const Text('9:33:04 AM'),
+                    Row(
+                      children: [
+                        SvgImageFromAsset(
+                          SvgIcons.icnArrowDownLeft,
+                          color: StatusColor.of(context).success,
+                          height: 18,
+                        ),
+                        const Gap(Spacing.xSmall),
+                        Text(checkIn?[index].toLocalString('hh:mm:ss a') ?? ''),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: context.colorScheme.error, height: 18),
+                        const Gap(Spacing.xSmall),
+                        Text(checkOut?[index].toLocalString('hh:mm:ss a') ?? ''),
+                      ],
+                    ),
                   ],
-                ),
-                Row(
-                  children: [
-                    SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: context.colorScheme.error, height: 18),
-                    const Gap(Spacing.xSmall),
-                    const Text('1:05:48 PM'),
-                  ],
-                ),
-              ],
+                );
+              },
+              separatorBuilder: (context, index) {
+                return const Gap(Spacing.small);
+              },
             ),
-            // const Gap(Spacing.small),
           ],
         ),
-        description: 'General Shift (${date.toLocalString('MMM d')})\n 9:00 AM - 6:00 PM',
+        description: 'General Shift (${date.toLocalString('MMM d')})\n 9:00 AM - 11:00 AM',
       );
     },
   );
+}
+
+String formatMinutesToHourMinute(int totalMinutes) {
+  final hours = totalMinutes ~/ 60;
+  final minutes = totalMinutes % 60;
+  final minutesPadded = minutes.toString().padLeft(2, '0');
+  return '${hours}h ${minutesPadded}m';
 }

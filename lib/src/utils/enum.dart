@@ -102,3 +102,14 @@ enum LeaveRequestStatus {
 
   const LeaveRequestStatus(this.value, this.name);
 }
+
+enum CompanyLeaveDecisionStatus{
+  accept(2, 'accept'),
+  reject(3, 'reject');
+
+
+  final int value;
+  final String name;
+
+  const CompanyLeaveDecisionStatus(this.value, this.name);
+}

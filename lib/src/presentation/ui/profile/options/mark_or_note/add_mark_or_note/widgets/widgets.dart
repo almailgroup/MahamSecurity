@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
@@ -71,9 +72,10 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
                 controller: _descriptionController,
                 hintText: l10n.pleaseEnterDescription,
                 inputFieldLabel: l10n.description,
-                maxLines: 4,
+                maxLines: 5,
                 onChanged: (value) => context.read<AddMarkOrNoteCubit>().onDescriptionChanged(value),
                 errorText: description.displayError?.getErrorMessage(context),
+                maxLength: 500,
               );
             },
           ),
@@ -102,15 +104,25 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
 
 Future<String> onDateTimePickerOpen(TextEditingController dateController, BuildContext context) async {
   final currentDateTime = DateTime.now();
+  DateTime initialDate;
+  if (dateController.text.isNotEmpty) {
+    try {
+      initialDate = DateFormat('yyyy-MM-dd').parse(dateController.text);
+    } catch (_) {
+      initialDate = currentDateTime;
+    }
+  } else {
+    initialDate = currentDateTime;
+  }
   await showDatePicker(
     context: context,
-    initialDate: currentDateTime,
-    firstDate: DateTime(1950),
+    initialDate: initialDate,
+    firstDate: DateTime(2000),
     lastDate: currentDateTime,
     initialDatePickerMode: DatePickerMode.day,
   ).then((value) {
     if (value != null) {
-      dateController.text = value.toLocalString('dd-MM-yyyy');
+      dateController.text = value.toLocalString('yyyy-MM-dd');
       if (context.mounted) {
         context.read<AddMarkOrNoteCubit>().onDateChanged(dateController.text);
       }

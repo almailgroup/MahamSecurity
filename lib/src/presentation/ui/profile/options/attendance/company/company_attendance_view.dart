@@ -11,6 +11,8 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/logic/company_attendance_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/widget/widget.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 import 'logic/company_attendance_bloc.dart';
@@ -53,11 +55,15 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
       body:
           (list.isEmpty || state.loading)
               ? EmptyStateView<CompanyAttendanceBloc>(
-                loadingWidget: ListView.builder(
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
                   itemCount: 20,
                   physics: const NeverScrollableScrollPhysics(),
                   shrinkWrap: true,
-                  itemBuilder: (_, __) => const SizedBox(),
+                  itemBuilder: (_, __) => const AttendanceItemShimmer(),
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.large);
+                  },
                 ),
                 onRetry: () => context.read<CompanyAttendanceBloc>().fetchListData(1),
                 placeholder: SafeArea(
@@ -85,6 +91,26 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
                           return CustomScrollView(
                             slivers: [
                               const SliverGap(Spacing.large),
+                              SliverAttendanceList(
+                                itemCount: list.length,
+                                itemBuilder:
+                                    (context, index) => AttendanceItemView(
+                                      data: list[index],
+                                      viewInfoOnTap:
+                                          () => context
+                                              .push(
+                                                '${context.currentPath}/view-attendance-info',
+                                                extra: ViewAttendanceInfoArgs(attendanceResponse: list[index]),
+                                              )
+                                              .then((value) {
+                                                if (value == true && context.mounted) {
+                                                  context.read<CompanyAttendanceBloc>().add(
+                                                    const RefreshPaginationList(),
+                                                  );
+                                                }
+                                              }),
+                                    ),
+                              ),
                               SliverGap(mediaQueryPadding.bottom + Spacing.normal),
                             ],
                           );

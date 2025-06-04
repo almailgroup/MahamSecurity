@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
@@ -12,7 +12,10 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/apply_leave_form.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import '../../../../../logic/user_profile.dart';
 
 class ApplyLeaveScreen extends StatelessWidget {
   const ApplyLeaveScreen({super.key});
@@ -20,7 +23,7 @@ class ApplyLeaveScreen extends StatelessWidget {
   void _onStatusChanged(BuildContext context, LeaveState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
       showSuccessMessage(context: context, content: context.localizations.leaveAppliedSuccessfully);
-      context.pop();
+      context.pop(true);
     }
   }
 
@@ -31,6 +34,7 @@ class ApplyLeaveScreen extends StatelessWidget {
           (context) => LeaveCubit(
             userRepository: RepositoryProvider.of(context),
             leaveRepository: RepositoryProvider.of(context),
+            guardRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
       child: BlocListener<LeaveCubit, LeaveState>(
@@ -48,15 +52,17 @@ class _LeaveView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations;
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
-    Future<void> onSave() async {
+    Future<void> onApplyLeave() async {
       FocusScope.of(context).unfocus();
-      // await context.read<LeaveCubit>().submitEntry(DateTime.now());
-      ///pass date time when submitting with API
-      await context.read<LeaveCubit>().submitEntry();
-     /* if (context.mounted) {
-       context.navigator.pop();
-      }*/
+
+      if (userType == UserType.company) {
+        await context.read<LeaveCubit>().applyCompanyLeave();
+      } else {
+        await context.read<LeaveCubit>().submitEntry();
+      }
     }
 
     return Scaffold(
@@ -67,8 +73,8 @@ class _LeaveView extends StatelessWidget {
           return BottomButtonView(
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid ? onSave : null,
-              child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
+              onPressed: isValid ? onApplyLeave : null,
+              child: Text(localizations.apply, style: TextStyle(color: context.colorScheme.onPrimary)),
             ),
           );
         },
@@ -81,7 +87,10 @@ class _LeaveView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
-                child: ConstrainedBox(constraints: LayoutConstraints.forms, child: const Form(child: LeaveForm())),
+                child: ConstrainedBox(
+                  constraints: LayoutConstraints.forms,
+                  child: Form(child: LeaveForm(userType: userType)),
+                ),
               ),
             ],
           ),

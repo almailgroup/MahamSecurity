@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/core/base/base_entity.dart';
-import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'guard_response_data.dart' hide Guard;
 
 part 'attendance_response.g.dart';
 
@@ -10,6 +11,8 @@ base class AttendanceResponse extends BaseEntity {
   final DateTime? date;
   final int? status;
   final int? type;
+  final int? grossMinutes;
+  final int? effectiveMinutes;
   final Guard? guard;
   final List<Attendance>? attendances;
   final Holiday? holiday;
@@ -21,6 +24,8 @@ base class AttendanceResponse extends BaseEntity {
     this.date,
     this.status,
     this.type,
+    this.grossMinutes,
+    this.effectiveMinutes,
     this.guard,
     this.attendances,
     this.holiday,
@@ -29,7 +34,19 @@ base class AttendanceResponse extends BaseEntity {
   });
 
   @override
-  List<Object?> get props => [id, date, status, type, guard, attendances, holiday, schedule, site];
+  List<Object?> get props => [
+    id,
+    date,
+    status,
+    type,
+    grossMinutes,
+    effectiveMinutes,
+    guard,
+    attendances,
+    holiday,
+    schedule,
+    site,
+  ];
 
   factory AttendanceResponse.fromJson(Map<String, dynamic> json) => _$AttendanceResponseFromJson(json);
 
@@ -40,6 +57,7 @@ base class AttendanceResponse extends BaseEntity {
 base class Attendance extends BaseEntity {
   final DateTime? checkIn;
   final DateTime? checkOut;
+  final bool? autoCheckedOut;
   final bool? manualCheckIn;
   final bool? manualCheckOut;
   final CheckLocation? checkInLocation;
@@ -49,6 +67,7 @@ base class Attendance extends BaseEntity {
     required super.id,
     this.checkIn,
     this.checkOut,
+    this.autoCheckedOut,
     this.manualCheckIn,
     this.manualCheckOut,
     this.checkInLocation,
@@ -56,7 +75,16 @@ base class Attendance extends BaseEntity {
   });
 
   @override
-  List<Object?> get props => [id, checkIn, checkOut, manualCheckIn, manualCheckOut, checkInLocation, checkOutLocation];
+  List<Object?> get props => [
+    id,
+    checkIn,
+    checkOut,
+    autoCheckedOut,
+    manualCheckIn,
+    manualCheckOut,
+    checkInLocation,
+    checkOutLocation,
+  ];
 
   factory Attendance.fromJson(Map<String, dynamic> json) => _$AttendanceFromJson(json);
 

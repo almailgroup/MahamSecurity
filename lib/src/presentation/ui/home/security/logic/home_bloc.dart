@@ -7,7 +7,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/base/base_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/data.dart' hide GuardCheckIn;
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/services/network/response/visitor.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
@@ -35,6 +35,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     on<GetCountryEvent>(getCountryList);
     on<GetStateEvent>(getStateList);
     on<GetCityEvent>(getCityList);
+    on<GuardAttendanceEvent>(getGuardAttendance);
   }
 
   final GuardRepository _guardRepository;
@@ -73,7 +74,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         emit(state.copyWith(countryList: result, stateList: [], cityList: []));
         final countryId =
             state.countryList?.firstWhereOrNull((element) {
-              Log.debug('countryName----->${element.name}-------->${state.country}');
               return element.name?.toLowerCase().trim() == state.country.toLowerCase().trim();
             })?.id;
 
@@ -94,7 +94,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         emit(state.copyWith(stateList: result));
         final stateId =
             state.stateList?.firstWhereOrNull((element) {
-              Log.debug('stateName----->${element.name}-------->${state.state}');
               return element.name?.toLowerCase().trim() == state.state.toLowerCase().trim();
             })?.id;
         add(GetCityEvent(stateId ?? ''));
@@ -295,10 +294,29 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
           street: fullAddress?['street'],
         ),
       );
-      add(const GetCountryEvent());
+      if (event.isGuardType) {
+        add(const GetCountryEvent());
+      }
       Log.debug('country====>${state.country}');
     } catch (error) {
       Log.debug('Location fetch error: $error');
+    }
+  }
+
+  Future<void> getGuardAttendance(GuardAttendanceEvent event, Emitter<HomeState> emit) async {
+    try {
+      final result = await processRequest(
+        () => _guardRepository.getGuardAttendance(
+          fromDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+          toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+        ),
+      );
+      if (result != null) {
+        emit(state.copyWith(guardAttendanceId: result.first.id));
+        Log.debug('guardAttendanceId===>${state.guardAttendanceId}');
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
     }
   }
 

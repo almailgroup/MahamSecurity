@@ -103,3 +103,19 @@ class GuardCheckInRequest extends Equatable {
     required this.coordinates,
   });
 }
+
+@JsonSerializable(includeIfNull: false)
+class GuardAttendanceRequest extends Equatable {
+  const GuardAttendanceRequest({this.fromDate, this.toDate, this.attendanceId});
+
+  factory GuardAttendanceRequest.fromJson(Map<String, dynamic> json) => _$GuardAttendanceRequestFromJson(json);
+
+  final String? fromDate;
+  final String? toDate;
+  final String? attendanceId;
+
+  @override
+  List<Object?> get props => [fromDate, toDate, attendanceId];
+
+  Map<String, dynamic> toJson() => _$GuardAttendanceRequestToJson(this);
+}

@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/data/model/attendance_model.dart';
+import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
-
+import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/security_attendance_bloc.dart';
 import 'logic/security_attendance_event.dart';
 
@@ -21,9 +23,17 @@ class SecurityAttendanceView extends StatelessWidget {
     return BlocProvider(
       create:
           (context) =>
-              SecurityAttendanceBloc()
-                ..add(MonthsList())
-                ..add(SecurityAttendanceList()),
+              SecurityAttendanceBloc(
+                  guardRepository: RepositoryProvider.of(context),
+                  loadingHandler: LoadingDialogHandler(context: context),
+                )
+                ..add(
+                  GuardAttendanceEvent(
+                    fromDate: DateTime.now().subtract(const Duration(days: 30)).toLocalString('yyyy-MM-dd'),
+                    toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+                  ),
+                )
+                ..add(MonthsList()),
       child: const _SecurityAttendanceView(),
     );
   }
@@ -43,8 +53,8 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
     final textTheme = context.textTheme;
     final l10n = context.localizations;
     final monthsList = context.select<SecurityAttendanceBloc, List<String>>((value) => value.state.monthsList ?? []);
-    final attendanceList = context.select<SecurityAttendanceBloc, List<AttendanceModel>>(
-      (value) => value.state.attendanceList ?? [],
+    final attendanceList = context.select<SecurityAttendanceBloc, List<GuardAttendanceData>>(
+      (value) => value.state.guardAttendanceList ?? [],
     );
     final selectMonthTab = context.select<SecurityAttendanceBloc, int>((value) => value.state.selectMonthTab);
     return Scaffold(
@@ -66,7 +76,29 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
                   final month = monthsList[index];
                   final isSelected = selectMonthTab == index;
                   return InkWell(
-                    onTap: () => context.read<SecurityAttendanceBloc>().add(ChangeMonthTab(tabIndex: index)),
+                    onTap: () {
+                      context.read<SecurityAttendanceBloc>().add(ChangeMonthTab(tabIndex: index));
+
+                      DateTime now = DateTime.now();
+                      DateTime fromDate, toDate;
+
+                      if (index == 0) {
+                        toDate = now;
+                        fromDate = now.subtract(const Duration(days: 30));
+                      } else {
+                        DateTime selectedMonth = DateTime(now.year, now.month - index, 1);
+                        fromDate = selectedMonth;
+                        toDate = DateTime(selectedMonth.year, selectedMonth.month + 1, 0);
+                      }
+
+                      context.read<SecurityAttendanceBloc>().add(
+                        GuardAttendanceEvent(
+                          fromDate: fromDate.toLocalString('yyyy-MM-dd'),
+                          toDate: toDate.toLocalString('yyyy-MM-dd'),
+                        ),
+                      );
+                    },
+
                     child: Container(
                       width: 100,
                       decoration: BoxDecoration(
@@ -92,17 +124,20 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
               ),
             ),
             const Gap(Spacing.large),
-            Expanded(
-              child: Scrollbar(
-                child: CustomScrollView(
-                  slivers: [
-                    const SliverGap(Spacing.large),
-                    SliverList.separated(
-                      itemCount: attendanceList.length,
-                      itemBuilder: (context, index) {
-                        final attendanceModel = attendanceList[index];
-                        if (index == 0) {
-                          return Container(
+            (attendanceList.isEmpty && !context.read<SecurityAttendanceBloc>().state.isLoading)
+                ? Expanded(
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.attendance, height: 200, fit: BoxFit.cover),
+                    title: 'No attendance data found for this month.',
+                  ),
+                )
+                : Expanded(
+                  child: Scrollbar(
+                    child: CustomScrollView(
+                      slivers: [
+                        const SliverGap(Spacing.large),
+                        SliverToBoxAdapter(
+                          child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
                             color: colorScheme.onSecondaryContainer,
                             child: const Row(
@@ -114,46 +149,81 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
                                 Flexible(child: Text('LOG')),
                               ],
                             ),
-                          );
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(left: Spacing.medium, right: Spacing.xSmall),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(child: Text((attendanceModel.dateTime.toLocalString('MMM d, E')))),
-                              Flexible(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    context.push('${context.currentPath}/location-provider');
-                                  },
-                                  child: SvgImageFromAsset(
-                                    SvgIcons.icnLocation,
-                                    color: colorScheme.outline.applyOpacity(0.3),
-                                  ),
-                                ),
-                              ),
-                              Expanded(child: Text(attendanceModel.duration)),
-                              Flexible(
-                                child: IconButton(
-                                  onPressed: () {
-                                    showTimeLogDialog(context, attendanceModel.dateTime);
-                                  },
-                                  icon: const SvgImageFromAsset(SvgIcons.icnInfo),
-                                  visualDensity: VisualDensity.comfortable,
-                                ),
-                              ),
-                            ],
                           ),
-                        );
-                      },
-                      separatorBuilder:
-                          (context, index) => Divider(color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
+                        ),
+                        SliverList.separated(
+                          itemCount: attendanceList.length,
+                          itemBuilder: (context, index) {
+                            final attendanceModel = attendanceList[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(left: Spacing.medium, right: Spacing.xSmall),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(child: Text((attendanceModel.date?.toLocalString('MMM d, E') ?? ''))),
+                                  Flexible(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        context.push(
+                                          '${context.currentPath}/location-provider',
+                                          extra: LocationArgs(
+                                            position:
+                                                attendanceModel
+                                                    .attendances
+                                                    ?.first
+                                                    .checkInLocation
+                                                    ?.location
+                                                    ?.coordinates,
+                                            address:
+                                                attendanceModel
+                                                    .attendances
+                                                    ?.first
+                                                    .checkInLocation
+                                                    ?.address
+                                                    ?.fullAddress,
+                                          ),
+                                        );
+                                      },
+                                      child: SvgImageFromAsset(
+                                        SvgIcons.icnLocation,
+                                        color: colorScheme.outline.applyOpacity(0.3),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(formatMinutesToHourMinute(attendanceList[index].effectiveMinutes ?? 0)),
+                                  ),
+                                  Flexible(
+                                    child: IconButton(
+                                      onPressed: () {
+                                        showAttendanceTimeLogDialog(
+                                          context: context,
+                                          date: attendanceModel.date ?? DateTime.now(),
+                                          checkIn:
+                                              attendanceList[index].attendances
+                                                  ?.map((e) => e.checkIn ?? DateTime.now())
+                                                  .toList(),
+                                          checkOut:
+                                              attendanceList[index].attendances
+                                                  ?.map((e) => e.checkOut ?? DateTime.now())
+                                                  .toList(),
+                                        );
+                                      },
+                                      icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+                                      visualDensity: VisualDensity.comfortable,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          separatorBuilder:
+                              (context, index) => Divider(color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
           ],
         ),
       ),

@@ -80,3 +80,19 @@ Map<String, dynamic> _$GuardCheckInRequestToJson(
       if (instance.cityId case final value?) 'cityId': value,
       'coordinates': instance.coordinates,
     };
+
+GuardAttendanceRequest _$GuardAttendanceRequestFromJson(
+        Map<String, dynamic> json) =>
+    GuardAttendanceRequest(
+      fromDate: json['fromDate'] as String?,
+      toDate: json['toDate'] as String?,
+      attendanceId: json['attendanceId'] as String?,
+    );
+
+Map<String, dynamic> _$GuardAttendanceRequestToJson(
+        GuardAttendanceRequest instance) =>
+    <String, dynamic>{
+      if (instance.fromDate case final value?) 'fromDate': value,
+      if (instance.toDate case final value?) 'toDate': value,
+      if (instance.attendanceId case final value?) 'attendanceId': value,
+    };

@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
@@ -17,6 +18,8 @@ import 'package:security_saas/src/presentation/ui/profile/options/leave/security
 import 'package:security_saas/src/presentation/ui/profile/options/leave/security/leave_balances/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+import 'leave_history_logic/leave_history_event.dart';
 
 class LeaveBalanceScreen extends StatelessWidget {
   const LeaveBalanceScreen({super.key});
@@ -116,26 +119,25 @@ class _LeaveBalanceTabView extends StatelessWidget {
         final leaves = [
           {
             'title': LeaveRequestType.paid.name,
-            'consumed': (leaveData?.allowed?.annualPaidLeave ?? 0) - (leaveData?.remaining?.annualPaidLeave ?? 0),
+            'consumed': (leaveData?.useingLeave?.annualPaidLeave ?? 0),
             'available': leaveData?.remaining?.annualPaidLeave,
             'annualQuota': leaveData?.allowed?.annualPaidLeave,
           },
           {
             'title': LeaveRequestType.unpaid.name,
-            'consumed': (leaveData?.allowed?.annualPaidLeave ?? 0) - (leaveData?.remaining?.annualPaidLeave ?? 0),
+            'consumed': (leaveData?.useingLeave?.annualUnpaidLeave ?? 0),
             'available': '∞',
             'annualQuota': '∞',
           },
           {
             'title': LeaveRequestType.compOff.name,
-            'consumed':
-                (leaveData?.allowed?.annualCompOffsLeave ?? 0) - (leaveData?.remaining?.annualCompOffsLeave ?? 0),
+            'consumed': (leaveData?.useingLeave?.annualCompOffsLeave ?? 0),
             'available': leaveData?.remaining?.annualCompOffsLeave,
             'annualQuota': leaveData?.allowed?.annualCompOffsLeave,
           },
           {
             'title': LeaveRequestType.floater.name,
-            'consumed': (leaveData?.allowed?.annualFloaterLeave ?? 0) - (leaveData?.remaining?.annualFloaterLeave ?? 0),
+            'consumed': (leaveData?.useingLeave?.annualFloaterLeave ?? 0),
             'available': leaveData?.remaining?.annualFloaterLeave,
             'annualQuota': leaveData?.allowed?.annualFloaterLeave,
           },
@@ -190,7 +192,7 @@ class _LeaveHistoryTabView extends StatelessWidget {
             separatorBuilder: (context, index) {
               return const Gap(Spacing.large);
             },
-            padding: PaddingValue.large,
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
             itemCount: 20,
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
@@ -217,7 +219,19 @@ class _LeaveHistoryTabView extends StatelessWidget {
                   const SliverGap(Spacing.normal),
                   SliverLeaveBalance(
                     itemCount: list.length,
-                    itemBuilder: (context, index) => LeaveBalanceItemView(data: list[index]),
+                    itemBuilder:
+                        (context, index) => LeaveBalanceItemView(
+                          data: list[index],
+                          onTapCancelLeave: () {
+                            onCancelLeave(
+                              context,
+                              onTap: () {
+                                context.pop();
+                                context.read<LeaveHistoryBloc>().add(CancelLeave(list[index].id ?? ''));
+                              },
+                            );
+                          },
+                        ),
                   ),
                   SliverGap(mediaQueryPadding.bottom + Spacing.normal),
                 ],

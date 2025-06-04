@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
-import 'package:security_saas/src/data/services/network/request/common.dart';
-import 'package:security_saas/src/data/services/network/response/guard_model.dart';
+import 'package:security_saas/src/data/services/network/request/request.dart';
+import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/utils/constants.dart';
-
-import '../services/network/request/guard.dart';
-import '../services/network/response/visitor.dart';
 
 final class GuardRepository extends BaseRepository {
   GuardRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
@@ -320,6 +318,55 @@ final class GuardRepository extends BaseRepository {
         ),
       );
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> noteAddUpdate({required NotesRequest request}) async {
+    try {
+      await _apiClientService.noteAddUpdate(request);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<NoteResponse>> getNotes({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getNotes(PaginationRequest(page: page, limit: limit));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> deleteNote({required String id}) async {
+    try {
+      await _apiClientService.deleteNote(id);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<GuardAttendanceData>> getGuardAttendance({String? toDate, String? fromDate}) async {
+    try {
+      final response = await _apiClientService.getGuardAttendance(
+        GuardAttendanceRequest(toDate: toDate, fromDate: fromDate),
+      );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<GuardAttendanceData> getOneGuardAttendance({String? attendanceId}) async {
+    try {
+      final response = await _apiClientService.getOneGuardAttendance(
+        GuardAttendanceRequest(attendanceId: attendanceId),
+      );
+      return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

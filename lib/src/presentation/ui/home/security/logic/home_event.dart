@@ -11,7 +11,9 @@ class TimerTicked extends HomeEvent {
 }
 
 class CurrentLocation extends HomeEvent {
-  const CurrentLocation();
+  final bool isGuardType;
+
+  const CurrentLocation(this.isGuardType);
 }
 
 class LogsList extends HomeEvent {
@@ -44,4 +46,8 @@ final class GetCityEvent extends HomeEvent {
   final String stateId;
 
   const GetCityEvent(this.stateId);
+}
+
+final class GuardAttendanceEvent extends HomeEvent {
+  GuardAttendanceEvent();
 }

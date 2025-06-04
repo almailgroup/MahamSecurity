@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
+import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/services/network/request/leave_approve_request.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/utils/log.dart';
 
@@ -184,6 +186,28 @@ class ApiClientService {
   }
 
   //endregion ---------------------------------------- Guard check-in ----------------------------------------
+
+  // region ---------------------------------------- Guard Attendance ----------------------------------------
+  Future<List<GuardAttendanceData>> getGuardAttendance(GuardAttendanceRequest request) async {
+    final response = await _dioClient.get<dynamic>(
+      '/attendance/daily-attendance/guard/list',
+      queryParameters: request.toJson(),
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, GuardAttendanceData.fromJson));
+  }
+
+  Future<GuardAttendanceData> getOneGuardAttendance(GuardAttendanceRequest request) async {
+    final response = await _dioClient.get<dynamic>(
+      '/attendance/daily-attendance/get-one',
+      queryParameters: request.toJson(),
+    );
+    return _parseResponseData(
+      response,
+      (responseData) => GuardAttendanceData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  // endregion ---------------------------------------- Guard Attendance ----------------------------------------
 
   // region ---------------------------------------- Visitor ----------------------------------------
 
@@ -389,6 +413,14 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => _parseList(responseData, LeaveResponseData.fromJson));
   }
 
+  Future<void> approveLeave(LeaveApproveRequest request) async {
+    await _dioClient.post<dynamic>('/leave/update-leave-status', data: request.toJson());
+  }
+
+  Future<void> cancelLeave(LeaveApproveRequest request) async {
+    await _dioClient.patch<dynamic>('/leave/close-leave', queryParameters: request.toJson());
+  }
+
   // endregion ---------------------------------------- Leave ----------------------------------------
 
   // region ---------------------------------------- Common ----------------------------------------
@@ -434,6 +466,23 @@ class ApiClientService {
   }
 
   //endregion ---------------------------------------- attendance ----------------------------------------
+
+  //region ---------------------------------------- notes ----------------------------------------
+
+  Future<void> noteAddUpdate(NotesRequest request) async {
+    await _dioClient.post<dynamic>('/note/note-add-update', data: request.toJson());
+  }
+
+  Future<List<NoteResponse>> getNotes(PaginationRequest request) async {
+    final response = await _dioClient.get<dynamic>('/note/get-notes', data: request.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, NoteResponse.fromJson));
+  }
+
+  Future<void> deleteNote(String id) async {
+    await _dioClient.delete<dynamic>('/note/delete-note', queryParameters: {'noteId': id});
+  }
+
+  //endregion ---------------------------------------- notes ----------------------------------------
 
   //region ---------------------------------------- availability day ----------------------------------------
 

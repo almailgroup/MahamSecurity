@@ -1,14 +1,29 @@
 import 'package:equatable/equatable.dart';
 
-final class SosState extends Equatable {
-  final bool isSos;
+class SosState extends Equatable {
+  final bool _isRunning;
+  final int _remainingSeconds;
+
+  const SosState._(this._isRunning, this._remainingSeconds);
+
+  /// Initial/Idle state
+  const factory SosState.idle() = _Idle;
+
+  /// Running state with X seconds remaining
+  const factory SosState.running(int remainingSeconds) = _Running;
+
+  bool get isIdle => !_isRunning;
+  bool get isRunning => _isRunning;
+  int get remainingSeconds => _remainingSeconds;
 
   @override
-  List<Object?> get props => [isSos];
+  List<Object?> get props => [_isRunning, _remainingSeconds];
+}
 
-  const SosState({this.isSos = false});
+class _Idle extends SosState {
+  const _Idle() : super._(false, 0);
+}
 
-  SosState copyWith({bool? isSos}) {
-    return SosState(isSos: isSos ?? this.isSos);
-  }
+class _Running extends SosState {
+  const _Running(int remainingSeconds) : super._(true, remainingSeconds);
 }

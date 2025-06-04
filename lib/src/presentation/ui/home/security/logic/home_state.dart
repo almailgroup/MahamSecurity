@@ -25,6 +25,7 @@ class HomeState extends Equatable {
   final List<StateModel>? stateList;
   final List<CityModel>? cityList;
   final String attendanceId;
+  final String guardAttendanceId;
 
   const HomeState({
     required this.destination,
@@ -44,6 +45,7 @@ class HomeState extends Equatable {
     this.stateList,
     this.cityList,
     this.attendanceId = '',
+    this.guardAttendanceId = '',
   });
 
   @override
@@ -65,6 +67,7 @@ class HomeState extends Equatable {
     stateList,
     cityList,
     attendanceId,
+    guardAttendanceId,
   ];
 
   HomeState copyWith({
@@ -85,6 +88,7 @@ class HomeState extends Equatable {
     List<StateModel>? stateList,
     List<CityModel>? cityList,
     String? attendanceId,
+    String? guardAttendanceId,
   }) {
     return HomeState(
       destination: destination ?? this.destination,
@@ -104,6 +108,7 @@ class HomeState extends Equatable {
       stateList: stateList ?? this.stateList,
       cityList: cityList ?? this.cityList,
       attendanceId: attendanceId ?? this.attendanceId,
+      guardAttendanceId: guardAttendanceId ?? this.guardAttendanceId,
     );
   }
 
@@ -126,6 +131,7 @@ class HomeState extends Equatable {
       stateList: stateList,
       countryList: countryList,
       attendanceId: attendanceId,
+      guardAttendanceId: guardAttendanceId,
     );
   }
 }

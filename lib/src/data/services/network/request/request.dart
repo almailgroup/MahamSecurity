@@ -8,6 +8,7 @@ export 'instruction.dart';
 export 'leave_policy_request.dart';
 export 'leave_request.dart';
 export 'leave_setting.dart';
+export 'notes.dart';
 export 'scheduling.dart';
 export 'shifting.dart';
 export 'user.dart';

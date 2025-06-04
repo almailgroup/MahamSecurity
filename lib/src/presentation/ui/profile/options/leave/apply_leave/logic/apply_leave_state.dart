@@ -14,6 +14,7 @@ class LeaveState extends Equatable with FormzMixin {
     this.status = const ProgressStatus.initial(),
     this.startDate = const ExtraInput.pure(),
     this.endDate = const ExtraInput.pure(),
+    this.guard = const ExtraInput.pure(),
     this.fromCustomHalfDay = '',
     this.toCustomHalfDay = '',
     this.selectedIndex = 0,
@@ -23,6 +24,7 @@ class LeaveState extends Equatable with FormzMixin {
     this.selectImageList = const [],
     this.removeSelectImageList = const [],
     this.leaveDocument = const [],
+    this.guardList= const [],
     this.dailyDurations = const {},
     this.leaveTypeData,
   });
@@ -31,6 +33,7 @@ class LeaveState extends Equatable with FormzMixin {
   final ExtraInput note;
   final ExtraInput startDate;
   final ExtraInput endDate;
+  final ExtraInput guard;
   final String fromCustomHalfDay;
   final String toCustomHalfDay;
   final int selectedIndex;
@@ -42,6 +45,7 @@ class LeaveState extends Equatable with FormzMixin {
   final List<UploadFileResponse>? leaveDocument;
   final Map<DateTime, String> dailyDurations;
   final LeaveData? leaveTypeData;
+  final List<GuardResponseData> guardList;
 
   final ProgressStatus<bool> status;
 
@@ -63,16 +67,19 @@ class LeaveState extends Equatable with FormzMixin {
     leaveDocument,
     dailyDurations,
     leaveTypeData,
+    guard,
+    guardList
   ];
 
   @override
-  List<FormzInput<Object, Object?>> get inputs => [leaveType, note, startDate, endDate];
+  List<FormzInput<Object, Object?>> get inputs => [leaveType, note, startDate, endDate,guard];
 
   LeaveState copyWith({
     ExtraInput? leaveType,
     ExtraInput? note,
     ExtraInput? startDate,
     ExtraInput? endDate,
+    ExtraInput? guard,
     String? fromCustomHalfDay,
     String? toCustomHalfDay,
     int? selectedIndex,
@@ -84,6 +91,7 @@ class LeaveState extends Equatable with FormzMixin {
     List<UploadFileResponse>? leaveDocument,
     Map<DateTime, String>? dailyDurations,
     LeaveData? leaveTypeData,
+    List<GuardResponseData>? guardList,
     ProgressStatus<bool>? status,
   }) {
     return LeaveState(
@@ -91,6 +99,7 @@ class LeaveState extends Equatable with FormzMixin {
       note: note ?? this.note,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      guard: guard ?? this.guard,
       fromCustomHalfDay: fromCustomHalfDay ?? this.fromCustomHalfDay,
       toCustomHalfDay: toCustomHalfDay ?? this.toCustomHalfDay,
       selectedIndex: selectedIndex ?? this.selectedIndex,
@@ -102,6 +111,7 @@ class LeaveState extends Equatable with FormzMixin {
       leaveDocument: leaveDocument ?? this.leaveDocument,
       dailyDurations: dailyDurations ?? this.dailyDurations,
       leaveTypeData: leaveTypeData ?? this.leaveTypeData,
+      guardList: guardList ?? this.guardList,
       status: status ?? this.status,
     );
   }

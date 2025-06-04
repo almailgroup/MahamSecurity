@@ -2409,13 +2409,13 @@ class AppLocalizations {
     );
   }
 
-  /// `Total Days: {totalDays} ({durationType})`
-  String totalDays(Object totalDays, Object durationType) {
+  /// `Total Days: {totalDays}`
+  String totalDays(Object totalDays) {
     return Intl.message(
-      'Total Days: $totalDays ($durationType)',
+      'Total Days: $totalDays',
       name: 'totalDays',
       desc: '',
-      args: [totalDays, durationType],
+      args: [totalDays],
     );
   }
 
@@ -3414,10 +3414,10 @@ class AppLocalizations {
     );
   }
 
-  /// `You are requesting for`
+  /// `You are requesting for `
   String get youAreRequestingFor {
     return Intl.message(
-      'You are requesting for',
+      'You are requesting for ',
       name: 'youAreRequestingFor',
       desc: '',
       args: [],
@@ -3569,6 +3569,186 @@ class AppLocalizations {
     return Intl.message(
       'Manual attendance created successfully.',
       name: 'manualAttendanceCreatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No mark or note list found!.`
+  String get noMarkOrNoteListFound {
+    return Intl.message(
+      'No mark or note list found!.',
+      name: 'noMarkOrNoteListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add mark or note using the bottom right button.`
+  String get addNoteDes {
+    return Intl.message(
+      'Add mark or note using the bottom right button.',
+      name: 'addNoteDes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note added successfully`
+  String get noteAddedSuccessfully {
+    return Intl.message(
+      'Note added successfully',
+      name: 'noteAddedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note updated successfully`
+  String get noteUpdatedSuccessfully {
+    return Intl.message(
+      'Note updated successfully',
+      name: 'noteUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Effective hours`
+  String get effectiveHours {
+    return Intl.message(
+      'Effective hours',
+      name: 'effectiveHours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Gross hours`
+  String get grossHours {
+    return Intl.message('Gross hours', name: 'grossHours', desc: '', args: []);
+  }
+
+  /// `View Info`
+  String get viewInfo {
+    return Intl.message('View Info', name: 'viewInfo', desc: '', args: []);
+  }
+
+  /// `View Attendance Info`
+  String get viewAttendanceInfo {
+    return Intl.message(
+      'View Attendance Info',
+      name: 'viewAttendanceInfo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type: {leaveType}`
+  String leaveType(Object leaveType) {
+    return Intl.message(
+      'Type: $leaveType',
+      name: 'leaveType',
+      desc: '',
+      args: [leaveType],
+    );
+  }
+
+  /// `Date/s: {dateRange}`
+  String dateRange(Object dateRange) {
+    return Intl.message(
+      'Date/s: $dateRange',
+      name: 'dateRange',
+      desc: '',
+      args: [dateRange],
+    );
+  }
+
+  /// `Reject`
+  String get reject {
+    return Intl.message('Reject', name: 'reject', desc: '', args: []);
+  }
+
+  /// `Approve`
+  String get approve {
+    return Intl.message('Approve', name: 'approve', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to approve this leave?`
+  String get approveDesc {
+    return Intl.message(
+      'Are you sure you want to approve this leave?',
+      name: 'approveDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Apply`
+  String get apply {
+    return Intl.message('Apply', name: 'apply', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to reject the leave? If so, please give a valid reason.`
+  String get areYouSureYouWantToRejectTheLeaveIf {
+    return Intl.message(
+      'Are you sure you want to reject the leave? If so, please give a valid reason.',
+      name: 'areYouSureYouWantToRejectTheLeaveIf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reject Reason cannot be empty!`
+  String get rejectReasonCannotBeEmpty {
+    return Intl.message(
+      'Reject Reason cannot be empty!',
+      name: 'rejectReasonCannotBeEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reject Reason`
+  String get rejectReason {
+    return Intl.message(
+      'Reject Reason',
+      name: 'rejectReason',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Go back`
+  String get goBack {
+    return Intl.message('Go back', name: 'goBack', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to cancel this leave?`
+  String get areYouSureYouWantToCancelThisLeave {
+    return Intl.message(
+      'Are you sure you want to cancel this leave?',
+      name: 'areYouSureYouWantToCancelThisLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `(name)`
+  String get leaveStatus {
+    return Intl.message('(name)', name: 'leaveStatus', desc: '', args: []);
+  }
+
+  /// `Approved by`
+  String get approvedBy {
+    return Intl.message('Approved by', name: 'approvedBy', desc: '', args: []);
+  }
+
+  /// `Cancel Leave`
+  String get cancelLeave {
+    return Intl.message(
+      'Cancel Leave',
+      name: 'cancelLeave',
       desc: '',
       args: [],
     );

@@ -14,25 +14,27 @@ LeaveResponseData _$LeaveResponseDataFromJson(Map<String, dynamic> json) =>
           : UserId.fromJson(json['userId'] as Map<String, dynamic>),
       leaveType:
           $enumDecodeNullable(_$LeaveRequestTypeEnumMap, json['leaveType']),
-      startDate: json['startDate'] == null
-          ? null
-          : DateTime.parse(json['startDate'] as String),
-      endDate: json['endDate'] == null
-          ? null
-          : DateTime.parse(json['endDate'] as String),
-      totalDays: (json['totalDays'] as num?)?.toInt(),
-      durationType: (json['durationType'] as num?)?.toInt(),
+      leaveDate: (json['leaveDate'] as List<dynamic>?)
+          ?.map((e) => LeaveDate.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      totalDays: (json['totalDays'] as num?)?.toDouble(),
       reason: json['reason'] as String?,
       status: $enumDecodeNullable(_$LeaveRequestStatusEnumMap, json['status']),
+      approvedBy: json['approvedBy'],
       approvedAt: json['approvedAt'],
       rejectionReason: json['rejectionReason'],
+      isDeleted: (json['isDeleted'] as num?)?.toInt(),
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
+      updatedAt: json['updatedAt'] == null
+          ? null
+          : DateTime.parse(json['updatedAt'] as String),
       document: (json['document'] as List<dynamic>?)
           ?.map(
               (e) => DocumentResponseModel.fromJson(e as Map<String, dynamic>))
           .toList(),
+      v: (json['__v'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$LeaveResponseDataToJson(LeaveResponseData instance) =>
@@ -40,16 +42,18 @@ Map<String, dynamic> _$LeaveResponseDataToJson(LeaveResponseData instance) =>
       '_id': instance.id,
       'userId': instance.userId,
       'leaveType': _$LeaveRequestTypeEnumMap[instance.leaveType],
-      'startDate': instance.startDate?.toIso8601String(),
-      'endDate': instance.endDate?.toIso8601String(),
+      'leaveDate': instance.leaveDate,
       'totalDays': instance.totalDays,
-      'durationType': instance.durationType,
       'reason': instance.reason,
       'status': _$LeaveRequestStatusEnumMap[instance.status],
+      'approvedBy': instance.approvedBy,
       'approvedAt': instance.approvedAt,
       'rejectionReason': instance.rejectionReason,
+      'isDeleted': instance.isDeleted,
       'createdAt': instance.createdAt?.toIso8601String(),
+      'updatedAt': instance.updatedAt?.toIso8601String(),
       'document': instance.document,
+      '__v': instance.v,
     };
 
 const _$LeaveRequestTypeEnumMap = {

@@ -137,6 +137,7 @@ abstract interface class LottieFiles {
   static const String sos = '${_path}sos.json';
   static const String logout = '${_path}logout.json';
   static const String delete = '${_path}delete.json';
+  static const String attendance = '${_path}attendance.json';
 
   static const String noInternet = '${_path}no-internet.json';
   static const String serverError = '${_path}server-error.json';

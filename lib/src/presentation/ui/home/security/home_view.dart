@@ -15,20 +15,19 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/marquee_list.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_state.dart';
 import 'package:security_saas/src/presentation/ui/home/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
   void _onStatusChanged(BuildContext context, HomeState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      Log.debug('info======>checkIn');
       context.read<HomeBloc>().add(const LogsList());
       context.read<HomeBloc>().add(const CheckInEvent());
     }
@@ -36,16 +35,25 @@ class HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+
     return BlocProvider(
-      create:
-          (context) =>
-              HomeBloc(
-                  guardRepository: RepositoryProvider.of(context),
-                  loadingHandler: LoadingDialogHandler(context: context),
-                  commonRepository: RepositoryProvider.of(context),
-                )
-                ..add(const CurrentLocation())
-                ..add(const RunningSchedule()),
+      create: (context) {
+        final homeBloc = HomeBloc(
+          guardRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
+          commonRepository: RepositoryProvider.of(context),
+        );
+
+        homeBloc.add(CurrentLocation(userType == UserType.guard));
+
+        if (userType == UserType.guard) {
+          homeBloc.add(const RunningSchedule());
+          homeBloc.add(GuardAttendanceEvent());
+        }
+        return homeBloc;
+      },
       child: BlocListener<HomeBloc, HomeState>(
         listener: _onStatusChanged,
         listenWhen: (previous, current) => previous.status != current.status,
@@ -152,6 +160,7 @@ class _HomeViewState extends State<_HomeView> {
                   child: Stack(
                     alignment: Alignment.topRight,
                     children: [
+                      // if (state.isCheckIn) ...[
                       Material(
                         borderRadius: ShapeBorderRadius.xxxLarge,
                         type: MaterialType.transparency,
@@ -160,7 +169,11 @@ class _HomeViewState extends State<_HomeView> {
                           splashColor: colorScheme.primary.applyOpacity(0.5),
                           splashFactory: InkSplash.splashFactory,
                           highlightColor: colorScheme.primary.applyOpacity(0.5),
-                          onTap: () => context.push('${context.currentPath}/attendance-info'),
+                          onTap:
+                              () => context.push(
+                                '${context.currentPath}/attendance-info',
+                                extra: AttendanceArgs(attendanceId: state.guardAttendanceId),
+                              ),
                           child: SizedBox(
                             height: 25,
                             width: 25,
@@ -173,6 +186,7 @@ class _HomeViewState extends State<_HomeView> {
                           ),
                         ),
                       ),
+                      // ],
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

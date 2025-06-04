@@ -23,10 +23,12 @@ class LeaveData {
   LeaveData({
     this.allowed,
     this.remaining,
+    this.useingLeave,
   });
 
   final LeaveDataMetaData? allowed;
   final LeaveDataMetaData? remaining;
+  final LeaveDataMetaData? useingLeave;
 
   factory LeaveData.fromJson(Map<String, dynamic> json) => _$LeaveDataFromJson(json);
 
@@ -38,11 +40,13 @@ class LeaveData {
 class LeaveDataMetaData {
   LeaveDataMetaData({
     required this.annualPaidLeave,
+    required this.annualUnpaidLeave,
     required this.annualCompOffsLeave,
     required this.annualFloaterLeave,
   });
 
   final double? annualPaidLeave;
+  final double? annualUnpaidLeave;
   final int? annualCompOffsLeave;
   final int? annualFloaterLeave;
 
