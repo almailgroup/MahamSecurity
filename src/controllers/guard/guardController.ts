@@ -51,10 +51,11 @@ async function createGuard(req: Request, res: Response) {
       notes,
     } = req.body;
     const hashedPassword = bcryptPassword(password);
-
+    const trimmedName = name?.trim();
+    const trimmedNote = notes?.trim();
     // User creation payload
     const userPayload = {
-      name,
+      name:trimmedName,
       email,
       mobile,
       userType: UserType.GUARD,
@@ -73,6 +74,8 @@ async function createGuard(req: Request, res: Response) {
         zipCode: zipcode,
       },
     };
+    
+
 
     // Create user
     const user = await User.create(userPayload);
@@ -97,7 +100,7 @@ async function createGuard(req: Request, res: Response) {
       // language,
       guardType,
       joinDate,
-      notes,
+      notes:trimmedNote,
     };
 
     // Create guard
@@ -469,7 +472,8 @@ async function updateGuard(req: Request, res: Response) {
       removeDocument,
       notes,
     } = req.body;
-
+    const trimmedName = name?.trim();
+    const trimmedNote = notes?.trim();
     const guard = await User.findOne({
       _id: guardId,
       companyId: companyIdFromUser,
@@ -513,7 +517,7 @@ async function updateGuard(req: Request, res: Response) {
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
-        name,
+        name:trimmedName,
         email,
         mobile,
         ...mergedAddress,
@@ -536,7 +540,7 @@ async function updateGuard(req: Request, res: Response) {
         // language,
         guardType,
         joinDate,
-        notes,
+        notes:trimmedNote,
       }).filter(
         ([_, value]) => value !== undefined && value !== null && value !== ""
       )

@@ -485,12 +485,12 @@ const guardupdateValidator = (req: Request) =>
         }
 
         // Check minimum age requirement
-        if (!validateMinimumAge(data.dateOfBirth.toISOString())) {
-          ctx.addIssue({
-            path: ["dateOfBirth"],
-            message: req.t("validation.dateOfBirth_must_be_18"),
-          });
-        }
+        // if (!validateMinimumAge(data.dateOfBirth.toISOString())) {
+        //   ctx.addIssue({
+        //     path: ["dateOfBirth"],
+        //     message: req.t("validation.dateOfBirth_must_be_18"),
+        //   });
+        // }
       }
     });
 
