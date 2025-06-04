@@ -3,18 +3,27 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { StatusCodes } from "http-status-codes";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import moment from "moment";
 
 export const upsertHolidaySettings = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { holidays, removeHolidays } = req.body;
-    const today = new Date().toISOString().split('T')[0];
-    const upcomingEvents = holidays?.filter((event: { date: string }) => event.date >= today);
+    const today = moment().startOf('day').utc().format('YYYY-MM-DD');
+    
+    const upcomingEvents = holidays?.filter((event: { date: string }) => 
+      moment(event.date).startOf('day').utc().format('YYYY-MM-DD') >= today
+    );
+
     if (removeHolidays?.length != 0) {
       await HolidaySetting.deleteMany({ _id: { $in: removeHolidays } });
     }
+
     if (upcomingEvents?.length != 0) {
-      const dates = upcomingEvents.map((event: { date: string }) => event.date);
+      const dates = upcomingEvents.map((event: { date: string }) => 
+        moment(event.date).startOf('day').utc().toDate()
+      );
+
       const existingHolidays = await HolidaySetting.find({
         user: companyId,
         date: { $in: dates },
@@ -22,12 +31,21 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
       });
 
       const existingDates = existingHolidays.map(holiday =>
-        new Date(holiday.date).toISOString().split('T')[0]
+        moment(holiday.date).startOf('day').utc().format('YYYY-MM-DD')
       );
-      const newEvents = upcomingEvents.filter((event: { date: string }) => !existingDates.includes(event.date));
+
+      const newEvents = upcomingEvents.filter((event: { date: string }) => 
+        !existingDates.includes(moment(event.date).startOf('day').utc().format('YYYY-MM-DD'))
+      );
 
       if (newEvents.length > 0) {
-        await HolidaySetting.insertMany(newEvents.map((event: { date: string; title: string; id?: string }) => ({ ...event, user: companyId })))
+        await HolidaySetting.insertMany(
+          newEvents.map((event: { date: string; title: string; id?: string }) => ({
+            ...event,
+            date: moment(event.date).startOf('day').utc().toDate(),
+            user: companyId
+          }))
+        );
       }
     }
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "holidaySetting.Holiday_setting_updated");
@@ -67,10 +85,10 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
     if (startDate || endDate) {
       query.date = {};
       if (startDate && !isNaN(Date.parse(startDate))) {
-        query.date.$gte = new Date(startDate);
+        query.date.$gte = moment(startDate).startOf('day').utc().toDate();
       }
       if (endDate && !isNaN(Date.parse(endDate))) {
-        query.date.$lte = new Date(endDate);
+        query.date.$lte = moment(endDate).endOf('day').utc().toDate();
       }
     }
 
@@ -85,8 +103,8 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, settings, {
       total,
-      page : page || 1,
-      limit : limit || total,
+      page: page || 1,
+      limit: limit || total,
     });
 
   } catch (error: any) {
@@ -98,7 +116,6 @@ export const getHolidaySetting = async (req: Request, res: Response) => {
     );
   }
 };
-
 
 export default {
   upsertHolidaySettings,

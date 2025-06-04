@@ -4,7 +4,7 @@ import {
     DailyAttendanceType,
     LeaveDurationType,
 } from "../../utils/enum";
-import moment from "moment-timezone";
+import moment from "moment";
 import { Scheduling } from "../../models/schedulingModel";
 import mongoose from "mongoose";
 
@@ -16,8 +16,8 @@ export const updateDailyAttendanceForLeave = async (
     isApproved: boolean,
     durationType: LeaveDurationType
 ) => {
-    const start = moment(startDate).utc().startOf("day").toDate();
-    const end = moment(endDate).utc().endOf("day").toDate();
+    const start = moment(startDate).startOf("day").utc().toDate();
+    const end = moment(endDate).endOf("day").utc().toDate();
 
     // Check if guard has scheduling for this date
     const scheduling = await Scheduling.findOne({
@@ -63,8 +63,8 @@ export const updateDailyAttendanceForSchedule = async (
     endDate: Date,
     isCancelled: boolean = false
 ) => {
-    const start = moment(startDate).utc().startOf("day").toDate();
-    const end = moment(endDate).utc().endOf("day").toDate();
+    const start = moment(startDate).startOf("day").utc().toDate();
+    const end = moment(endDate).endOf("day").utc().toDate();
 
     // Only update future dates
     await DailyAttendance.updateMany(
@@ -94,7 +94,7 @@ export const updateDailyAttendanceForGuardStatus = async (
     guardId: string,
     isActive: boolean
 ) => {
-    const today = moment().utc().startOf("day").toDate();
+    const today = moment().startOf("day").utc().toDate();
 
     await DailyAttendance.updateMany(
         {
@@ -120,14 +120,15 @@ export const updateDailyAttendanceForCheckIn = async (
     schedulingId: string,
     companyId: string | mongoose.ObjectId,
     attendanceId: string | mongoose.ObjectId | any,
-    startOfDay: Date
+    startOfDay: Date,
+    endOfDay: Date
 ) => {
     try {
         // Find existing daily attendance for the date
         let dailyAttendance = await DailyAttendance.findOne({
             guardId,
             companyId,
-            date: startOfDay,
+            date: { $gte: startOfDay, $lte: endOfDay },
             isDeleted: 0,
         });
 
@@ -141,6 +142,7 @@ export const updateDailyAttendanceForCheckIn = async (
                 type: DailyAttendanceType.AUTO,
                 scheduleId: schedulingId,
                 attendanceIds: [attendanceId],
+                autoAttendanceStatus: DailyAttendanceStatus.PRESENT,
             });
         } else {
             // Add new attendance ID to existing record if not already present
@@ -165,12 +167,15 @@ export const updateDailyAttendanceForCheckIn = async (
 };
 
 export const updateDailyAttendanceForCheckOut = async (
-    attendanceId: string | mongoose.ObjectId | any
+    attendanceId: string | mongoose.ObjectId | any,
+    startOfDay: Date,
+    endOfDay: Date
 ) => {
     try {
         // First find the daily attendance
         const dailyAttendance = await DailyAttendance.findOne({
-            attendanceIds: attendanceId,
+            attendanceIds: { $in: [attendanceId] },
+            date: { $gte: startOfDay, $lte: endOfDay },
             isDeleted: 0,
         });
 
@@ -233,11 +238,8 @@ export const updateDailyAttendanceMinutesOnDelete = async (
                         .map(Number);
                     const [endHour, endMinute] = shift.endTime.split(":").map(Number);
 
-                    const startTime = new Date(startOfDay);
-                    startTime.setHours(startHour, startMinute, 0, 0);
-
-                    const endTime = new Date(startOfDay);
-                    endTime.setHours(endHour, endMinute, 0, 0);
+                    const startTime = moment(startOfDay).set({hour: startHour, minute: startMinute, second: 0, millisecond: 0}).utc().toDate();
+                    const endTime = moment(startOfDay).set({hour: endHour, minute: endMinute, second: 0, millisecond: 0}).utc().toDate();
 
                     // If end time is before start time, it means the shift goes to next day
                     if (endTime < startTime) {

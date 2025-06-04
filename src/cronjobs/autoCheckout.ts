@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { Attendance } from '../models/attendanceModel';
-
+import moment from 'moment';
 const isWithinShiftHours = (currentTime: Date, shiftStart: string, shiftEnd: string): boolean => {
     const [startHour, startMinute] = shiftStart.split(':').map(Number);
     const [endHour, endMinute] = shiftEnd.split(':').map(Number);
@@ -45,7 +45,7 @@ export const startAutoCheckoutJob = () => {
 
                 console.log(`Found ${activeAttendances.length} active attendance records`);
 
-                const now = new Date();
+                const now = moment().utc().toDate();
                 const updatePromises = activeAttendances.map(async (attendance) => {
                     const scheduling = attendance.schedulingId as any;
                     if (!scheduling || !scheduling.shiftId) {
@@ -54,10 +54,10 @@ export const startAutoCheckoutJob = () => {
                     }
 
                     const shift = scheduling.shiftId;
-                    const checkInDate = new Date(attendance.checkIn);
+                    const checkInDate = moment(attendance.checkIn).utc().toDate();
                     
                     // Calculate the expected checkout time based on shift end time
-                    const expectedCheckout = new Date(checkInDate);
+                    const expectedCheckout = moment(checkInDate).utc().toDate();
                     const [shiftEndHours, shiftEndMinutes] = shift.endTime.split(':').map(Number);
                     expectedCheckout.setHours(shiftEndHours, shiftEndMinutes, 0, 0);
 
@@ -67,7 +67,7 @@ export const startAutoCheckoutJob = () => {
                     }
 
                     // Add 8 hours to shift end time for auto checkout
-                    const autoCheckoutTime = new Date(expectedCheckout);
+                    const autoCheckoutTime = moment(expectedCheckout).utc().toDate();
                     autoCheckoutTime.setHours(autoCheckoutTime.getHours() + 8);
 
                     console.log('Current time:', now);

@@ -1,7 +1,7 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
-
+import moment from "moment";
 // 🔹 Base Schema
 const baseSchedulingSchema = (req: Request) =>
   z.object({
@@ -20,12 +20,12 @@ function validateDateRange(
   data: { fromDate?: string; toDate?: string },
   ctx: z.RefinementCtx
 ) {
-  const now = new Date();
-  const today = new Date(now.setHours(0, 0, 0, 0)).getTime(); // start of today
-
-  const from = data.fromDate ? new Date(data.fromDate).getTime() : null;
-  const to = data.toDate ? new Date(data.toDate).getTime() : null;
-
+  const today = moment().startOf("day").utc().valueOf();
+  const utcFromDate = moment(data.fromDate).startOf("day").utc().toDate();
+  const utcToDate = moment(data.toDate).endOf("day").utc().toDate();
+  const from = utcFromDate ? utcFromDate.getTime() : null;
+  const to = utcToDate ? utcToDate.getTime() : null;
+  
   if (from !== null && isNaN(from)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

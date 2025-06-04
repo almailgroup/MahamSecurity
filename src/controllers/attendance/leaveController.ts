@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Leave, leaveModelDoc } from "../../models/leaveModel";
+import { Leave } from "../../models/leaveModel";
 import mongoose, { Types } from "mongoose";
 import { LeaveDurationType, LeaveStatus, LeaveType, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
@@ -9,7 +9,6 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { LeaveSetting } from "../../models/leaveSettingModel";
 import { User } from "../../models/userModel";
-import moment from "moment-timezone";
 import { updateDailyAttendanceForLeave } from "../../utils/helper/dailyAttendanceHelper";
 import { UserDocumentType } from "../../models/documentModel";
 import { Document as UserDocument } from "../../models/documentModel";
@@ -19,6 +18,7 @@ import path from "path";
 import fs from "fs";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
+import moment from "moment";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -47,12 +47,18 @@ const applyLeave = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, req.t("leave.Invalid_leave_date"), StatusCodes.BAD_REQUEST);
     }
 
+    // Convert leaveDate array to UTC dates
+    const utcLeaveDate = leaveDate.map(entry => ({
+      date: moment(entry.date).startOf('day').utc().toDate(),
+      durationType: entry.durationType
+    }));
+
     const holidays = await HolidaySetting.find({
       user: new mongoose.Types.ObjectId(companyId),
       isDeleted: 0,
     }).select("date");
 
-    const holidayDatesSet = new Set(holidays.map(holiday => holiday.date.toISOString().split("T")[0]));
+    const holidayDatesSet = new Set(holidays.map(holiday => moment(holiday.date).startOf('day').utc().toDate()));
 
     // Fetch availability for the guard
     const availabilitySetting = await AvailabilitySetting.findOne({
@@ -63,8 +69,8 @@ const applyLeave = async (req: Request, res: Response) => {
 
     // Validate leaveDate entries
     const dateSet = new Set();
-    for (const entry of leaveDate) {
-      const entryDateStr = new Date(entry.date).toISOString().split("T")[0];
+    for (const entry of utcLeaveDate) {
+      const entryDateStr = entry.date;
 
       if (dateSet.has(entryDateStr)) {
         return prepareErrorResponse(
@@ -85,7 +91,7 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
-      const dayOfWeek = new Date(entry.date).getDay();
+      const dayOfWeek = entryDateStr.getDay();
       if (!availableDays.includes(dayOfWeek)) {
         return prepareErrorResponse(
           req,
@@ -96,10 +102,9 @@ const applyLeave = async (req: Request, res: Response) => {
       }
     }
 
-
     // Calculate totalDays from leaveDate array
     let totalDays = 0;
-    for (const entry of leaveDate) {
+    for (const entry of utcLeaveDate) {
       switch (entry.durationType) {
         case LeaveDurationType.FIRST_HALF:
         case LeaveDurationType.SECOND_HALF:
@@ -115,7 +120,7 @@ const applyLeave = async (req: Request, res: Response) => {
 
     // Prevent duplicate leave for overlapping date ranges
     if (!_id) {
-      const leaveDates = leaveDate.map(ld => new Date(ld.date));
+      const leaveDates = utcLeaveDate.map(ld => ld.date);
       const existingLeave = await Leave.findOne({
         userId: new mongoose.Types.ObjectId(userId),
         isDeleted: 0,
@@ -235,7 +240,7 @@ const applyLeave = async (req: Request, res: Response) => {
         },
         {
           leaveType,
-          leaveDate,
+          leaveDate: utcLeaveDate,
           totalDays,
           reason,
           status: LeaveStatus.PENDING,
@@ -265,7 +270,7 @@ const applyLeave = async (req: Request, res: Response) => {
       leave = new Leave({
         userId: new mongoose.Types.ObjectId(userId),
         leaveType,
-        leaveDate,
+        leaveDate: utcLeaveDate,
         totalDays,
         reason,
         status: LeaveStatus.PENDING,
@@ -330,10 +335,8 @@ const getLeaveList = async (req: Request, res: Response) => {
 
     // Date range filter
     if (startDate && endDate) {
-      const queryStartDate = new Date(startDate as string);
-      const queryEndDate = new Date(endDate as string);
-      queryStartDate.setHours(0, 0, 0, 0);
-      queryEndDate.setHours(23, 59, 59, 999);
+      const queryStartDate = moment(startDate as string).startOf('day').utc().toDate();
+      const queryEndDate = moment(endDate as string).endOf('day').utc().toDate();
       matchFilter.startDate = { $lte: queryEndDate };
       matchFilter.endDate = { $gte: queryStartDate };
     }
@@ -460,17 +463,18 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
 
       leave.status = LeaveStatus.REJECTED;
       leave.approvedBy = approvedBy;
-      leave.approvedAt = new Date();
+      leave.approvedAt = moment().utc().toDate();
       leave.rejectionReason = rejectionReason;
       await leave.save();
 
       // Update attendance for each leave date
       for (const leaveDay of leave.leaveDate) {
+        const leaveDate = moment(leaveDay.date).startOf('day').utc().toDate();
         await updateDailyAttendanceForLeave(
           leave.userId,
           leaveId,
-          new Date(leaveDay.date),
-          new Date(leaveDay.date),
+          leaveDate,
+          leaveDate,
           false,
           leaveDay.durationType
         );
@@ -487,17 +491,18 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
 
       leave.status = LeaveStatus.APPROVED;
       leave.approvedBy = approvedBy;
-      leave.approvedAt = new Date();
+      leave.approvedAt = moment().utc().toDate();
       leave.rejectionReason = null;
       await leave.save();
 
       // Update attendance for each leave date
       for (const leaveDay of leave.leaveDate) {
+        const leaveDate = moment(leaveDay.date).startOf('day').utc().toDate();
         await updateDailyAttendanceForLeave(
           leave.userId,
           leaveId,
-          new Date(leaveDay.date),
-          new Date(leaveDay.date),
+          leaveDate,
+          leaveDate,
           true,
           leaveDay.durationType
         );
@@ -738,12 +743,10 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     }
 
     if (startDate && endDate) {
-      const queryStartDate = new Date(startDate as string);
-      const queryEndDate = new Date(endDate as string);
-      queryStartDate.setHours(0, 0, 0, 0);
-      queryEndDate.setHours(23, 59, 59, 999);
-      query.startDate = { $lte: queryEndDate };
-      query.endDate = { $gte: queryStartDate };
+      const startDateUTC = moment(startDate as string).startOf('day').utc().toDate();
+      const endDateUTC = moment(endDate as string).endOf('day').utc().toDate();
+      query.startDate = { $lte: endDateUTC };
+      query.endDate = { $gte: startDateUTC };
     }
 
     const pipeline: any[] = [

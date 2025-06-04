@@ -505,7 +505,7 @@ const getMonthlyAttendanceSummaryData = async (
                                         $in: [
                                           {
                                             $dateAdd: {
-                                              startDate: new Date(startDate),
+                                              startDate: new Date(endDate),
                                               unit: "day",
                                               amount: "$$this",
                                             },
@@ -1039,7 +1039,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
         (attendanceData.payrollSummary?.unpaidLeaveCut || 0) +
         (bonus || 0),
       status: 1, // Set as released
-      releasedAt: new Date(),
+      releasedAt: moment().utc().toDate(),
       releasedBy: req.user._id,
       bankDetails: {
         accountNumber:
