@@ -18,6 +18,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
 import { format, eachDayOfInterval, isValid } from "date-fns"
 import { applyLeaveValidationSchema } from "@/validation/validations"
+import Image from "next/image"
+import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type ApplyLeaveModalProps = {
     open: boolean
@@ -38,6 +41,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     const [toDate, setToDate] = useState<Date | undefined>(undefined)
     const [dateRange, setDateRange] = useState<string[]>([])
     const [isInitialized, setIsInitialized] = useState(false)
+
+    console.log(editData, "editData");
+
 
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
@@ -196,27 +202,141 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             leaveType: editData?.leaveType ? String(editData.leaveType) : "",
             reason: editData?.reason || "",
             leaveDate: leaveData,
-
+            attachments: editData?.documents || [],
+            removeAttachments: [],
             fromDate: editData?.leaveDate?.[0]?.date || "",
             toDate: editData?.leaveDate?.[editData.leaveDate.length - 1]?.date || "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
+            console.log(values, "values");
+
             setBtnLoading(true)
             try {
+                setBtnLoading(true);
+                // let uploadedFileObjects: {
+                //     name: string;
+                //     size: number;
+                //     type: string;
+                //     path: string;
+                //     thumbnail: null;
+                // }[] = [];
+
+                // const filesToUpload = values.attachments.map((item: any) => item.file); // Use actual File objects
+                // if (filesToUpload.length > 0) {
+                //     try {
+                //         const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'documents');
+                //         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
+                //             name: filesToUpload[index].name,
+                //             size: filesToUpload[index].size,
+                //             type: filesToUpload[index].type,
+                //             path: uploaded.path,
+                //             thumbnail: null // or generate if needed
+                //         }));
+                //     } catch (uploadError: any) {
+                //         toast.error(uploadError.message || 'Failed to upload files.');
+                //         setBtnLoading(false);
+                //         return;
+                //     }
+                // }
+
+                let uploadedFileObjects: any = [];
+
+                // Filter new files - strictly ensure file is a File instance
+                const newFiles = values.attachments.filter(
+                    (item: any) => item.file && item.file instanceof File
+                );
+
+                const filesToUpload = newFiles.map((item: any) => item.file);
+                console.log("filesToUpload", filesToUpload);
+
+                if (filesToUpload.length > 0) {
+                    try {
+                        const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'document');
+
+                        const uploadedFileData = uploadedFiles.map((uploaded: any, index: number) => ({
+                            name: filesToUpload[index].name,
+                            size: filesToUpload[index].size,
+                            type: filesToUpload[index].type,
+                            path: uploaded.path,
+                            thumbnail: null
+                        }));
+
+                        uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData];
+                    } catch (uploadError: any) {
+                        toast.error(uploadError.message || 'Failed to upload files.');
+                        setBtnLoading(false);
+                        return;
+                    }
+                }
+
+
                 const payload: any = {
                     ...values,
                     leaveType: Number(values.leaveType),
                     leaveDate: leaveData,
                     guardId: values.guardId || selectedGuardId,
+                    attachments: [...uploadedFileObjects],
                 }
                 await applyLeaveApi(payload)
             } catch (error) {
                 setBtnLoading(false)
+
             }
         },
     })
+
+    useEffect(() => {
+        if (editData?.documents && editData?.documents.length > 0) {
+            const formattedImages = editData?.documents.map((doc: any) => {
+                const imagePath = `${BASE_URL}/${doc.fileUrl}`;
+                return {
+                    path: imagePath,
+                    name: doc.name,
+                    _id: doc._id,
+                };
+            });
+
+            formik.setFieldValue("attachments", formattedImages);
+        }
+    }, [editData]);
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+
+        const uploadedDocs = files.map((file: File) => ({
+            file, // include actual File object here for uploading
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            path: URL.createObjectURL(file), // only for preview
+            thumbnail: null,
+        }));
+
+        formik.setFieldValue('attachments', [
+            ...(formik.values.attachments || []),
+            ...uploadedDocs,
+        ]);
+    };
+
+    const handleRemoveImage = (removeIndex: number) => {
+        const removedItem: any = formik.values.attachments[removeIndex];
+
+        if (removedItem && removedItem._id) {
+            // Append the _id of removed image to removeDocument array
+            const updatedRemoveDocs = [...(formik.values.removeAttachments || []), removedItem._id];
+            formik.setFieldValue("removeAttachments", updatedRemoveDocs);
+        }
+
+        // Remove from attachments array
+        const updatedDocs = formik.values.attachments.filter(
+            (_: any, i: number) => i !== removeIndex
+        );
+
+        formik.setFieldValue("attachments", updatedDocs);
+    };
+
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik
 
@@ -414,6 +534,39 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 className="w-full p-2 border border-border rounded-md"
                                             />
                                             <ErrorMessage name="reason" component="p" className="text-red-600 text-sm mt-1" />
+                                        </div>
+
+                                        {/* File Upload */}
+                                        <div className="mt-4">
+                                            <label className="block text-sm">Upload Images</label>
+                                            <input type="file" accept="image/*,.pdf,.doc,.docx,.txt" multiple onChange={handleFileChange} />
+
+                                            <div className="flex flex-wrap mt-2 gap-2">
+                                                {formik.values.attachments.map((file: any, _id) => {
+                                                    console.log(file, _id, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+                                                    return (
+
+
+                                                        <div key={_id} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                            <Image
+                                                                src={file.path}
+                                                                alt={`preview-${_id}`}
+                                                                className="object-cover"
+                                                                fill
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveImage(_id)}
+                                                                className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                            >
+                                                                <X className="w-4 h-4 text-red-600" />
+                                                            </button>
+                                                        </div>
+
+                                                    )
+                                                })}
+
+                                            </div>
                                         </div>
                                     </div>
 
