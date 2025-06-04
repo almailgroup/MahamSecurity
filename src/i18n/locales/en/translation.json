@@ -407,7 +407,12 @@
     "leave_details": "Leave Details",
     "reject_reason": "Reject Reason",
     "enter_reason": "Enter reason",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "select_leave_type": "Select Leave Type",
+    "leave_type_title": "Select type of leave you want to apply", 
+    "no_available_leave": "No available leave",
+    "enter_reasons": "Reason for Leave",
+    "select_date": "Select date"
   },
   "visitor": {
     "visitor": "Visitor",

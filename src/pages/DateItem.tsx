@@ -1,117 +1,128 @@
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
-import clsx from 'clsx';
-import { CheckIcon, ChevronDownIcon } from 'lucide-react';
-import React, { useState } from 'react';
+"use client"
 
-type LeaveType = "First Half" | "Second Half" | "Full Day";
+import type React from "react"
+import { useEffect, useState } from "react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-type StaticDate = {
-  date: string;
-  isWeeklyOff?: LeaveType | "";
-};
+export interface LeaveDate {
+  date: string // Format: 'YYYY-MM-DD'
+  durationType: number // 1: FIRST_HALF, 2: SECOND_HALF, 3: FULL_DAY
+}
 
-type DateItemProps = {
-  dates?: StaticDate[];
-  setLeaveData?: (data: { date: string; leaveType: LeaveType }[]) => void;
-  setDaysDifference?: (days: number) => void;
-};
+interface DateItemProps {
+  dates: string[] // Array of date strings in 'YYYY-MM-DD' format
+  leaveData: LeaveDate[]
+  setLeaveData: (data: LeaveDate[]) => void
+  setDaysDifference: (days: number) => void
+  editData?: LeaveDate[] | null // Add editData prop
+  isEditMode?: boolean // Add flag to know if we're in edit mode
+}
 
-const leaveTypes: LeaveType[] = ["First Half", "Second Half", "Full Day"];
-
-const staticDates: StaticDate[] = [
-  { date: "2024-06-01", isWeeklyOff: "" },
-  { date: "2024-06-02", isWeeklyOff: "First Half" },
-  { date: "2024-06-03", isWeeklyOff: "" },
-];
-
-const DateItem: React.FC<DateItemProps> = ({
-  dates = staticDates,
-  setLeaveData,
-  setDaysDifference,
+const DateItem: React.FC<DateItemProps> = ({ 
+  dates, 
+  leaveData, 
+  setLeaveData, 
+  setDaysDifference, 
+  editData = null,
+  isEditMode = false 
 }) => {
-  const [selections, setSelections] = useState<{ date: string; leaveType: LeaveType }[]>(
-    dates.map((d) => ({
-      date: d.date,
-      leaveType:
-        d.isWeeklyOff === "First Half"
-          ? "First Half"
-          : d.isWeeklyOff === "Second Half"
-          ? "Second Half"
-          : "Full Day",
-    }))
-  );
+  const [localLeaveData, setLocalLeaveData] = useState<LeaveDate[]>([])
 
-  const handleLeaveTypeChange = (index: number, leaveType: LeaveType) => {
-    const updated = selections.map((item, i) =>
-      i === index ? { ...item, leaveType } : item
-    );
-    setSelections(updated);
-    setLeaveData && setLeaveData(updated);
-    setDaysDifference &&
-      setDaysDifference(
-        updated.reduce((total, item) => total + (item.leaveType === "Full Day" ? 1 : 0.5), 0)
-      );
-  };
+  // Initialize leave data when dates change
+  useEffect(() => {
+    if (isEditMode && editData && editData.length > 0) {
+      // In edit mode, use existing editData
+      const editDataMap = new Map(editData.map(item => [item.date, item.durationType]))
+      
+      const initialData = dates.map((date) => ({
+        date,
+        durationType: editDataMap.get(date) || 3, // Use existing durationType or default to FULL_DAY
+      }))
+      
+      setLocalLeaveData(initialData)
+      setLeaveData(initialData)
+    } else {
+      // In create mode, initialize with default values
+      const initialData = dates.map((date) => ({
+        date,
+        durationType: 3, // Default to FULL_DAY
+      }))
+      setLocalLeaveData(initialData)
+      setLeaveData(initialData)
+    }
+  }, [dates, setLeaveData, editData, isEditMode])
 
-  React.useEffect(() => {
-    setLeaveData && setLeaveData(selections);
-    setDaysDifference &&
-      setDaysDifference(
-        selections.reduce((total, item) => total + (item.leaveType === "Full Day" ? 1 : 0.5), 0)
-      );
-    // eslint-disable-next-line
-  }, []);
+  // Calculate days difference whenever leave data changes
+  useEffect(() => {
+    const totalDays = localLeaveData.reduce((total, item) => {
+      if (item.durationType === 3) return total + 1 // Full day
+      if (item.durationType === 1 || item.durationType === 2) return total + 0.5 // Half day
+      return total
+    }, 0)
+    setDaysDifference(totalDays)
+  }, [localLeaveData, setDaysDifference])
+
+  const handleDurationChange = (dateString: string, durationType: string) => {
+    const updatedData = localLeaveData.map((item) =>
+      item.date === dateString ? { ...item, durationType: Number.parseInt(durationType) } : item,
+    )
+    setLocalLeaveData(updatedData)
+    setLeaveData(updatedData)
+  }
+
+  const formatDisplayDate = (dateString: string) => {
+    const date = new Date(dateString)
+    return date
+      .toLocaleDateString("en-GB", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
+      .replace(/\//g, "-")
+  }
+
+  const getDurationTypeLabel = (durationType: number) => {
+    switch (durationType) {
+      case 1:
+        return "First Half"
+      case 2:
+        return "Second Half"
+      case 3:
+        return "Full Day"
+      default:
+        return "Full Day"
+    }
+  }
 
   return (
-    <ul className="border bg-[#fbfbff] dark:bg-secondary rounded-md py-1.5 flex flex-col gap-1">
-      {dates.map((currentDate, index) => (
-        <li key={index} className="flex items-center justify-between gap-1.5 px-2">
-          <label className="text-sm text-gray-500">{currentDate.date}</label>
-          <div>
-            <Listbox
-              value={selections[index]?.leaveType}
-              disabled={
-                currentDate?.isWeeklyOff === "First Half" ||
-                currentDate?.isWeeklyOff === "Second Half"
-              }
-              onChange={(value: LeaveType) => handleLeaveTypeChange(index, value)}
-            >
-              <div className="relative">
-                <ListboxButton
-                  className={clsx(
-                    "relative block w-[135px] rounded-md bg-[#FBFBFF] dark:bg-sidebar text-left text-sm border p-1 px-1.5 focus:outline-none"
-                  )}
-                >
-                  {selections[index]?.leaveType || <span className="text-gray-400">Casual</span>}
-                  {currentDate?.isWeeklyOff !== "First Half" &&
-                    currentDate?.isWeeklyOff !== "Second Half" && (
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <ChevronDownIcon className="size-4" />
-                      </span>
-                    )}
-                </ListboxButton>
-                <ListboxOptions className="absolute z-10 w-[135px] mt-1 rounded-lg bg-white dark:bg-secondary shadow-lg border border-gray-200 dark:border-gray-700 max-h-40 overflow-auto p-1">
-                  {leaveTypes.map((type) => (
-                    <ListboxOption
-                      key={type}
-                      value={type}
-                      className="group text-dark bg-white dark:bg-sidebar my-0.5 flex cursor-pointer items-center justify-between gap-2 rounded-md p-1 select-none hover:bg-dark/5"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <div className="text-xs font-normal">{type}</div>
-                      </div>
-                      <CheckIcon className="invisible size-4 group-data-[selected]:visible" />
-                    </ListboxOption>
-                  ))}
-                </ListboxOptions>
-              </div>
-            </Listbox>
+    <div className="space-y-2 mt-3">
+      {localLeaveData.map((item, index) => (
+        <div
+          key={item.date}
+          className="flex items-center justify-between p-3 bg-gray-50 dark:bg-secondary/50 rounded-lg border"
+        >
+          <div className="flex-1">
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{formatDisplayDate(item.date)}</span>
           </div>
-        </li>
+          <div className="flex-1 max-w-[140px]">
+            <Select
+              value={item.durationType.toString()}
+              onValueChange={(value) => handleDurationChange(item.date, value)}
+            >
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Select duration" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="3">Full Day</SelectItem>
+                <SelectItem value="1">First Half</SelectItem>
+                <SelectItem value="2">Second Half</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       ))}
-    </ul>
-  );
-};
+    </div>
+  )
+}
 
-export default DateItem;
-
+export default DateItem

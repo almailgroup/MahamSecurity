@@ -11,21 +11,33 @@ export interface DataResponse {
     status: 1
 }
 
+export interface User {
+    _id: string;
+    name: string;
+    email: string;
+}
+
+export interface LeaveDate {
+    _id: string;
+    date: string;
+    durationType: number;
+}
+
 export interface LeavePayload {
     _id: string;
-    userId: string;
+    userId: User;
     leaveType: number;
-    startDate: Date | string;
-    endDate: Date | string;
     totalDays: number;
-    durationType: number;
     reason: string;
-    status: string;
-    approvedBy?: string;
-    approvedAt?: Date | string;
+    status: number;
+    approvedBy?: User;
+    approvedAt?: string;
     rejectionReason?: string;
+    isDeleted: number;
+    createdAt?: string;
+    updatedAt?: string;
+    leaveDate: LeaveDate[];
     attachments?: string[];
-
 }
 
 export interface leaveListPayload {
@@ -85,16 +97,30 @@ export async function getLeaveDetails(id: string) {
     }
 }
 
-export interface applyLeavePayload {
-    leaveType: number;
-    startDate?: Date | string;
-    endDate?: Date | string;
-    durationType: number;
-    reason: string;
-    attachments?: string[];
+export interface LeaveDate {
+    date: string; // Format: 'YYYY-MM-DD'
+    durationType: number; // 1: FIRST_HALF, 2: SECOND_HALF, 3: FULL_DAY
 }
 
-export async function applyLeave(payload: applyLeavePayload) {
+export interface Attachment {
+    name: string;
+    size: number;
+    type: string;
+    path: string;
+    thumbnail: string | null;
+}
+
+export interface ApplyLeavePayload {
+    _id: string;
+    guardId?: string;
+    leaveType: number; // 1: PAID, 2: UNPAID, 3: COMP_OFFS, 4: FLOATER
+    reason: string;
+    leaveDate: LeaveDate[];
+    attachments?: Attachment[];
+    removeAttachments?: string[]; 
+}
+
+export async function applyLeave(payload: ApplyLeavePayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.applyLeave, payload);
         const responseDataObject: DataResponse = response.data
