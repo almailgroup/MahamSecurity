@@ -223,8 +223,8 @@ async function handleOldImage(oldImage: string, destination: string): Promise<st
 }
 
 // Create guard documents
-async function createDocuments(docs: any[], userId: Types.ObjectId, type: number) {
-    console.log(docs,userId,type);
+async function createDocuments(docs: any[], userId: Types.ObjectId, type: number,taskId?: Types.ObjectId) {
+    // console.log(docs,userId,type);
     const documentPromises = docs.map((doc) =>
       Document.create({
         name: doc.name,
@@ -233,7 +233,8 @@ async function createDocuments(docs: any[], userId: Types.ObjectId, type: number
         fileSize: doc.size,
         thumbnail: doc.thumbnail,
         type: type,
-        user: userId,
+          user: userId,
+         task: taskId ?? undefined,
       })
     );
     const createdDocuments = await Promise.all(documentPromises);

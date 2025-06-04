@@ -1,0 +1,357 @@
+import { Request, Response } from "express";
+import mongoose from "mongoose";
+import { Task } from "../../models/taskModel";
+import { Document, UserDocumentType } from "../../models/documentModel";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { StatusCodes } from "http-status-codes";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { findCompanyGuardById, getCompany } from "../../utils/helper/userHelper";
+import { OK } from "zod";
+import { User } from "../../models/userModel";
+import { UserType } from "../../utils/enum";
+
+export const createAndUpdateTask = async (req: Request, res: Response) => {
+    try {
+        const {
+            taskId,
+            guardId,
+            title,
+            description,
+            startDate,
+            endDate,
+            type,
+            taskDocument,
+        } = req.body;
+
+        // Get current user's company ID from token
+        const companyId: any = await getCompany(req);
+
+        const guard = await User.findOne({
+            _id: guardId,
+            companyId,
+            userType: UserType.GUARD,
+            isDeleted: 0,
+        });
+
+        if (!guard) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "guard.Guard_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        let task;
+
+        if (taskId) {
+            task = await Task.findOne({ _id: taskId, guardId, isDeleted: 0 });
+            if (!task) {
+                return prepareErrorResponse(
+                    req,
+                    res,
+                    "task.Task_Not_found",
+                    StatusCodes.NOT_FOUND
+                );
+            }
+
+            if (endDate) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                const newEndDate = new Date(endDate);
+                if (newEndDate < today) {
+                    return prepareErrorResponse(
+                        req,
+                        res,
+                        "task.end_date_cannot_be_past",
+                        StatusCodes.BAD_REQUEST
+                    );
+                }
+            }
+
+            // Update task
+            task.title = title;
+            task.description = description;
+            task.endDate = endDate;
+            task.type = type;
+
+            await task.save();
+        } else {
+            // Create new task
+            task = await Task.create({
+                guardId,
+                title,
+                description,
+                startDate,
+                endDate,
+                type,
+                isDeleted: 0,
+            });
+        }
+
+        // Upload attached documents if any
+        if (Array.isArray(taskDocument) && taskDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                taskDocument,
+                req.user._id,
+                UserDocumentType.TASK,
+                task._id
+            );
+        }
+
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            taskId ? "task.Task_Updated" : "task.Task_Created"
+        );
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const getTask = async (req: Request, res: Response) => {
+    try {
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = (req.query.search as string)?.trim();
+        const guardId = req.query.guardId as string;
+
+        const companyId: any = await getCompany(req);
+        if (!companyId) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "company.Company_Not_Found",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const matchStage: any = {
+            isDeleted: 0,
+        };
+
+        if (guardId) {
+            matchStage.guardId = new mongoose.Types.ObjectId(guardId);
+        }
+
+        if (search) {
+            matchStage.title = { $regex: search, $options: "i" };
+        }
+
+        const pipeline: any = [
+            { $match: matchStage },
+
+            // Lookup task documents
+            {
+                $lookup: {
+                    from: "documents",
+                    let: { taskId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$task", "$$taskId"] },
+                                        { $eq: ["$type", UserDocumentType.TASK] },
+                                        { $eq: ["$isDeleted", 0] },
+                                    ],
+                                },
+                            },
+                        },
+                    ],
+                    as: "taskDocuments",
+                },
+            },
+
+            // Lookup guard info (based on task.guardId)
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "guardId",
+                    foreignField: "_id",
+                    as: "guardInfo",
+                },
+            },
+            { $unwind: { path: "$guardInfo", preserveNullAndEmptyArrays: true } },
+            {
+                $match: {
+                    "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
+                },
+            },
+
+            // Group by task to ensure uniqueness
+            {
+                $group: {
+                    _id: "$_id",
+                    title: { $first: "$title" },
+                    description: { $first: "$description" },
+                    startDate: { $first: "$startDate" },
+                    endDate: { $first: "$endDate" },
+                    type: { $first: "$type" },
+                    createdAt: { $first: "$createdAt" },
+                    guard: {
+                        $first: {
+                            _id: "$guardInfo._id",
+                            name: "$guardInfo.name",
+                            email: "$guardInfo.email",
+                            mobile: "$guardInfo.mobile",
+                            companyId: "$guardInfo.companyId"
+                        },
+                    },
+                    taskDocuments: { $first: "$taskDocuments" },
+                },
+            },
+
+            {
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1 } },
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                        {
+                            $project: {
+                                _id: 1,
+                                title: 1,
+                                description: 1,
+                                startDate: 1,
+                                endDate: 1,
+                                type: 1,
+                                createdAt: 1,
+                                guard: 1,
+                                taskDocuments: {
+                                    $map: {
+                                        input: "$taskDocuments",
+                                        as: "doc",
+                                        in: {
+                                            _id: "$$doc._id",
+                                            name: "$$doc.name",
+                                            fileUrl: "$$doc.fileUrl",
+                                            fileType: "$$doc.fileType",
+                                            fileSize: "$$doc.fileSize",
+                                            type: "$$doc.type",
+                                            createdAt: "$$doc.createdAt"
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                    total: [{ $count: "count" }],
+                },
+            },
+        ];
+
+        const result = await Task.aggregate(pipeline);
+        const tasks = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
+
+        const meta = {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        };
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, tasks, meta);
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+
+export const deletetask = async (req: Request, res: Response) => {
+  try {
+    const taskId = req.query._id as string;
+
+    if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "task.Invalid_Task_Id",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const companyId = await getCompany(req);
+    if (!companyId) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "company.Company_Not_Found",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const task = await Task.findOne({ _id: taskId });
+    if (!task) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "task.Task_Not_found",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    if (task.isDeleted === 1) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "task.Task_already_deleted",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const guard = await User.findOne({
+      _id: task.guardId,
+      companyId,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    });
+
+    if (!guard) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "guard.Guard_not_found_or_not_in_company",
+        StatusCodes.FORBIDDEN
+      );
+    }
+
+    // Soft delete
+    task.isDeleted = 1;
+    await task.save();
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "task.Task_deleted"
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+
+
+export default {
+    createAndUpdateTask,
+    getTask,
+    deletetask
+};

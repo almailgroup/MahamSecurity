@@ -523,7 +523,8 @@
     "Deactivated_successfully": "Guard deactivated successfully.",
     "GuardId_invalid": "Invalid Gaurd ID.",
     "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate guard with active schedules. Cancel schedules first.",
-    "Cannot_delete_guard_with_active_schedules": "Cannot delete guard with active schedules. Cancel schedules first."
+    "Cannot_delete_guard_with_active_schedules": "Cannot delete guard with active schedules. Cancel schedules first.",
+    "Guard_not_found_or_not_in_company": "The assigned guard was not found or does not belong to your company."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",
@@ -800,5 +801,22 @@
   "updated_successfully": "Tax setting updated successfully.",
   "already_updated": "Tax setting already updated successfully.",
     "invalid_country":"Country is invalid"
-}
+},
+  "task":{
+    "title_required":"Title is required",
+    "title_max":"Title cannot exceed 255 characters",
+    "start_date_invalid":"Start date is invalid",
+    "end_date_invalid":"End date is invalid",
+    "Task_Not_found":"Task Not Found.",
+    "Task_Created":"Task create successfully.",
+    "Task_Updated":"Task updated successfully.",
+    "Task_Id_Missing": "Task ID is required.",
+    "Task_already_deleted": "This task has already been deleted.",
+    "Task_deleted": "Task deleted successfully.",
+"end_date_must_be_after_start_date": "End date must be later than start date.",
+"start_date_cannot_be_past": "Start date cannot be in the past.",
+  "end_date_cannot_be_past": "End date cannot be in the past.",
+  "guard_required":"Guard Id required",
+  "guard_invalid":"Guard is invalid"
+  }
 }
