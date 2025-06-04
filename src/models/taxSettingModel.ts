@@ -20,11 +20,9 @@ const taxSlabSchema: Schema = new Schema({
     slab: {
         from: {
             type: Number,
-            required: true,
         },
         to: {
             type: Number,
-            required: false, // Allow null for "above" ranges
         }
     },
     rate: {

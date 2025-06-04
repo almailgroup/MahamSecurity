@@ -456,7 +456,14 @@
     "rate_required": "Tax rate is required.",
     "rate_invalid": "Tax rate must be a number between 0 and 100.",
     "taxSettingId_required": "Tax setting ID is required.",
-    "taxSettingId_invalid": "Tax setting ID must be a valid string."
+    "taxSettingId_invalid": "Tax setting ID must be a valid string.",
+    "slab_from_should_be_empty_first": "First slab should not have a 'from' value.",
+    "slab_to_required_first": "First slab must have a 'to' value.",
+    "slab_from_required_last": "Last slab must have a 'from' value.",
+    "slab_to_should_be_empty_last": "Last slab should not have a 'to' value.",
+    "slab_to_required": "'To' value is required.",
+    "slab_range_invalid": "'From' must be less than 'To'.",
+    "slab_overlap": "Slabs must not overlap."
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
