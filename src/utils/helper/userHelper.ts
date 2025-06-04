@@ -444,7 +444,7 @@ export async function getSuperAdminId(req: Request) {
 
 // Check for active schedules for a site
 export const checkSiteActiveSchedules = async (siteId: string) => {
-    const today = moment().utc().startOf('day').toDate();
+    const today = moment().startOf('day').utc().toDate();
     const existingSchedule = await Scheduling.findOne({
         siteId: siteId,
         isDeleted: 0,
@@ -456,7 +456,7 @@ export const checkSiteActiveSchedules = async (siteId: string) => {
 
 // Check for active schedules for a shift
 export const checkShiftActiveSchedules = async (shiftId: string) => {
-    const today = moment().utc().startOf('day').toDate();
+    const today = moment().startOf('day').utc().toDate();
     
     const existingSchedule = await Scheduling.findOne({
         shiftId: shiftId,
@@ -470,7 +470,7 @@ export const checkShiftActiveSchedules = async (shiftId: string) => {
 
 // Check for active schedules for a guard
 export const checkGuardActiveSchedules = async (guardId: string) => {
-    const today = moment().utc().startOf('day').toDate();
+    const today = moment().startOf('day').utc().toDate();
     
     const existingSchedule = await Scheduling.findOne({
         guardId: guardId,

@@ -12,6 +12,7 @@ interface SupportTicketSchemaTypes {
     ticketNo?: string | null;
     msgType: number;
     senderType: number;
+    userType: number;
     isDeleted: number
 }
 
@@ -19,6 +20,11 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>({
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: AppStatic.modelConstants.UserModel,
+        required: true,
+    },
+    userType: {
+        type: Number,
+        enum: UserType,
         required: true,
     },
     subject: { type: String },
@@ -30,5 +36,7 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>({
     senderType: { type: Number, enum: UserType },
     isDeleted: { type: Number, default: 0 }
 }, { timestamps: true })
+
+supportTicketSchema.index({ userType: 1 });
 
 export const SupportTicket = model<SupportTicketSchemaTypes>(AppStatic.modelConstants.SupportTicketModel, supportTicketSchema)

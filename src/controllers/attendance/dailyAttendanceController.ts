@@ -9,7 +9,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
-
+import moment from "moment";
 const getDailyAttendanceSummary = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
@@ -26,14 +26,12 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
     }
 
     // Default to last 30 days if no date range provided
-    const endDate = toDate ? new Date(toDate) : new Date();
+    const endDate = toDate
+      ? moment(toDate).endOf("day").utc().toDate()
+      : moment().endOf("day").utc().toDate();
     const startDate = fromDate
-      ? new Date(fromDate)
-      : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    // Set time to start and end of day
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(23, 59, 59, 999);
+      ? moment(fromDate).startOf("day").utc().toDate()
+      : moment(endDate).subtract(30, "days").startOf("day").utc().toDate();
 
     const matchStage: any = {
       companyId: new Types.ObjectId(companyId),
@@ -549,14 +547,12 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     const status = req.query.status as string;
 
     // Default to last 30 days if no date range provided
-    const endDate = toDate ? new Date(toDate) : new Date();
+    const endDate = toDate
+      ? moment(toDate).endOf("day").utc().toDate()
+      : moment().endOf("day").utc().toDate();
     const startDate = fromDate
-      ? new Date(fromDate)
-      : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    // Set time to start and end of day
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(23, 59, 59, 999);
+      ? moment(fromDate).startOf("day").utc().toDate()
+      : moment(endDate).subtract(30, "days").startOf("day").utc().toDate();
 
     const matchStage: any = {
       guardId: new Types.ObjectId(guardId),

@@ -28,18 +28,22 @@ async function createScheduling(req: Request, res: Response) {
       req.body;
     const assignedBy = req.user._id;
 
+    // Convert dates to UTC start of day
+    const utcFromDate = moment(fromDate).startOf('day').utc().toDate();
+    const utcToDate = moment(toDate).endOf('day').utc().toDate();
+
     // validate body
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
       guardId: guardId,
       siteId: siteId,
-      fromDate: new Date(fromDate),
+      fromDate: utcFromDate,
     });
 
     const hasConflict = await checkGuardShiftConflict({
       guardId,
-      fromDate,
-      toDate,
+      fromDate: utcFromDate,
+      toDate: utcToDate,
     });
     if (hasConflict)
       return throwError(
@@ -57,8 +61,8 @@ async function createScheduling(req: Request, res: Response) {
       guardId,
       siteId,
       assignedBy,
-      fromDate,
-      toDate,
+      fromDate: utcFromDate,
+      toDate: utcToDate,
       instructions: instructions || [],
     });
 
@@ -66,8 +70,8 @@ async function createScheduling(req: Request, res: Response) {
     await updateDailyAttendanceForSchedule(
       guardId,
       scheduling._id.toString(),
-      fromDate,
-      toDate
+      utcFromDate,
+      utcToDate
     );
 
     return prepareSuccessResponse(
@@ -117,8 +121,8 @@ async function getAllScheduling(req: Request, res: Response) {
       match.isCancel = parseInt(isCancel);
     if (fromDate || toDate) {
       match.fromDate = {};
-      if (fromDate) match.fromDate.$gte = new Date(fromDate);
-      if (toDate) match.fromDate.$lte = new Date(toDate);
+      if (fromDate) match.fromDate.$gte = moment(fromDate).startOf('day').utc().toDate();
+      if (toDate) match.fromDate.$lte = moment(toDate).endOf('day').utc().toDate();
     }
 
     const pipeline: any[] = [
@@ -290,8 +294,8 @@ async function getSchedules(req: Request, res: Response) {
 
     // Validate fromDate and toDate
     if (fromDate && toDate) {
-      const fromDateObj = new Date(fromDate);
-      const toDateObj = new Date(toDate);
+      const fromDateObj = moment(fromDate).startOf('day').utc().toDate();
+      const toDateObj = moment(toDate).endOf('day').utc().toDate();
 
       if (fromDateObj > toDateObj) {
         return throwError(
@@ -316,18 +320,20 @@ async function getSchedules(req: Request, res: Response) {
     // Date range filter
     if (fromDate || toDate) {
       if (fromDate && toDate) {
+        const utcFromDate = moment(fromDate).startOf('day').utc().toDate();
+        const utcToDate = moment(toDate).endOf('day').utc().toDate();
         match.$or = [
-          { fromDate: { $gte: new Date(fromDate), $lte: new Date(toDate) } },
-          { toDate: { $gte: new Date(fromDate), $lte: new Date(toDate) } },
+          { fromDate: { $gte: utcFromDate, $lte: utcToDate } },
+          { toDate: { $gte: utcFromDate, $lte: utcToDate } },
           {
-            fromDate: { $lte: new Date(fromDate) },
-            toDate: { $gte: new Date(toDate) },
+            fromDate: { $lte: utcFromDate },
+            toDate: { $gte: utcToDate },
           },
         ];
       } else if (fromDate) {
-        match.fromDate = { $gte: new Date(fromDate) };
+        match.fromDate = { $gte: moment(fromDate).startOf('day').utc().toDate() };
       } else if (toDate) {
-        match.toDate = { $lte: new Date(toDate) };
+        match.toDate = { $lte: moment(toDate).endOf('day').utc().toDate() };
       }
     }
 
@@ -470,8 +476,8 @@ async function validateRunningSchedulingUpdate(
     toDate?: Date;
   }
 ) {
-  const today = new Date();
-  const isRunning = scheduling.fromDate <= today && scheduling.toDate >= today;
+  const today = moment().utc();
+  const isRunning = moment(scheduling.fromDate).isBefore(today) && moment(scheduling.toDate).isAfter(today);
 
   if (!isRunning) return false;
 
@@ -483,7 +489,7 @@ async function validateRunningSchedulingUpdate(
     );
   }
   if (updateData.toDate) {
-    const newToDate = new Date(updateData.toDate);
+    const newToDate = moment(updateData.toDate).utc();
     if (newToDate < today) {
       throwError("scheduling.ToDate_must_be_future", StatusCodes.BAD_REQUEST);
     }
@@ -516,16 +522,20 @@ async function updateScheduling(req: Request, res: Response) {
     // Validate instructions if provided
     await validateInstructions(instructions, scheduling.siteId);
 
+    // Convert dates to UTC if provided
+    const utcFromDate = fromDate ? moment(fromDate).startOf('day').utc().toDate() : undefined;
+    const utcToDate = toDate ? moment(toDate).endOf('day').utc().toDate() : undefined;
+
     // Check if it's a running scheduling update
     const isRunningUpdate = await validateRunningSchedulingUpdate(scheduling, {
       shiftId,
       guardId,
-      fromDate,
-      toDate,
+      fromDate: utcFromDate,
+      toDate: utcToDate,
     });
 
     if (isRunningUpdate) {
-      scheduling.toDate = toDate;
+      scheduling.toDate = utcToDate;
       if (instructions) scheduling.instructions = instructions;
       await scheduling.save();
 
@@ -534,7 +544,7 @@ async function updateScheduling(req: Request, res: Response) {
         scheduling.guardId.toString(),
         scheduling._id.toString(),
         scheduling.fromDate,
-        toDate
+        utcToDate
       );
 
       return prepareSuccessResponse(
@@ -547,8 +557,8 @@ async function updateScheduling(req: Request, res: Response) {
 
     // For non-running scheduling, proceed with normal update
     // Final values for validation and conflict check
-    const finalFromDate = fromDate || scheduling.fromDate;
-    const finalToDate = toDate || scheduling.toDate;
+    const finalFromDate = utcFromDate || scheduling.fromDate;
+    const finalToDate = utcToDate || scheduling.toDate;
     const finalGuardId = guardId || scheduling.guardId;
 
     // validate only the fields provided
@@ -577,8 +587,8 @@ async function updateScheduling(req: Request, res: Response) {
     // Proceed with update if no conflict
     if (shiftId) scheduling.shiftId = shiftId;
     if (guardId) scheduling.guardId = guardId;
-    if (fromDate) scheduling.fromDate = fromDate;
-    if (toDate) scheduling.toDate = toDate;
+    if (utcFromDate) scheduling.fromDate = utcFromDate;
+    if (utcToDate) scheduling.toDate = utcToDate;
     if (instructions) scheduling.instructions = instructions;
 
     await scheduling.save();
@@ -628,8 +638,8 @@ async function cancelScheduling(req: Request, res: Response) {
     const newIsCancelStatus = scheduling.isCancel === 1 ? 2 : 1;
 
     //Check if scheduling is in the past
-    const currentDate = new Date();
-    if (new Date(scheduling.toDate) < currentDate) {
+    const currentDate = moment().utc();
+    if (moment(scheduling.toDate).isBefore(currentDate)) {
       return throwError(
         newIsCancelStatus === 1
           ? "scheduling.Cannot_active_past_scheduling"
@@ -704,8 +714,8 @@ async function deleteScheduling(req: Request, res: Response) {
     }
 
     // Check if scheduling is in the past
-    // const currentDate = new Date();
-    // if (new Date(scheduling.fromDate) < currentDate) {
+    // const currentDate = moment().utc();
+    // if (moment(scheduling.fromDate).isBefore(currentDate)) {
     //   return throwError(
     //     "scheduling.Cannot_delete_past_scheduling",
     //     StatusCodes.BAD_REQUEST
@@ -739,8 +749,6 @@ async function checkGuardShiftConflict({
   toDate,
   schedulingId,
 }: CheckConflictOptions): Promise<boolean> {
-  const fromDateObj = new Date(fromDate);
-  const toDateObj = new Date(toDate);
 
   // Get all existing scheduling entries for this guard that overlap the new range
   const existingSchedulings = await Scheduling.find({
@@ -750,12 +758,11 @@ async function checkGuardShiftConflict({
     _id: { $ne: schedulingId },
     $or: [
       {
-        fromDate: { $lte: toDateObj },
-        toDate: { $gte: fromDateObj },
+        fromDate: { $lte: toDate },
+        toDate: { $gte: fromDate },
       },
     ],
   });
-
   // If any overlapping scheduling exists for the same day(s), conflict is true
   return existingSchedulings.length > 0;
 }
@@ -786,8 +793,8 @@ async function validateSchedulingData(
       .select("joinDate")
       .lean();
     if (guardDetails && fromDate && guardDetails.joinDate) {
-      const joinDate = new Date(guardDetails.joinDate);
-      const schedulingDate = new Date(fromDate);
+      const joinDate = moment(guardDetails.joinDate).startOf('day').utc().toDate();
+      const schedulingDate = moment(fromDate).startOf('day').utc().toDate();
 
       if (schedulingDate < joinDate) {
         throwError(
@@ -999,8 +1006,8 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
 //   const newStartMin = timeToMinutes(newShift.startTime);
 //   const newEndMin = timeToMinutes(newShift.endTime);
 
-//   const fromDateObj = new Date(fromDate);
-//   const toDateObj = new Date(toDate);
+//   const fromDateObj = moment(fromDate).startOf('day').utc().toDate();
+//   const toDateObj = moment(toDate).endOf('day').utc().toDate();
 
 //   for (const scheduling of existingSchedulings) {
 //     if (scheduling.toDate < fromDateObj || scheduling.fromDate > toDateObj) {

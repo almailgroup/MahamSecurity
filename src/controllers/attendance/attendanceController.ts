@@ -12,7 +12,7 @@ import { Types, PipelineStage } from "mongoose";
 import mongoose from "mongoose";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
-import moment from "moment-timezone";
+import moment from "moment";
 import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
@@ -40,9 +40,8 @@ const checkIn = async (req: Request, res: Response) => {
     const ipAddress = req.ip.split(":").pop();
 
     // Get current time in UTC
-    const now = moment().utc();
-    const startOfDay = now.clone().startOf("day").toDate();
-    const endOfDay = now.clone().endOf("day").toDate();
+    const startOfDay = moment().startOf("day").utc().toDate();
+    const endOfDay = moment().endOf("day").utc().toDate();
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
@@ -84,7 +83,7 @@ const checkIn = async (req: Request, res: Response) => {
     const attendance = new Attendance({
       userId: userId,
       schedulingId: schedulingId,
-      checkIn: now.toDate(), // Use UTC time
+      checkIn: moment().utc().toDate(), // Use UTC time
       ipAddress,
       deviceInfo,
       checkInLocation: {
@@ -117,7 +116,8 @@ const checkIn = async (req: Request, res: Response) => {
       schedulingId,
       scheduling.companyId,
       attendance._id,
-      startOfDay
+      startOfDay,
+      endOfDay
     );
 
     return prepareSuccessResponse(
@@ -157,6 +157,10 @@ const checkOut = async (req: Request, res: Response) => {
     } = req.body;
     const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
+
+    // Get current time in UTC
+    const startOfDay = moment().startOf("day").utc().toDate();
+    const endOfDay = moment().endOf("day").utc().toDate();
 
     // Find active attendance record
     const attendance = await Attendance.findOne({
@@ -209,7 +213,7 @@ const checkOut = async (req: Request, res: Response) => {
     await attendance.save();
 
     //Update daily attendance record if exists
-    await updateDailyAttendanceForCheckOut(attendanceId);
+    await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -257,6 +261,9 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     }
 
+    const startOfDay = moment(attendance.checkIn).startOf("day").utc().toDate();
+    const endOfDay = moment(attendance.checkIn).endOf("day").utc().toDate();
+
     // Verify guard belongs to company
     const guard = await User.findOne({
       _id: attendance.userId,
@@ -273,27 +280,25 @@ const manualAttendance = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
-    const newDate = new Date(date);
+
+    // Helper: Parse time string into Date
+    const parseDateTime = (base: Date, timeStr: string) => {
+      const [hours, minutes] = timeStr.split(":").map(Number);
+      return moment(base)
+        .set({ hour: hours, minute: minutes, second: 0, millisecond: 0 })
+        .utc()
+        .toDate();
+    };
+
+    const baseDate = date
+      ? moment(date).utc().toDate()
+      : moment().utc().toDate();
+
     if (type === 1) {
       // Update check-in
       const checkInTime = time
-        ? (() => {
-          const [hours, minutes] = time.split(":").map(Number);
-          const baseDate = date
-            ? moment(newDate).utc()
-            : moment(attendance.checkIn).utc();
-
-          baseDate.set({
-            hour: hours,
-            minute: minutes,
-            second: 0,
-            millisecond: 0,
-          });
-
-          return baseDate.toDate();
-        })()
+        ? parseDateTime(baseDate, time)
         : moment().utc().toDate();
-
       // If there's a check-out time, verify check-in is before check-out
       if (attendance.checkOut && checkInTime >= attendance.checkOut) {
         return prepareErrorResponse(
@@ -311,10 +316,6 @@ const manualAttendance = async (req: Request, res: Response) => {
       attendance.autoCheckedOut = false;
 
       await attendance.save();
-      const startOfDay = moment(attendance.checkIn)
-        .utc()
-        .startOf("day")
-        .toDate();
 
       // Update daily attendance
       await updateDailyAttendanceForCheckIn(
@@ -322,7 +323,8 @@ const manualAttendance = async (req: Request, res: Response) => {
         attendance.schedulingId.toString(),
         companyId,
         attendance._id.toString(),
-        startOfDay
+        startOfDay,
+        endOfDay
       );
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -332,32 +334,24 @@ const manualAttendance = async (req: Request, res: Response) => {
         attendance
       );
     } else if (type === 2) {
-      // Update check-out
-      const checkOutTime = time
-        ? (() => {
-          const [hours, minutes] = time.split(":").map(Number);
-          const checkInDate = moment(attendance.checkIn).utc();
-          const checkOutDate = moment(newDate).utc();
-
-          // Set the time for check-out
-          checkOutDate.set({
-            hour: hours,
-            minute: minutes,
-            second: 0,
-            millisecond: 0,
-          });
-
-          // If check-out time is less than check-in time, it's next day
-          if (
-            hours < checkInDate.hour() ||
-            (hours === checkInDate.hour() && minutes < checkInDate.minute())
-          ) {
-            checkOutDate.add(1, "day");
-          }
-
-          return checkOutDate.toDate();
-        })()
+      const checkInMoment = moment(attendance.checkIn).utc();
+      let checkOutTime = time
+        ? parseDateTime(baseDate, time)
         : moment().utc().toDate();
+
+      if (time) {
+        const [hours, minutes] = time.split(":").map(Number);
+        // Convert local time to UTC for comparison
+        const localTime = moment().set({ hours, minutes }).utc();
+        
+        const isNextDay =
+          localTime.hour() < checkInMoment.hour() ||
+          (localTime.hour() === checkInMoment.hour() && localTime.minute() < checkInMoment.minute());
+
+        if (isNextDay) {
+          checkOutTime = moment(checkOutTime).add(1, "day").toDate();
+        }
+      }
 
       // Verify check-out is after check-in
       if (checkOutTime <= attendance.checkIn) {
@@ -377,7 +371,11 @@ const manualAttendance = async (req: Request, res: Response) => {
       await attendance.save();
 
       // Update daily attendance
-      await updateDailyAttendanceForCheckOut(attendanceId);
+      await updateDailyAttendanceForCheckOut(
+        attendanceId,
+        startOfDay,
+        endOfDay
+      );
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -495,13 +493,13 @@ const createManualAttendance = async (req: Request, res: Response) => {
     // Create check-in datetime
     const [checkInHours, checkInMinutes] = checkInTime.split(":").map(Number);
     const checkInDateTime = moment(date)
-      .utc()
       .set({
         hour: checkInHours,
         minute: checkInMinutes,
         second: 0,
         millisecond: 0,
       })
+      .utc()
       .toDate();
 
     // Create check-out datetime
@@ -510,39 +508,34 @@ const createManualAttendance = async (req: Request, res: Response) => {
       const [checkOutHours, checkOutMinutes] = checkOutTime
         .split(":")
         .map(Number);
-      const baseDate = moment(date).utc();
-
-      // If check-out time is less than check-in time, it's next day
-      if (
-        checkOutHours < checkInHours ||
-        (checkOutHours === checkInHours && checkOutMinutes < checkInMinutes)
-      ) {
-        baseDate.add(1, "day");
-      }
-
-      checkOutDateTime = baseDate
+      // Create base check-out time in UTC
+      checkOutDateTime = moment(date)
         .set({
           hour: checkOutHours,
           minute: checkOutMinutes,
           second: 0,
           millisecond: 0,
         })
-        .toDate();
+        .utc()
+
+      // Convert to Date object
+      checkOutDateTime = checkOutDateTime.toDate();
 
       // Verify check-out is after check-in
       if (checkOutDateTime <= checkInDateTime) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "attendance.Check_out_time_must_be_after_check_in",
-          StatusCodes.BAD_REQUEST
-        );
+        checkOutDateTime = moment(checkOutDateTime).add(1, "day").toDate();
+        // return prepareErrorResponse(
+        //   req,
+        //   res,
+        //   "attendance.Check_out_time_must_be_after_check_in",
+        //   StatusCodes.BAD_REQUEST
+        // );
       }
     }
 
     // Convert to start and end of day for scheduling check
-    const startOfDay = moment(date).utc().startOf("day").toDate();
-    const endOfDay = moment(date).utc().endOf("day").toDate();
+    const startOfDay = moment(date).startOf("day").utc().toDate();
+    const endOfDay = moment(date).endOf("day").utc().toDate();
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,
@@ -561,7 +554,6 @@ const createManualAttendance = async (req: Request, res: Response) => {
         StatusCodes.BAD_REQUEST
       );
     }
-
     // Check for time conflicts
     const { hasConflict } = await checkAttendanceTimeConflict(
       guardId,
@@ -602,7 +594,8 @@ const createManualAttendance = async (req: Request, res: Response) => {
       schedulingId,
       companyId,
       attendance._id,
-      startOfDay
+      startOfDay,
+      endOfDay
     );
 
     return prepareSuccessResponse(
@@ -754,13 +747,11 @@ const getAttendanceList = async (req: Request, res: Response) => {
     if (fromDate || toDate) {
       matchStage.checkIn = {};
       if (fromDate) {
-        const startDate = new Date(fromDate);
-        startDate.setHours(0, 0, 0, 0);
+        const startDate = moment(fromDate).startOf("day").utc().toDate();
         matchStage.checkIn.$gte = startDate;
       }
       if (toDate) {
-        const endDate = new Date(toDate);
-        endDate.setHours(23, 59, 59, 999);
+        const endDate = moment(toDate).endOf("day").utc().toDate();
         matchStage.checkIn.$lte = endDate;
       }
     }
@@ -993,13 +984,11 @@ const getGuardAttendanceList = async (req: Request, res: Response) => {
     if (fromDate || toDate) {
       matchStage.checkIn = {};
       if (fromDate) {
-        const startDate = new Date(fromDate);
-        startDate.setHours(0, 0, 0, 0);
+        const startDate = moment(fromDate).startOf("day").utc().toDate();
         matchStage.checkIn.$gte = startDate;
       }
       if (toDate) {
-        const endDate = new Date(toDate);
-        endDate.setHours(23, 59, 59, 999);
+        const endDate = moment(toDate).endOf("day").utc().toDate();
         matchStage.checkIn.$lte = endDate;
       }
     }
@@ -1195,21 +1184,19 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
     const toDate = req.query.toDate as string;
 
     // Default to last 30 days if no date range provided
-    const endDate = toDate ? new Date(toDate) : new Date();
+    const endDate = toDate
+      ? moment(toDate).endOf("day").utc().toDate()
+      : moment().endOf("day").utc().toDate();
     const startDate = fromDate
-      ? new Date(fromDate)
-      : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    // Set time to start and end of day
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(23, 59, 59, 999);
+      ? moment(fromDate).startOf("day").utc().toDate()
+      : moment(endDate).subtract(30, "days").startOf("day").utc().toDate();
 
     // Generate array of dates
     const dates = [];
-    const currentDate = new Date(startDate);
-    while (currentDate <= endDate) {
-      dates.push(new Date(currentDate));
-      currentDate.setDate(currentDate.getDate() + 1);
+    const currentDate = moment(startDate);
+    while (currentDate.isBefore(endDate) || currentDate.isSame(endDate)) {
+      dates.push(currentDate.toDate());
+      currentDate.add(1, "day");
     }
 
     const pipeline: PipelineStage[] = [
@@ -1652,7 +1639,7 @@ export const deleteAttendance = async (req: Request, res: Response) => {
     await attendance.save();
 
     // Get the start of day for the attendance date
-    const startOfDay = moment(attendance.checkIn).utc().startOf('day').toDate();
+    const startOfDay = moment(attendance.checkIn).startOf("day").utc().toDate();
 
     // Update daily attendance minutes after marking attendance as deleted
     await updateDailyAttendanceMinutesOnDelete(attendance, startOfDay);

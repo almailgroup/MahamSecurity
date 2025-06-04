@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
 import { objectIdValidator } from "../common/commonValidator";
-import moment from "moment";
-import { Attendance } from "../../../models/attendanceModel";
 
 const checkInValidator = (req: Request) =>
   z.object({

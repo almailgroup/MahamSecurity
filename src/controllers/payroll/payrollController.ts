@@ -505,7 +505,7 @@ const getMonthlyAttendanceSummaryData = async (
                                         $in: [
                                           {
                                             $dateAdd: {
-                                              startDate: new Date(startDate),
+                                              startDate: new Date(endDate),
                                               unit: "day",
                                               amount: "$$this",
                                             },
@@ -785,60 +785,60 @@ const getMonthlyAttendanceSummaryData = async (
       },
     },
 
-    {
-      $lookup: {
-        from: "taxes",
-        let: {
-          companyId: new mongoose.Types.ObjectId(companyId),
-          countryId: "$guard.countryId",
-        },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$company", "$$companyId"] },
-                  { $eq: ["$countryId", "$$countryId"] },
-                  { $eq: ["$isDeleted", 0] },
-                ],
-              },
-            },
-          },
-          {
-            $lookup: {
-              from: "countries",
-              localField: "countryId",
-              foreignField: "_id",
-              pipeline: [
-                {
-                  $project: {
-                    _id: 1,
-                    code: 1,
-                    name: 1,
-                    phoneCode: 1,
-                  },
-                },
-              ],
-              as: "country",
-            },
-          },
-          {
-            $unwind: { path: "$country", preserveNullAndEmptyArrays: true },
-          },
-          {
-            $project: {
-              _id: 1,
-              taxSlabs: 1,
-              country: 1,
-            },
-          },
-        ],
-        as: "taxSettings",
-      },
-    },
-    {
-      $unwind: { path: "$taxSettings", preserveNullAndEmptyArrays: true },
-    },
+    // {
+    //   $lookup: {
+    //     from: "taxes",
+    //     let: {
+    //       companyId: new mongoose.Types.ObjectId(companyId),
+    //       countryId: "$guard.countryId",
+    //     },
+    //     pipeline: [
+    //       {
+    //         $match: {
+    //           $expr: {
+    //             $and: [
+    //               { $eq: ["$company", "$$companyId"] },
+    //               { $eq: ["$countryId", "$$countryId"] },
+    //               { $eq: ["$isDeleted", 0] },
+    //             ],
+    //           },
+    //         },
+    //       },
+    //       {
+    //         $lookup: {
+    //           from: "countries",
+    //           localField: "countryId",
+    //           foreignField: "_id",
+    //           pipeline: [
+    //             {
+    //               $project: {
+    //                 _id: 1,
+    //                 code: 1,
+    //                 name: 1,
+    //                 phoneCode: 1,
+    //               },
+    //             },
+    //           ],
+    //           as: "country",
+    //         },
+    //       },
+    //       {
+    //         $unwind: { path: "$country", preserveNullAndEmptyArrays: true },
+    //       },
+    //       {
+    //         $project: {
+    //           _id: 1,
+    //           taxSlabs: 1,
+    //           country: 1,
+    //         },
+    //       },
+    //     ],
+    //     as: "taxSettings",
+    //   },
+    // },
+    // {
+    //   $unwind: { path: "$taxSettings", preserveNullAndEmptyArrays: true },
+    // },
 
     // Project final output
     {
@@ -848,7 +848,7 @@ const getMonthlyAttendanceSummaryData = async (
         summary: 1,
         payrollSetting: 1,
         payrollSummary: 1,
-        taxSettings: 1,
+        // taxSettings: 1,
         // dailyAttendances: {
         //   $map: {
         //     input: "$dailyAttendances",
@@ -1039,7 +1039,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
         (attendanceData.payrollSummary?.unpaidLeaveCut || 0) +
         (bonus || 0),
       status: 1, // Set as released
-      releasedAt: new Date(),
+      releasedAt: moment().utc().toDate(),
       releasedBy: req.user._id,
       bankDetails: {
         accountNumber:

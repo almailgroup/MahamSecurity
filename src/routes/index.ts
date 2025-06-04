@@ -23,6 +23,7 @@ import payrollRouter from "./payroll";
 import noteRoutes from "./note/noteRoutes";
 import taxSettingRouter from "./tax/taxSettingRouter";
 import taskRouter from "./task/taskRouter";
+import supportTicketRoutes from "./supportTicket/supportTicketRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -47,6 +48,7 @@ router.use('/holiday-setting', holidaySettingRouter)
 router.use('/sos', sosRoutes)
 router.use('/availability-setting',availabilitySettingRouter)
 router.use('/note', noteRoutes)
+router.use('/support', supportTicketRoutes)
 router.use('/payroll', payrollRouter)
 router.use('/tax', taxSettingRouter)
 router.use('/task',taskRouter)

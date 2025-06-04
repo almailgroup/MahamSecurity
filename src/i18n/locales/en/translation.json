@@ -793,6 +793,15 @@
   "sos": {
     "sos_send": "Alert sent successfully."
   },
+  "support": {
+    "Ticket_created_successfully": "Ticket created successfully.",
+    "Tickets_found": "Tickets fetched successfully.",
+    "Ticket_details_found": "Ticket details fetched successfully.",
+    "Ticket_not_found": "Ticket not found.",
+    "Invalid_ticket_id": "Invalid ticket id.",
+    "Message_send": "Message send successfully.",
+    "Ticket_closed_successfully": "Ticket closed successfully."
+  },
   "taxSetting": {
   "already_exists": "Tax setting already exists for this company and country.",
   "created_successfully": "Tax setting created successfully.",

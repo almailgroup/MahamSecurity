@@ -17,8 +17,8 @@ import moment from "moment";
 const generateDailyAttendanceRecords = async () => {
   try {
     // Get current date in UTC
-    const today = moment().utc().startOf("day").toDate();
-    const endOfDay = moment(today).utc().endOf("day").toDate();
+    const today = moment().startOf("day").utc().toDate();
+    const endOfDay = moment(today).endOf("day").utc().toDate();
     console.log("Generating attendance for UTC date:", today, endOfDay);
 
     // Get all active companies

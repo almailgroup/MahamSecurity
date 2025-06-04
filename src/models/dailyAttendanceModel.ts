@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { DailyAttendanceStatus, DailyAttendanceType } from "../utils/enum";
+import moment from "moment";
 
 interface IDailyAttendanceDocument extends Document {
   calculateAndUpdateHours(): Promise<void>;
@@ -126,15 +127,13 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       if (scheduling && scheduling.shiftId) {
         const shift = scheduling.shiftId;
         // Convert shift time strings to Date objects for the current day
-        const today = new Date(this.date);
+        const today = moment(this.date).utc().toDate();
         const [startHour, startMinute] = shift.startTime.split(':').map(Number);
         const [endHour, endMinute] = shift.endTime.split(':').map(Number);
 
-        const startTime = new Date(today);
-        startTime.setHours(startHour, startMinute, 0, 0);
+        const startTime = moment(today).set({hour: startHour, minute: startMinute, second: 0, millisecond: 0}).utc().toDate();
 
-        const endTime = new Date(today);
-        endTime.setHours(endHour, endMinute, 0, 0);
+        const endTime = moment(today).set({hour: endHour, minute: endMinute, second: 0, millisecond: 0}).utc().toDate();
 
         // If end time is before start time, it means the shift goes to next day
         if (endTime < startTime) {
