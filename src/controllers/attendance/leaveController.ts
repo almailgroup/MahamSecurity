@@ -369,6 +369,7 @@ const getLeaveList = async (req: Request, res: Response) => {
           foreignField: 'leave',
           as: 'documents',
           pipeline: [
+            { $match: { isDeleted: 0 } },
             {
               $project: {
                 name: 1,
