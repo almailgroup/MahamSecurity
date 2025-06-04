@@ -226,6 +226,7 @@ export const addGuardValidationSchema = (t: any) =>
       z.string({
         required_error: t("guard_module.name_required"),
       })
+        .trim()
         .min(2, { message: t("guard_module.name_min") })
         .max(50, { message: t("guard_module.name_max") }),
     ),
@@ -392,6 +393,7 @@ export const addGuardValidationSchema = (t: any) =>
       z.string({
         required_error: t("guard_module.notes_required"),
       })
+        .trim() 
         .min(2, { message: t("guard_module.notes_min") })
         .max(255, { message: t("guard_module.notes_max") })
     ),

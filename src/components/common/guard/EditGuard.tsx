@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo, useEffect } from "react";
+import { FC, useState, useMemo, useEffect, useCallback } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -28,6 +28,8 @@ const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 import Loading from "../loader";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
+
 import moment from "moment"
 
 
@@ -139,23 +141,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
-    useEffect(() => {
-        if (guardData) {
-
-            // Set dropdown IDs
-            if (guardData.countryId) {
-                setFieldValue("countryId", guardData.countryId)
-                setCountryId(guardData.countryId)
-            }
-
-            // Enable location field if address exists
-            if (guardData.fullAddress) {
-                setLocationFiledDisable(false)
-            }
-
-            setIsDataLoaded(true)
-        }
-    }, [guardData])
 
     const handleFromDateChange = (date: Date | undefined) => {
         // Fix: Handle undefined/cleared dates properly
@@ -222,7 +207,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 );
 
                 const filesToUpload = newFiles.map((item: any) => item.file);
-                console.log("filesToUpload",filesToUpload);
+                console.log("filesToUpload", filesToUpload);
 
                 if (filesToUpload.length > 0) {
                     try {
@@ -279,25 +264,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     })
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
-
-    useEffect(() => {
-        if (guardData && statesData && guardData.stateId && !values.stateId) {
-            setFieldValue("stateId", guardData.stateId)
-            setStateId(guardData.stateId)
-        }
-
-    }, [statesData, guardData, values.stateId])
-
-    // Separate effect for setting city when citiesData loads
-    useEffect(() => {
-        if (guardData && citiesData && guardData.cityId && !values.cityId) {
-            setFieldValue("cityId", guardData.cityId)
-        }
-    }, [citiesData, guardData, values.cityId])
-
-
-
-
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
             return await editGuardApi(data)
@@ -348,7 +314,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardTypeData, values.guardType, setFieldValue]);
 
-   
+
 
 
     useEffect(() => {
@@ -382,6 +348,116 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         const city = citiesData?.find((c: any) => c._id === cityId)
         return city?.name || ""
     }
+
+    const handleCountryChange = useCallback(
+        (value: string) => {
+            const countryName = getCountryName(value)
+            formik.setFieldValue("countryId", value)
+            formik.setFieldValue("country", countryName)
+            setCountryId(value)
+            formik.setFieldTouched("countryId", false)
+            formik.setFieldValue("stateId", "")
+            formik.setFieldValue("state", "")
+            formik.setFieldValue("cityId", "")
+            formik.setFieldValue("city", "")
+            setStateId("")
+        },
+        [formik.setFieldValue, setCountryId, setStateId],
+    )
+
+    // Memoize the country select component
+    const CountrySelect = useMemo(
+        () => (
+            <div>
+                <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                <Select value={formik.values.countryId} onValueChange={handleCountryChange} >
+                    <SelectTrigger className="input-class h-10 text-md">
+                        <SelectValue placeholder={t("site.select_country")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {countriesData?.map((country: any) => (
+                            <SelectItem key={country._id} value={country._id} className="text-md">
+                                {country.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+            </div>
+        ),
+        [formik.values.countryId, countriesData, handleCountryChange, t],
+    )
+
+    const handleStateChange = useCallback(
+        (value: string) => {
+            formik.setFieldValue("stateId", value)
+            formik.setFieldValue("state", getStateName(value))
+            setStateId(value)
+            formik.setFieldValue("cityId", "")
+            formik.setFieldValue("city", "")
+        },
+        [formik.setFieldValue, setStateId],
+    )
+
+    const StateSelect = useMemo(
+        () => (
+            <div>
+                <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                <Select value={formik.values.stateId} onValueChange={handleStateChange} disabled={!countryId || stateFetching}>
+                    <SelectTrigger className="input-class h-10 text-md">
+                        <SelectValue placeholder={t("site.select_state")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {statesData && statesData.length > 0 ? (
+                            statesData?.map((state: any) => (
+                                <SelectItem key={state._id} value={state._id} className="text-md">
+                                    {state.name}
+                                </SelectItem>
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_state_found")}</div>
+                        )}
+                    </SelectContent>
+                </Select>
+                <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+            </div>
+        ),
+        [formik.values.stateId, statesData, handleStateChange, t],
+    )
+
+    const handleCityChange = useCallback(
+        (value: string) => {
+            formik.setFieldValue("cityId", value)
+            formik.setFieldValue("city", getCityName(value))
+        },
+        [formik.setFieldValue],
+    )
+
+    const CitySelect = useMemo(
+        () => (
+            <div>
+                <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                <Select value={formik.values.cityId} onValueChange={handleCityChange} disabled={!stateId || cityFetching}>
+                    <SelectTrigger className="input-class h-10 text-md">
+                        <SelectValue placeholder={t("site.select_city")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {citiesData && citiesData.length > 0 ? (
+                            citiesData?.map((city: any) => (
+                                <SelectItem key={city._id} value={city._id} className="text-md">
+                                    {city.name}
+                                </SelectItem>
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_city_found")}</div>
+                        )}
+                    </SelectContent>
+                </Select>
+                <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+            </div>
+        ),
+        [formik.values.cityId, citiesData, handleCityChange, t],
+    )
 
     useEffect(() => {
         if (guardData) {
@@ -615,13 +691,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             />
                                         </div>
 
-                                        {/* Password */}
-                                        {/* <div>
-                                    <label htmlFor="password" className="block text-sm">{t("guard_module.password")}</label>
-                                    <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
-                                    <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
-
                                         <div>
                                             <label htmlFor="gender" className="block text-sm font-medium">
                                                 {t("guard_module.gender")}
@@ -656,26 +725,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            {/* <InputIcon
-                                        name="dateOfBirth"
-                                        type="date"
-                                        value={formatDateForInput(values.dateOfBirth)} // format Date -> "YYYY-MM-DD"
-                                        onChange={(e) => {
-                                            const dateValue = e.target.value ? new Date(e.target.value) : null;
-                                            setFieldValue("dateOfBirth", dateValue); // save as Date object
-                                        }}
-                                        onBlur={() => setFieldTouched("joinDate", true)}
-                                        max={todayDate}
-                                        prefixIcon={<Calendar className="text-primary" />}
-                                        labelText={t("guard_module.date_of_birth")}
-                                        placeholder="Enter the date"
-                                        className="w-full"
-                                    /> */}
-
                                             <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
                                                 {t("guard_module.date_of_birth")}
                                             </label>
-                                            <SingleDatePicker
+                                            <AdvanceDatePicker
                                                 date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder="dd/mm/yyyy"
@@ -702,13 +755,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <Input id="weight" type="number" placeholder={t("guard_module.enter_weight")} {...getFieldProps("weight")} onChange={(e) => setFieldValue("weight", e.target.value)} />
                                             <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
-
-                                        {/* Language */}
-                                        {/* <div>
-                                    <label htmlFor="language" className="block text-sm">{t("guard_module.language")}</label>
-                                    <Input id="language" type="text" placeholder={t("guard_module.enter_language")} {...getFieldProps("language")} />
-                                    <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
 
                                         <div>
                                             <label htmlFor="guardType" className="block text-sm font-medium">
@@ -747,26 +793,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            {/* <InputIcon
-                                                name="joinDate"
-                                                type="date"
-                                                value={formatDateForInput(values.joinDate)} // format Date -> "YYYY-MM-DD"
-                                                onChange={(e) => {
-                                                    const dateValue = e.target.value ? new Date(e.target.value) : null;
-                                                    setFieldValue("joinDate", dateValue); // save as Date object
-                                                }}
-                                                onBlur={() => setFieldTouched("joinDate", true)}
-                                                min={todayDate}
-                                                prefixIcon={<Calendar className="text-primary" />}
-                                                labelText="Join Date"
-                                                placeholder="Enter the date"
-                                                className="w-full"
-                                            /> */}
-
                                             <label htmlFor="package" className="block text-md">
                                                 {t("guard_module.join_date")}
                                             </label>
-                                            <SingleDatePicker
+                                            <AdvanceDatePicker
                                                 date={values.joinDate ? new Date(values.joinDate) : undefined}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder="dd/mm/yyyy"
@@ -781,7 +811,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 className="text-red-500 text-sm mt-1"
                                             />
                                         </div>
-
 
                                         {/* Location */}
                                         <div>
@@ -807,94 +836,18 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Country */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.country")}</label>
-                                            <Select
-                                                value={getFieldProps("countryId").value}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("countryId", value)
-                                                    setFieldTouched("countryId", false);
-                                                    setFieldValue("country", getCountryName(value)) // Set country name
-                                                    setCountryId(value)
-                                                    setFieldValue("stateId", "")
-                                                    setFieldValue("state", "") // Clear state name
-                                                    setFieldValue("cityId", "")
-                                                    setFieldValue("city", "") // Clear city name
-                                                    setStateId(undefined)
-                                                }}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("site.select_country")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {countriesData?.map((country: any) => (
-                                                        <SelectItem key={country._id} value={country._id} className="text-md">
-                                                            {country.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="countryId" component="p" className="text-red-600 text-md mt-1" />
+                                            {CountrySelect}
                                         </div>
 
                                         {/* State */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                                            <Select
-                                                value={getFieldProps("stateId").value}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("stateId", value)
-                                                    setFieldValue("state", getStateName(value)) // Set state name
-                                                    setStateId(value)
-                                                    setFieldValue("cityId", "")
-                                                    setFieldValue("city", "") // Clear city name
-                                                }}
-                                                disabled={!countryId || stateFetching}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("site.select_state")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {statesData?.map((state: any) => (
-                                                        <SelectItem key={state._id} value={state._id} className="text-md">
-                                                            {state.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+                                            {StateSelect}
                                         </div>
 
                                         {/* City */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                                            <Select
-                                                value={getFieldProps("cityId").value}
-                                                onValueChange={(value) => {
-                                                    setFieldValue("cityId", value)
-                                                    setFieldValue("city", getCityName(value)) // Set city name
-                                                }}
-                                                disabled={!stateId || cityFetching}
-                                            >
-                                                <SelectTrigger className="input-class h-10 text-md">
-                                                    <SelectValue placeholder={t("site.select_city")} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {citiesData?.map((city: any) => (
-                                                        <SelectItem key={city._id} value={city._id} className="text-md">
-                                                            {city.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                                            {CitySelect}
                                         </div>
-
-                                        {/* Zipcode */}
-                                        {/* <div>
-                                    <label htmlFor="zipcode" className="block text-sm">{t("guard_module.zipcode")}</label>
-                                    <Input id="zipcode" type="text" placeholder={t("guard_module.enter_zipcode")} {...getFieldProps("zipcode")} />
-                                    <ErrorMessage name="zipcode" component="span" className="pt-1 text-red-500 text-md" />
-                                </div> */}
 
                                         {/* Notes */}
                                         <div>
@@ -927,10 +880,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     </div>
                                                 ))}
                                             </div>
-
-
                                         </div>
-
                                     </div>
 
                                     {/* Submit Button */}
