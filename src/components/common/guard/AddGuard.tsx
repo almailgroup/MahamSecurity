@@ -23,7 +23,9 @@ import { InputIcon } from "@/components/ui/input-icon";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
-import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+// import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
+
 import moment from "moment"
 
 
@@ -547,7 +549,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
                                         {t("guard_module.date_of_birth")}
                                     </label>
-                                    <SingleDatePicker
+                                    <AdvanceDatePicker
                                         date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
                                         onDateChange={handleFromDateChange}
                                         placeholder="dd/mm/yyyy"
@@ -640,7 +642,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <label htmlFor="package" className="block text-md">
                                         {t("guard_module.join_date")}
                                     </label>
-                                    <SingleDatePicker
+                                    <AdvanceDatePicker
                                         date={values.joinDate ? new Date(values.joinDate) : undefined}
                                         onDateChange={handleJoinDateChange}
                                         placeholder="dd/mm/yyyy"
