@@ -1278,3 +1278,32 @@ export const payRollValidationSchema = (t: any) => {
     notes: z.string().optional(),
   });
 }
+
+
+export const applyLeaveValidationSchema = (t: any) =>
+  z.object({
+    guardId: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.guard_required") }),
+    leaveType: z
+      .string()
+      .trim()
+      .min(1, { message: t("leave.leave_type_required") }),
+    reason: z
+      .string()
+      .trim()
+      .min(5, { message: t("leave.rejectionReason_min") })
+      .max(500, { message: t("leave.rejectionReason_max") })
+      .refine((val) => val !== "", {
+        message: t("leave.rejectionReason_required"),
+      }),
+    fromDate: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.from_date_required") }),
+    toDate: z
+      .string()
+      .trim()
+      .min(1, { message: t("scheduling.to_date_required") }),
+  });

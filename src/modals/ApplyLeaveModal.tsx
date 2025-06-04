@@ -1,54 +1,43 @@
-import React, { useMemo, useState } from "react";
-import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { X, Loader2, Timer, CheckIcon, ChevronDownIcon } from "lucide-react";
-import clsx from "clsx";
-import DateItem from "@/pages/DateItem";
-import { Button } from "@/components/ui/button";
-import DatePicker from "react-datepicker";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
-import { useMutation, useQuery, useQueryClient } from "react-query";
-import { applyLeave, applyLeavePayload, LeavePayload } from "@/actions/leaveAction";
-import { createZodValidator, handleApiError } from "@/lib/validation";
-import { toast } from "react-toastify";
+"use client"
+
+import type React from "react"
+import { useEffect, useMemo, useState } from "react"
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react"
+import { X, Loader2, Timer } from "lucide-react"
+import DateItem, { type LeaveDate } from "../pages/DateItem"
+import { Button } from "@/components/ui/button"
+import { useMutation, useQuery, useQueryClient } from "react-query"
+import { applyLeave, type ApplyLeavePayload, type LeavePayload } from "@/actions/leaveAction"
+import { createZodValidator, handleApiError } from "@/lib/validation"
+import { toast } from "react-toastify"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { getGuardList } from "@/actions/authAction";
+import { getGuardList } from "@/actions/authAction"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getLeaveSetting } from "@/actions/profileAction";
-
-type LeaveType = "Paid" | "Unpaid" | "Floater" | "CompsOff";
-type LeaveOption = { type: LeaveType; available: number | string };
-type StaticDate = { date: string; isWeeklyOff?: string };
-
-const leaveTypes: LeaveOption[] = [
-    { type: "Paid", available: 5 },
-    { type: "Unpaid", available: "∞" },
-    { type: "Floater", available: 2 },
-    { type: "CompsOff", available: 1 },
-];
-
-const staticDates: StaticDate[] = [
-    { date: "2024-06-01", isWeeklyOff: "" },
-    { date: "2024-06-02", isWeeklyOff: "First Half" },
-    { date: "2024-06-03", isWeeklyOff: "" },
-];
+import { getLeaveSetting } from "@/actions/profileAction"
+import { Textarea } from "@/components/ui/textarea"
+import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
+import { format, eachDayOfInterval, isValid } from "date-fns"
+import { applyLeaveValidationSchema } from "@/validation/validations"
 
 type ApplyLeaveModalProps = {
     open: boolean
     close: () => void
     editData: LeavePayload | null
     t: (key: string) => string
-};
+}
 
 const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData, t }) => {
     const queryClient = useQueryClient()
-    const [loading, setLoading] = useState(false);
-    const [leaveType, setLeaveType] = useState<LeaveType>("Paid");
-    const [reason, setReason] = useState<string>("");
-    const [status, setStatus] = useState<"Fullday" | "Custom">("Fullday");
-    const [daysDifference, setDaysDifference] = useState<number>(3);
-    const [leaveData, setLeaveData] = useState<{ date: string; leaveType: string }[]>([]);
+    const [loading, setLoading] = useState(false)
+    const [status, setStatus] = useState<"Fullday" | "Custom">("Fullday")
+    const [daysDifference, setDaysDifference] = useState<number>(0)
+    const [leaveData, setLeaveData] = useState<LeaveDate[]>([])
     const [btnLoading, setBtnLoading] = useState(false)
-
+    const [selectedGuardId, setSelectedGuardId] = useState<string>("")
+    const [fromDate, setFromDate] = useState<Date | undefined>(undefined)
+    const [toDate, setToDate] = useState<Date | undefined>(undefined)
+    const [dateRange, setDateRange] = useState<string[]>([])
+    const [isInitialized, setIsInitialized] = useState(false)
 
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
@@ -62,24 +51,121 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         },
     )
 
+    useEffect(() => {
+        if (editData?.userId?._id) {
+            setSelectedGuardId(editData?.userId?._id)
+        }
+    }, [editData])
+
+    useEffect(() => {
+        if (guardData?._id && !editData) {
+            setSelectedGuardId(guardData?._id)
+        }
+    }, [guardData, editData])
+
     const { data: leaveSettingData, isFetching } = useQuery(
-        useMemo(() => ["getLeaveSettingData"], []),
+        useMemo(() => ["getLeaveSettingData", selectedGuardId], [selectedGuardId]),
         async () => {
-            const response = await getLeaveSetting({});
-            if (response?.status == 2) {
-                handleApiError(response)
+            if (selectedGuardId) {
+                const response = await getLeaveSetting({ guardId: selectedGuardId })
+                if (response?.status == 2) {
+                    handleApiError(response)
+                }
+                return response?.data
             }
-            return response?.data;
+            return null
         },
         {
-            enabled: true,
+            enabled: !!selectedGuardId,
             refetchOnWindowFocus: false,
-        }
-    );
+        },
+    )
 
+    // Initialize form with edit data - This should run first
+    useEffect(() => {
+        if (editData && open && !isInitialized) {
+            // Set form values from editData
+            setFieldValue("guardId", editData.userId?._id || "")
+            setFieldValue("leaveType", String(editData.leaveType || ""))
+            setFieldValue("reason", editData.reason || "")
+
+            if (editData.leaveDate && editData.leaveDate.length > 0) {
+                // Set leave data first
+                setLeaveData(editData.leaveDate)
+
+                // Set date range from leaveDate
+                const dates = editData.leaveDate.map((item) => item.date).sort()
+                const dateStrings = dates
+                setDateRange(dateStrings)
+
+                setFromDate(new Date(dates[0]))
+                setToDate(new Date(dates[dates.length - 1]))
+
+                // Determine if it's fullday or custom
+                const hasCustomDuration = editData.leaveDate.some((item) => item.durationType !== 3)
+                setStatus(hasCustomDuration ? "Custom" : "Fullday")
+
+                // Calculate days difference from editData
+                const totalDays = editData.leaveDate.reduce((total, item) => {
+                    if (item.durationType === 3) return total + 1
+                    if (item.durationType === 1 || item.durationType === 2) return total + 0.5
+                    return total
+                }, 0)
+                setDaysDifference(totalDays)
+            }
+
+            setIsInitialized(true)
+        } else if (!editData && open) {
+            // Reset for new leave application
+            setIsInitialized(false)
+        }
+    }, [editData, open, isInitialized])
+
+    // Generate date range when from and to dates change (only for new applications)
+    useEffect(() => {
+        if (!editData && fromDate && toDate && isValid(fromDate) && isValid(toDate)) {
+            if (fromDate <= toDate) {
+                const dates = eachDayOfInterval({ start: fromDate, end: toDate })
+                const dateStrings = dates.map((date) => format(date, "yyyy-MM-dd"))
+                setDateRange(dateStrings)
+
+                // If Full day mode, automatically set all dates to durationType 3
+                if (status === "Fullday") {
+                    const fullDayLeaveData = dateStrings.map((date) => ({
+                        date,
+                        durationType: 3,
+                    }))
+                    setLeaveData(fullDayLeaveData)
+                    setDaysDifference(dateStrings.length)
+                }
+            } else {
+                setDateRange([])
+                setLeaveData([])
+                setDaysDifference(0)
+            }
+        } else if (!editData) {
+            setDateRange([])
+            setLeaveData([])
+            setDaysDifference(0)
+        }
+    }, [fromDate, toDate, status, editData])
+
+    // Handle status change between Fullday and Custom (only for new applications or when user changes)
+    useEffect(() => {
+        if (!editData && dateRange.length > 0) {
+            if (status === "Fullday") {
+                const fullDayLeaveData = dateRange.map((date) => ({
+                    date,
+                    durationType: 3,
+                }))
+                setLeaveData(fullDayLeaveData)
+                setDaysDifference(dateRange.length)
+            }
+        }
+    }, [status, dateRange, editData])
 
     const { mutateAsync: applyLeaveApi } = useMutation(
-        async (data: applyLeavePayload) => {
+        async (data: ApplyLeavePayload) => {
             return await applyLeave(data)
         },
         {
@@ -101,22 +187,36 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         },
     )
 
+    const schema = applyLeaveValidationSchema(t)
     const formik = useFormik({
-        enableReinitialize: true,
+        enableReinitialize: false,
         initialValues: {
+            _id: editData?._id ?? "",
+            guardId: editData?.userId?._id || selectedGuardId || "",
+            leaveType: editData?.leaveType ? String(editData.leaveType) : "",
+            reason: editData?.reason || "",
+            leaveDate: leaveData,
 
+            fromDate: editData?.leaveDate?.[0]?.date || "",
+            toDate: editData?.leaveDate?.[editData.leaveDate.length - 1]?.date || "",
         },
         validateOnBlur: false,
-        // validate: createZodValidator(schema),
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true);
+            setBtnLoading(true)
             try {
-                // await applyLeaveApi(values);
+                const payload: any = {
+                    ...values,
+                    leaveType: Number(values.leaveType),
+                    leaveDate: leaveData,
+                    guardId: values.guardId || selectedGuardId,
+                }
+                await applyLeaveApi(payload)
             } catch (error) {
-                setBtnLoading(false);
+                setBtnLoading(false)
             }
         },
-    });
+    })
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik
 
@@ -124,6 +224,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         close()
         resetForm()
         setBtnLoading(false)
+        setFromDate(undefined)
+        setToDate(undefined)
+        setDateRange([])
+        setLeaveData([])
+        setDaysDifference(0)
+        setStatus("Fullday")
+        setIsInitialized(false)
     }
 
     return (
@@ -131,10 +238,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto bg-black/40">
                 <div className="flex min-h-full items-center justify-center p-4">
                     <DialogPanel className="w-full max-w-md rounded-xl bg-white dark:bg-sidebar backdrop-blur-2xl">
-                        <DialogTitle as="h3" className="text-base rounded-t-xl font-medium text-dark bg-forground px-4 py-2 flex justify-between border-b border-primary/50">
-                            <p className="text-xl text-primary font-semibold py-1 px-1">Apply Leave</p>
+                        <DialogTitle
+                            as="h3"
+                            className="text-base rounded-t-xl font-medium text-dark bg-forground px-4 py-2 flex justify-between border-b border-primary/50"
+                        >
+                            <p className="text-xl text-primary font-semibold py-1 px-1">{editData ? "Edit Leave" : "Apply Leave"}</p>
                             <Button
-                                onClick={close}
+                                onClick={handleClose}
                                 variant={"outline"}
                                 className="absolute right-4 top-4 mt-0 w-5 h-5 p-0 rounded-lg"
                             >
@@ -151,7 +261,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             </label>
                                             <Select
                                                 value={getFieldProps("guardId").value}
-                                                onValueChange={(value) => setFieldValue("guardId", value)}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("guardId", value)
+                                                    setSelectedGuardId(value)
+                                                }}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -173,159 +286,144 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
-                                        <div className="w-full flex items-center justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4  border rounded-lg p-2 mb-2.5">
+                                        <div className="w-full flex items-center justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4 border rounded-lg p-2 mb-2.5">
                                             <div className="flex items-start flex-col">
                                                 <label className="text-sm text-gray-500 mb-1">From</label>
-                                                <DatePicker
-                                                    selected={new Date("2024-06-01")}
-                                                    onChange={() => { }}
-                                                    placeholderText="Select Date"
-                                                    dateFormat="dd MMM yyyy"
-                                                    className="w-full text-sm focus:outline-none border p-1 rounded dark:bg-sidebar"
+                                                <SingleDatePicker
+                                                    date={fromDate}
+                                                    onDateChange={(value) => {
+                                                        setFromDate(value)
+                                                        // Update form field with string value
+                                                        setFieldValue("fromDate", value ? format(value, "yyyy-MM-dd") : "")
+                                                        // Trigger validation
+                                                        setFieldTouched("fromDate", true)
+                                                    }}
+                                                    placeholder={t("leave.select_date")}
                                                 />
+                                                <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                             </div>
-                                            <p className="bg-[#EAECF0] dark:bg-primary/60 text-xs py-1 px-1.5 rounded-md inline-block flex-shrink-0">{daysDifference} days</p>
+                                            <p className="bg-[#EAECF0] dark:bg-primary/60 text-xs py-1 px-1.5 rounded-md inline-block flex-shrink-0">
+                                                {daysDifference} days
+                                            </p>
                                             <div className="flex items-end flex-col">
                                                 <label className="text-sm text-gray-500 mb-1">To</label>
-                                                <DatePicker
-                                                    selected={new Date("2024-06-03")}
-                                                    onChange={() => { }}
-                                                    placeholderText="Select Date"
-                                                    dateFormat="dd MMM yyyy"
-                                                    className="w-full text-end text-sm focus:outline-none border p-1 rounded dark:bg-sidebar"
+                                                <SingleDatePicker
+                                                    date={toDate}
+                                                    onDateChange={(value) => {
+                                                        setToDate(value)
+                                                        // Update form field with string value
+                                                        setFieldValue("toDate", value ? format(value, "yyyy-MM-dd") : "")
+                                                        // Trigger validation
+                                                        setFieldTouched("toDate", true)
+                                                    }}
+                                                    placeholder={t("leave.select_date")}
+                                                    minDate={fromDate}
                                                 />
+                                                <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
                                             </div>
                                         </div>
-
 
                                         <div className="mb-3">
-                                            <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                                {/* {t("scheduling.guard")} */}
-                                                Select type of leave you want to apply
+                                            <label htmlFor="leaveType" className="block text-sm font-medium mb-1">
+                                                {t("leave.leave_type_title")}
                                             </label>
                                             <Select
-                                                value={getFieldProps("guardId").value}
-                                                onValueChange={(value) => setFieldValue("guardId", value)}
+                                                value={String(getFieldProps("leaveType").value)}
+                                                onValueChange={(value) => {
+                                                    setFieldValue("leaveType", value)
+                                                    setFieldTouched("leaveType", true)
+                                                }}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
-                                                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                                                    <SelectValue placeholder={t("leave.select_leave_type")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {guardData && guardData.length > 0 ? (
-                                                        guardData.map((guard: any) => (
-                                                            <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                                {guard.name}
-                                                            </SelectItem>
-                                                        ))
-                                                    ) : (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_guards_found")}
-                                                        </div>
-                                                    )}
+                                                    <SelectItem value="1" disabled={leaveSettingData?.remaining?.annualPaidLeave === 0}>
+                                                        Paid (
+                                                        {leaveSettingData?.remaining?.annualPaidLeave === 0
+                                                            ? "Not available"
+                                                            : `${leaveSettingData?.remaining?.annualPaidLeave} days available`}
+                                                        )
+                                                    </SelectItem>
+
+                                                    <SelectItem value="2">Unpaid (∞ days available)</SelectItem>
+
+                                                    <SelectItem value="3" disabled={leaveSettingData?.remaining?.annualCompOffsLeave === 0}>
+                                                        Comps-Off (
+                                                        {leaveSettingData?.remaining?.annualCompOffsLeave === 0
+                                                            ? "Not available"
+                                                            : `${leaveSettingData?.remaining?.annualCompOffsLeave} days available`}
+                                                        )
+                                                    </SelectItem>
+
+                                                    <SelectItem value="4" disabled={leaveSettingData?.remaining?.annualFloaterLeave === 0}>
+                                                        Floater (
+                                                        {leaveSettingData?.remaining?.annualFloaterLeave === 0
+                                                            ? "Not available"
+                                                            : `${leaveSettingData?.remaining?.annualFloaterLeave} days available`}
+                                                        )
+                                                    </SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                                            <ErrorMessage name="leaveType" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
-
-                                        <div className="mb-2.5">
-                                            <div className="relative">
-                                                <Listbox value={leaveType} onChange={setLeaveType}>
-                                                    <div className="relative">
-                                                        <ListboxButton
-                                                            className={clsx(
-                                                                "block w-full rounded-lg bg-[#FBFBFF] dark:bg-secondary text-left text-sm border py-3.5 px-4 focus:outline-none"
-                                                            )}
-                                                        >
-                                                            {leaveType
-                                                                ? `${leaveType} (${leaveTypes.find(t => t.type === leaveType)?.available} days available)`
-                                                                : <span className="text-gray-400">Select Leave Type</span>
-                                                            }
-                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2">
-                                                                <ChevronDownIcon className="size-4" />
-                                                            </span>
-                                                        </ListboxButton>
-                                                        <ListboxOptions className="absolute z-10 w-full mt-1 rounded-lg bg-white dark:bg-secondary shadow-lg border border-gray-200 dark:border-gray-700 max-h-40 overflow-auto p-1.5">
-                                                            {leaveTypes.map((type) => (
-                                                                <ListboxOption
-                                                                    key={type.type}
-                                                                    value={type.type}
-                                                                    className="group my-0.5 text-dark dark:bg-sidebar flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-dark/5"
-                                                                >
-                                                                    <div className="flex items-center gap-1.5">
-                                                                        <div className="text-xs font-medium">{type.type}</div>
-                                                                        <div className="text-xs text-gray-500">({type.available} days available)</div>
-                                                                    </div>
-                                                                    <CheckIcon className="invisible size-4 group-data-[selected]:visible" />
-                                                                </ListboxOption>
-                                                            ))}
-                                                        </ListboxOptions>
-                                                    </div>
-                                                </Listbox>
-                                            </div>
-                                        </div>
-
 
                                         <div className="mb-2.5">
                                             <div className="bg-[#EAECF0] dark:bg-secondary rounded-md inline-flex gap-1 p-1">
                                                 <Button
                                                     type="button"
-                                                    className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Fullday" ? "bg-white dark:bg-primary/60 dark:text-white" : "bg-transparent"}`}
+                                                    className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Fullday" ? "bg-primary/50 dark:bg-primary/60 dark:text-white" : "bg-transparent"}`}
                                                     onClick={() => setStatus("Fullday")}
                                                 >
                                                     Full days
                                                 </Button>
                                                 <Button
                                                     type="button"
-                                                    className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Custom" ? "bg-white dark:bg-primary/60 dark:text-white" : "bg-transparent"}`}
+                                                    className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Custom" ? "bg-primary/50 dark:bg-primary/60 dark:text-white" : "bg-transparent"}`}
                                                     onClick={() => setStatus("Custom")}
                                                 >
                                                     Custom
                                                 </Button>
                                             </div>
                                             <div className="mt-1.5">
-                                                {/* {status === "Custom" && (
+                                                {status === "Custom" && dateRange.length > 0 && (
                                                     <DateItem
-                                                        dates={staticDates}
+                                                        dates={dateRange}
+                                                        leaveData={leaveData}
                                                         setLeaveData={setLeaveData}
                                                         setDaysDifference={setDaysDifference}
+                                                        editData={editData?.leaveDate || null}
+                                                        isEditMode={!!editData}
                                                     />
-                                                )} */}
+                                                )}
                                                 <div className="flex items-center gap-1 pt-1.5">
                                                     <span>
                                                         <Timer className="h-5 w-5 text-gray-500" />
                                                     </span>
-                                                    <p className="text-sm text-gray-500">
-                                                        You are requesting for {daysDifference} days of leave
-                                                    </p>
+                                                    <p className="text-sm text-gray-500">You are requesting for {daysDifference} days of leave</p>
                                                 </div>
                                             </div>
                                         </div>
 
-
                                         <div className="mb-3">
-                                            <textarea
-                                                rows={3}
-                                                placeholder="Reason for Leave"
-                                                className="block w-full rounded-md border px-4 py-3.5 text-sm bg-[#FBFBFF] dark:bg-secondary focus:outline-none"
-                                                value={reason}
-                                                onChange={e => setReason(e.target.value)}
+                                            <Textarea
+                                                id="reason"
+                                                placeholder={t("leave.enter_reasons")}
+                                                rows={4}
+                                                {...getFieldProps("reason")}
+                                                className="w-full p-2 border border-border rounded-md"
                                             />
+                                            <ErrorMessage name="reason" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
-
-
                                     </div>
+
                                     {/* Action Buttons */}
                                     <div className="px-4 py-2 border-t border-primary/50 flex items-center justify-end gap-2">
-                                        <Button
-                                            size={'sm'}
-                                            variant="outline"
-                                            type="button"
-                                            onClick={handleClose}
-                                        >
+                                        <Button size={"sm"} variant="outline" type="button" onClick={handleClose}>
                                             Cancel
                                         </Button>
-                                        <Button type="submit" size={'sm'}>
-                                            {loading ? <Loader2 className="animate-spin" /> : "Apply Leave"}
+                                        <Button type="submit" size={"sm"} disabled={btnLoading}>
+                                            {btnLoading ? <Loader2 className="animate-spin" /> : editData ? "Update Leave" : "Apply Leave"}
                                         </Button>
                                     </div>
                                 </form>
@@ -335,7 +433,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                 </div>
             </div>
         </Dialog>
-    );
-};
+    )
+}
 
-export default ApplyLeaveModal;
+export default ApplyLeaveModal
