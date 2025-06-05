@@ -67,7 +67,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
         }).select("_id");
         const companyUserIds = companyUsers?.length != 0 ? companyUsers.map((u) => u._id) : [];
 
-        searchQuery.userId = { $in: [...companyUserIds, userId] };
+        searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(userId)] };
         searchQuery.userType = {
             $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
         };
@@ -91,12 +91,12 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
 
         searchQuery = {
             $or: [
-                { userId: userId, userType: UserType.SITES },
+                { userId: new mongoose.Types.ObjectId(userId), userType: UserType.SITES },
                 ...guardDateConditions,
             ],
         };
     } else if ([UserType.GUARD].includes(userType)) {
-        searchQuery.userId = { $in: [userId] };
+        searchQuery.userId = { $in: [new mongoose.Types.ObjectId(userId)] };
         searchQuery.userType = { $in: [UserType.GUARD] };
     }
 
@@ -109,15 +109,17 @@ async function listOfTicket(req: Request, res: Response) {
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const filterUserType = req.query.userType as string;
+        const status = req.query.status as string;
         const skip = (page - 1) * limit;
         const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
 
         if (filterUserType) {
-            console.log(filterUserType, searchQuery);
-
-            searchQuery.userType = { $in: [+filterUserType] };
+            const userTypeArray = filterUserType?.split(",");
+            searchQuery.userType = { $in: userTypeArray?.map((type) => +type) };
         }
-        console.log(searchQuery);
+        if (status) {
+            searchQuery.status = { $in: [+status] };
+        }
         if (Object.keys(searchQuery).length === 0) {
             return preparePaginationResponse(
                 StatusCodes.OK,
@@ -130,7 +132,21 @@ async function listOfTicket(req: Request, res: Response) {
 
         const pipeline: PipelineStage[] = [
             {
-                $sort: { createdAt: -1 },
+                $addFields: {
+                    statusOrder: {
+                        $switch: {
+                            branches: [
+                                { case: { $eq: ["$status", SupportTicketStatus.OPEN] }, then: 0 }, // OPEN
+                                { case: { $eq: ["$status", SupportTicketStatus.RESPONSE] }, then: 1 }, // RESPONSE
+                                { case: { $eq: ["$status", SupportTicketStatus.CLOSE] }, then: 2 }, // CLOSE
+                            ],
+                            default: 3,
+                        },
+                    },
+                },
+            },
+            {
+                $sort: { statusOrder: 1, createdAt: -1 },
             },
             {
                 $match: searchQuery,
