@@ -393,7 +393,7 @@ export const addGuardValidationSchema = (t: any) =>
       z.string({
         required_error: t("guard_module.notes_required"),
       })
-        .trim() 
+        .trim()
         .min(2, { message: t("guard_module.notes_min") })
         .max(255, { message: t("guard_module.notes_max") })
     ),
@@ -1306,4 +1306,64 @@ export const applyLeaveValidationSchema = (t: any) =>
       .string()
       .trim()
       .min(1, { message: t("scheduling.to_date_required") }),
+  });
+
+
+export const taskAddValidationSchema = (t: any) =>
+  z.object({
+     guardId: z
+      .string()
+      .trim()
+      .min(1, { message: t("task.guard_required") }),
+    // guardId: z
+    //   .string({
+    //     required_error: t("task.guard_required"),
+    //   })
+    //   .min(1, t("task.guard_required"))
+    //   .refine((val) => /^[a-f\d]{24}$/i.test(val), {
+    //     message: t("task.guard_invalid"),
+    //   }),
+    title: z // Fixed typo from "ttile" to "title"
+      .string()
+      .min(1, t("task.title_required"))
+      .max(255, t("task.title_max")),
+    startDate: z
+      .string()
+      .min(1, t("task.start_date_required"))
+      .refine((dateString) => {
+        if (!dateString) return true;
+        const date = new Date(dateString);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // start of today
+        return date >= today;
+      }, {
+        message: t("task.start_date_cannot_be_past"),
+      }),
+    endDate: z
+      .string()
+      .min(1, t("task.end_date_required"))
+      .refine((dateString) => {
+        if (!dateString) return true;
+        const date = new Date(dateString);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return date >= today;
+      }, {
+        message: t("task.end_date_cannot_be_past"),
+      }),
+    // type: z.number().optional(),
+    // type: z.string().nonempty("Type is required"),
+
+    description: z.string().optional(),
+    taskDocument: z.array(z.any()).optional(),
+  }).refine((data) => {
+    if (data.startDate && data.endDate) {
+      const startDate = new Date(data.startDate);
+      const endDate = new Date(data.endDate);
+      return endDate > startDate;
+    }
+    return true;
+  }, {
+    message: t("task.end_date_must_be_after_start_date"),
+    path: ["endDate"],
   });
