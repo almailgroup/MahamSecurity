@@ -23,3 +23,21 @@ Map<String, dynamic> _$AttendanceRequestToJson(AttendanceRequest instance) =>
       if (instance.checkInTime case final value?) 'checkInTime': value,
       if (instance.checkOutTime case final value?) 'checkOutTime': value,
     };
+
+UpdateAttendanceRequest _$UpdateAttendanceRequestFromJson(
+        Map<String, dynamic> json) =>
+    UpdateAttendanceRequest(
+      type: (json['type'] as num?)?.toInt(),
+      attendanceId: json['attendanceId'] as String?,
+      date: json['date'] as String?,
+      time: json['time'] as String?,
+    );
+
+Map<String, dynamic> _$UpdateAttendanceRequestToJson(
+        UpdateAttendanceRequest instance) =>
+    <String, dynamic>{
+      if (instance.type case final value?) 'type': value,
+      if (instance.attendanceId case final value?) 'attendanceId': value,
+      if (instance.date case final value?) 'date': value,
+      if (instance.time case final value?) 'time': value,
+    };

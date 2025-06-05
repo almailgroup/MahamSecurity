@@ -51,6 +51,33 @@ base class AttendanceResponse extends BaseEntity {
   factory AttendanceResponse.fromJson(Map<String, dynamic> json) => _$AttendanceResponseFromJson(json);
 
   Map<String, dynamic> toJson() => _$AttendanceResponseToJson(this);
+
+  AttendanceResponse copyWith({
+    DateTime? date,
+    int? status,
+    int? type,
+    int? grossMinutes,
+    int? effectiveMinutes,
+    Guard? guard,
+    List<Attendance>? attendances,
+    Holiday? holiday,
+    Schedule? schedule,
+    Site? site,
+  }) {
+    return AttendanceResponse(
+      id: id,
+      date: date ?? this.date,
+      status: status ?? this.status,
+      type: type ?? this.type,
+      grossMinutes: grossMinutes ?? this.grossMinutes,
+      effectiveMinutes: effectiveMinutes ?? this.effectiveMinutes,
+      guard: guard ?? this.guard,
+      attendances: attendances ?? this.attendances,
+      holiday: holiday ?? this.holiday,
+      schedule: schedule ?? this.schedule,
+      site: site ?? this.site,
+    );
+  }
 }
 
 @JsonSerializable(includeIfNull: false)
@@ -89,6 +116,27 @@ base class Attendance extends BaseEntity {
   factory Attendance.fromJson(Map<String, dynamic> json) => _$AttendanceFromJson(json);
 
   Map<String, dynamic> toJson() => _$AttendanceToJson(this);
+
+  Attendance copyWith({
+    DateTime? checkIn,
+    DateTime? checkOut,
+    bool? autoCheckedOut,
+    bool? manualCheckIn,
+    bool? manualCheckOut,
+    CheckLocation? checkInLocation,
+    CheckLocation? checkOutLocation,
+  }) {
+    return Attendance(
+      id: id,
+      checkIn: checkIn ?? this.checkIn,
+      checkOut: checkOut ?? this.checkOut,
+      autoCheckedOut: autoCheckedOut ?? this.autoCheckedOut,
+      manualCheckIn: manualCheckIn ?? this.manualCheckIn,
+      manualCheckOut: manualCheckOut ?? this.manualCheckOut,
+      checkInLocation: checkInLocation ?? this.checkInLocation,
+      checkOutLocation: checkOutLocation ?? this.checkOutLocation,
+    );
+  }
 }
 
 @JsonSerializable(includeIfNull: false)

@@ -20,3 +20,20 @@ class AttendanceRequest extends Equatable {
 
   Map<String, dynamic> toJson() => _$AttendanceRequestToJson(this);
 }
+
+@JsonSerializable(includeIfNull: false)
+class UpdateAttendanceRequest extends Equatable {
+  final int? type;
+  final String? attendanceId;
+  final String? date;
+  final String? time;
+
+  const UpdateAttendanceRequest({this.type, this.attendanceId, this.date, this.time});
+
+  @override
+  List<Object?> get props => [];
+
+  factory UpdateAttendanceRequest.fromJson(Map<String, dynamic> json) => _$UpdateAttendanceRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$UpdateAttendanceRequestToJson(this);
+}

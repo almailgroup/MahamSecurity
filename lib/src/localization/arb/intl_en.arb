@@ -423,5 +423,14 @@
   "areYouSureYouWantToCancelThisLeave": "Are you sure you want to cancel this leave?",
   "leaveStatus": "(name)",
   "approvedBy": "Approved by",
-  "cancelLeave": "Cancel Leave"
+  "cancelLeave": "Cancel Leave",
+  "attendanceUpdatedSuccessfully": "Attendance updated successfully.",
+  "attendanceDeletedSuccessfully": "Attendance deleted successfully.",
+  "missing": "MISSING",
+  "areYouSureYouWantToDeleteTime": "Are you sure you want to delete time?",
+  "pleaseSelectTime": "Please select {value}",
+  "noAttendanceDataFoundForThisMonth": "No attendance data found for this month.",
+  "arrival": "ARRIVAL",
+  "log": "LOG",
+  "timeLogs": "Time Logs"
 }

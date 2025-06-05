@@ -24,16 +24,21 @@ class LeaveData {
     this.allowed,
     this.remaining,
     this.useingLeave,
+    this.annualPaidLeave,
+    this.annualCompOffsLeave,
+    this.annualFloaterLeave,
   });
 
   final LeaveDataMetaData? allowed;
   final LeaveDataMetaData? remaining;
   final LeaveDataMetaData? useingLeave;
+  final double? annualPaidLeave;
+  final double? annualCompOffsLeave;
+  final double? annualFloaterLeave;
 
   factory LeaveData.fromJson(Map<String, dynamic> json) => _$LeaveDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$LeaveDataToJson(this);
-
 }
 
 @JsonSerializable()
@@ -53,5 +58,4 @@ class LeaveDataMetaData {
   factory LeaveDataMetaData.fromJson(Map<String, dynamic> json) => _$LeaveDataMetaDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$LeaveDataMetaDataToJson(this);
-
 }

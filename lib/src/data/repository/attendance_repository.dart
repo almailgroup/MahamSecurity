@@ -24,4 +24,22 @@ final class AttendanceRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
+  Future<bool> updateManualAttendance({required UpdateAttendanceRequest request}) async {
+    try {
+      await _apiClientService.updateManualAttendance(request);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> deleteManualAttendance({required String id}) async {
+    try {
+      await _apiClientService.deleteManualAttendance(id);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
 }

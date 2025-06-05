@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/services/network/response/attendance_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
-import 'package:security_saas/src/presentation/components/alert_message.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/widget/widget.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 
 class ViewAttendanceInfoArgs {
@@ -23,8 +22,10 @@ class ViewAttendanceInfoScreen extends StatelessWidget {
 
   void _onStatusChanged(BuildContext context, ViewAttendanceInfoState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: '');
-      context.pop(true);
+      showSuccessMessage(context: context, content: AppLocalizations.of(context).attendanceUpdatedSuccessfully);
+    }
+    if (state.deleteRecordStatus case ProgressStatusSuccess<bool>()) {
+      showSuccessMessage(context: context, content: AppLocalizations.of(context).attendanceDeletedSuccessfully);
     }
   }
 
@@ -33,11 +34,12 @@ class ViewAttendanceInfoScreen extends StatelessWidget {
     return BlocProvider(
       create:
           (context) => ViewAttendanceInfoBloc(
+            args: args,
             attendanceRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           ),
       child: BlocListener<ViewAttendanceInfoBloc, ViewAttendanceInfoState>(
-        listenWhen: (prev, curr) => prev.status != curr.status,
+        listenWhen: (prev, curr) => prev.status != curr.status || prev.deleteRecordStatus != curr.deleteRecordStatus,
         listener: _onStatusChanged,
         child: const _ViewAttendanceInfoScreen(),
       ),
@@ -56,6 +58,6 @@ class _ViewAttendanceInfoScreenState extends State<_ViewAttendanceInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
-    return Scaffold(appBar: CustomAppBar(title: l10n.viewAttendanceInfo), body: const SizedBox());
+    return Scaffold(appBar: CustomAppBar(title: l10n.viewAttendanceInfo), body: const AttendanceItemView());
   }
 }

@@ -3753,6 +3753,76 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Attendance updated successfully.`
+  String get attendanceUpdatedSuccessfully {
+    return Intl.message(
+      'Attendance updated successfully.',
+      name: 'attendanceUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Attendance deleted successfully.`
+  String get attendanceDeletedSuccessfully {
+    return Intl.message(
+      'Attendance deleted successfully.',
+      name: 'attendanceDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `MISSING`
+  String get missing {
+    return Intl.message('MISSING', name: 'missing', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to delete time?`
+  String get areYouSureYouWantToDeleteTime {
+    return Intl.message(
+      'Are you sure you want to delete time?',
+      name: 'areYouSureYouWantToDeleteTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please select {value}`
+  String pleaseSelectTime(Object value) {
+    return Intl.message(
+      'Please select $value',
+      name: 'pleaseSelectTime',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `No attendance data found for this month.`
+  String get noAttendanceDataFoundForThisMonth {
+    return Intl.message(
+      'No attendance data found for this month.',
+      name: 'noAttendanceDataFoundForThisMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `ARRIVAL`
+  String get arrival {
+    return Intl.message('ARRIVAL', name: 'arrival', desc: '', args: []);
+  }
+
+  /// `LOG`
+  String get log {
+    return Intl.message('LOG', name: 'log', desc: '', args: []);
+  }
+
+  /// `Time Logs`
+  String get timeLogs {
+    return Intl.message('Time Logs', name: 'timeLogs', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -53,18 +53,19 @@ class _LeaveSettingFormState extends State<LeaveSettingForm> {
     if (!mounted) return; // If not mounted, do nothing further
 
     if (data != null) {
-      _annualPaidLeaveDayController.text = data.allowed?.annualPaidLeave != null ? (data.allowed?.annualPaidLeave).toRound.toString() : '';
+      _annualPaidLeaveDayController.text =
+          data.annualPaidLeave != null ? (data.annualPaidLeave).toRound.toString() : '';
       _annualUnpaidLeaveDayController.text = '';
       _annualCompOffLeaveDayController.text =
-          data.allowed?.annualCompOffsLeave != null ? (data.allowed?.annualCompOffsLeave).toRound.toString() : '';
+          data.annualCompOffsLeave != null ? (data.annualCompOffsLeave).toRound.toString() : '';
       _annualFloaterLeaveDayController.text =
-          data.allowed?.annualFloaterLeave != null ? (data.allowed?.annualFloaterLeave).toRound.toString() : '';
+          data.annualFloaterLeave != null ? (data.annualFloaterLeave).toRound.toString() : '';
 
-      if (data.allowed?.annualPaidLeave != null) bloc.add(OnAnnualPaidLeaveChanged(_annualPaidLeaveDayController.text));
-      if (data.allowed?.annualCompOffsLeave != null) {
+      if (data.annualPaidLeave != null) bloc.add(OnAnnualPaidLeaveChanged(_annualPaidLeaveDayController.text));
+      if (data.annualCompOffsLeave != null) {
         bloc.add(OnAnnualCompOffLeaveChanged(_annualCompOffLeaveDayController.text));
       }
-      if (data.allowed?.annualFloaterLeave != null) bloc.add(OnAnnualFloaterLeaveChanged(_annualFloaterLeaveDayController.text));
+      if (data.annualFloaterLeave != null) bloc.add(OnAnnualFloaterLeaveChanged(_annualFloaterLeaveDayController.text));
     }
   }
 

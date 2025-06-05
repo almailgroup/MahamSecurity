@@ -1,12 +1,25 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_bloc.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_event.dart';
 
 void showAttendanceTimeLogDialog({
   required BuildContext context,
   required DateTime date,
+  required String startTime,
+  required String shiftName,
+  required String endTime,
   List<DateTime>? checkIn,
   List<DateTime>? checkOut,
 }) {
@@ -14,13 +27,13 @@ void showAttendanceTimeLogDialog({
     context: context,
     builder: (context) {
       return CustomAlertDialog(
-        title: 'Time Logs',
+        title: AppLocalizations.of(context).timeLogs,
         descriptionWidget: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const CommonDivider(paddingSize: Spacing.none),
             const Gap(Spacing.small),
-            const Text('Check-in'),
+            Text(context.localizations.checkin),
             const Gap(Spacing.small),
             ListView.separated(
               shrinkWrap: true,
@@ -56,7 +69,7 @@ void showAttendanceTimeLogDialog({
             ),
           ],
         ),
-        description: 'General Shift (${date.toLocalString('MMM d')})\n 9:00 AM - 11:00 AM',
+        description: '$shiftName Shift (${date.toLocalString('MMM d')})\n $startTime - $endTime',
       );
     },
   );
@@ -67,4 +80,232 @@ String formatMinutesToHourMinute(int totalMinutes) {
   final minutes = totalMinutes % 60;
   final minutesPadded = minutes.toString().padLeft(2, '0');
   return '${hours}h ${minutesPadded}m';
+}
+
+enum AutoAttendanceStatus {
+  present('Present', 1, Color(0x00fafcfa)),
+  absent('Absent', 2, Color(0x0fffffff)),
+  leave('Leave', 3, Color(0xfff3e6fc)),
+  holiday('Holiday', 4, Color(0xFFdefcea)),
+  cmpNotAvailable('CmpNotAvailable', 5, Color(0x0fffffff)),
+  schedule('Schedule', 6, Color(0x0fffffff));
+
+  final String? value;
+  final int? type;
+  final Color? color;
+
+  const AutoAttendanceStatus(this.value, this.type, this.color);
+}
+
+class SecurityAttendanceContainView extends StatelessWidget {
+  final List<String> monthList;
+  final List<GuardAttendanceData> attendanceList;
+  final int selectMonthTab;
+
+  const SecurityAttendanceContainView({
+    super.key,
+    required this.monthList,
+    required this.attendanceList,
+    required this.selectMonthTab,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    final l10n = context.localizations;
+    return Column(
+      children: [
+        const Gap(Spacing.large),
+        SizedBox(
+          height: 50,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: monthList.length,
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.normal),
+            itemBuilder: (context, index) {
+              final radius = RadiusValues.xSmall;
+              final isFirst = index == 0;
+              final isLast = index == monthList.length - 1;
+              final month = monthList[index];
+              final isSelected = selectMonthTab == index;
+              return InkWell(
+                onTap: () {
+                  context.read<SecurityAttendanceBloc>().add(ChangeMonthTab(tabIndex: index));
+
+                  DateTime now = DateTime.now();
+                  DateTime fromDate, toDate;
+
+                  if (index == 0) {
+                    toDate = now;
+                    fromDate = now.subtract(const Duration(days: 30));
+                  } else {
+                    DateTime selectedMonth = DateTime(now.year, now.month - index, 1);
+                    fromDate = selectedMonth;
+                    toDate = DateTime(selectedMonth.year, selectedMonth.month + 1, 0);
+                  }
+
+                  context.read<SecurityAttendanceBloc>().add(
+                    GuardAttendanceEvent(
+                      fromDate: fromDate.toLocalString('yyyy-MM-dd'),
+                      toDate: toDate.toLocalString('yyyy-MM-dd'),
+                    ),
+                  );
+                },
+
+                child: Container(
+                  width: 100,
+                  decoration: BoxDecoration(
+                    color: isSelected ? colorScheme.primary : Colors.transparent,
+                    border: Border.all(color: colorScheme.onSecondaryContainer),
+                    borderRadius: BorderRadius.only(
+                      topLeft: isFirst ? radius : Radius.zero,
+                      topRight: isLast ? radius : Radius.zero,
+                      bottomLeft: isFirst ? radius : Radius.zero,
+                      bottomRight: isLast ? radius : Radius.zero,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    month,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: isSelected ? colorScheme.onPrimary : colorScheme.primary,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const Gap(Spacing.large),
+        (attendanceList.isEmpty && !context.read<SecurityAttendanceBloc>().state.isLoading)
+            ? Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.xxLarge),
+                child: EmptyDataView(
+                  icon: LottieBuilder.asset(LottieFiles.attendance, height: 200, fit: BoxFit.cover),
+                  title: l10n.noAttendanceDataFoundForThisMonth,
+                ),
+              ),
+            )
+            : Expanded(
+              child: Scrollbar(
+                child: CustomScrollView(
+                  slivers: [
+                    const SliverGap(Spacing.large),
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
+                        color: colorScheme.onSecondaryContainer,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(child: Text(l10n.date)),
+                            const Flexible(child: Text('\t')),
+                            Expanded(child: Text(l10n.arrival)),
+                            Flexible(child: Text(l10n.log)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverList.separated(
+                      itemCount: attendanceList.length,
+                      itemBuilder: (context, index) {
+                        final attendanceModel = attendanceList[index];
+                        final attendanceStatus = AutoAttendanceStatus.values.firstWhereOrNull(
+                          (element) => element.type == attendanceModel.autoAttendanceStatus,
+                        );
+                        return Container(
+                          color: attendanceStatus?.color,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: Spacing.medium, right: Spacing.xSmall),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(child: Text((attendanceModel.date?.toLocalString('MMM d, E') ?? ''))),
+                                if (attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.holiday.type ||
+                                    attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.leave.type ||
+                                    attendanceModel.autoAttendanceStatus == AutoAttendanceStatus.absent.type) ...[
+                                  Expanded(
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      height: 45,
+                                      child: Text(attendanceStatus?.value ?? '', style: context.textTheme.bodyMedium),
+                                    ),
+                                  ),
+                                  const Expanded(child: SizedBox()),
+                                ] else ...[
+                                  Flexible(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        context.push(
+                                          '${context.currentPath}/location-provider',
+                                          extra: LocationArgs(
+                                            position:
+                                                attendanceModel
+                                                    .attendances
+                                                    ?.firstOrNull
+                                                    ?.checkInLocation
+                                                    ?.location
+                                                    ?.coordinates,
+                                            address:
+                                                attendanceModel
+                                                    .attendances
+                                                    ?.firstOrNull
+                                                    ?.checkInLocation
+                                                    ?.address
+                                                    ?.fullAddress,
+                                          ),
+                                        );
+                                      },
+                                      child: SvgImageFromAsset(
+                                        SvgIcons.icnLocation,
+                                        color: colorScheme.outline.applyOpacity(0.3),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(formatMinutesToHourMinute(attendanceList[index].effectiveMinutes ?? 0)),
+                                  ),
+                                  Flexible(
+                                    child: IconButton(
+                                      onPressed: () {
+                                        showAttendanceTimeLogDialog(
+                                          context: context,
+                                          date: attendanceModel.date ?? DateTime.now(),
+                                          checkIn:
+                                              attendanceList[index].attendances
+                                                  ?.map((e) => e.checkIn ?? DateTime.now())
+                                                  .toList(),
+                                          checkOut:
+                                              attendanceList[index].attendances
+                                                  ?.map((e) => e.checkOut ?? DateTime.now())
+                                                  .toList(),
+                                          startTime: convertTo12HourFormat(
+                                            attendanceList[index].shifting?.startTime ?? '',
+                                          ),
+                                          endTime: convertTo12HourFormat(attendanceList[index].shifting?.endTime ?? ''),
+                                          shiftName: attendanceList[index].shifting?.shiftName ?? '',
+                                        );
+                                      },
+                                      icon: const SvgImageFromAsset(SvgIcons.icnInfo),
+                                      visualDensity: VisualDensity.comfortable,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      separatorBuilder:
+                          (context, index) => Divider(color: colorScheme.surfaceContainerHigh.applyOpacity(0.5)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
 }

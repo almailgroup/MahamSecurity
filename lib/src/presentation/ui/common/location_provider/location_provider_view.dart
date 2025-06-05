@@ -43,6 +43,7 @@ class _LocationProviderViewState extends State<_LocationProviderView> {
             Log.debug('state.args?.position?.last==>${state.args?.position?.last}');
             return GoogleMap(
               myLocationEnabled: true,
+              zoomGesturesEnabled: true,
               markers: state.markers ?? {},
               zoomControlsEnabled: false,
               mapType: MapType.normal,

@@ -40,7 +40,7 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
             DrawerOptionEnum.leave,
             DrawerOptionEnum.visitor,
             DrawerOptionEnum.sos,
-            DrawerOptionEnum.instruction,
+            // DrawerOptionEnum.instruction,
             DrawerOptionEnum.payroll,
             DrawerOptionEnum.mark,
             // DrawerOptionEnum.shift,

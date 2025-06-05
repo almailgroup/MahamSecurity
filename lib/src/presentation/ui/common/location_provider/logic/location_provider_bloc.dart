@@ -17,25 +17,21 @@ base class LocationProviderBloc extends BaseBloc<LocationProviderEvent, Location
     emit(state.copyWith(mapController: event.controller));
   }
 
-  // Future<void> getCurrentLocation(OnGetCurrentLocation event, Emitter<LocationProviderState> emit) async {
-  //   Position position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings());
-  //   Set<Marker> markerSet = {};
-  //   markerSet.add(
-  //     Marker(
-  //       markerId: MarkerId('${position.longitude}, ${position.latitude}'),
-  //       position: LatLng(position.latitude, position.longitude),
-  //     ),
-  //   );
-  //   emit(state.copyWith(currentPosition: position, markers: markerSet));
-  // }
   Future<void> getCurrentLocation(OnGetCurrentLocation event, Emitter<LocationProviderState> emit) async {
     final lat = state.args?.position?.first;
     final lng = state.args?.position?.last;
 
     if (lat != null && lng != null) {
-      final marker = Marker(markerId: const MarkerId('selected_location'), position: LatLng(lat, lng));
+      Set<Marker> markerSet = {};
+      markerSet.add(
+            Marker(
+              markerId: MarkerId('$lng, $lat'),
+              position: LatLng(lat, lng),
+            ),
+          );
+      // final marker = Marker(markerId: const MarkerId('selected_location'), position: LatLng(lat, lng));
 
-      emit(state.copyWith(markers: {marker}));
+      emit(state.copyWith(markers: markerSet));
     }
   }
 }

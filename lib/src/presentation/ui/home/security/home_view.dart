@@ -160,33 +160,33 @@ class _HomeViewState extends State<_HomeView> {
                   child: Stack(
                     alignment: Alignment.topRight,
                     children: [
-                      // if (state.isCheckIn) ...[
-                      Material(
-                        borderRadius: ShapeBorderRadius.xxxLarge,
-                        type: MaterialType.transparency,
-                        child: InkWell(
+                      if (state.attendanceId.isNotEmpty) ...[
+                        Material(
                           borderRadius: ShapeBorderRadius.xxxLarge,
-                          splashColor: colorScheme.primary.applyOpacity(0.5),
-                          splashFactory: InkSplash.splashFactory,
-                          highlightColor: colorScheme.primary.applyOpacity(0.5),
-                          onTap:
-                              () => context.push(
-                                '${context.currentPath}/attendance-info',
-                                extra: AttendanceArgs(attendanceId: state.guardAttendanceId),
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            borderRadius: ShapeBorderRadius.xxxLarge,
+                            splashColor: colorScheme.primary.applyOpacity(0.5),
+                            splashFactory: InkSplash.splashFactory,
+                            highlightColor: colorScheme.primary.applyOpacity(0.5),
+                            onTap:
+                                () => context.push(
+                                  '${context.currentPath}/attendance-info',
+                                  extra: AttendanceArgs(attendanceId: state.guardAttendanceId),
+                                ),
+                            child: SizedBox(
+                              height: 25,
+                              width: 25,
+                              child: SvgImageFromAsset(
+                                SvgIcons.icnArrowForward,
+                                color: colorScheme.onPrimaryContainer,
+                                height: 20,
+                                fit: BoxFit.scaleDown,
                               ),
-                          child: SizedBox(
-                            height: 25,
-                            width: 25,
-                            child: SvgImageFromAsset(
-                              SvgIcons.icnArrowForward,
-                              color: colorScheme.onPrimaryContainer,
-                              height: 20,
-                              fit: BoxFit.scaleDown,
                             ),
                           ),
                         ),
-                      ),
-                      // ],
+                      ],
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

@@ -12,13 +12,13 @@ base class AttendanceInfoBloc extends BaseBloc<AttendanceInfoEvent, AttendanceIn
     required LoadingHandler loadingHandler,
     required this.id,
   }) : _guardRepository = guardRepository,
-       _loadingHandler = loadingHandler,
+       // _loadingHandler = loadingHandler,
        super(AttendanceInfoState(args: AttendanceArgs(attendanceId: id))) {
     on<GuardAttendanceInfoEvent>(getGuardAttendance);
   }
 
   final GuardRepository _guardRepository;
-  final LoadingHandler _loadingHandler;
+  // final LoadingHandler _loadingHandler;
   final String id;
 
   Future<void> getGuardAttendance(GuardAttendanceInfoEvent event, Emitter<AttendanceInfoState> emit) async {

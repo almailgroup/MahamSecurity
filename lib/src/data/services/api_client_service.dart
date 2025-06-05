@@ -461,8 +461,16 @@ class ApiClientService {
   }
 
   Future<List<AttendanceResponse>> companyAttendanceList(PaginationRequest request) async {
-    final response = await _dioClient.get<dynamic>('/attendance/daily-attendance/list', data: request.toJson());
+    final response = await _dioClient.get<dynamic>('/attendance/daily-attendance/list', queryParameters: request.toJson());
     return _parseResponseData(response, (responseData) => _parseList(responseData, AttendanceResponse.fromJson));
+  }
+
+  Future<void> updateManualAttendance(UpdateAttendanceRequest request) async {
+    await _dioClient.post<dynamic>('/attendance/manual/update', data: request.toJson());
+  }
+
+  Future<void> deleteManualAttendance(String id) async {
+    await _dioClient.delete<dynamic>('/attendance/delete_attendance', queryParameters: {'_id': id});
   }
 
   //endregion ---------------------------------------- attendance ----------------------------------------
@@ -474,7 +482,7 @@ class ApiClientService {
   }
 
   Future<List<NoteResponse>> getNotes(PaginationRequest request) async {
-    final response = await _dioClient.get<dynamic>('/note/get-notes', data: request.toJson());
+    final response = await _dioClient.get<dynamic>('/note/get-notes', queryParameters: request.toJson());
     return _parseResponseData(response, (responseData) => _parseList(responseData, NoteResponse.fromJson));
   }
 

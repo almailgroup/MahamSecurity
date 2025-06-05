@@ -153,8 +153,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
-        emit(state.copyWith(attendanceId: result.id));
-        emit(state.copyWith(status: const ProgressStatus.success(true)));
+        emit(state.copyWith(attendanceId: result.id, status: const ProgressStatus.success(true)));
       }
     } catch (error, stackTrace) {
       emit(state.copyWith(status: ProgressStatus.failed(error)));
@@ -340,6 +339,8 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   @override
   HomeState? fromJson(Map<String, dynamic> json) {
     return state.copyWith(
+      attendanceId: json['attendanceId'] as String?,
+      guardAttendanceId: json['guardAttendanceId'] as String?,
       isCheckIn: json['isCheckIn'] as bool?,
       checkInTime: json['checkInTime'] != null ? DateTime.fromMillisecondsSinceEpoch(json['checkInTime'] as int) : null,
       logsList:
@@ -350,6 +351,8 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   @override
   Map<String, dynamic>? toJson(HomeState state) {
     return {
+      'attendanceId':state.attendanceId,
+      'guardAttendanceId':state.guardAttendanceId,
       'isCheckIn': state.isCheckIn,
       'checkInTime': state.checkInTime?.millisecondsSinceEpoch,
       'logsList': state.logsList?.map((e) => e.millisecondsSinceEpoch).toList(),

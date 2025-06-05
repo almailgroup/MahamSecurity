@@ -4,18 +4,18 @@ import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dar
 
 final class AttendanceInfoState extends Equatable {
   final AttendanceArgs? args;
-  final GuardAttendanceData? guardAttendanceInfoList;
+  final GuardAttendanceData? guardAttendanceInfoData;
   final bool isLoading;
 
   @override
-  List<Object?> get props => [args, guardAttendanceInfoList, isLoading];
+  List<Object?> get props => [args, guardAttendanceInfoData, isLoading];
 
-  const AttendanceInfoState({this.args, this.guardAttendanceInfoList, this.isLoading = true});
+  const AttendanceInfoState({this.args, this.guardAttendanceInfoData, this.isLoading = true});
 
   AttendanceInfoState copyWith({AttendanceArgs? args, GuardAttendanceData? guardAttendanceInfoList, bool? isLoading}) {
     return AttendanceInfoState(
       args: args ?? this.args,
-      guardAttendanceInfoList: guardAttendanceInfoList ?? this.guardAttendanceInfoList,
+      guardAttendanceInfoData: guardAttendanceInfoList ?? guardAttendanceInfoData,
       isLoading: isLoading ?? this.isLoading,
     );
   }

@@ -41,11 +41,13 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m8(permissionName) =>
       "Der Zugriff auf ${permissionName} wurde dauerhaft deaktiviert. Bitte aktivieren Sie die Berechtigung ${permissionName} manuell in den Geräteeinstellungen.";
 
-  static String m9(seconds) => "${seconds} seconds";
+  static String m9(value) => "Please select ${value}";
 
-  static String m10(totalDays) => "Total Days: ${totalDays}";
+  static String m10(seconds) => "${seconds} seconds";
 
-  static String m11(version) => "v${version} verfügbar!";
+  static String m11(totalDays) => "Total Days: ${totalDays}";
+
+  static String m12(version) => "v${version} verfügbar!";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -151,12 +153,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "areYouSureYouWantToCancelThisLeave": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to cancel this leave?",
     ),
+    "areYouSureYouWantToDeleteTime": MessageLookupByLibrary.simpleMessage(
+      "Are you sure you want to delete time?",
+    ),
     "areYouSureYouWantToRejectTheLeaveIf": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to reject the leave? If so, please give a valid reason.",
     ),
+    "arrival": MessageLookupByLibrary.simpleMessage("ARRIVAL"),
     "assignGuard": MessageLookupByLibrary.simpleMessage("Assign Guard"),
     "attendance": MessageLookupByLibrary.simpleMessage("Attendance"),
+    "attendanceDeletedSuccessfully": MessageLookupByLibrary.simpleMessage(
+      "Attendance deleted successfully.",
+    ),
     "attendanceInfo": MessageLookupByLibrary.simpleMessage("Attendance Info"),
+    "attendanceUpdatedSuccessfully": MessageLookupByLibrary.simpleMessage(
+      "Attendance updated successfully.",
+    ),
     "availabilitySetting": MessageLookupByLibrary.simpleMessage(
       "Availability Setting",
     ),
@@ -459,6 +471,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "legal": MessageLookupByLibrary.simpleMessage("Legal"),
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "location": MessageLookupByLibrary.simpleMessage("Location"),
+    "log": MessageLookupByLibrary.simpleMessage("LOG"),
     "login": MessageLookupByLibrary.simpleMessage("Login"),
     "logout": MessageLookupByLibrary.simpleMessage("Logout"),
     "logoutDesc": MessageLookupByLibrary.simpleMessage(
@@ -472,8 +485,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Manual attendance created successfully.",
     ),
     "markOrNote": MessageLookupByLibrary.simpleMessage("Mark or Note"),
+    "missing": MessageLookupByLibrary.simpleMessage("MISSING"),
     "mobileNumber": MessageLookupByLibrary.simpleMessage("Mobile Number"),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
+    "noAttendanceDataFoundForThisMonth": MessageLookupByLibrary.simpleMessage(
+      "No attendance data found for this month.",
+    ),
     "noAttendanceListFound": MessageLookupByLibrary.simpleMessage(
       "No attendance list found!",
     ),
@@ -665,6 +682,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pleaseSelectStateFirst": MessageLookupByLibrary.simpleMessage(
       "Please select state first",
     ),
+    "pleaseSelectTime": m9,
     "pleaseSelectVehicleType": MessageLookupByLibrary.simpleMessage(
       "Please select vehicle type",
     ),
@@ -680,7 +698,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rejectionReason": MessageLookupByLibrary.simpleMessage("Rejection Reason"),
     "resendCodeLink": MessageLookupByLibrary.simpleMessage("Resend Code"),
     "resendIn": MessageLookupByLibrary.simpleMessage("Resend in "),
-    "resendTimer": m9,
+    "resendTimer": m10,
     "resetPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "Your new password must be unique from those previously used.",
     ),
@@ -791,6 +809,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "support": MessageLookupByLibrary.simpleMessage("Support"),
     "tasks": MessageLookupByLibrary.simpleMessage("Tasks & Reports"),
+    "timeLogs": MessageLookupByLibrary.simpleMessage("Time Logs"),
     "timeoutErrorMessage": MessageLookupByLibrary.simpleMessage(
       "Zeitüberschreitung bei der Anfrage! Bitte versuchen Sie es erneut.",
     ),
@@ -801,7 +820,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
       "Today Total Shift:",
     ),
-    "totalDays": m10,
+    "totalDays": m11,
     "totalHours": MessageLookupByLibrary.simpleMessage("Total Hours"),
     "tryAgainButtonLabel": MessageLookupByLibrary.simpleMessage(
       "Erneut versuchen",
@@ -829,7 +848,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateAvailableDescription": MessageLookupByLibrary.simpleMessage(
       "Wir haben viele neue Funktionen hinzugefügt und einige Fehler behoben, um Ihr Erlebnis zu verbessern.",
     ),
-    "updateAvailableTitle": m11,
+    "updateAvailableTitle": m12,
     "updateGuardType": MessageLookupByLibrary.simpleMessage(
       "Update Guard Type",
     ),

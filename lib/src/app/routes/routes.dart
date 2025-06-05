@@ -479,6 +479,16 @@ class AppRoutes with ChangeNotifier {
                 },
                 routes: [
                   GoRoute(
+                    path: 'location-provider',
+                    builder: (context, state) {
+                      LocationArgs? data;
+                      if (state.extra is LocationArgs?) {
+                        data = state.extra as LocationArgs?;
+                      }
+                      return LocationProviderView(args: data);
+                    },
+                  ),
+                  GoRoute(
                     path: 'attendance',
                     builder: (context, state) => const AttendanceView(),
                     routes: [

@@ -28,6 +28,7 @@ GuardAttendanceData _$GuardAttendanceDataFromJson(Map<String, dynamic> json) =>
       status: (json['status'] as num?)?.toInt(),
       type: (json['type'] as num?)?.toInt(),
       grossMinutes: (json['grossMinutes'] as num?)?.toInt(),
+      autoAttendanceStatus: (json['autoAttendanceStatus'] as num?)?.toInt(),
       effectiveMinutes: (json['effectiveMinutes'] as num?)?.toInt(),
       attendances: (json['attendances'] as List<dynamic>?)
           ?.map((e) => Attendance.fromJson(e as Map<String, dynamic>))
@@ -38,6 +39,12 @@ GuardAttendanceData _$GuardAttendanceDataFromJson(Map<String, dynamic> json) =>
       schedule: json['schedule'] == null
           ? null
           : Schedule.fromJson(json['schedule'] as Map<String, dynamic>),
+      site: json['site'] == null
+          ? null
+          : Site.fromJson(json['site'] as Map<String, dynamic>),
+      shifting: json['shifting'] == null
+          ? null
+          : Shifting.fromJson(json['shifting'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$GuardAttendanceDataToJson(
@@ -49,9 +56,12 @@ Map<String, dynamic> _$GuardAttendanceDataToJson(
       'type': instance.type,
       'grossMinutes': instance.grossMinutes,
       'effectiveMinutes': instance.effectiveMinutes,
+      'autoAttendanceStatus': instance.autoAttendanceStatus,
       'attendances': instance.attendances,
       'holiday': instance.holiday,
       'schedule': instance.schedule,
+      'site': instance.site,
+      'shifting': instance.shifting,
     };
 
 Attendance _$AttendanceFromJson(Map<String, dynamic> json) => Attendance(
@@ -148,4 +158,32 @@ Map<String, dynamic> _$ScheduleToJson(Schedule instance) => <String, dynamic>{
       '_id': instance.id,
       'fromDate': instance.fromDate?.toIso8601String(),
       'toDate': instance.toDate?.toIso8601String(),
+    };
+
+Site _$SiteFromJson(Map<String, dynamic> json) => Site(
+      id: json['_id'] as String?,
+      name: json['name'] as String?,
+      address: json['address'] == null
+          ? null
+          : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$SiteToJson(Site instance) => <String, dynamic>{
+      '_id': instance.id,
+      'name': instance.name,
+      'address': instance.address,
+    };
+
+Shifting _$ShiftingFromJson(Map<String, dynamic> json) => Shifting(
+      id: json['_id'] as String?,
+      shiftName: json['shiftName'] as String?,
+      startTime: json['startTime'] as String?,
+      endTime: json['endTime'] as String?,
+    );
+
+Map<String, dynamic> _$ShiftingToJson(Shifting instance) => <String, dynamic>{
+      '_id': instance.id,
+      'shiftName': instance.shiftName,
+      'startTime': instance.startTime,
+      'endTime': instance.endTime,
     };
