@@ -344,13 +344,13 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
 
               <div className="flex items-end gap-2">
                 {/* Create Attendance */}
-                <Button
+                {/* <Button
                   size="sm"
                   className="text-white hover:text-white shadow-none bg-primary"
                   onClick={() => handleCreateAttendanceData(attendanceList)}
                 >
                   {t("attendance.create_attendance")}
-                </Button>
+                </Button> */}
                 {/* 30 Days Button - Only show when current year is selected */}
                 {isCurrentYear && (
                   <Button

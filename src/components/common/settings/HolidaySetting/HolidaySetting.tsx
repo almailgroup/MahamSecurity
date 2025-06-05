@@ -54,7 +54,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             setSelectedDates(updatedDates)
         } else {
             if (dayKeyFormate <= today) {
-                toast.error("Cannot add past dates. You can only remove them if already selected");
+                toast.error(t("holiday.past_day_error"));
             } else {
                 setSelectedDay(day)
                 setIsHolidayModalOpen(true)
@@ -246,10 +246,10 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             }
             if (response?.data?.length != 0) {
                 const transformedObject = response?.data.map((item: any) => {
-                    const dateParts = item.date.split('-');
-                    const year = parseInt(dateParts[0]);
-                    const month = parseInt(dateParts[1]);
-                    const day = parseInt(dateParts[2]);
+                    const localDate = moment(item.date);
+                    const year = localDate.year();
+                    const month = localDate.month() + 1;
+                    const day = localDate.date();
 
                     return {
                         date: `${year}-${month}-${day}`,
@@ -287,8 +287,8 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                         <div className="">
                             <div className="max-w-6xl mx-auto">
                                 <div className="text-center mb-4">
-                                    <H2 className="">Holidays Calendar</H2>
-                                    <p className="text-gray-600 text-lg">Manage your holidays dates</p>
+                                    <H2 className="">{t("holiday.holidays_calendar")}</H2>
+                                    <p className="text-gray-600 text-lg">{t("holiday.manage_holidays")}</p>
                                 </div>
 
                                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -301,7 +301,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                             <H4 className="text-white">
                                                                 {MONTHS[currentMonth - 1]} {currentYear}
                                                             </H4>
-                                                            <p className="text-gray-300 mt-1">Select dates to mark as holiday</p>
+                                                            <p className="text-gray-300 mt-1">{t("holiday.marks_holidays")}</p>
                                                         </div>
                                                         <div className="flex flex-col items-end gap-2">
                                                             <div className="flex items-center space-x-3">
@@ -387,15 +387,15 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="flex items-center justify-center space-x-6 mt-4 pt-4 border-t border-gray-200">
                                                     <div className="flex items-center space-x-2">
                                                         <div className="w-4 h-4 bg-teal-500 rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">Today</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_today")}</span>
                                                     </div>
                                                     <div className="flex items-center space-x-2">
                                                         <div className="w-4 h-4 bg-primary rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">Unavailable</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_unavailable")}</span>
                                                     </div>
                                                     <div className="flex items-center space-x-2">
                                                         <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">Available</span>
+                                                        <span className="text-sm text-gray-600 dark:text-gray-300">{t("holiday.holiday_available")}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -406,7 +406,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                         <div className="bg-white dark:bg-white/5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-500">
                                             <div className="p-4 border-b border-gray-200">
                                                 <div className="flex items-center justify-between">
-                                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white/80">Selected Dates</h3>
+                                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white/80">{t("holiday.selected_dates")}</h3>
                                                     <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
                                                         {selectedDates.length}
                                                     </span>
@@ -417,8 +417,8 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                 {selectedDates.length === 0 ? (
                                                     <div className="text-center py-8">
                                                         <CalendarIcon className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                                                        <p className="text-gray-500 text-sm">No dates selected</p>
-                                                        <p className="text-gray-400 text-xs mt-1">Click on calendar to add dates</p>
+                                                        <p className="text-gray-500 text-sm">{t("holiday.no_dates_selected")}</p>
+                                                        <p className="text-gray-400 text-xs mt-1">{t("holiday.click_calendar")}</p>
                                                     </div>
                                                 ) : (
                                                     <div className="space-y-3 max-h-[420px] overflow-y-auto">
@@ -446,7 +446,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
                                         <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
-                                            {btnLoading ? <Loader /> : "Save Changes"}
+                                            {btnLoading ? <Loader /> : t("button.save_changes")}
                                         </Button>
                                     </div>
                                 </div>

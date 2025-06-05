@@ -546,5 +546,33 @@
     "end_date_required": "End date is required",
     "end_date_cannot_be_past": "End date cannot be in the past",
     "end_date_must_be_after_start_date": "End date must be after start date"
+  },
+  "holiday": {
+    "holidays_calendar": "Holidays Calendar",
+    "manage_holidays": "Manage your holidays dates",
+    "marks_holidays": "Select dates to mark as holiday",
+    "holiday_today": "Today",
+    "holiday_unavailable": "Unavailable",
+    "holiday_available": "Available",
+    "selected_dates": "Selected Dates",
+    "no_dates_selected": "No dates selected",
+    "click_calendar": "Click on calendar to add dates",
+    "add_holiday": "Add Holiday",
+    "holiday_title": "Holiday Title",
+    "past_day_error": "Cannot add past dates. You can only remove them if already selected"
+  },
+  "availability": {
+    "weekly_schedule": "Weekly Schedule",
+    "availability": "Availability",
+    "days": "days",
+    "days_selected": "days selected",
+    "days_off": "days off",
+    "mange_weekly_schedule": "Manage your weekly schedule"
+  },
+  "button": {
+    "cancel": "Cancel",
+    "add_leave": "Add Leave",
+    "save_changes": "Save Changes",
+    "save_availability": "Save Availability"
   }
 }

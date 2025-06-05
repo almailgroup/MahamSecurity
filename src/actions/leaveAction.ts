@@ -37,7 +37,7 @@ export interface LeavePayload {
     createdAt?: string;
     updatedAt?: string;
     leaveDate: LeaveDate[];
-    attachments?: string[];
+    documents?: string[];
 }
 
 export interface leaveListPayload {

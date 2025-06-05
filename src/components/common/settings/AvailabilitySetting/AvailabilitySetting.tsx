@@ -86,7 +86,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                     <CardContent>
                         <div className="max-w-lg mx-auto">
                             <div className="mb-4 text-center">
-                                <H2 className="">Weekly Schedule</H2>
+                                <H2 className="">{t("availability.weekly_schedule")}</H2>
                             </div>
 
                             <Card className="overflow-hidden shadow-xl border-solid bg-white/80 dark:bg-white/20">
@@ -98,12 +98,12 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                 <Calendar className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <CardTitle className="">Availability</CardTitle>
-                                                <p className="text-purple-100 text-sm">Manage your weekly schedule</p>
+                                                <CardTitle className="">{t("availability.availability")}</CardTitle>
+                                                <p className="text-purple-100 text-sm">{t("availability.mange_weekly_schedule")}</p>
                                             </div>
                                         </div>
                                         <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                                            {availableDays}/7 days
+                                            {availableDays}/7 {t("availability.days")}
                                         </Badge>
                                     </div>
                                 </CardHeader>
@@ -165,9 +165,9 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                     <div className="p-4 bg-primary-foreground/15 rounded-lg">
                                         <div className="flex items-center justify-between mb-4">
                                             <div className="text-sm text-gray-600 dark:text-gray-300">
-                                                <span className="font-medium">{availableDays} days selected</span>
+                                                <span className="font-medium">{availableDays} {t("availability.days_selected")}</span>
                                                 <span className="mx-2">•</span>
-                                                <span>{7 - availableDays} days off</span>
+                                                <span>{7 - availableDays} {t("availability.days_off")}</span>
                                             </div>
                                             <div className="flex gap-1">
                                                 {DAYS.map((day) => (
@@ -185,7 +185,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                             className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
                                             disabled={btnLoading}
                                         >
-                                            {btnLoading ? <Loader /> : "Save Availability"}
+                                            {btnLoading ? <Loader /> : t("button.save_availability")}
                                         </Button>
                                     </div>
                                 </CardContent>

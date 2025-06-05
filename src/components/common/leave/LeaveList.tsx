@@ -20,7 +20,7 @@ import DatePickerRange from "@/components/ui/DatePicker"
 import { approveRejectLeave, leaveList, LeavePayload } from "@/actions/leaveAction"
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 
-const leaveListPage = ({ t }: { t: (key: string) => string }) => {
+const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -167,19 +167,21 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
             header: t("leave.total_days"),
         },
         {
-            accessorKey: "startDate",
+            accessorKey: "leaveDate",
             header: t("leave.start_date"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value:any = getValue();
+                const startdate = value[0].date
+                return value ? moment(startdate).format("DD-MM-YYYY") : "-";
             },
         },
         {
-            accessorKey: "endDate",
+            accessorKey: "leaveDate",
             header: t("leave.end_date"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value:any = getValue();
+                const endDate = value[value?.length - 1]?.date;
+                return value ? moment(endDate).format("DD-MM-YYYY") : "-";
             },
         },
         {
@@ -333,4 +335,4 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     )
 }
 
-export default leaveListPage
+export default LeaveListPage

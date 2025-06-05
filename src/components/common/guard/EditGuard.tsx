@@ -67,9 +67,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [selectedImage, setSelectedImage] = useState<string | null>();
     const [uploadedImage, setUploadedImage] = useState("");
 
-
-
-
     type GuardDoc = {
         name: string;
         size: number;
@@ -77,7 +74,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         path: string;
         thumbnail: string | null;
     };
-
 
     // country list
     const listCountriesQueryKey: [string] = useMemo(() => ["list-countries"], [])
@@ -132,6 +128,30 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             const response = await getGuardByIdApi(guardId);
             if (response?.status == 2) {
                 handleApiError(response)
+            }
+            if (response?.data) {
+                console.log(response?.data);
+                const address = response?.data.address || {}
+                setFieldValue("address", address.fullAddress || "")
+                setFieldValue("city", address.city || "")
+                setFieldValue("state", address.state || "")
+                setFieldValue("country", address.country || "")
+                setFieldValue("gender", response?.data.guard.gender || "")
+                if (response?.data.countryId) {
+                    setFieldValue("countryId", response?.data.countryId)
+                    setCountryId(response?.data.countryId)
+                }
+                if (response?.data.stateId) {
+                    setFieldValue("stateId", response?.data.stateId)
+                    setStateId(response?.data.stateId)
+                }
+                if (response?.data.cityId) {
+                    setFieldValue("cityId", response?.data.cityId)
+                }
+                if (address.fullAddress) {
+                    setLocationFiledDisable(false)
+                }
+                setIsDataLoaded(true)
             }
             return response?.data
         },
@@ -370,7 +390,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.country")}</label>
-                <Select value={formik.values.countryId} onValueChange={handleCountryChange} >
+                <Select
+                    value={values?.countryId || guardData?.countryId || ""}
+                    onValueChange={handleCountryChange}
+                >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_country")} />
                     </SelectTrigger>
@@ -403,7 +426,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                <Select value={formik.values.stateId} onValueChange={handleStateChange} disabled={!countryId || stateFetching}>
+                <Select
+                    value={values?.stateId}
+                    onValueChange={handleStateChange}
+                    disabled={!countryId || stateFetching}
+                >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_state")} />
                     </SelectTrigger>
@@ -437,7 +464,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                <Select value={formik.values.cityId} onValueChange={handleCityChange} disabled={!stateId || cityFetching}>
+                <Select
+                    value={values?.cityId}
+                    onValueChange={handleCityChange}
+                    disabled={!stateId || cityFetching}
+                >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_city")} />
                     </SelectTrigger>
@@ -458,45 +489,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         ),
         [formik.values.cityId, citiesData, handleCityChange, t],
     )
-
-    useEffect(() => {
-        if (guardData) {
-            const site = guardData
-
-            // Handle address data structure
-            const address = site.address || {}
-            setFieldValue("address", address.fullAddress || "")
-            // setFieldValue("street", address.street || "")
-            setFieldValue("city", address.city || "")
-            setFieldValue("state", address.state || "")
-            setFieldValue("country", address.country || "")
-            setFieldValue("gender", site.guard.gender || "")
-
-
-            // }
-
-            // Set dropdown IDs
-            if (site.countryId) {
-                setFieldValue("countryId", site.countryId)
-                setCountryId(site.countryId)
-            }
-            if (guardData.stateId) {
-                setFieldValue("stateId", guardData.stateId)
-                setStateId(guardData.stateId)
-            }
-            if (guardData.cityId) {
-                setFieldValue("cityId", guardData.cityId)
-            }
-
-            // Enable location field if address exists
-            if (address.fullAddress) {
-                setLocationFiledDisable(false)
-            }
-
-            setIsDataLoaded(true)
-        }
-    }, [guardData])
-
 
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
@@ -634,8 +626,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
         formik.setFieldValue("guardDocument", updatedDocs);
     };
-
-
+    console.log(values);
     return (
         <>
             {countryFetching || isGuardDetailLoading ? (
@@ -679,7 +670,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <PhoneInput
                                                 field={{
                                                     name: "mobile",
-                                                    value: values.mobile,
+                                                    value: values.mobile || guardData?.mobile || "",
                                                     onChange: (value: string) => setFieldValue("mobile", value),
                                                     onBlur: () => setFieldTouched("mobile", true),
                                                 }}
@@ -695,9 +686,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <label htmlFor="gender" className="block text-sm font-medium">
                                                 {t("guard_module.gender")}
                                             </label>
-
                                             <Select
-                                                value={values.gender}
+                                                value={values.gender || guardData?.guard?.gender || ""}
                                                 onValueChange={(value) => {
                                                     setFieldValue("gender", value);
                                                 }}

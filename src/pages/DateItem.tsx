@@ -3,6 +3,7 @@
 import type React from "react"
 import { useEffect, useState } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import moment from "moment"
 
 export interface LeaveDate {
   date: string // Format: 'YYYY-MM-DD'
@@ -18,13 +19,13 @@ interface DateItemProps {
   isEditMode?: boolean // Add flag to know if we're in edit mode
 }
 
-const DateItem: React.FC<DateItemProps> = ({ 
-  dates, 
-  leaveData, 
-  setLeaveData, 
-  setDaysDifference, 
+const DateItem: React.FC<DateItemProps> = ({
+  dates,
+  leaveData,
+  setLeaveData,
+  setDaysDifference,
   editData = null,
-  isEditMode = false 
+  isEditMode = false
 }) => {
   const [localLeaveData, setLocalLeaveData] = useState<LeaveDate[]>([])
 
@@ -32,13 +33,13 @@ const DateItem: React.FC<DateItemProps> = ({
   useEffect(() => {
     if (isEditMode && editData && editData.length > 0) {
       // In edit mode, use existing editData
-      const editDataMap = new Map(editData.map(item => [item.date, item.durationType]))
-      
+      const editDataMap = new Map(editData.map(item => [moment(item.date).format("DD-MM-YYYY"), item.durationType]))
+  
       const initialData = dates.map((date) => ({
         date,
-        durationType: editDataMap.get(date) || 3, // Use existing durationType or default to FULL_DAY
+        durationType: editDataMap.get(moment(date).format("DD-MM-YYYY")) || 3, // Use existing durationType or default to FULL_DAY
       }))
-      
+
       setLocalLeaveData(initialData)
       setLeaveData(initialData)
     } else {

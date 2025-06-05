@@ -20,7 +20,7 @@ import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
 
-const schedulingList = ({ t }: { t: (key: string) => string }) => {
+const SchedulingList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -401,4 +401,4 @@ const schedulingList = ({ t }: { t: (key: string) => string }) => {
     )
 }
 
-export default schedulingList
+export default SchedulingList

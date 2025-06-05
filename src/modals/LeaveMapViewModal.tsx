@@ -70,41 +70,41 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
         
         attendances.forEach(attendance => {
             // Add check-in location
-            if (attendance.checkInLocation.location.coordinates.length === 2) {
+            if (attendance?.checkInLocation?.location?.coordinates?.length === 2) {
                 locations.push({
-                    id: `checkin-${attendance._id}`,
+                    id: `checkin-${attendance?._id}`,
                     type: 'checkin',
-                    time: new Date(attendance.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    address: attendance.checkInLocation.address.fullAddress,
+                    time: new Date(attendance?.checkIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    address: attendance?.checkInLocation?.address?.fullAddress,
                     coordinates: [
-                        attendance.checkInLocation.location.coordinates[0],
-                        attendance.checkInLocation.location.coordinates[1]
+                        attendance?.checkInLocation?.location?.coordinates[0],
+                        attendance?.checkInLocation?.location?.coordinates[1]
                     ],
-                    attendanceId: attendance._id
+                    attendanceId: attendance?._id
                 })
             }
             
             // Add check-out location
-            if (attendance.checkOut && 
-                attendance.checkOutLocation.location.coordinates.length === 2 &&
-                attendance.checkOutLocation.location.coordinates[0] !== 0 &&
-                attendance.checkOutLocation.location.coordinates[1] !== 0) {
+            if (attendance?.checkOut && 
+                attendance?.checkOutLocation?.location?.coordinates?.length === 2 &&
+                attendance?.checkOutLocation?.location?.coordinates[0] !== 0 &&
+                attendance?.checkOutLocation?.location?.coordinates[1] !== 0) {
                 locations.push({
-                    id: `checkout-${attendance._id}`,
+                    id: `checkout-${attendance?._id}`,
                     type: 'checkout',
-                    time: new Date(attendance.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    address: attendance.checkOutLocation.address.fullAddress,
+                    time: new Date(attendance?.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    address: attendance?.checkOutLocation?.address?.fullAddress,
                     coordinates: [
-                        attendance.checkOutLocation.location.coordinates[0],
-                        attendance.checkOutLocation.location.coordinates[1]
+                        attendance?.checkOutLocation?.location?.coordinates[0],
+                        attendance?.checkOutLocation?.location?.coordinates[1]
                     ],
-                    attendanceId: attendance._id
+                    attendanceId: attendance?._id
                 })
             }
         })
         
         setAllLocations(locations)
-        if (locations.length > 0) {
+        if (locations?.length > 0) {
             setSelectedLocation(locations[0])
         }
     }, [attendances])
@@ -181,9 +181,9 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
                                         <span className="font-medium">{location.time}</span>
                                     </div>
                                     <div className="text-xs text-gray-400 truncate">
-                                        {location.address.length > 25
-                                            ? `${location.address.substring(0, 25)}...`
-                                            : location.address}
+                                        {location?.address?.length > 25
+                                            ? `${location?.address?.substring(0, 25)}...`
+                                            : location?.address}
                                     </div>
                                 </div>
                             </div>

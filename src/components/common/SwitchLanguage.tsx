@@ -34,7 +34,7 @@ export function SwitchLanguage() {
         setCurrentLang(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
         document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
-        const newPath = pathname.replace(`/${params.lng}`, `/${langCode}`);
+        const newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
         router.push(newPath);
     };
 
