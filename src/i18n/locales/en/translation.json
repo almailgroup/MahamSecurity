@@ -463,7 +463,13 @@
     "slab_to_should_be_empty_last": "Last slab should not have a 'to' value.",
     "slab_to_required": "'To' value is required.",
     "slab_range_invalid": "'From' must be less than 'To'.",
-    "slab_overlap": "Slabs must not overlap."
+    "slab_overlap": "Slabs must not overlap.",
+
+    "msgType_required": "Message Type is required",
+    "subject_required": "Subject is required",
+    "ticketId_required": "Ticket Id is required",
+    "message_max": "Message cannot exceed 500 characters",
+    "message_only_spaces": "Message cannot be only spaces"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -800,7 +806,8 @@
     "Ticket_not_found": "Ticket not found.",
     "Invalid_ticket_id": "Invalid ticket id.",
     "Message_send": "Message send successfully.",
-    "Ticket_closed_successfully": "Ticket closed successfully."
+    "Ticket_closed_successfully": "Ticket closed successfully.",
+    "You_are_not_authorized_to_respond_to_this_ticket": "You are not authorized to respond to this ticket."
   },
   "taxSetting": {
   "already_exists": "Tax setting already exists for this company and country.",

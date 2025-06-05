@@ -4,6 +4,7 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import supportChatController from "../../controllers/supportTicket/supportChatController";
+import { validation } from "../../utils/validations/validateRequest";
 
 
 const supportTicketRoutesArray: RouteProps[] = [
@@ -11,6 +12,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         method: "post",
         path: "/create-ticket",
         handler: supportChatController.createTicket,
+        validation: validation("createTicketValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
     },
     {
@@ -29,6 +31,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         method: "post",
         path: "/send-message",
         handler: supportChatController.sendMessage,
+        validation: validation("sendMessageValidator"),
         middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
     },
     {
