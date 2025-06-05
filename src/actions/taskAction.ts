@@ -1,0 +1,124 @@
+"use server"
+
+import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { createAxiosPrivate } from "@/security/useAxios";
+import { string } from "zod";
+
+export interface DataResponse {
+    data?: any
+    meta?: any
+    error?: any
+    message?: string
+    status: 1
+}
+
+
+interface taskListPayload {
+    page?: number;
+    limit?: number;
+    search?: string
+    isActive?: string;
+    guardId?: string;
+}
+
+export async function getTaskList(params: taskListPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.taskList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+
+export interface TaskDocument {
+  name: string;
+  path: string;
+  type: string;
+  size: number; // Note: was fileSize before, changed to match incoming data
+  thumbnail: string | null;
+  _id?: string;
+}
+
+export interface taskAddPayload {
+  guardId: string;
+  title: string;
+  description: string;
+  startDate: string; // changed from number to string
+  endDate: string;   // changed from number to string
+  type: number;
+  taskDocument?: TaskDocument[];
+  removeDocument: string[];
+  _id?: string;
+}
+
+
+export async function addTaskApi(payload: taskAddPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addTask, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return {
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status,
+        };
+    }
+}
+
+export interface TaskDocument {
+  name: string;
+  path: string;
+  type: string;
+  size: number; 
+  thumbnail: string | null;
+  _id?: string;
+}
+
+export interface taskEditPayload {
+  taskId:string
+  guardId: string;
+  title: string;
+  description: string;
+  startDate: string; 
+  endDate: string; 
+  type: number;
+  taskDocument?: TaskDocument[];
+  removeDocument: string[];
+  _id?: string;
+}
+
+export async function editTaskApi(payload: taskEditPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.editTask,payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+
+export async function deleteTaskAPi(id: string) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteTask}?_id=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}

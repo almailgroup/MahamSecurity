@@ -141,6 +141,12 @@ const ADMIN_API_URL = {
   editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
   payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
 
+  // Task Module
+  taskList: path(BASE_URL, "/task/get-task"),
+  addTask: path(BASE_URL, "/task/task-add-update"),
+  editTask: path(BASE_URL, "/task/task-add-update"),
+  deleteTask: path(BASE_URL, "/task/delete-task"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

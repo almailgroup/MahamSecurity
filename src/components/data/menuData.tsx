@@ -202,6 +202,18 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "task/",
+              label: t("task.task"),
+              active: pathname.includes("/task"),
+              icon: <DashboardIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
 
         {
           groupLabel: "",
