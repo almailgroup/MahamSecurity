@@ -442,6 +442,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     setFieldValue("guardId", value)
                                                     setSelectedGuardId(value)
                                                 }}
+                                                disabled={!!editData}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -498,6 +499,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     setFieldValue("leaveType", value)
                                                     setFieldTouched("leaveType", true)
                                                 }}
+                                                disabled= {!selectedGuardId}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("leave.select_leave_type")} />

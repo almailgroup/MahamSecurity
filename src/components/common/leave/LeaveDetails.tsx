@@ -293,11 +293,11 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Start Date:</p>
-                                        <p className="text-sm">{leaveData?.startDate ? moment(leaveData.startDate).format('DD MMM YYYY') : '-'}</p>
+                                        <p className="text-sm">{leaveData?.leaveDate ? moment(leaveData.leaveDate[0]?.date).format('DD MMM YYYY') : '-'}</p>
                                     </div>
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">End Date:</p>
-                                        <p className="text-sm">{leaveData?.endDate ? moment(leaveData.endDate).format('DD MMM YYYY') : '-'}</p>
+                                        <p className="text-sm">{leaveData?.leaveDate ? moment(leaveData?.leaveDate[leaveData?.leaveDate.length - 1]?.date).format('DD MMM YYYY') : '-'}</p>
                                     </div>
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Applied On:</p>
