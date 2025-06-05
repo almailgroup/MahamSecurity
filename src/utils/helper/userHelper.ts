@@ -5,13 +5,16 @@ import { Guard } from "../../models/guardModel";
 import { UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
-import { Request } from "express";
+import { Request, Response, NextFunction } from "express";
 import { GuardType } from "../../models/guardTypeModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
 import moment from "moment";
+import { Permission } from "../../models/permissionModel";
+import { Admin } from "mongodb";
+import { Role } from "../../models/roleModel";
 
 export async function findUser(_id: string | Types.ObjectId) {
   const user = await User.findOne({
@@ -310,38 +313,42 @@ export async function checkPackageLimits(
   }
 }
 
-// export const checkPermission = (permissionNames: string[] = []) => {
-//   return async (req: Request, res: Response, next: NextFunction) => {
-//     try {
-//       const adminId = req.user?._id;
-//       const admin = await Admin.findById(adminId);
+export const checkPermission = (permissionNames: string[] = []) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const adminId = req.user?._id;
+      
+      const admin = await User.findById(adminId);
+      
+      if (admin?.userType === 1 || admin?.userType === 2) {
+        // If the user is a Super Admin or Sub Admin, bypass permission check
+        // Super Admin has all permissions, Sub Admin can access all except permission management
+        return next(); // Super Admin bypasses permission check
+      }
 
-//       if (admin.hasSubAdmin === 0) {
-//         return next(); // Super Admin bypasses permission check
-//       }
+      const role = await Role.findById(admin.roleId);
+      
 
-//       const role = await Role.findById(admin.roleId);
+      if (!role) {
+        return res.status(403).json({ error: "Not assign role." });
+      }
 
-//       if (!role) {
-//         return res.status(403).json({ error: "Not assign role." });
-//       }
+      const hasPermission = await Permission.exists({
+        _id: { $in: role.permissionIds },
+        permissionName: { $in: permissionNames },
+      });
 
-//       const hasPermission = await Permission.exists({
-//         _id: { $in: role.permissionIds },
-//         permissionName: { $in: permissionNames },
-//       });
+      if (!hasPermission) {
+        return res.status(403).json({error: "No permission." });
+      }
 
-//       if (!hasPermission) {
-//         return res.status(403).json({ error: AppString.permission_denied });
-//       }
-
-//       next(); // Proceed to the next middleware
-//     } catch (error) {
-//       console.error("Permission check error:", error);
-//       return res.status(500).json({ error: "Internal Server Error: Permission check failed." });
-//     }
-//   };
-// };
+      next(); // Proceed to the next middleware
+    } catch (error) {
+      console.error("Permission check error:", error);
+      return res.status(500).json({ error: "Internal Server Error: Permission check failed." });
+    }
+  };
+};
 
 export async function someCheckTitleExists(
   title: string,

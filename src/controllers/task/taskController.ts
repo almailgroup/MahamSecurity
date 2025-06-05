@@ -224,7 +224,7 @@ export const getTask = async (req: Request, res: Response) => {
                                 type: 1,
                                 createdAt: 1,
                                 guard: 1,
-                                taskDocuments: {
+                                taskDocument: {
                                     $map: {
                                         input: "$taskDocuments",
                                         as: "doc",

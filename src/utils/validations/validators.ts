@@ -21,6 +21,8 @@ import payrollValidator from "./payroll/payrollValidator";
 import noteValidator from "./note/noteValidator";
 import taxSettingValidator from "./tax/taxSettingValidator";
 import taskValidator from "./task/taskValidator";
+import permissionValidator from "./permission/permissionValidator";
+import roleValidator from "./role/roleValidator";
 export default {
   // User auth validator
   loginValidator: authValidator.loginValidator,
@@ -111,5 +113,11 @@ export default {
   taxSettingValidator: taxSettingValidator.taxSettingValidator,
 
   //task validator
-  taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator
+  taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator,
+
+  //permission validator
+  adminPermissionValidator: permissionValidator.adminPermissionValidator,
+
+  // role validator
+  adminRoleValidator: roleValidator.adminRoleValidator,
 };

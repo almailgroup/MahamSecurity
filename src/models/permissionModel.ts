@@ -17,7 +17,7 @@ const permissionModelSchema = new Schema<PermissionModelDoc>(
     moduleName: { type: String, required: true },
     type: {
       type: String,
-      required: true,
+      // required: true,
       comment: "1 -> Admin | 2 -> Company",
     },
     status: {

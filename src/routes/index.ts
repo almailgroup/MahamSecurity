@@ -24,6 +24,8 @@ import noteRoutes from "./note/noteRoutes";
 import taxSettingRouter from "./tax/taxSettingRouter";
 import taskRouter from "./task/taskRouter";
 import supportTicketRoutes from "./supportTicket/supportTicketRoutes";
+import permissionRoutes from "./permission/permissionRoutes";
+import roleRoutes from "./role/roleRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -51,6 +53,8 @@ router.use('/note', noteRoutes)
 router.use('/support', supportTicketRoutes)
 router.use('/payroll', payrollRouter)
 router.use('/tax', taxSettingRouter)
-router.use('/task',taskRouter)
+router.use('/task', taskRouter)
+router.use('/permission', permissionRoutes)
+router.use('/role',roleRoutes)
 
 export default router;

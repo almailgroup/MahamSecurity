@@ -1,0 +1,122 @@
+import { Request, Response } from "express";
+import { Permission } from "../../models/permissionModel";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { throwError } from "../../utils/handler/errorHandler";
+import { createUserActivity as adminActivity } from "../../utils/helper/userHelper";
+import { getDifferencesValue, describeChanges } from "../../utils/helper/diffHelper";
+import { StatusCodes } from "http-status-codes";
+
+async function addPermission(req: Request, res: Response) {
+    try {
+        const { permissionName, showName, moduleName } = req.body;
+        const adminId = req.user._id
+        const permissions = await Permission.findOne({ permissionName })
+        if (permissions) { return throwError("permission.Permission_name_already_exists", StatusCodes.CONFLICT) }
+        await adminActivity(adminId, "permission.permission_add", "permission.permission_success(permissionName)");
+        await Permission.create({ permissionName, showName, moduleName });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_created");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function listPermission(req: Request, res: Response) {
+    try {
+        const permissions = await Permission.find({ status: 1 }).select("_id permissionName showName moduleName");
+        const groupedPermissions: any = {};
+        permissions.forEach(permission => {
+            const module_name = permission.moduleName;
+            if (!groupedPermissions[module_name]) {
+                groupedPermissions[module_name] = [];
+            }
+            groupedPermissions[module_name].push(permission);
+        });
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_list", groupedPermissions);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function getPermissionDetail(req: Request, res: Response) {
+    try {
+        const { id } = req.query;
+        if (!id) return throwError("permission.Permission_id_required", StatusCodes.BAD_REQUEST);
+        const getPermission = await Permission.findOne({ _id: id }).select('_id permissionName showName moduleName status');
+        if (!getPermission) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_detail", getPermission);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function editPermission(req: Request, res: Response) {
+    try {
+        const { id, permissionName, showName, moduleName } = req.body;
+        const permissions = await Permission.findOne({ _id: id }).select('permissionName showName moduleName');
+        if (!permissions) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
+        const existingPermission = await Permission.findOne({ permissionName, _id: { $ne: id } });
+        if (existingPermission) { return throwError("permission.Permission_name_already_exists", StatusCodes.CONFLICT) }
+        const updatedPermission = await Permission.findOneAndUpdate(
+            { _id: id },
+            { permissionName, showName, moduleName },
+            { new: true }
+        ).select('permissionName showName moduleName');
+        const adminId = req.user._id
+        const differences = await getDifferencesValue(permissions, updatedPermission);
+        if (Object.keys(differences).length !== 0) {
+            const description = describeChanges(differences);
+            const title = "permission.permission_edit";
+            await adminActivity(adminId, title, description);
+        }
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_updated");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function deletePermission(req: Request, res: Response) {
+    try {
+        const { id } = req.query;
+        if (!id) { return throwError("permission.Permission_id_required", StatusCodes.BAD_REQUEST) }
+        const permissions = await Permission.findByIdAndDelete(id);
+        if (!permissions) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
+        const adminId = req.user._id;
+        await adminActivity(adminId, "permission.permission_delete", `permission.permission_delete_success(${permissions.permissionName})`);
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_deleted");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export default {
+    addPermission,
+    listPermission,
+    getPermissionDetail,
+    editPermission,
+    deletePermission,
+};
