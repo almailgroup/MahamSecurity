@@ -170,7 +170,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "leaveDate",
             header: t("leave.start_date"),
             cell: ({ getValue }) => {
-                const value:any = getValue();
+                const value: any = getValue();
                 const startdate = value[0].date
                 return value ? moment(startdate).format("DD-MM-YYYY") : "-";
             },
@@ -179,7 +179,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "leaveDate",
             header: t("leave.end_date"),
             cell: ({ getValue }) => {
-                const value:any = getValue();
+                const value: any = getValue();
                 const endDate = value[value?.length - 1]?.date;
                 return value ? moment(endDate).format("DD-MM-YYYY") : "-";
             },
@@ -219,19 +219,19 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
                             {String(row?.original?.status) === "1" && (
                                 <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(row.original)}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
