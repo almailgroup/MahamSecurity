@@ -523,9 +523,18 @@
     "holiday_title": "Holiday Title",
     "past_day_error": "Cannot add past dates. You can only remove them if already selected"
   },
+  "availability": {
+    "weekly_schedule": "Weekly Schedule",
+    "availability": "Availability",
+    "days": "days",
+    "days_selected": "days selected",
+    "days_off": "days off",
+    "mange_weekly_schedule": "Manage your weekly schedule"
+  },
   "button": {
     "cancel": "Cancel",
     "add_leave": "Add Leave",
-    "save_changes":"Save Changes"
+    "save_changes": "Save Changes",
+    "save_availability": "Save Availability"
   }
 }
