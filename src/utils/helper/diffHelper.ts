@@ -16,7 +16,6 @@ export const getDifferencesValue = (oldObj: any, newObj: any): Record<string, { 
             };
         }
     }
-    console.log(allKeys, differences);
     
     return differences;
 };
@@ -28,7 +27,6 @@ export const describeChanges = (differences: Record<string, { old: any; new: any
         const formattedKey = key.replace(/([A-Z])/g, ' $1').toLowerCase();
         changes.push(`${formattedKey} changed from "${old}" to "${newValue}"`);
     }
-    console.log('differences', differences);
     
     
     return changes.join(', ');
@@ -41,7 +39,6 @@ export async function getDifferencesStatus(oldData: any, newData: any) {
       diff.status = { oldValue: oldData.status, newValue: newData.status };
     }
   }
-    console.log('diff', diff);
     
   return diff;
 }
@@ -62,7 +59,6 @@ export function describeStatusChanges(differences: any) {
       changeDescriptions.push(`${key} changed from ${oldValue} to ${newValue}`);
     }
   }
-  console.log('changeDescriptions', changeDescriptions);
     
   return changeDescriptions.join(", ");
 }
