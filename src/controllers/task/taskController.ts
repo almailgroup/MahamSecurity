@@ -22,6 +22,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             endDate,
             type,
             taskDocument,
+            removeTaskDocument
         } = req.body;
 
         // Get current user's company ID from token
@@ -104,6 +105,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             task.type = type;
 
             await task.save();
+
+            if (Array.isArray(removeTaskDocument) && removeTaskDocument.length > 0) {
+                await uploadHelper.removeDocuments(removeTaskDocument, req.user._id.toString(), UserDocumentType.TASK);
+            }
 
         } else {
             // Creating new task — assume dates are validated on front-end
