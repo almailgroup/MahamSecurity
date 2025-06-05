@@ -111,7 +111,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
   // Convert minutes to hours format
   const convertMinutesToHours = (minutes: number): string => {
-    if (!minutes || minutes === 0) return "00h 00m"
+    if (!minutes || minutes === 0) return "-"
     const hours = Math.floor(minutes / 60)
     const mins = minutes % 60
     return `${hours.toString().padStart(2, "0")}h ${mins.toString().padStart(2, "0")}m`
@@ -136,10 +136,6 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     )
   }
 
-  // Check if it's a weekly off
-  // const dayOfWeek = moment(attendanceData.date).day()
-  // const isWeeklyOff = dayOfWeek === 0 || dayOfWeek === 6
-  // const weeklyOffType = dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : ""
 
   const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus)
   const effectiveHours = convertMinutesToHours(attendanceData.effectiveMinutes)
@@ -217,17 +213,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <span className="text-[13px] font-medium text-gray-900">
               {moment(attendanceData.date).format("MMM DD, ddd")}
             </span>
-            {/* {(attendanceData.status !== 5 && */}
+            {/* {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && ( */}
             <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
               {statusInfo.label}
             </span>
-            {/* )} */}
-            {/* Weekly Off Badge */}
-            {/* {isWeeklyOff && (
-              <span className="px-2 py-[2px] rounded bg-[#f5deb3] text-[#6C6C80] text-[11px] font-semibold border border-[#e2cfa3]">
-                W-OFF
-              </span>
-            )} */}
+            {/* // )} */}
+
           </div>
         </div>
 
@@ -246,11 +237,67 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         </div>
 
         {attendanceData?.autoAttendanceStatus === 5 ? (
-          <div className="w-[40%] flex items-center justify-center py-3 col-span-3">
-            <span className="text-[#6C6C80] font-small">Full Day Off</span>
-          </div>
+          // Check if there are attendances available
+          attendanceData.attendances && attendanceData.attendances.length > 0 ? (
+            <>
+              {/* Show map, effective, gross, and view button when attendances exist */}
+              {/* Attendance Visual */}
+              <div className="w-[8%] py-3 flex items-center justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="p-1 h-8 w-8 rounded-full hover:bg-blue-50"
+                  onClick={() => setIsMapModalOpen(true)}
+                >
+                  <MapPin className="h-5 w-5 text-blue-500" />
+                </Button>
+              </div>
+
+              {/* Effective Hours */}
+              <div className="w-[18%] px-3.5 py-3 flex items-center justify-center">
+                <span className="text-[13px] font-medium text-gray-700">{effectiveHours}</span>
+              </div>
+
+              {/* Gross Hours */}
+              <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
+                <span className="text-[13px] font-medium text-gray-700">{grossHours}</span>
+              </div>
+
+              {/* View Button - Always show for autoAttendanceStatus === 5 */}
+              <div className="w-[8%] py-3 flex items-center justify-center">
+                <Button
+                  className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
+                  onClick={(e) => {
+                    setIsPopupOpen((prev) => !prev)
+                  }}
+                >
+                  <Eye className="h-4 w-4 text-primary group-hover:text-white" />
+                </Button>
+              </div>
+            </>
+          ) : (
+            // Show "Full Day Off" when no attendances but still show view button
+            <>
+              <div className="w-[44%] flex items-center justify-center py-3 col-span-2">
+                <span className="text-[#6C6C80] font-small">Full Day Off</span>
+              </div>
+
+              {/* View Button - Always show for autoAttendanceStatus === 5 */}
+              <div className="w-[8%] py-3 flex items-center justify-center">
+                <Button
+                  className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
+                  onClick={(e) => {
+                    setIsPopupOpen((prev) => !prev)
+                  }}
+                >
+                  <Eye className="h-4 w-4 text-primary group-hover:text-white" />
+                </Button>
+              </div>
+            </>
+          )
         ) : (
           <>
+            {/* Original logic for other statuses */}
             {/* Attendance Visual */}
             <div className="w-[8%] py-3 flex items-center justify-center">
               {attendanceData.attendances && attendanceData.attendances.length > 0 ? (
@@ -288,104 +335,119 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                 <Eye className="h-4 w-4 text-primary group-hover:text-white" />
               </Button>
             </div>
-
-            {/* Popup */}
-            {isPopupOpen && (
-              <div
-                ref={popupRef}
-                className="absolute right-4 top-full mt-1 w-64 bg-white shadow-lg rounded-lg p-2.5 z-10 border"
-              >
-
-                <div className="bg-gray-100 p-2 rounded-t-lg flex justify-between items-center">
-                  <div>
-                    <p className="text-sm text-gray-700 font-semibold">{attendanceData?.site?.name}</p>
-                    <p className="text-sm text-gray-500">{attendanceData?.guard?.name}</p>
-                  </div>
-                  <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCreateAttendanceData(attendanceData)}>
-                    <Plus size={16} />
-                  </Button>
-                </div>
-
-                <div className="border-b border-gray-300 my-2"></div>
-                {attendanceData?.attendances && attendanceData.attendances.length > 0 ? (
-                  <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
-                    {attendanceData.attendances.map((attendance, index) => (
-                      <li key={attendance._id} className="flex items-center justify-between">
-
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1">
-                            <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                            <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
-                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
-                              <Edit size={16} />
-                            </Button>
-                          </span>
-
-                          <span className="flex items-center gap-1">
-                            <ArrowUpRight className="text-red-400 h-4 w-4" />
-                            {attendance.autoCheckedOut ? (
-                              <>
-                                <span className="text-xs">MISSING</span>
-                              </>
-                            ) : (
-                              <>
-                                <span className="text-sm">
-                                  {attendance.checkOut ? moment(attendance.checkOut).format("hh:mm A") : "--"}
-                                </span>
-                              </>
-                            )}
-                            <Button
-                              size="icon-sm"
-                              variant="lightPrimary"
-                              onClick={() => handleCheckOutEditData(attendance, attendanceData)}
-                            >
-                              <Edit size={16} />
-                            </Button>
-                          </span>
-                        </div>
-                        <div>
-                          <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
-                            <Trash2 size={20} />
-                          </Button>
-                        </div>
-
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="text-center text-gray-500 text-sm py-4">No attendance records</div>
-                )}
-              </div>
-            )}
           </>
         )}
-      </div>
+
+        {/* Popup */}
+        {isPopupOpen && (
+          <div
+            ref={popupRef}
+            className="absolute right-4 top-full mt-1 w-64 bg-white shadow-lg rounded-lg p-2.5 z-10 border"
+          >
+
+            <div className="bg-gray-100 p-2 rounded-t-lg flex justify-between items-center">
+              <div>
+                <p className="text-sm text-gray-700 font-semibold">{attendanceData?.site?.name}</p>
+                <p className="text-sm text-gray-500">{attendanceData?.guard?.name}</p>
+              </div>
+              {attendanceData?.schedule &&
+                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCreateAttendanceData(attendanceData)}>
+                  <Plus size={16} />
+                </Button>
+              }
+            </div>
+
+            <div className="border-b border-gray-300 my-2"></div>
+            {attendanceData?.attendances && attendanceData.attendances.length > 0 ? (
+              <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+                {attendanceData.attendances.map((attendance, index) => (
+                  <li key={attendance._id} className="flex items-center justify-between">
+
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1">
+                        <ArrowDownLeft className="text-green-400 h-4 w-4" />
+                        <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
+                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
+                          <Edit size={16} />
+                        </Button>
+                      </span>
+
+                      <span className="flex items-center gap-1">
+                        <ArrowUpRight className="text-red-400 h-4 w-4" />
+                        {attendance.autoCheckedOut ? (
+                          <>
+                            <span className="text-xs">MISSING</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-sm">
+                              {attendance.checkOut ? moment(attendance.checkOut).format("hh:mm A") : "--"}
+                            </span>
+                          </>
+                        )}
+                        <Button
+                          size="icon-sm"
+                          variant="lightPrimary"
+                          onClick={() => handleCheckOutEditData(attendance, attendanceData)}
+                        >
+                          <Edit size={16} />
+                        </Button>
+                      </span>
+                    </div>
+                    <div>
+                      <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
+                        <Trash2 size={20} />
+                      </Button>
+                    </div>
+
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="text-center text-gray-500 text-sm py-4">
+                {!attendanceData?.schedule ?
+                  "Schedule not found" :
+                  "No attendance records"
+                }
+              </div>
+            )}
+          </div>
+        )}
+
+      </div >
+
 
       {/* Map Modal */}
-      {isMapModalOpen && (
-        <MapViewModal
-          attendances={attendanceData.attendances}
-          guardName={attendanceData.guard.name}
-          date={attendanceData.date}
-          onClose={() => setIsMapModalOpen(false)}
-        />
-      )}
-      {openModal && (
-        <AttendanceUpdateModal
-          open={openModal}
-          close={handleModalClose}
-          editData={editData}
-          t={t}
-        />
-      )}
-      {openAttendanceModal && (
-        <AttendanceCreateModal
-          open={openAttendanceModal}
-          close={handleAttendanceModalClose}
-          editData={editAttendanceData}
-          t={t}
-        />
-      )}
+      {
+        isMapModalOpen && (
+          <MapViewModal
+            attendances={attendanceData.attendances}
+            guardName={attendanceData.guard.name}
+            date={attendanceData.date}
+            onClose={() => setIsMapModalOpen(false)}
+          />
+        )
+      }
+      {
+        openModal && (
+          <AttendanceUpdateModal
+            open={openModal}
+            close={handleModalClose}
+            editData={editData}
+            t={t}
+          />
+        )
+      }
+      {
+        openAttendanceModal && (
+          <AttendanceCreateModal
+            open={openAttendanceModal}
+            close={handleAttendanceModalClose}
+            editData={editAttendanceData}
+            t={t}
+          />
+        )
+      }
     </>
   )
 }
