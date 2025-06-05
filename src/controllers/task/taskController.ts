@@ -87,13 +87,16 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
             // Only allow startDate update if existing startDate is today or future
             const existingStartDate = moment(task.startDate).startOf("day").utc().toDate();
+            const existingEndDate = moment(task.endDate).endOf("day").utc().toDate();
 
             if (existingStartDate >= today && newStartDate >= today) {
                 task.startDate = newStartDate;
             }
 
             // Always update valid endDate
-            task.endDate = newEndDate;
+            if (existingEndDate >= today && newEndDate >= today) {
+                task.endDate = newEndDate;
+            }
 
             // Other field updates
             task.title = title;
