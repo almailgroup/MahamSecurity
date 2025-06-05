@@ -59,11 +59,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             if (task.guardId.toString() !== guardId) {
                 task.guardId = guardId;
             }
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
+            const today = moment().startOf("day").utc().toDate();
 
-            const newStartDate = new Date(startDate?.$date || startDate);
-            const newEndDate = new Date(endDate?.$date || endDate);
+            const newStartDate = moment(startDate?.$date || startDate).startOf("day").utc().toDate();
+            const newEndDate = moment(endDate?.$date || endDate).endOf("day").utc().toDate();
 
             // Allow endDate update if not in the past
             if (newEndDate < today) {
@@ -73,67 +72,66 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                     "task.end_date_cannot_be_past",
                     StatusCodes.BAD_REQUEST
                 );
-                if (endDate) {
-                    const today = moment().startOf("day").toDate();
+            }
+            if (endDate) {
 
-                    if (moment(endDate).isBefore(today)) {
-                        return prepareErrorResponse(
-                            req,
-                            res,
-                            "task.end_date_cannot_be_past",
-                            StatusCodes.BAD_REQUEST
-                        );
-                    }
+                if (moment(endDate).isBefore(today)) {
+                    return prepareErrorResponse(
+                        req,
+                        res,
+                        "task.end_date_cannot_be_past",
+                        StatusCodes.BAD_REQUEST
+                    );
                 }
-
-                // Only allow startDate update if existing startDate is today or future
-                const existingStartDate = new Date(task.startDate);
-                existingStartDate.setHours(0, 0, 0, 0);
-
-                if (existingStartDate >= today && newStartDate >= today) {
-                    task.startDate = newStartDate;
-                }
-
-                // Always update valid endDate
-                task.endDate = newEndDate;
-
-                // Other field updates
-                task.title = title;
-                task.description = description;
-                task.type = type;
-
-                await task.save();
-
-            } else {
-                // Creating new task — assume dates are validated on front-end
-                task = await Task.create({
-                    guardId,
-                    title,
-                    description,
-                    startDate: moment(startDate).startOf("day").utc().toDate(),
-                    endDate: moment(endDate).startOf("day").utc().toDate(),
-                    type,
-                    isDeleted: 0,
-                });
             }
 
-            // Upload attached documents if any
-            if (Array.isArray(taskDocument) && taskDocument.length > 0) {
-                await uploadHelper.createDocuments(
-                    taskDocument,
-                    req.user._id,
-                    UserDocumentType.TASK,
-                    task._id
-                );
+            // Only allow startDate update if existing startDate is today or future
+            const existingStartDate = moment(task.startDate).startOf("day").utc().toDate();
+
+            if (existingStartDate >= today && newStartDate >= today) {
+                task.startDate = newStartDate;
             }
 
-            return prepareSuccessResponse(
-                StatusCodes.OK,
-                req,
-                res,
-                taskId ? "task.Task_Updated" : "task.Task_Created"
+            // Always update valid endDate
+            task.endDate = newEndDate;
+
+            // Other field updates
+            task.title = title;
+            task.description = description;
+            task.type = type;
+
+            await task.save();
+
+        } else {
+            // Creating new task — assume dates are validated on front-end
+            task = await Task.create({
+                guardId,
+                title,
+                description,
+                startDate: moment(startDate).startOf("day").utc().toDate(),
+                endDate: moment(endDate).endOf("day").utc().toDate(),
+                type,
+                isDeleted: 0,
+            });
+        }
+
+        // Upload attached documents if any
+        if (Array.isArray(taskDocument) && taskDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                taskDocument,
+                req.user._id,
+                UserDocumentType.TASK,
+                task._id
             );
         }
+
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            taskId ? "task.Task_Updated" : "task.Task_Created"
+        );
+
     } catch (error: any) {
         return prepareErrorResponse(
             req,
