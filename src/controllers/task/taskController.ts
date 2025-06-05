@@ -45,7 +45,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         let task;
 
         if (taskId) {
-            task = await Task.findOne({ _id: taskId, guardId, isDeleted: 0 });
+            task = await Task.findOne({ _id: taskId, isDeleted: 0 });
             if (!task) {
                 return prepareErrorResponse(
                     req,
@@ -54,31 +54,46 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                     StatusCodes.NOT_FOUND
                 );
             }
+              // Update guardId if changed
+            if (task.guardId.toString() !== guardId) {
+                task.guardId = guardId;
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
 
-            if (endDate) {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
+            const newStartDate = new Date(startDate?.$date || startDate);
+            const newEndDate = new Date(endDate?.$date || endDate);
 
-                const newEndDate = new Date(endDate);
-                if (newEndDate < today) {
-                    return prepareErrorResponse(
-                        req,
-                        res,
-                        "task.end_date_cannot_be_past",
-                        StatusCodes.BAD_REQUEST
-                    );
-                }
+            // Allow endDate update if not in the past
+            if (newEndDate < today) {
+                return prepareErrorResponse(
+                    req,
+                    res,
+                    "task.end_date_cannot_be_past",
+                    StatusCodes.BAD_REQUEST
+                );
             }
 
-            // Update task
+            // Only allow startDate update if existing startDate is today or future
+            const existingStartDate = new Date(task.startDate);
+            existingStartDate.setHours(0, 0, 0, 0);
+
+            if (existingStartDate >= today && newStartDate >= today) {
+                task.startDate = newStartDate;
+            }
+
+            // Always update valid endDate
+            task.endDate = newEndDate;
+
+            // Other field updates
             task.title = title;
             task.description = description;
-            task.endDate = endDate;
             task.type = type;
 
             await task.save();
+
         } else {
-            // Create new task
+            // Creating new task — assume dates are validated on front-end
             task = await Task.create({
                 guardId,
                 title,
@@ -115,6 +130,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         );
     }
 };
+
 
 export const getTask = async (req: Request, res: Response) => {
     try {
@@ -268,81 +284,81 @@ export const getTask = async (req: Request, res: Response) => {
 
 
 export const deletetask = async (req: Request, res: Response) => {
-  try {
-    const taskId = req.query._id as string;
+    try {
+        const taskId = req.query._id as string;
 
-    if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Invalid_Task_Id",
-        StatusCodes.BAD_REQUEST
-      );
+        if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Invalid_Task_Id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const companyId = await getCompany(req);
+        if (!companyId) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "company.Company_Not_Found",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const task = await Task.findOne({ _id: taskId });
+        if (!task) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Task_Not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (task.isDeleted === 1) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Task_already_deleted",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const guard = await User.findOne({
+            _id: task.guardId,
+            companyId,
+            userType: UserType.GUARD,
+            isDeleted: 0,
+        });
+
+        if (!guard) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "guard.Guard_not_found_or_not_in_company",
+                StatusCodes.FORBIDDEN
+            );
+        }
+
+        // Soft delete
+        task.isDeleted = 1;
+        await task.save();
+
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "task.Task_deleted"
+        );
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    const companyId = await getCompany(req);
-    if (!companyId) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "company.Company_Not_Found",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const task = await Task.findOne({ _id: taskId });
-    if (!task) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_Not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
-
-    if (task.isDeleted === 1) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_already_deleted",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const guard = await User.findOne({
-      _id: task.guardId,
-      companyId,
-      userType: UserType.GUARD,
-      isDeleted: 0,
-    });
-
-    if (!guard) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_not_found_or_not_in_company",
-        StatusCodes.FORBIDDEN
-      );
-    }
-
-    // Soft delete
-    task.isDeleted = 1;
-    await task.save();
-
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "task.Task_deleted"
-    );
-  } catch (error: any) {
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
 };
 
 
