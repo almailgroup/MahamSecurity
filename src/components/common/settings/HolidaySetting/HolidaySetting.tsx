@@ -246,10 +246,10 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             }
             if (response?.data?.length != 0) {
                 const transformedObject = response?.data.map((item: any) => {
-                    const dateParts = item.date.split('-');
-                    const year = parseInt(dateParts[0]);
-                    const month = parseInt(dateParts[1]);
-                    const day = parseInt(dateParts[2]);
+                    const localDate = moment(item.date);
+                    const year = localDate.year();
+                    const month = localDate.month() + 1;
+                    const day = localDate.date();
 
                     return {
                         date: `${year}-${month}-${day}`,
