@@ -4,11 +4,15 @@ const nextConfig = {
   poweredByHeader: false,
   images: {
     unoptimized: true,
-    domains: ["localhost"],
+    domains: [
+      "localhost",
+      "security-saas.elaunchinfotech.in",
+      "elaunchinfotech.in",
+    ],
   },
 
   async headers() {
-    if (process.env.NEXT_PUBLIC_ENV === 'development') {
+    if (process.env.NEXT_PUBLIC_ENV === "development") {
       return [];
     }
     return [
@@ -76,41 +80,44 @@ const nextConfig = {
               default-src 'self';
               script-src 'self' 'unsafe-inline' 'unsafe-eval';
               style-src 'self' 'unsafe-inline';
-              img-src 'self' data: https:;
+              img-src 'self' data: https: blob: ${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || ""};
               font-src 'self';
-              connect-src 'self' ${process.env.NEXT_PUBLIC_API_BASE_URL || ""};
+              connect-src 'self' ${process.env.NEXT_PUBLIC_API_BASE_URL || ""} ${process.env.NEXT_PUBLIC_SOCKET_URL || ""} blob:;
               frame-ancestors 'none';
               form-action 'self';
               base-uri 'self';
               object-src 'none';
+              media-src 'self' blob:;
+              worker-src 'self' blob:;
               upgrade-insecure-requests;
             `
+              .replace(/\n/g, "")
               .replace(/\s{2,}/g, " ")
               .trim(),
           },
         ],
       },
-    //   {
-    //     source: "/api/:path*",
-    //     headers: [
-    //       {
-    //         key: "Access-Control-Allow-Origin",
-    //         value: process.env.NEXT_PUBLIC_ALLOWED_ORIGINS || "*",
-    //       },
-    //       {
-    //         key: "Access-Control-Allow-Methods",
-    //         value: "GET, POST, PUT, DELETE, OPTIONS",
-    //       },
-    //       {
-    //         key: "Access-Control-Allow-Headers",
-    //         value: "Content-Type, Authorization",
-    //       },
-    //       {
-    //         key: "Access-Control-Allow-Credentials",
-    //         value: "true",
-    //       },
-    //     ],
-    //   },
+      //   {
+      //     source: "/api/:path*",
+      //     headers: [
+      //       {
+      //         key: "Access-Control-Allow-Origin",
+      //         value: process.env.NEXT_PUBLIC_ALLOWED_ORIGINS || "*",
+      //       },
+      //       {
+      //         key: "Access-Control-Allow-Methods",
+      //         value: "GET, POST, PUT, DELETE, OPTIONS",
+      //       },
+      //       {
+      //         key: "Access-Control-Allow-Headers",
+      //         value: "Content-Type, Authorization",
+      //       },
+      //       {
+      //         key: "Access-Control-Allow-Credentials",
+      //         value: "true",
+      //       },
+      //     ],
+      //   },
     ];
   },
 };
