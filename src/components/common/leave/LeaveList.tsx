@@ -20,7 +20,7 @@ import DatePickerRange from "@/components/ui/DatePicker"
 import { approveRejectLeave, leaveList, LeavePayload } from "@/actions/leaveAction"
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 
-const leaveListPage = ({ t }: { t: (key: string) => string }) => {
+const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -333,4 +333,4 @@ const leaveListPage = ({ t }: { t: (key: string) => string }) => {
     )
 }
 
-export default leaveListPage
+export default LeaveListPage

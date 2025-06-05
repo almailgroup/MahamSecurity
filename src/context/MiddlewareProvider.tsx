@@ -52,6 +52,8 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   }, [path])
 
   const handleRoutePermissions = () => {
+    if (!path) return;
+    
     if (path.split("/")[1] !== "auth" && !isAuthenticated) {
       route.push(`${AdminBasePath}/auth/login`);
       return;

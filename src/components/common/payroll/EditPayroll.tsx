@@ -163,7 +163,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                     url: imagePath,
                     thumbnail: doc.thumbnail || null
                 };
-            }).filter(img => img.path); // Filter out items without valid paths
+            }).filter((img: FileDetail) => img.path); // Filter out items without valid paths
 
             // Only update if the attachments are different
             if (JSON.stringify(formattedImages) !== JSON.stringify(formik.values.attachments)) {
