@@ -409,7 +409,7 @@
     "enter_reason": "Enter reason",
     "cancelled": "Cancelled",
     "select_leave_type": "Select Leave Type",
-    "leave_type_title": "Select type of leave you want to apply", 
+    "leave_type_title": "Select type of leave you want to apply",
     "no_available_leave": "No available leave",
     "enter_reasons": "Reason for Leave",
     "select_date": "Select date"
@@ -461,7 +461,7 @@
     "bankName": "Bank Name",
     "swiftCode": "Swift Code",
     "add_payroll": "Add Payroll",
-    "edit_payroll":"Edit Payroll",
+    "edit_payroll": "Edit Payroll",
     "actions": "Actions",
     "select_guard": "Select Guard",
     "enter_basicwage": "Enter basicWage",
@@ -508,5 +508,33 @@
     "swift_code_required": "SWIFT code is required",
     "swift_code_min": "SWIFT code must be at least 16 characters",
     "swift_code_max": "SWIFT code must not exceed 30 characters"
+  },
+  "holiday": {
+    "holidays_calendar": "Holidays Calendar",
+    "manage_holidays": "Manage your holidays dates",
+    "marks_holidays": "Select dates to mark as holiday",
+    "holiday_today": "Today",
+    "holiday_unavailable": "Unavailable",
+    "holiday_available": "Available",
+    "selected_dates": "Selected Dates",
+    "no_dates_selected": "No dates selected",
+    "click_calendar": "Click on calendar to add dates",
+    "add_holiday": "Add Holiday",
+    "holiday_title": "Holiday Title",
+    "past_day_error": "Cannot add past dates. You can only remove them if already selected"
+  },
+  "availability": {
+    "weekly_schedule": "Weekly Schedule",
+    "availability": "Availability",
+    "days": "days",
+    "days_selected": "days selected",
+    "days_off": "days off",
+    "mange_weekly_schedule": "Manage your weekly schedule"
+  },
+  "button": {
+    "cancel": "Cancel",
+    "add_leave": "Add Leave",
+    "save_changes": "Save Changes",
+    "save_availability": "Save Availability"
   }
 }

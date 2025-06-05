@@ -41,7 +41,7 @@ const HolidayModal: FC<HolidayModalProps> = ({
     selectedDay,
     currentMonth,
     currentYear,
-    handleSubmitLeave
+    handleSubmitLeave,
 }) => {
     const params = useParams() as { lng: string };
     const { lng } = params;
@@ -61,37 +61,37 @@ const HolidayModal: FC<HolidayModalProps> = ({
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Add Holiday</DialogTitle>
+                    <DialogTitle>{t("holiday.add_holiday")}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                     <div>
-                        <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Selected Date</Label>
+                        <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("holiday.selected_dates")}</Label>
                         <div className="mt-1 text-lg font-semibold text-gray-900 dark:text-white/90">
                             {selectedDay && `${MONTHS[currentMonth]} ${selectedDay}, ${currentYear}`}
                         </div>
                     </div>
                     <div>
                         <Label htmlFor="holiday-title" className="text-sm font-medium text-gray-700 dark:text-white/90 mb-2">
-                            Holiday Title
+                            {t("holiday.holiday_title")}
                         </Label>
                         <Input
                             id="leave-title"
                             value={leaveTitle}
                             onChange={(e) => setLeaveTitle(e.target.value)}
-                            placeholder="Leave title"
+                            placeholder={t("holiday.holiday_title")}
                             className="mt-1 h-11 rounded-lg border-gray-300"
                         />
                     </div>
                     <div className="flex justify-end space-x-2">
                         <Button variant="outline" onClick={handleClose}>
-                            Cancel
+                            {t("button.cancel")}
                         </Button>
                         <Button
                             onClick={handleAddLeave}
                             disabled={!leaveTitle.trim()}
                             className=""
                         >
-                            Add Leave
+                            {t("button.add_leave")}
                         </Button>
                     </div>
                 </div>
