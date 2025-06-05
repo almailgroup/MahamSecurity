@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
-import { Document, UserDocumentType } from "../../models/documentModel";
+import { UserDocumentType } from "../../models/documentModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { findCompanyGuardById, getCompany } from "../../utils/helper/userHelper";
+import { getCompany } from "../../utils/helper/userHelper";
 import { OK } from "zod";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
