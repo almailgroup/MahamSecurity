@@ -32,7 +32,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/send-message",
         handler: supportChatController.sendMessage,
         validation: validation("sendMessageValidator"),
-        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD])],
     },
     {
         method: "get",

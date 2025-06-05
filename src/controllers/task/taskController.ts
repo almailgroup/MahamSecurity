@@ -6,10 +6,11 @@ import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { getCompany } from "../../utils/helper/userHelper";
-import { OK } from "zod";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
+import moment from "moment";
 
+// Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
     try {
         const {
@@ -56,11 +57,9 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             }
 
             if (endDate) {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
+                const today = moment().startOf("day").toDate();
 
-                const newEndDate = new Date(endDate);
-                if (newEndDate < today) {
+                if (moment(endDate).isBefore(today)) {
                     return prepareErrorResponse(
                         req,
                         res,
@@ -83,8 +82,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                 guardId,
                 title,
                 description,
-                startDate,
-                endDate,
+                startDate: moment(startDate).startOf("day").utc().toDate(),
+                endDate: moment(endDate).startOf("day").utc().toDate(),
                 type,
                 isDeleted: 0,
             });
@@ -116,6 +115,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     }
 };
 
+// Get task
 export const getTask = async (req: Request, res: Response) => {
     try {
         const page = parseInt(req.query.page as string);
@@ -202,7 +202,7 @@ export const getTask = async (req: Request, res: Response) => {
                             name: "$guardInfo.name",
                             email: "$guardInfo.email",
                             mobile: "$guardInfo.mobile",
-                            companyId: "$guardInfo.companyId"
+                            companyId: "$guardInfo.companyId",
                         },
                     },
                     taskDocuments: { $first: "$taskDocuments" },
@@ -266,89 +266,87 @@ export const getTask = async (req: Request, res: Response) => {
     }
 };
 
-
+// Delete task
 export const deletetask = async (req: Request, res: Response) => {
-  try {
-    const taskId = req.query._id as string;
+    try {
+        const taskId = req.query._id as string;
 
-    if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Invalid_Task_Id",
-        StatusCodes.BAD_REQUEST
-      );
+        if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Invalid_Task_Id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const companyId = await getCompany(req);
+        if (!companyId) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "company.Company_Not_Found",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const task = await Task.findOne({ _id: taskId });
+        if (!task) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Task_Not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (task.isDeleted === 1) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Task_already_deleted",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const guard = await User.findOne({
+            _id: task.guardId,
+            companyId,
+            userType: UserType.GUARD,
+            isDeleted: 0,
+        });
+
+        if (!guard) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "guard.Guard_not_found_or_not_in_company",
+                StatusCodes.FORBIDDEN
+            );
+        }
+
+        // Soft delete
+        task.isDeleted = 1;
+        await task.save();
+
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "task.Task_deleted"
+        );
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
-
-    const companyId = await getCompany(req);
-    if (!companyId) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "company.Company_Not_Found",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const task = await Task.findOne({ _id: taskId });
-    if (!task) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_Not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
-
-    if (task.isDeleted === 1) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "task.Task_already_deleted",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const guard = await User.findOne({
-      _id: task.guardId,
-      companyId,
-      userType: UserType.GUARD,
-      isDeleted: 0,
-    });
-
-    if (!guard) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_not_found_or_not_in_company",
-        StatusCodes.FORBIDDEN
-      );
-    }
-
-    // Soft delete
-    task.isDeleted = 1;
-    await task.save();
-
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "task.Task_deleted"
-    );
-  } catch (error: any) {
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
 };
-
-
 
 export default {
     createAndUpdateTask,
     getTask,
-    deletetask
+    deletetask,
 };
