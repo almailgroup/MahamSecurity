@@ -34,9 +34,7 @@ const DateItem: React.FC<DateItemProps> = ({
     if (isEditMode && editData && editData.length > 0) {
       // In edit mode, use existing editData
       const editDataMap = new Map(editData.map(item => [moment(item.date).format("DD-MM-YYYY"), item.durationType]))
-      console.log(editDataMap, "aaaaaaaaaa");
-
-
+  
       const initialData = dates.map((date) => ({
         date,
         durationType: editDataMap.get(moment(date).format("DD-MM-YYYY")) || 3, // Use existing durationType or default to FULL_DAY

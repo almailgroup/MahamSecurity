@@ -20,6 +20,7 @@ import { format, eachDayOfInterval, isValid } from "date-fns"
 import { applyLeaveValidationSchema } from "@/validation/validations"
 import Image from "next/image"
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
+import IconPdf from "@/components/icons/IconPdf"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type ApplyLeaveModalProps = {
@@ -41,6 +42,15 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     const [toDate, setToDate] = useState<Date | undefined>(undefined)
     const [dateRange, setDateRange] = useState<string[]>([])
     const [isInitialized, setIsInitialized] = useState(false)
+
+    const MAX_FILES = 5
+    const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
+    const MAX_DOCUMENT_SIZE = 30 * 1024 * 1024 // 10MB
+    const IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
+    const DOCUMENT_TYPES = ['application/pdf']
+
+    const isImage = (filename: string) =>
+        [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
 
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
@@ -115,7 +125,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                     return total // Default case
                 }, 0)
 
-                console.log("Total calculated days:", totalDays); // Debug log
                 setDaysDifference(totalDays)
             }
             setIsInitialized(true)
@@ -266,7 +275,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                 );
 
                 const filesToUpload = newFiles.map((item: any) => item.file);
-                console.log("filesToUpload", filesToUpload);
 
                 if (filesToUpload.length > 0) {
                     try {
@@ -319,6 +327,24 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
+        const selectedFiles = formik.values.attachments || [];
+        const allowedTypes = [
+            "application/pdf",
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        ]
+        if (files.length + selectedFiles.length > 5) {
+            toast.error("You can only upload a maximum of 5 files!")
+            return
+        }
+
+        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type))
+        if (hasInvalidType) {
+            toast.error("Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!")
+            return
+        }
 
         const uploadedDocs = files.map((file: File) => ({
             file, // include actual File object here for uploading
@@ -563,19 +589,27 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                         {/* File Upload */}
                                         <div className="mt-4">
                                             <label className="block text-sm">Upload Images</label>
-                                            <input type="file" accept="image/*,.pdf,.doc,.docx,.txt" multiple onChange={handleFileChange} />
+                                            <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
 
                                             <div className="flex flex-wrap mt-2 gap-2">
                                                 {formik.values.attachments.map((file: any, _id) => {
-                                                    console.log(file, _id, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+                                                    const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+                                                    const isImageFile = imageTypes.includes(file.type);
                                                     return (
                                                         <div key={_id} className="relative w-24 h-24 border rounded overflow-hidden">
-                                                            <Image
-                                                                src={file.path}
-                                                                alt={`preview-${_id}`}
-                                                                className="object-cover"
-                                                                fill
-                                                            />
+                                                            {isImageFile ? (
+                                                                <Image
+                                                                    src={file.path}
+                                                                    alt={`preview-${_id}`}
+                                                                    className="object-cover"
+                                                                    fill
+                                                                />
+                                                            ) : (
+                                                                <div className="flex flex-col items-center justify-center text-center p-2">
+                                                                    <IconPdf className="w-[100%]" />
+
+                                                                </div>
+                                                            )}
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleRemoveImage(_id)}
