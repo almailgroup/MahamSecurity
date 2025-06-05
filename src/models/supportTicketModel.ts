@@ -11,7 +11,6 @@ interface SupportTicketSchemaTypes {
     status?: number;
     ticketNo?: string | null;
     msgType: number;
-    senderType: number;
     userType: number;
     isDeleted: number
 }
@@ -33,7 +32,6 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>({
     status: { type: Number, default: SupportTicketStatus.OPEN, enum: SupportTicketStatus },
     ticketNo: { type: String },
     msgType: { type: Number, enum: MessageType },
-    senderType: { type: Number, enum: UserType },
     isDeleted: { type: Number, default: 0 }
 }, { timestamps: true })
 

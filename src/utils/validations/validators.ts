@@ -23,6 +23,8 @@ import taxSettingValidator from "./tax/taxSettingValidator";
 import taskValidator from "./task/taskValidator";
 import permissionValidator from "./permission/permissionValidator";
 import roleValidator from "./role/roleValidator";
+import supportTicketValidator from "./supportTicket/supportTicketValidator";
+
 export default {
   // User auth validator
   loginValidator: authValidator.loginValidator,
@@ -120,4 +122,7 @@ export default {
 
   // role validator
   adminRoleValidator: roleValidator.adminRoleValidator,
+  //support ticket validator
+  createTicketValidator: supportTicketValidator.createTicketValidator,
+  sendMessageValidator: supportTicketValidator.sendMessageValidator,
 };

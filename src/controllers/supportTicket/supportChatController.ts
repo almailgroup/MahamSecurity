@@ -3,15 +3,20 @@ import { UserPayload } from "../../utils/interface/user";
 import { SupportTicket } from "../../models/supportTicketModel";
 import { SupportChat } from "../../models/supportChatModel";
 import { User } from "../../models/userModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { SupportTicketStatus, UserType } from "../../utils/enum";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
+import { Scheduling } from "../../models/schedulingModel";
 
 async function createTicket(req: Request, res: Response) {
-    const { senderType, subject, message, mediaMessage, msgType } = req.body;
+    const { subject, message, mediaMessage, msgType } = req.body;
     const { userType, _id: userId } = req.user as UserPayload;
     let ticketNo = new Date().getTime();
     const userFind = await User.findOne({ _id: userId });
@@ -23,42 +28,35 @@ async function createTicket(req: Request, res: Response) {
         mediaMessage,
         ticketNo,
         msgType,
-        senderType
-    })
+    });
     const chatData = await SupportChat.create({
         ticketId: ticketData?._id,
         senderId: userId,
-        senderType,
         message,
         mediaMessage,
-        msgType
-    })
-    const ticketObj = {
-        subject: ticketData?.subject,
-        ticketId: chatData?.ticketId,
-        senderType: chatData?.senderType,
-        message: chatData?.message,
-        mediaMessage: chatData?.mediaMessage,
-        msgType: chatData?.msgType,
-        createdAt: new Date(),
-        name: userFind.name,
-    };
+        msgType,
+    });
+    // const ticketObj = {
+    //     subject: ticketData?.subject,
+    //     ticketId: chatData?.ticketId,
+    //     message: chatData?.message,
+    //     mediaMessage: chatData?.mediaMessage,
+    //     msgType: chatData?.msgType,
+    //     createdAt: new Date(),
+    //     name: userFind.name,
+    // };
     // io.emit("createTicket", ticketObj);
     return await prepareSuccessResponse(
         StatusCodes.OK,
         req,
         res,
-        "support.Ticket_created_successfully",
+        "support.Ticket_created_successfully"
     );
 }
 
-async function listOfTicket(req: Request, res: Response) {
-    const { userType, _id: userId } = req.user as UserPayload;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
-
+async function buildTicketSearchQuery(req: Request, userType: UserType, userId: string) {
     let searchQuery: any = {};
+
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
         searchQuery.userType = { $in: [UserType.COMPANY, UserType.SUPERVISOR] };
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
@@ -66,100 +64,92 @@ async function listOfTicket(req: Request, res: Response) {
         const companyUsers = await User.find({
             companyId: companyId,
             isDeleted: 0,
-        }).select('_id');
-        const companyUserIds = companyUsers?.length != 0 ? companyUsers.map(u => u._id) : [];
-        searchQuery.userId = { $in: [...companyUserIds, userId] };
-        searchQuery.userType = { $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD] };
+        }).select("_id");
+        const companyUserIds = companyUsers?.length != 0 ? companyUsers.map((u) => u._id) : [];
+
+        searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(userId)] };
+        searchQuery.userType = {
+            $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
+        };
     } else if ([UserType.SITES].includes(userType)) {
-        searchQuery.userId = { $in: [userId] };
-        searchQuery.userType = { $in: [UserType.SITES] };
+        const activeSchedules = await Scheduling.find({
+            siteId: userId,
+            isDeleted: 0,
+            isCancel: 1,
+        }).lean();
+
+        const guardDateConditions = activeSchedules
+            .filter((s) => s.guardId && s.fromDate && s.toDate)
+            .map((s) => ({
+                userId: s.guardId,
+                userType: UserType.GUARD,
+                createdAt: {
+                    $gte: new Date(s.fromDate),
+                    $lte: new Date(s.toDate),
+                },
+            }));
+
+        searchQuery = {
+            $or: [
+                { userId: new mongoose.Types.ObjectId(userId), userType: UserType.SITES },
+                ...guardDateConditions,
+            ],
+        };
     } else if ([UserType.GUARD].includes(userType)) {
-        searchQuery.userId = { $in: [userId] };
+        searchQuery.userId = { $in: [new mongoose.Types.ObjectId(userId)] };
         searchQuery.userType = { $in: [UserType.GUARD] };
-    } else {
-        return preparePaginationResponse(StatusCodes.OK, req, res, { tickets: [] }, {
-            total: 0,
-            page: page || 1,
-            limit: limit || 0,
-        });
     }
 
-    const pipeline: PipelineStage[] = [
-        {
-            $sort: { createdAt: -1 }
-        },
-        {
-            $match: searchQuery,
-        },
-        {
-            $lookup: {
-                from: "users",
-                localField: "userId",
-                foreignField: "_id",
-                as: "userData",
-                pipeline: [
-                    {
-                        $project: {
-                            _id: 1,
-                            name: 1,
-                            profileImage: 1,
-                            userType: 1,
-                        },
-                    },
-                ],
-            }
-        },
-        {
-            $unwind: {
-                path: "$userData",
-                preserveNullAndEmptyArrays: true
-            }
-        },
-        {
-            $project: {
-                _id: 0,
-                userId: 1,
-                ticketId: "$_id",
-                subject: 1,
-                message: 1,
-                mediaMessage: 1,
-                status: 1,
-                msgType: 1,
-                senderType: 1,
-                createdAt: 1,
-                ticketNo: 1,
-                userData: "$userData",
-            },
-        },
-        {
-            $facet: {
-                data: [
-                    ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-                ],
-                total: [{ $count: "count" }],
-            },
-        },
-    ];
-
-    const result = await SupportTicket.aggregate(pipeline);
-    const tickets = result[0]?.data || [];
-    const total = result[0]?.total[0]?.count || 0;
-    return preparePaginationResponse(StatusCodes.OK, req, res, tickets, {
-        total,
-        page: page || 1,
-        limit: limit || total,
-    });
+    return searchQuery;
 }
 
-async function getTicketData(req: Request, res: Response) {
+async function listOfTicket(req: Request, res: Response) {
     try {
-        const { id } = req.query;
-        if (!id || !mongoose.Types.ObjectId.isValid(id as string)) {
-            throwError("support.Invalid_ticket_id", StatusCodes.BAD_REQUEST);
+        const { userType, _id: userId } = req.user as UserPayload;
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const filterUserType = req.query.userType as string;
+        const status = req.query.status as string;
+        const skip = (page - 1) * limit;
+        const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
+
+        if (filterUserType) {
+            const userTypeArray = filterUserType?.split(",");
+            searchQuery.userType = { $in: userTypeArray?.map((type) => +type) };
         }
-        let [ticketDetails] = await SupportTicket.aggregate([
+        if (status) {
+            searchQuery.status = { $in: [+status] };
+        }
+        if (Object.keys(searchQuery).length === 0) {
+            return preparePaginationResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                { tickets: [] },
+                { total: 0, page, limit }
+            );
+        }
+
+        const pipeline: PipelineStage[] = [
             {
-                $match: { _id: new mongoose.Types.ObjectId(id as string) }
+                $addFields: {
+                    statusOrder: {
+                        $switch: {
+                            branches: [
+                                { case: { $eq: ["$status", SupportTicketStatus.OPEN] }, then: 0 }, // OPEN
+                                { case: { $eq: ["$status", SupportTicketStatus.RESPONSE] }, then: 1 }, // RESPONSE
+                                { case: { $eq: ["$status", SupportTicketStatus.CLOSE] }, then: 2 }, // CLOSE
+                            ],
+                            default: 3,
+                        },
+                    },
+                },
+            },
+            {
+                $sort: { statusOrder: 1, createdAt: -1 },
+            },
+            {
+                $match: searchQuery,
             },
             {
                 $lookup: {
@@ -177,13 +167,13 @@ async function getTicketData(req: Request, res: Response) {
                             },
                         },
                     ],
-                }
+                },
             },
             {
                 $unwind: {
                     path: "$userData",
-                    preserveNullAndEmptyArrays: true
-                }
+                    preserveNullAndEmptyArrays: true,
+                },
             },
             {
                 $project: {
@@ -195,13 +185,94 @@ async function getTicketData(req: Request, res: Response) {
                     mediaMessage: 1,
                     status: 1,
                     msgType: 1,
-                    senderType: 1,
+                    userType: 1,
                     createdAt: 1,
                     ticketNo: 1,
                     userData: "$userData",
                 },
             },
-        ])
+            {
+                $facet: {
+                    data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
+                    total: [{ $count: "count" }],
+                },
+            },
+        ];
+        const result = await SupportTicket.aggregate(pipeline);
+
+        const tickets = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
+
+        return preparePaginationResponse(StatusCodes.OK, req, res, tickets, {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function getTicketData(req: Request, res: Response) {
+    try {
+        const { userType, _id: userId } = req.user as UserPayload;
+        const { id } = req.query;
+
+        if (!id || !mongoose.Types.ObjectId.isValid(id as string)) {
+            throwError("support.Invalid_ticket_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
+        searchQuery._id = new mongoose.Types.ObjectId(id as string);
+
+        const [ticketDetails] = await SupportTicket.aggregate([
+            { $match: searchQuery },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "userData",
+                    pipeline: [
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                profileImage: 1,
+                                userType: 1,
+                            },
+                        },
+                    ],
+                },
+            },
+            {
+                $unwind: {
+                    path: "$userData",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
+                $project: {
+                    _id: 0,
+                    userId: 1,
+                    ticketId: "$_id",
+                    subject: 1,
+                    message: 1,
+                    mediaMessage: 1,
+                    status: 1,
+                    msgType: 1,
+                    userType: 1,
+                    createdAt: 1,
+                    ticketNo: 1,
+                    userData: "$userData",
+                },
+            },
+        ]);
 
         if (!ticketDetails) {
             return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
@@ -224,15 +295,28 @@ async function getTicketData(req: Request, res: Response) {
     }
 }
 
+async function validateAndGetTicket(req: Request, userType: UserType, userId: string, ticketId: string) {
+    if (!ticketId || !mongoose.Types.ObjectId.isValid(ticketId)) {
+        throwError("support.Invalid_ticket_id", StatusCodes.BAD_REQUEST);
+    }
+
+    const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
+    searchQuery._id = new mongoose.Types.ObjectId(ticketId);
+
+    const findTicket = await SupportTicket.findOne(searchQuery);
+    if (!findTicket) {
+        throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return findTicket;
+}
+
 async function sendMessage(req: Request, res: Response) {
     try {
         const { ticketId, message, mediaMessage, msgType } = req.body;
         const { userType, _id: userId } = req.user as UserPayload;
-        const userFind = await User.findOne({ _id: userId });
-        const findTicket = await SupportTicket.findOne({ _id: ticketId });
-        if (!findTicket) {
-            return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
-        }
+
+        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
 
         const isAdminResponse = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
         const isCompanyResponse = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
@@ -240,36 +324,45 @@ async function sendMessage(req: Request, res: Response) {
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
 
         if (isCompanyTicket || isLowerLevelTicket) {
-            const shouldUpdateStatus = (isCompanyTicket && isAdminResponse) || (isLowerLevelTicket && isCompanyResponse);
+            const shouldUpdateStatus =
+                (isCompanyTicket && isAdminResponse) ||
+                (isLowerLevelTicket && isCompanyResponse);
+
             await SupportTicket.updateOne(
                 { _id: ticketId },
-                { $set: { status: shouldUpdateStatus ? SupportTicketStatus.RESPONSE : SupportTicketStatus.OPEN } }
+                {
+                    $set: {
+                        status: shouldUpdateStatus
+                            ? SupportTicketStatus.RESPONSE
+                            : SupportTicketStatus.OPEN,
+                    },
+                }
             );
         }
 
-        const chatData = await SupportChat.create({
+        await SupportChat.create({
             ticketId,
             senderId: userId,
             message,
             mediaMessage,
-            msgType
-        })
-        const ticketObj = {
-            _id: chatData?._id,
-            ticketId: chatData?.ticketId,
-            senderType: chatData?.senderType,
-            message: chatData?.message,
-            mediaMessage: chatData?.mediaMessage,
-            msgType: chatData?.msgType,
-            createdAt: new Date(),
-            name: userFind.name,
-        };
+            msgType,
+            senderType: userType,
+        });
+        // const ticketObj = {
+        //     _id: chatData?._id,
+        //     ticketId: chatData?.ticketId,
+        //     message: chatData?.message,
+        //     mediaMessage: chatData?.mediaMessage,
+        //     msgType: chatData?.msgType,
+        //     createdAt: new Date(),
+        //     name: userFind.name,
+        // };
         // io.to(String(chatData?.ticketId))?.emit("supportSendMessage", {ticketObj});
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
-            "support.Message_send",
+            "support.Message_send"
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -282,95 +375,104 @@ async function sendMessage(req: Request, res: Response) {
 }
 
 async function chatListMessages(req: Request, res: Response) {
-    const { ticketId } = req.query;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
-    const searchQuery: any = {};
-    searchQuery.ticketId = new mongoose.Types.ObjectId(ticketId as string);
-    const pipeline: PipelineStage[] = [
-        {
-            $sort: { createdAt: -1 },
-        },
-        {
-            $match: searchQuery,
-        },
-        {
-            $lookup: {
-                from: "users",
-                localField: "senderId",
-                foreignField: "_id",
-                as: "userData",
-                pipeline: [
-                    {
-                        $project: {
-                            _id: 1,
-                            name: 1,
-                            profileImage: 1,
-                            userType: 1,
+    try {
+        const { ticketId } = req.query;
+        const { userType, _id: userId } = req.user as UserPayload;
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = (page - 1) * limit;
+
+        await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
+
+        const pipeline: PipelineStage[] = [
+            {
+                $match: {
+                    ticketId: new mongoose.Types.ObjectId(ticketId as string),
+                },
+            },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "senderId",
+                    foreignField: "_id",
+                    as: "userData",
+                    pipeline: [
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                profileImage: 1,
+                                userType: 1,
+                            },
                         },
-                    },
-                ],
-            }
-        },
-        {
-            $unwind: {
-                path: "$userData",
-                preserveNullAndEmptyArrays: true
-            }
-        },
-        {
-            $project: {
-                id: 1,
-                ticketId: 1,
-                message: 1,
-                mediaMessage: 1,
-                msgType: 1,
-                createdAt: 1,
-                senderId: 1,
-                userData: "$userData",
+                    ],
+                },
             },
-        },
-        {
-            $facet: {
-                data: [
-                    ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-                ],
-                total: [{ $count: "count" }],
+            {
+                $unwind: {
+                    path: "$userData",
+                    preserveNullAndEmptyArrays: true,
+                },
             },
-        },
-    ];
-    const result = await SupportChat.aggregate(pipeline);
-    const tickets = result[0]?.data || [];
-    const total = result[0]?.total[0]?.count || 0;
-    return preparePaginationResponse(StatusCodes.OK, req, res, tickets, {
-        total,
-        page: page || 1,
-        limit: limit || total,
-    });
+            {
+                $project: {
+                    id: 1,
+                    ticketId: 1,
+                    message: 1,
+                    mediaMessage: 1,
+                    msgType: 1,
+                    createdAt: 1,
+                    senderId: 1,
+                    senderType: 1,
+                    userData: "$userData",
+                },
+            },
+            {
+                $facet: {
+                    data: [
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                    ],
+                    total: [{ $count: "count" }],
+                },
+            },
+        ];
+
+        const result = await SupportChat.aggregate(pipeline);
+        const messages = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
+
+        return preparePaginationResponse(StatusCodes.OK, req, res, messages, {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
 }
 
 async function closeTicket(req: Request, res: Response) {
     try {
         const { ticketId } = req.query;
-        if (!ticketId || !mongoose.Types.ObjectId.isValid(ticketId as string)) {
-            throwError("support.Invalid_ticket_id", StatusCodes.BAD_REQUEST);
-        }
-        const findTicket = await SupportTicket.findOne({ _id: ticketId });
-        if (!findTicket) {
-            return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
-        }
+        const { userType, _id: userId } = req.user as UserPayload;
+
+        await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
+
         await SupportTicket.updateOne(
             { _id: ticketId },
-            { $set: { status: SupportTicketStatus.CLOSE } },
-            { new: true }
+            { $set: { status: SupportTicketStatus.CLOSE } }
         );
         // io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: AppString.ticket_is_closed });
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
-            "support.Ticket_closed_successfully",
+            "support.Ticket_closed_successfully"
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -389,4 +491,4 @@ export default {
     sendMessage,
     chatListMessages,
     closeTicket,
-}
+};

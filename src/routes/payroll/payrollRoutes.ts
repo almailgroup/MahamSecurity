@@ -23,7 +23,7 @@ const payrollRoutes = [
     method: "get",
     path: "/",
     handler: payrollController.getSalaryList,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.GUARD])],
   }
 ];
 
