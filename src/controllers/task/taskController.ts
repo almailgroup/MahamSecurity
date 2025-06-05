@@ -6,10 +6,11 @@ import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { getCompany } from "../../utils/helper/userHelper";
-import { OK } from "zod";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
+import moment from "moment";
 
+// Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
     try {
         const {
@@ -54,7 +55,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                     StatusCodes.NOT_FOUND
                 );
             }
-              // Update guardId if changed
+            // Update guardId if changed
             if (task.guardId.toString() !== guardId) {
                 task.guardId = guardId;
             }
@@ -72,55 +73,67 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                     "task.end_date_cannot_be_past",
                     StatusCodes.BAD_REQUEST
                 );
+                if (endDate) {
+                    const today = moment().startOf("day").toDate();
+
+                    if (moment(endDate).isBefore(today)) {
+                        return prepareErrorResponse(
+                            req,
+                            res,
+                            "task.end_date_cannot_be_past",
+                            StatusCodes.BAD_REQUEST
+                        );
+                    }
+                }
+
+                // Only allow startDate update if existing startDate is today or future
+                const existingStartDate = new Date(task.startDate);
+                existingStartDate.setHours(0, 0, 0, 0);
+
+                if (existingStartDate >= today && newStartDate >= today) {
+                    task.startDate = newStartDate;
+                }
+
+                // Always update valid endDate
+                task.endDate = newEndDate;
+
+                // Other field updates
+                task.title = title;
+                task.description = description;
+                task.type = type;
+
+                await task.save();
+
+            } else {
+                // Creating new task — assume dates are validated on front-end
+                task = await Task.create({
+                    guardId,
+                    title,
+                    description,
+                    startDate: moment(startDate).startOf("day").utc().toDate(),
+                    endDate: moment(endDate).startOf("day").utc().toDate(),
+                    type,
+                    isDeleted: 0,
+                });
             }
 
-            // Only allow startDate update if existing startDate is today or future
-            const existingStartDate = new Date(task.startDate);
-            existingStartDate.setHours(0, 0, 0, 0);
-
-            if (existingStartDate >= today && newStartDate >= today) {
-                task.startDate = newStartDate;
+            // Upload attached documents if any
+            if (Array.isArray(taskDocument) && taskDocument.length > 0) {
+                await uploadHelper.createDocuments(
+                    taskDocument,
+                    req.user._id,
+                    UserDocumentType.TASK,
+                    task._id
+                );
             }
 
-            // Always update valid endDate
-            task.endDate = newEndDate;
-
-            // Other field updates
-            task.title = title;
-            task.description = description;
-            task.type = type;
-
-            await task.save();
-
-        } else {
-            // Creating new task — assume dates are validated on front-end
-            task = await Task.create({
-                guardId,
-                title,
-                description,
-                startDate,
-                endDate,
-                type,
-                isDeleted: 0,
-            });
-        }
-
-        // Upload attached documents if any
-        if (Array.isArray(taskDocument) && taskDocument.length > 0) {
-            await uploadHelper.createDocuments(
-                taskDocument,
-                req.user._id,
-                UserDocumentType.TASK,
-                task._id
+            return prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                taskId ? "task.Task_Updated" : "task.Task_Created"
             );
         }
-
-        return prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            taskId ? "task.Task_Updated" : "task.Task_Created"
-        );
     } catch (error: any) {
         return prepareErrorResponse(
             req,
@@ -132,6 +145,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 };
 
 
+// Get task
 export const getTask = async (req: Request, res: Response) => {
     try {
         const page = parseInt(req.query.page as string);
@@ -218,7 +232,7 @@ export const getTask = async (req: Request, res: Response) => {
                             name: "$guardInfo.name",
                             email: "$guardInfo.email",
                             mobile: "$guardInfo.mobile",
-                            companyId: "$guardInfo.companyId"
+                            companyId: "$guardInfo.companyId",
                         },
                     },
                     taskDocuments: { $first: "$taskDocuments" },
@@ -282,7 +296,7 @@ export const getTask = async (req: Request, res: Response) => {
     }
 };
 
-
+// Delete task
 export const deletetask = async (req: Request, res: Response) => {
     try {
         const taskId = req.query._id as string;
@@ -361,10 +375,8 @@ export const deletetask = async (req: Request, res: Response) => {
     }
 };
 
-
-
 export default {
     createAndUpdateTask,
     getTask,
-    deletetask
+    deletetask,
 };

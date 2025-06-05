@@ -14,6 +14,7 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Scheduling } from "../../models/schedulingModel";
+import moment from "moment";
 
 async function createTicket(req: Request, res: Response) {
     const { subject, message, mediaMessage, msgType } = req.body;
@@ -72,23 +73,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
             $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
         };
     } else if ([UserType.SITES].includes(userType)) {
-        const activeSchedules = await Scheduling.find({
-            siteId: userId,
-            isDeleted: 0,
-            isCancel: 1,
-        }).lean();
-
-        const guardDateConditions = activeSchedules
-            .filter((s) => s.guardId && s.fromDate && s.toDate)
-            .map((s) => ({
-                userId: s.guardId,
-                userType: UserType.GUARD,
-                createdAt: {
-                    $gte: new Date(s.fromDate),
-                    $lte: new Date(s.toDate),
-                },
-            }));
-
+        const guardDateConditions = await getRunningSchedules(userId);
         searchQuery = {
             $or: [
                 { userId: new mongoose.Types.ObjectId(userId), userType: UserType.SITES },
@@ -101,6 +86,25 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
     }
 
     return searchQuery;
+}
+
+async function getRunningSchedules(userId: string | mongoose.Types.ObjectId) {
+    const activeSchedules = await Scheduling.find({
+        siteId: userId,
+        isDeleted: 0,
+        isCancel: 1,
+    }).lean();
+
+    const guardDateConditions = activeSchedules
+        .filter((s) => s.guardId && s.fromDate && s.toDate)
+        .map((s) => ({
+            createdAt: {
+                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                $lte: moment(s.toDate).endOf("day").utc().toDate(),
+            },
+        }));
+
+    return guardDateConditions;
 }
 
 async function listOfTicket(req: Request, res: Response) {
@@ -381,14 +385,22 @@ async function chatListMessages(req: Request, res: Response) {
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = (page - 1) * limit;
+        let searchQuery: any = {};
+        await validateAndGetTicket(
+            req,
+            userType,
+            userId.toString(),
+            ticketId as string
+        );
+        searchQuery.ticketId = new mongoose.Types.ObjectId(ticketId as string);
 
-        await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
+        if (userType === UserType.SITES) {
+            searchQuery.$or = [...(await getRunningSchedules(userId))];
+        }
 
         const pipeline: PipelineStage[] = [
             {
-                $match: {
-                    ticketId: new mongoose.Types.ObjectId(ticketId as string),
-                },
+                $match: searchQuery,
             },
             {
                 $lookup: {

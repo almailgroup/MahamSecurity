@@ -78,7 +78,7 @@ export enum NotificationType {
 }
 
 export enum TaskType {
-  WEEKLY = 0,
-  MONTHLY = 1,
-  DAILY = 2
+  DAILY = 1,
+  WEEKLY = 2,
+  MONTHLY = 3,
 }
