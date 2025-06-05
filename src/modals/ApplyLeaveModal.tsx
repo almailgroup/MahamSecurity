@@ -43,12 +43,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     const [dateRange, setDateRange] = useState<string[]>([])
     const [isInitialized, setIsInitialized] = useState(false)
 
-    const MAX_FILES = 5
-    const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
-    const MAX_DOCUMENT_SIZE = 30 * 1024 * 1024 // 10MB
-    const IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-    const DOCUMENT_TYPES = ['application/pdf']
-
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
 
@@ -261,8 +255,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            console.log(values, "values");
-
             setBtnLoading(true)
             try {
                 setBtnLoading(true);
@@ -414,6 +406,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         setFieldValue("toDate", value ? format(value, "yyyy-MM-dd") : "")
         setFieldTouched("toDate", true)
     }
+
+    console.log(formik.values.attachments, "bbbbbbbbbbbbbbbb");
+
 
     return (
         <Dialog open={open} as="div" className="relative z-10 focus:outline-none" onClose={handleClose}>
@@ -591,35 +586,36 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <label className="block text-sm">Upload Images</label>
                                             <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
 
-                                            <div className="flex flex-wrap mt-2 gap-2">
-                                                {formik.values.attachments.map((file: any, _id) => {
-                                                    const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-                                                    const isImageFile = imageTypes.includes(file.type);
-                                                    return (
-                                                        <div key={_id} className="relative w-24 h-24 border rounded overflow-hidden">
-                                                            {isImageFile ? (
-                                                                <Image
-                                                                    src={file.path}
-                                                                    alt={`preview-${_id}`}
-                                                                    className="object-cover"
-                                                                    fill
-                                                                />
-                                                            ) : (
-                                                                <div className="flex flex-col items-center justify-center text-center p-2">
-                                                                    <IconPdf className="w-[100%]" />
+                                            <div className="flex flex-wrap mt-3 gap-2">
+                                                {formik.values.attachments.map((file: any, index: number) => (
+                                                    <div
+                                                        key={index}
+                                                        className="relative w-24 h-24 border rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-800"
+                                                    >
+                                                        {isImage(file.name) ? (
+                                                            <Image
+                                                                src={file.path || "/placeholder.svg"}
+                                                                alt={`preview-${index}`}
+                                                                className="object-cover w-full h-full"
+                                                                fill
+                                                                sizes="96px"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex flex-col items-center justify-center h-full p-2">
+                                                                <IconPdf className="w-100" />
+                                                            </div>)
+                                                        }
 
-                                                                </div>
-                                                            )}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleRemoveImage(_id)}
-                                                                className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
-                                                            >
-                                                                <X className="w-4 h-4 text-red-600" />
-                                                            </button>
-                                                        </div>
-                                                    )
-                                                })}
+                                                        {/* Remove button */}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveImage(index)}
+                                                            className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                        >
+                                                            <X className="w-3 h-3" />
+                                                        </button>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
                                     </div>

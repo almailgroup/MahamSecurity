@@ -191,8 +191,6 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
         return <Error404Container />
     }
 
-    const isImage = (filename: string) =>
-        [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename.toLowerCase().endsWith(ext));
 
     const handleIconClick = (pdf: any) => {
         const pdfUrl = BASE_URL + `/${pdf}`;
@@ -365,7 +363,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                         )}
 
                         {/* Attachments */}
-                        {leaveData?.attachments && leaveData.attachments.length > 0 && (
+                        {leaveData?.document && leaveData.document.length > 0 && (
                             <Card>
                                 <CardHeader>
                                     <div className="flex items-center gap-2">
@@ -375,17 +373,20 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                 </CardHeader>
                                 <CardContent>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                        {leaveData.attachments
+                                        {leaveData.document
                                             .map((attachment: any, idx: number) => {
+                                                 const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+                                                 const isImageFile = imageTypes.includes(attachment.fileType);
+                                            
                                                 return (
                                                     <div
                                                         key={idx}
                                                         className="border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center"
                                                     >
-                                                        {isImage(attachment) ? (
+                                                        {isImageFile ? (
                                                             <Image
-                                                                onClick={() => handleClickImage(`${BASE_URL}/${attachment}`)}
-                                                                src={`${BASE_URL}/${attachment}`}
+                                                                onClick={() => handleClickImage(`${BASE_URL}/${attachment.fileUrl}`)}
+                                                                src={`${BASE_URL}/${attachment.fileUrl}`}
                                                                 alt="media"
                                                                 height={180}
                                                                 width={200}
@@ -393,7 +394,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                                             />
                                                         ) : <div
                                                             className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
-                                                            onClick={() => handleIconClick(attachment)}
+                                                            onClick={() => handleIconClick(attachment.fileUrl)}
                                                         >
                                                             <IconPdf className="w-[40%]" />
                                                         </div>
