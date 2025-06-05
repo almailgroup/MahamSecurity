@@ -568,6 +568,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
           foreignField: 'leave',
           as: 'document',
           pipeline: [
+          { $match: { isDeleted: 0 } },
             {
               $project: {
                 name: 1,

@@ -196,7 +196,6 @@ export const getTask = async (req: Request, res: Response) => {
                     startDate: { $first: "$startDate" },
                     endDate: { $first: "$endDate" },
                     type: { $first: "$type" },
-                    createdAt: { $first: "$createdAt" },
                     guard: {
                         $first: {
                             _id: "$guardInfo._id",
@@ -235,8 +234,6 @@ export const getTask = async (req: Request, res: Response) => {
                                             fileUrl: "$$doc.fileUrl",
                                             fileType: "$$doc.fileType",
                                             fileSize: "$$doc.fileSize",
-                                            type: "$$doc.type",
-                                            createdAt: "$$doc.createdAt"
                                         },
                                     },
                                 },
