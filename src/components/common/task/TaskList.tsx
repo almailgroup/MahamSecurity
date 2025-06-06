@@ -286,7 +286,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                 // title={t("instruction.guard_type_list")}
                 columns={columns}
                 data={taskData?.data || []}
-                searchKey="title"
+                searchKey="title guard.name"
                 searchPlaceholder="Search"
                 onSearch={handleSearch}
                 totalCount={total}

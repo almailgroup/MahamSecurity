@@ -55,7 +55,7 @@ interface Props {
 const TaskModal: FC<Props> = ({
     open,
     close,
-    editData, 
+    editData,
     t,
     viewMode = false // Default to false for backward compatibility
 }) => {
@@ -158,9 +158,8 @@ const TaskModal: FC<Props> = ({
         validate: isViewMode ? undefined : createZodValidator(schema), // Skip validation in view mode
         onSubmit: async (values) => {
             if (isViewMode) return; // Prevent submission in view mode
-            
+
             setBtnLoading(true);
-            console.log("jigar jigar", values);
 
             let uploadedFileObjects: any = [];
             const newFiles = values.taskDocument.filter(
@@ -203,7 +202,7 @@ const TaskModal: FC<Props> = ({
         },
     });
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, errors } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, handleChange,  handleBlur, values, errors } = formik;
 
     // Helper function to determine if field should be disabled (after formik is initialized)
     const isFieldDisabled = (fieldName?: string) => {
@@ -215,11 +214,11 @@ const TaskModal: FC<Props> = ({
         return false;
     };
 
-      const isEndDateDisabled = (fieldName?: string) => {
+    const isEndDateDisabled = (fieldName?: string) => {
         if (isViewMode) return true;
         if (editData && values.endDate && new Date(values.endDate) < new Date(todayDate)) {
             // Only disable certain fields for past dates
-            return fieldName === 'guardId' || fieldName === 'startDate' || fieldName === 'endDate' ;
+            return fieldName === 'guardId' || fieldName === 'startDate' || fieldName === 'endDate';
         }
         return false;
     };
@@ -238,7 +237,6 @@ const TaskModal: FC<Props> = ({
         if (editData?.taskDocument && editData.taskDocument.length > 0) {
             const formattedImages = editData.taskDocument.map((doc: any) => {
                 const imagePath = `${BASE_URL}/${doc.fileUrl}`;
-                console.log("abcdefgh", imagePath);
                 return {
                     path: imagePath,
                     name: doc.name,
@@ -267,7 +265,7 @@ const TaskModal: FC<Props> = ({
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         if (isViewMode) return; // Prevent file changes in view mode
-        
+
         const files = Array.from(e.target.files || []);
         const uploadedDocs = files.map((file: File) => ({
             file,
@@ -290,7 +288,7 @@ const TaskModal: FC<Props> = ({
 
     const handleRemoveImage = (removeIndex: number) => {
         if (isViewMode) return; // Prevent removal in view mode
-        
+
         const removedItem = formik.values.taskDocument[removeIndex];
         if (removedItem && removedItem._id) {
             const updatedRemoveDocs = [...(formik.values.removeTaskDocument || []), removedItem._id];
@@ -328,7 +326,7 @@ const TaskModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight flex items-center gap-2">
-                                    {isViewMode && <Eye className="h-4 w-4" />}
+                                    {isViewMode}
                                     {getModalTitle()}
                                 </DialogTitle>
 
@@ -432,7 +430,7 @@ const TaskModal: FC<Props> = ({
                                                     date={values.startDate ? new Date(values.startDate) : undefined}
                                                     onDateChange={handleStartDateChange}
                                                     placeholder="dd/mm/yyyy"
-                                                    minDate={new Date(todayDate)}
+                                                    minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                                     disabled={isFieldDisabled('startDate')}
                                                 />
                                                 {!isViewMode && (
@@ -452,9 +450,9 @@ const TaskModal: FC<Props> = ({
                                                     date={values.endDate ? new Date(values.endDate) : undefined}
                                                     onDateChange={handleEndDateChange}
                                                     placeholder="dd/mm/yyyy"
-                                                    minDate={new Date(todayDate)}
+                                                    minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                                     disabled={isEndDateDisabled('endDate')}
-                                                    // disabled={isViewMode}
+                                                // disabled={isViewMode}
                                                 />
                                                 {!isViewMode && (
                                                     <ErrorMessage
@@ -471,37 +469,42 @@ const TaskModal: FC<Props> = ({
                                             <label htmlFor="description" className="block text-sm font-medium mb-1">
                                                 {t("task.description")}
                                             </label>
-                                            <ReactQuill
+                                            <textarea
                                                 id="description"
-                                                theme="snow"
+                                                name="description"
                                                 value={values.description}
-                                                onChange={(value) => !isViewMode && setFieldValue('description', value)}
+                                                onChange={handleChange}
+                                                onBlur={handleBlur}
                                                 placeholder={t("task.enter_description")}
-                                                className={`[&_.ql-editor]:h-[100px] ${isViewMode ? '[&_.ql-toolbar]:hidden [&_.ql-editor]:bg-gray-50' : ''}`}
+                                                className={`w-full h-[100px] p-3 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${isViewMode ? 'bg-gray-50 cursor-default' : 'bg-white'
+                                                    }`}
                                                 readOnly={isViewMode}
+                                                disabled={isViewMode}
                                             />
                                             {!isViewMode && (
                                                 <ErrorMessage
                                                     name="description"
                                                     component="span"
-                                                    className="pt-10 text-red-600 text-sm"
+                                                    className="pt-1 text-red-600 text-sm"
                                                 />
                                             )}
                                         </div>
 
                                         {/* Images */}
                                         <div>
-                                            <label className="block text-sm font-medium mb-1">
-                                                {isViewMode ? "Images" : "Upload Images"}
-                                            </label>
-                                            
+                                            {((formik.values.taskDocument && formik.values.taskDocument.length > 0) || !isViewMode) && (
+                                                <label className="block text-sm font-medium mb-1">
+                                                    {isViewMode ? "Images" : "Upload Images"}
+                                                </label>
+                                            )}
+
                                             {!isViewMode && (
-                                                <input 
+                                                <input
                                                     ref={fileInputRef}
-                                                    type="file" 
-                                                    accept="image/*" 
-                                                    multiple 
-                                                    onChange={handleFileChange} 
+                                                    type="file"
+                                                    accept="image/*"
+                                                    multiple
+                                                    onChange={handleFileChange}
                                                 />
                                             )}
 
@@ -529,10 +532,10 @@ const TaskModal: FC<Props> = ({
                                         </div>
 
                                         <div className="border-border pt-9">
-                                            <Button 
-                                                type={isViewMode ? "button" : "submit"} 
+                                            <Button
+                                                type={isViewMode ? "button" : "submit"}
                                                 onClick={isViewMode ? handleClose : undefined}
-                                                disabled={btnLoading} 
+                                                disabled={btnLoading}
                                                 className="w-full"
                                                 variant={isViewMode ? "secondary" : "default"}
                                             >

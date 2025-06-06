@@ -1329,16 +1329,17 @@ export const taskAddValidationSchema = (t: any) =>
       .max(255, t("task.title_max")),
     startDate: z
       .string()
-      .min(1, t("task.start_date_required"))
-      .refine((dateString) => {
-        if (!dateString) return true;
-        const date = new Date(dateString);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // start of today
-        return date >= today;
-      }, {
-        message: t("task.start_date_cannot_be_past"),
-      }),
+      .min(1, t("task.start_date_required")),
+      // .refine((dateString) => {
+      //   if (!dateString) return true;
+      //   const date = new Date(dateString);
+      //   const today = new Date();
+      //   today.setHours(0, 0, 0, 0); // start of today
+      //   return date >= today;
+      // }, {
+      //   message: t("task.start_date_cannot_be_past"),
+      // }),
+  
     endDate: z
       .string()
       .min(1, t("task.end_date_required"))
