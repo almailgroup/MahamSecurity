@@ -390,10 +390,10 @@ export function AdvanceDatePicker({
                                 styles={{
                                     root: { width: "100%" },
                                 }}
-                                modifiersClassNames={{
-                                    selected: "bg-teal-500 text-white hover:bg-teal-600",
-                                    today: "bg-purple-300",
-                                }}
+                                // modifiersClassNames={{
+                                //     selected: "bg-teal-500 text-white hover:bg-teal-600",
+                                //     today: "bg-purple-300",
+                                // }}
                                 classNames={classNames}
                                 weekStartsOn={1}
                                 footer={

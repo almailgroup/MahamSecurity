@@ -380,7 +380,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
 
                                         {/* File Upload */}
-                                        <div className="mt-4">
+                                        {/* <div className="mt-4">
                                             <label className="block text-sm">Upload Images</label>
                                             <input type="file" accept="image/*" multiple onChange={handleFileChange} />
 
@@ -403,7 +403,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     </div>
                                                 ))}
                                             </div>
-                                        </div>
+                                        </div> */}
                                     </div>
 
                                     {/* Submit Button */}
