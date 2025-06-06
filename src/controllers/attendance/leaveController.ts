@@ -26,7 +26,7 @@ const applyLeave = async (req: Request, res: Response) => {
       _id,
       guardId,
       leaveType,
-      leaveDate = [], // New input
+      leaveDate = [],
       reason,
       attachments = [],
       removeAttachments = [],
@@ -35,6 +35,12 @@ const applyLeave = async (req: Request, res: Response) => {
     const { userType, _id: loginUserID } = req.user as UserPayload;
     const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? guardId : loginUserID;
     const companyId: any = await getCompanyId(req);
+
+    // Set initial status based on user type
+    let initialStatus = LeaveStatus.PENDING;
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      initialStatus = LeaveStatus.APPROVED;
+    }
 
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
       const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
@@ -243,7 +249,7 @@ const applyLeave = async (req: Request, res: Response) => {
           leaveDate: utcLeaveDate,
           totalDays,
           reason,
-          status: LeaveStatus.PENDING,
+          status: initialStatus,
         },
         { new: true }
       );
@@ -273,13 +279,34 @@ const applyLeave = async (req: Request, res: Response) => {
         leaveDate: utcLeaveDate,
         totalDays,
         reason,
-        status: LeaveStatus.PENDING,
+        status: initialStatus,
       });
 
       await leave.save();
 
       if (attachments.length > 0) {
         await createDocuments(attachments, userId, leave._id);
+      }
+    }
+
+    // Update daily attendance for past leaves if approved
+    if (initialStatus === LeaveStatus.APPROVED) {
+      const today = moment().startOf('day').utc();
+      const pastLeaveDates = utcLeaveDate.filter(entry => 
+        moment(entry.date).isSameOrBefore(today)
+      );
+      if (pastLeaveDates.length > 0) {
+        for (const leaveEntry of pastLeaveDates) {
+          const leaveDate = moment(leaveEntry.date).startOf('day').utc().toDate();
+          await updateDailyAttendanceForLeave(
+            userId,
+            leave._id,
+            leaveDate,
+            leaveDate,
+            true,
+            leaveEntry.durationType,
+          );
+        }
       }
     }
 

@@ -839,7 +839,10 @@
     "Task_Status_Updated":"Task status updated successfully.",
     "task_id_required":"Task id is required.",
     "status_required":"Status is required.",
-    "status_invalid":"Invalid status."
+    "status_invalid":"Invalid status.",
+    "Scheduled_Task_Not_found":"Scheduled task not found.",
+    "Scheduled_Task_deleted":"Scheduled task deleted successfully.",
+    "Scheduled_Task_already_deleted":"Scheduled task already deleted."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

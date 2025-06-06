@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 
 export const updateDailyAttendanceForLeave = async (
     guardId: string | mongoose.Types.ObjectId,
-    leaveId: string,
+    leaveId: string | mongoose.Types.ObjectId,
     startDate: Date,
     endDate: Date,
     isApproved: boolean,
