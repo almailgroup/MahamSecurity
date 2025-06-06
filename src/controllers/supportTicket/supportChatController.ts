@@ -107,8 +107,18 @@ async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, fie
         isDeleted: 0,
         isCancel: 1,
     }).lean();
-
-    const guardDateConditions = activeSchedules
+    let guardDateConditions:any = [];
+    if(field === "senderId"){
+    guardDateConditions = activeSchedules
+        .filter((s) => s.guardId && s.fromDate && s.toDate)
+        .map((s) => ({
+            createdAt: {
+                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                $lte: moment(s.toDate).endOf("day").utc().toDate(),
+            },
+        }));
+    }else{
+     guardDateConditions = activeSchedules
         .filter((s) => s.guardId && s.fromDate && s.toDate)
         .map((s) => ({
             [field]: s.guardId,
@@ -117,6 +127,7 @@ async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, fie
                 $lte: moment(s.toDate).endOf("day").utc().toDate(),
             },
         }));
+    }
 
     return guardDateConditions;
 }
@@ -319,7 +330,6 @@ async function validateAndGetTicket(req: Request, userType: UserType, userId: st
 
     const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
     searchQuery._id = new mongoose.Types.ObjectId(ticketId);
-
     const findTicket = await SupportTicket.findOne(searchQuery);
     if (!findTicket) {
         throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
@@ -419,9 +429,7 @@ async function chatListMessages(req: Request, res: Response) {
             if (ticket) {
                 searchQuery.senderId = new mongoose.Types.ObjectId(userId);
             } else {
-                searchQuery.$or = [
-                    { senderId: new mongoose.Types.ObjectId(userId) },
-                    ...(await getRunningSchedules(userId, "senderId"))];
+                searchQuery.$or = [...(await getRunningSchedules(userId, "senderId"))];
             }
         }
         const pipeline: PipelineStage[] = [
