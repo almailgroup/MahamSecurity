@@ -196,10 +196,6 @@ export const getTask = async (req: Request, res: Response) => {
         if (guardId) {
             matchStage.guardId = new mongoose.Types.ObjectId(guardId);
         }
-
-        if (search) {
-            matchStage.title = { $regex: search, $options: "i" };
-        }
         if (type) {
             matchStage.type = +type;
         }
@@ -269,6 +265,20 @@ export const getTask = async (req: Request, res: Response) => {
                     "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
                 },
             },
+
+            // Optional search by task title or guard name
+            ...(search
+                ? [
+                    {
+                        $match: {
+                            $or: [
+                                { title: { $regex: search, $options: "i" } },
+                                { "guardInfo.name": { $regex: search, $options: "i" } },
+                            ],
+                        },
+                    },
+                ]
+                : []),
 
             // Group by task to ensure uniqueness
             {

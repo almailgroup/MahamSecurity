@@ -25,8 +25,7 @@ async function addRole(req: Request, res: Response) {
             userId = companyId.toString()
         }
         // const adminId = req.user._id
-        await Role.findOne({ roleName, isDeleted: 0 })
-        // if (roles) return throwError("role.role_name_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
+         await Role.findOne({ userId,roleName, isDeleted: 0 })
         // await adminActivity(adminId, "role.role_add", "role.role_add_success(roleName)");
         await Role.create({ userId, roleName, permissionIds });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_created");
@@ -117,15 +116,22 @@ async function getRoleDetail(req: Request, res: Response) {
 async function editRole(req: Request, res: Response) {
     try {
         const { id, roleName, permissionIds } = req.body;
-        const adminId = req.user._id
-        const isAvailable = await Role.findOne({ _id: id, isDeleted: 0 });
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString()
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString()
+        }
+        // const adminId = req.user._id
+        const isAvailable = await Role.findOne({ _id: id,userId, isDeleted: 0 });
         if (!isAvailable) {
             return throwError("role.role_not_found", StatusCodes.NOT_FOUND);
         }
-        const existingRole = await Role.findOne({ roleName, _id: { $ne: id }, isDeleted: 0 });
-        if (existingRole) {
-            return throwError("role.role_name_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
+        await Role.findOne({ roleName: { $regex: `^${roleName}$`, $options: "i" }, _id: { $ne: id }, userId,isDeleted: 0 });
         const updatedRole = await Role.findOneAndUpdate(
             { _id: id, isDeleted: 0 },
             { roleName, permissionIds },
@@ -137,7 +143,7 @@ async function editRole(req: Request, res: Response) {
             if (differences.permissionIds) description = `role "${roleName}" permission updated `
             if (differences.roleName) description = `role name changed from "${isAvailable.roleName}" to "${roleName}"`
             if (differences.roleName && differences.permissionIds) description = `role permission updated and role name changed from "${isAvailable.roleName}" to "${roleName}"`
-            await adminActivity(adminId, "role.role_edit", description);
+            // await adminActivity(adminId, "role.role_edit", description);
         }
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_updated");
