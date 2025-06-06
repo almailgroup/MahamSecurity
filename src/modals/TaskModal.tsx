@@ -202,7 +202,7 @@ const TaskModal: FC<Props> = ({
         },
     });
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, handleChange,  handleBlur, values, errors } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, handleChange, handleBlur, values, errors } = formik;
 
     // Helper function to determine if field should be disabled (after formik is initialized)
     const isFieldDisabled = (fieldName?: string) => {
@@ -450,7 +450,12 @@ const TaskModal: FC<Props> = ({
                                                     date={values.endDate ? new Date(values.endDate) : undefined}
                                                     onDateChange={handleEndDateChange}
                                                     placeholder="dd/mm/yyyy"
-                                                    minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
+                                                    minDate={
+                                                        values.startDate
+                                                            ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1))
+                                                            : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
+                                                    }
+                                                    // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                                     disabled={isEndDateDisabled('endDate')}
                                                 // disabled={isViewMode}
                                                 />
