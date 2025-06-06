@@ -24,8 +24,6 @@ async function addRole(req: Request, res: Response) {
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             userId = companyId.toString()
         }
-        // const adminId = req.user._id
-         await Role.findOne({ userId,roleName, isDeleted: 0 })
         // await adminActivity(adminId, "role.role_add", "role.role_add_success(roleName)");
         await Role.create({ userId, roleName, permissionIds });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_created");
@@ -41,7 +39,19 @@ async function addRole(req: Request, res: Response) {
 
 async function listRole(req: Request, res: Response) {
     try {
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
         const isAll = parseInt(req.query.isAll as string);
+        const query: any = { isDeleted: 0, userId };
         if (isAll === 1) {
             const roleList = await Role.find({ isDeleted: 0, status: 1 }).select("roleName");
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.Roles_retrieved", roleList);
@@ -51,7 +61,6 @@ async function listRole(req: Request, res: Response) {
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = req.query.search as string;
         const status = req.query.status ? parseInt(req.query.status as string) : undefined;
-        const query: any = { isDeleted: 0 };
         if (search) {
             const trimmedSearch = search.trim();
             const regex = new RegExp(trimmedSearch, "i");
@@ -85,12 +94,36 @@ async function listRole(req: Request, res: Response) {
 async function getRoleDetail(req: Request, res: Response) {
     try {
         const { id } = req.query;
-        const adminId = req.user._id;
-        const admin = await User.findById(adminId);
-        const roleId = id || admin?.roleId;
-        const getRole = await Role.findOne({ _id: roleId, isDeleted: 0, }).select("_id roleName permissionIds status");
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
 
-        if (!getRole) return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.Role_not_found", { hasSubAdmin: admin?.hasSubAdmin, allPermission: [] });
+        let userId = "";
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
+        const admin = await User.findById(req.user._id);
+        const roleId = id || admin?.roleId;
+
+        const getRole = await Role.findOne({
+            _id: roleId,
+            isDeleted: 0,
+            userId,
+        }).select("_id roleName permissionIds status");
+
+        if (!getRole) {
+            return await prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "role.Role_not_found",
+                { hasSubAdmin: admin?.hasSubAdmin, allPermission: [] }
+            );
+        }
 
         const permissions = await Permission.find({
             _id: { $in: getRole.permissionIds },
@@ -102,7 +135,14 @@ async function getRoleDetail(req: Request, res: Response) {
             status: getRole.status,
             permissions,
         };
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.Role_detail", { hasSubAdmin: admin?.hasSubAdmin, allPermission: roleWithPermissions });
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "role.Role_detail",
+            { hasSubAdmin: admin?.hasSubAdmin, allPermission: roleWithPermissions }
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -126,12 +166,10 @@ async function editRole(req: Request, res: Response) {
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             userId = companyId.toString()
         }
-        // const adminId = req.user._id
         const isAvailable = await Role.findOne({ _id: id,userId, isDeleted: 0 });
         if (!isAvailable) {
             return throwError("role.role_not_found", StatusCodes.NOT_FOUND);
         }
-        await Role.findOne({ roleName: { $regex: `^${roleName}$`, $options: "i" }, _id: { $ne: id }, userId,isDeleted: 0 });
         const updatedRole = await Role.findOneAndUpdate(
             { _id: id, isDeleted: 0 },
             { roleName, permissionIds },
@@ -160,22 +198,36 @@ async function editRole(req: Request, res: Response) {
 async function updateRoleStatus(req: Request, res: Response) {
     try {
         const { id } = req.query;
-        const adminId = req.user._id
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
         if (!id) {
             return throwError("role.role_id_required", StatusCodes.BAD_REQUEST);
         }
-        const roles = await Role.findOne({ _id: id, isDeleted: 0 });
-        if (!roles) {
+
+        const role = await Role.findOne({ _id: id, isDeleted: 0, userId });
+        if (!role) {
             return throwError("role.Role_not_found", StatusCodes.NOT_FOUND);
         }
-        const oldStatus = { status: roles.status }
-        roles.status = roles.status === 1 ? 2 : 1;
-        await roles.save();
-        const differences = await getDifferencesStatus(oldStatus, roles);
+
+        const oldStatus = { status: role.status };
+        role.status = role.status === 1 ? 2 : 1;
+        await role.save();
+
+        const differences = await getDifferencesStatus(oldStatus, role);
         if (Object.keys(differences).length !== 0) {
             const description = describeStatusChanges(differences);
             const title = "role.role_status_updated";
-            await adminActivity(adminId, title, description);
+            await adminActivity(req.user._id, title, description);
         }
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_status_updated");
     } catch (error: any) {
@@ -192,17 +244,34 @@ async function deleteRole(req: Request, res: Response) {
     try {
         const { id } = req.query;
         if (!id) return throwError("role.role_id_required", StatusCodes.BAD_REQUEST);
-        const adminId = req.user._id;
+
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
         const adminsWithRole = await User.findOne({ roleId: id });
         if (adminsWithRole) {
             return throwError("role.role_already_assign", StatusCodes.UNPROCESSABLE_ENTITY);
         }
-        const roles = await Role.findById(id);
-        if (!roles) return throwError("role.Role_not_found", StatusCodes.NOT_FOUND);
-        if (roles.isDeleted === 1) { return await prepareErrorResponse(req, res, "role.Role_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY) }
-        roles.isDeleted = 1;
-        await roles.save();
-        await adminActivity(adminId, "role.role_delete", `role "${roles.roleName}" deleted successfully`);
+
+        const role = await Role.findOne({ _id: id, userId });
+        if (!role) return throwError("role.Role_not_found", StatusCodes.NOT_FOUND);
+        if (role.isDeleted === 1) {
+            return await prepareErrorResponse(req, res, "role.Role_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
+        }
+
+        role.isDeleted = 1;
+        await role.save();
+
+        await adminActivity(req.user._id, "role.role_delete", `role "${role.roleName}" deleted successfully`);
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_deleted");
     } catch (error: any) {
         return await prepareErrorResponse(
