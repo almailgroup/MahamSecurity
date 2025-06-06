@@ -1,0 +1,236 @@
+import { Request, Response } from "express";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { StatusCodes } from "http-status-codes";
+import { User } from "../../models/userModel";
+import { UserType } from "../../utils/enum";
+import { Company } from "../../models/companyModel";
+import { Package } from "../../models/packageModel";
+import { Visitor } from "../../models/visitorModel";
+import { Scheduling } from "../../models/schedulingModel";
+import { getCompanyId } from "../../utils/helper/userHelper";
+import mongoose from "mongoose";
+import moment from "moment";
+
+export const getDashboard = async (req: Request, res: Response) => {
+  try {
+    const userType = req.user.userType;
+    const companyId = await getCompanyId(req);
+
+    // Get today's start and end timestamps
+    const todayStart = moment().startOf("day").toDate();
+    const todayEnd = moment().endOf("day").toDate();
+
+    let dashboardData: any = {};
+
+    if (userType === UserType.ADMIN) {
+      // Total Companies and registered today
+      const totalCompanies = await User.countDocuments({
+        userType: UserType.COMPANY,
+        isDeleted: 0,
+      });
+      const todayCompanies = await User.countDocuments({
+        userType: UserType.COMPANY,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Sites and today Sites
+      const totalSites = await User.countDocuments({
+        userType: UserType.SITES,
+        isDeleted: 0,
+      });
+      const todaySites = await User.countDocuments({
+        userType: UserType.SITES,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Guards and today Guards
+      const totalGuards = await User.countDocuments({
+        userType: UserType.GUARD,
+        isDeleted: 0,
+      });
+      const todayGuards = await User.countDocuments({
+        userType: UserType.GUARD,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Visitors and today Visitors (across all sites?)
+      const totalVisitors = await Visitor.countDocuments({
+        isDeleted: 0,
+      });
+      const todayVisitors = await Visitor.countDocuments({
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Tasks and today Tasks (all sites?)
+      const totalTasks = await Scheduling.countDocuments({
+        isDeleted: 0,
+      });
+      const todayTasks = await Scheduling.countDocuments({
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      dashboardData = {
+        company: {
+          totalCompanies,
+          todayCompanies,
+        },
+        sites: {
+          totalSites,
+          todaySites,
+        },
+        guard: {
+          totalGuard: totalGuards,
+          todayGuard: todayGuards,
+        },
+        visitors: {
+          totalVisitors,
+          todayVisitors,
+        },
+        task: {
+          totalTasks,
+          todayTasks,
+        },
+      };
+    }
+    else if (userType === UserType.COMPANY) {
+      // Total Sites and today Sites for company
+      const totalSites = await User.countDocuments({
+        userType: UserType.SITES,
+        companyId,
+        isDeleted: 0,
+      });
+      const todaySites = await User.countDocuments({
+        userType: UserType.SITES,
+        companyId,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Guards and today Guards for company
+      const totalGuards = await User.countDocuments({
+        userType: UserType.GUARD,
+        companyId,
+        isDeleted: 0,
+      });
+      const todayGuards = await User.countDocuments({
+        userType: UserType.GUARD,
+        companyId,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      dashboardData = {
+        sites: {
+          totalSites,
+          todaySites,
+        },
+        guards: {
+          totalGuards,
+          todayGuards,
+        },
+      };
+    }
+    else if (userType === UserType.SITES) {
+      // Total Guards and today Guards for site (by company)
+      const totalGuard = await User.countDocuments({
+        userType: UserType.GUARD,
+        companyId,
+        isDeleted: 0,
+      });
+      const todayGuard = await User.countDocuments({
+        userType: UserType.GUARD,
+        companyId,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Visitors and today Visitors for this site
+      const totalVisitors = await Visitor.countDocuments({
+        site: req.user._id,
+        isDeleted: 0,
+      });
+      const todayVisitors = await Visitor.countDocuments({
+        site: req.user._id,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Total Tasks and today Tasks for this site
+      const totalTasks = await Scheduling.countDocuments({
+        siteId: req.user._id,
+        isDeleted: 0,
+      });
+      const todayTasks = await Scheduling.countDocuments({
+        siteId: req.user._id,
+        isDeleted: 0,
+        createdAt: { $gte: todayStart, $lte: todayEnd },
+      });
+
+      // Last 10 Tasks
+      const lastTasks = await Scheduling.find({
+        siteId: req.user._id,
+        isDeleted: 0,
+      })
+        .populate("guardId", "name")
+        .populate("shiftId", "shiftName startTime endTime")
+        .sort({ createdAt: -1 })
+        .limit(10);
+
+      dashboardData = {
+        guard: {
+          totalGuard,
+          todayGuard,
+        },
+        visitors: {
+          totalVisitors,
+          todayVisitors,
+        },
+        task: {
+          totalTasks,
+          todayTasks,
+        },
+        // lastTasks,
+      };
+    } else {
+      // fallback for unexpected userType
+      dashboardData = {};
+    }
+
+    // Success messages per user type
+    let successMessage = "Dashboard data fetched successfully";
+    if (userType === UserType.ADMIN) {
+      successMessage = "Admin Dashboard data fetched successfully";
+    } else if (userType === UserType.COMPANY) {
+      successMessage = "Company Dashboard data fetched successfully";
+    } else if (userType === UserType.SITES) {
+      successMessage = "Site Dashboard data fetched successfully";
+    }
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      successMessage,
+      { data: dashboardData }
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+
+
+
+export default {
+    getDashboard
+}
