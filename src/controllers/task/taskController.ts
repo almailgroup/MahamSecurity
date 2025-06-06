@@ -436,6 +436,38 @@ export const getTaskDetails = async (req: Request, res: Response) => {
                 },
             },
             { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+
+            // Lookup scheduled task documents
+            {
+                $lookup: {
+                    from: "documents",
+                    let: { taskId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$task", "$$taskId"] },
+                                        { $eq: ["$type", UserDocumentType.SCHEDULED_TASK] },
+                                        { $eq: ["$isDeleted", 0] },
+                                    ],
+                                },
+                            },
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                fileUrl: 1,
+                                fileType: 1,
+                                fileSize: 1,
+                            },
+                        }
+                    ],
+                    as: "scheduledTaskDocuments",
+                },
+            },
+
             {
                 $facet: {
                     data: [
@@ -575,6 +607,36 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                     startDate: 1,
                 },
             },
+            // Lookup scheduled task documents
+            {
+                $lookup: {
+                    from: "documents",
+                    let: { taskId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$task", "$$taskId"] },
+                                        { $eq: ["$type", UserDocumentType.SCHEDULED_TASK] },
+                                        { $eq: ["$isDeleted", 0] },
+                                    ],
+                                },
+                            },
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                fileUrl: 1,
+                                fileType: 1,
+                                fileSize: 1,
+                            },
+                        }
+                    ],
+                    as: "scheduledTaskDocuments",
+                },
+            },
             {
                 $project: {
                     _id: 1,
@@ -584,6 +646,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                     endDate: 1,
                     guard: 1,
                     task: 1,
+                    scheduledTaskDocuments: 1,
                 },
             },
             {
@@ -623,8 +686,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 export const updateTaskStatus = async (req: Request, res: Response) => {
     try {
         const { _id: userId } = req.user as UserPayload;
-        const { taskId, note, status, scheduleDocument,scheduleremoveDocument } = req.body;
-        
+        const { taskId, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
+
         const task = await ScheduledTask.findOne({
             _id: taskId,
             isDeleted: 0,
