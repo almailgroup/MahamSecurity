@@ -19,19 +19,19 @@ const taskRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-task",
         handler: taskController.getTask,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
     },
     {
         method: "get",
         path: "/get-task-details",
         handler: taskController.getTaskDetails,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR,UserType.SITES])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
     },
     {
         method: "get",
-        path: "/guard/get-scheduled-task",
+        path: "/get-scheduled-task",
         handler: taskController.getScheduledTask,
-        middleware: [JwtAuth([UserType.GUARD])]
+        middleware: [JwtAuth([UserType.GUARD,UserType.SITES])]
     },
     {
         method: "put",
@@ -45,6 +45,12 @@ const taskRoutesArray: RouteProps[] = [
         path: "/delete-task",
         handler: taskController.deletetask,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+    },
+        {
+        method: "delete",
+        path: "/delete-scheduled-task",
+        handler: taskController.deleteScheduledTask,
+        middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR])]
     }
 ]
 

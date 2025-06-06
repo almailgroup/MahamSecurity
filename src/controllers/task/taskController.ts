@@ -16,6 +16,7 @@ import moment from "moment";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
+import { createDocumentRegistry } from "typescript";
 
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
@@ -170,7 +171,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 // Get task
 export const getTask = async (req: Request, res: Response) => {
     try {
-        const { _id: userId, userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
@@ -199,30 +199,15 @@ export const getTask = async (req: Request, res: Response) => {
         if (type) {
             matchStage.type = +type;
         }
-        if (startDate || endDate) { 
+        if (startDate || endDate) {
             matchStage.startDate = {};
             if (startDate)
-                matchStage.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
+                matchStage.startDate.$gte = moment(startDate)
+                    .startOf("day")
+                    .utc()
+                    .toDate();
             if (endDate)
                 matchStage.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
-        }
-        if (userType === UserType.SITES) {
-            const activeSchedules = await Scheduling.find({
-                siteId: userId,
-                isDeleted: 0,
-                isCancel: 1,
-            }).lean();
-
-            const guardDateConditions = activeSchedules
-                .filter((s) => s.guardId && s.fromDate && s.toDate)
-                .map((s) => ({
-                    guardId: s.guardId,
-                    createdAt: {
-                        $gte: moment(s.fromDate).startOf("day").utc().toDate(),
-                        $lte: moment(s.toDate).endOf("day").utc().toDate(),
-                    },
-                }));
-            matchStage.$or = guardDateConditions;
         }
 
         const pipeline: any = [
@@ -390,7 +375,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
             taskId: new mongoose.Types.ObjectId(taskId),
             isDeleted: 0,
         };
-        
+
         if (startDate || endDate) {
             match.startDate = {};
             if (startDate)
@@ -451,6 +436,38 @@ export const getTaskDetails = async (req: Request, res: Response) => {
                 },
             },
             { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+
+            // Lookup scheduled task documents
+            {
+                $lookup: {
+                    from: "documents",
+                    let: { taskId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$task", "$$taskId"] },
+                                        { $eq: ["$type", UserDocumentType.SCHEDULED_TASK] },
+                                        { $eq: ["$isDeleted", 0] },
+                                    ],
+                                },
+                            },
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                fileUrl: 1,
+                                fileType: 1,
+                                fileSize: 1,
+                            },
+                        }
+                    ],
+                    as: "scheduledTaskDocuments",
+                },
+            },
+
             {
                 $facet: {
                     data: [
@@ -494,18 +511,39 @@ export const getTaskDetails = async (req: Request, res: Response) => {
 // Get scheduled task
 export const getScheduledTask = async (req: Request, res: Response) => {
     try {
+        const { _id: userId, userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
-        const guardId = req.user._id;
         const startDate = req.query.startDate as string;
         const endDate = req.query.endDate as string;
         const status = req.query.status as string;
         const type = req.query.type as string;
+
         const match: any = {
-            guardId: new mongoose.Types.ObjectId(guardId),
             isDeleted: 0,
         };
+
+        if (userType === UserType.SITES) {
+            const activeSchedules = await Scheduling.find({
+                siteId: userId,
+                isDeleted: 0,
+                isCancel: 1,
+            }).lean();
+
+            const guardDateConditions = activeSchedules
+                .filter((s) => s.guardId && s.fromDate && s.toDate)
+                .map((s) => ({
+                    guardId: s.guardId,
+                    createdAt: {
+                        $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                        $lte: moment(s.toDate).endOf("day").utc().toDate(),
+                    },
+                }));
+            match.$or = guardDateConditions;
+        } else if (userType === UserType.GUARD) {
+            match.guardId = new mongoose.Types.ObjectId(userId);
+        }
 
         if (startDate || endDate) {
             match.startDate = {};
@@ -569,6 +607,36 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                     startDate: 1,
                 },
             },
+            // Lookup scheduled task documents
+            {
+                $lookup: {
+                    from: "documents",
+                    let: { taskId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$task", "$$taskId"] },
+                                        { $eq: ["$type", UserDocumentType.SCHEDULED_TASK] },
+                                        { $eq: ["$isDeleted", 0] },
+                                    ],
+                                },
+                            },
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                fileUrl: 1,
+                                fileType: 1,
+                                fileSize: 1,
+                            },
+                        }
+                    ],
+                    as: "scheduledTaskDocuments",
+                },
+            },
             {
                 $project: {
                     _id: 1,
@@ -578,6 +646,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                     endDate: 1,
                     guard: 1,
                     task: 1,
+                    scheduledTaskDocuments: 1,
                 },
             },
             {
@@ -617,7 +686,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 export const updateTaskStatus = async (req: Request, res: Response) => {
     try {
         const { _id: userId } = req.user as UserPayload;
-        const { taskId, status } = req.body;
+        const { taskId, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
+
         const task = await ScheduledTask.findOne({
             _id: taskId,
             isDeleted: 0,
@@ -632,7 +702,22 @@ export const updateTaskStatus = async (req: Request, res: Response) => {
             );
         }
         task.status = status;
+        task.note = note;
         await task.save();
+        // Remove documents if provided
+        if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
+            await uploadHelper.removeDocuments(scheduleremoveDocument, userId.toString(), UserDocumentType.SCHEDULED_TASK);
+        }
+
+        // Handle document upload if present
+        if (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                scheduleDocument,
+                userId,
+                UserDocumentType.SCHEDULED_TASK,
+                taskId
+            );
+        }
         return prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -728,6 +813,56 @@ export const deletetask = async (req: Request, res: Response) => {
     }
 };
 
+// Delete scheduled task
+export const deleteScheduledTask = async (req: Request, res: Response) => {
+    try {
+        const taskId = req.query._id as string;
+        const companyId = await getCompanyId(req);
+
+        const task: any = await ScheduledTask.findOne({
+            _id: taskId,
+        }).populate("guardId", "companyId");
+
+        // Task not found
+        if (!task || task.guardId?.companyId?.toString() !== companyId.toString()) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Scheduled_Task_Not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (task.isDeleted === 1) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Scheduled_Task_already_deleted",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        // Soft delete
+        task.isDeleted = 1;
+        await task.save();
+
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "task.Scheduled_Task_deleted"
+        );
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+
 export default {
     createAndUpdateTask,
     getTask,
@@ -735,4 +870,5 @@ export default {
     getScheduledTask,
     updateTaskStatus,
     deletetask,
+    deleteScheduledTask,
 };
