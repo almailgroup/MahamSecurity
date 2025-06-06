@@ -119,7 +119,8 @@ export default {
   updateTaskStatusValidator: taskValidator.updateTaskStatusValidator,
 
   //permission validator
-  adminPermissionValidator: permissionValidator.adminPermissionValidator,
+  addPermissionValidator: permissionValidator.addPermissionValidator,
+  updatePermissionValidator: permissionValidator.updatePermissionValidator,
 
   // role validator
   adminRoleValidator: roleValidator.adminRoleValidator,

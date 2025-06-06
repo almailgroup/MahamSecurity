@@ -1,25 +1,26 @@
-import mongoose, { model, Schema } from "mongoose";
+import { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
+import { RolePermissionType } from "../utils/enum";
 
 interface PermissionModelDoc {
-  userId: mongoose.ObjectId;
   permissionName: string;
   showName: string;
   moduleName: string;
   status: number;
+  type: number;
   isDeleted: number;
 }
 
 const permissionModelSchema = new Schema<PermissionModelDoc>(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: AppStatic.modelConstants.UserModel,
-      required: true,
-    },
     permissionName: { type: String, trim: true, required: true },
     showName: { type: String, required: true },
     moduleName: { type: String, required: true },
+    type: {
+      type: Number,
+      // required: true,
+      enum: RolePermissionType,
+    },
     status: {
       type: Number,
       default: 1,

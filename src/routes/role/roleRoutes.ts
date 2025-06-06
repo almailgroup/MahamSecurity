@@ -15,7 +15,7 @@ const roleRoutesArray: RouteProps[] = [
         path: "/add",
         handler: roleController.addRole,
         validation: validation('adminRoleValidator'),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             // checkPermission(["role_add"])
         ]
     },
@@ -36,7 +36,7 @@ const roleRoutesArray: RouteProps[] = [
         path: "/edit",
         handler: roleController.editRole,
         validation: validation('adminRoleValidator'),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             // checkPermission(["role_update"])
         ]
     },
@@ -44,7 +44,7 @@ const roleRoutesArray: RouteProps[] = [
         method: "put",
         path: "/update-status",
         handler: roleController.updateRoleStatus,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             // checkPermission(["role_update"])
         ]
     },
@@ -52,7 +52,7 @@ const roleRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete",
         handler: roleController.deleteRole,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             // checkPermission(["role_delete"])
         ]
     },
