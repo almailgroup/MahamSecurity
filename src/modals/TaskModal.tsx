@@ -202,7 +202,7 @@ const TaskModal: FC<Props> = ({
         },
     });
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, handleChange,  handleBlur, values, errors } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, handleChange, handleBlur, values, errors } = formik;
 
     // Helper function to determine if field should be disabled (after formik is initialized)
     const isFieldDisabled = (fieldName?: string) => {
@@ -322,7 +322,7 @@ const TaskModal: FC<Props> = ({
                     <div className="fixed inset-0 flex justify-center items-start mt-10">
                         <DialogPanel
                             transition
-                            className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
+                            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight flex items-center gap-2">
@@ -450,7 +450,12 @@ const TaskModal: FC<Props> = ({
                                                     date={values.endDate ? new Date(values.endDate) : undefined}
                                                     onDateChange={handleEndDateChange}
                                                     placeholder="dd/mm/yyyy"
-                                                    minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
+                                                    minDate={
+                                                        values.startDate
+                                                            ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1))
+                                                            : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
+                                                    }
+                                                    // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                                     disabled={isEndDateDisabled('endDate')}
                                                 // disabled={isViewMode}
                                                 />

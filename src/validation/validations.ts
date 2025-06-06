@@ -1311,7 +1311,7 @@ export const applyLeaveValidationSchema = (t: any) =>
 
 export const taskAddValidationSchema = (t: any) =>
   z.object({
-     guardId: z
+    guardId: z
       .string()
       .trim()
       .min(1, { message: t("task.guard_required") }),
@@ -1330,16 +1330,16 @@ export const taskAddValidationSchema = (t: any) =>
     startDate: z
       .string()
       .min(1, t("task.start_date_required")),
-      // .refine((dateString) => {
-      //   if (!dateString) return true;
-      //   const date = new Date(dateString);
-      //   const today = new Date();
-      //   today.setHours(0, 0, 0, 0); // start of today
-      //   return date >= today;
-      // }, {
-      //   message: t("task.start_date_cannot_be_past"),
-      // }),
-  
+    // .refine((dateString) => {
+    //   if (!dateString) return true;
+    //   const date = new Date(dateString);
+    //   const today = new Date();
+    //   today.setHours(0, 0, 0, 0); // start of today
+    //   return date >= today;
+    // }, {
+    //   message: t("task.start_date_cannot_be_past"),
+    // }),
+
     endDate: z
       .string()
       .min(1, t("task.end_date_required"))
@@ -1367,4 +1367,18 @@ export const taskAddValidationSchema = (t: any) =>
   }, {
     message: t("task.end_date_must_be_after_start_date"),
     path: ["endDate"],
+  });
+
+export const roleValidationSchema = (t: any) =>
+  z.object({
+    roleName: z.string()
+      .min(2, { message: t("role.name.min") })
+      .max(50, { message: t("role.name.max") })
+      .refine((value) => value.trim().length > 0, {
+        message: t("role.name.required"),
+      }),
+    permissionIds: z
+      .array(z.string())
+      .min(1, { message: t("role.permissions.required") })
+      .nonempty({ message: t("role.permissions.required") }),
   });

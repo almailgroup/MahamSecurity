@@ -154,7 +154,14 @@ const ADMIN_API_URL = {
   deleteRole: path(BASE_URL, "/role/delete"),
   roleDetails: path(BASE_URL, "/role/details"),
   updateRoleStatus: path(BASE_URL, "/role/update-status"),
-  permissionList: path(BASE_URL, "/permission/list")
+  permissionList: path(BASE_URL, "/permission/list"),
+
+  // Subadmin
+  subadminList: path(BASE_URL, "/"),
+  addSubadmin: path(BASE_URL, "/"),
+  editSubadmin: path(BASE_URL, "/"),
+  deleteSubadmin: path(BASE_URL, "/"),
+  updateSubadminStatus: path(BASE_URL, "/"),
 
 
 };

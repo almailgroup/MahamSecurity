@@ -213,11 +213,11 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <span className="text-[13px] font-medium text-gray-900">
               {moment(attendanceData.date).format("MMM DD, ddd")}
             </span>
-            {/* {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && ( */}
-            <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
-              {statusInfo.label}
-            </span>
-            {/* // )} */}
+            {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
+              <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
+                {statusInfo.label}
+              </span>
+            )}
 
           </div>
         </div>
