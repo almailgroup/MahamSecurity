@@ -256,7 +256,7 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
 export const createCompanySettigs = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
-        const { companyName, address, city, state, country, street, zipcode, countryId, stateId, cityId, clientNumberPrefix } = req.body;
+        const { companyName, address, city, state, country, street, zipcode, countryId, stateId, cityId, clientNumberPrefix, logo } = req.body;
         const findData = await Company.findOne({ company: userId });
 
         const update = await Company.findOneAndUpdate(
@@ -270,7 +270,7 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
                         country,
                         street,
                         zipCode: zipcode,
-                    }, countryId, stateId, cityId, clientNumberPrefix
+                    }, countryId, stateId, cityId, clientNumberPrefix, logo
                 }
             }, { new: true, upsert: true, runValidators: true });
 
