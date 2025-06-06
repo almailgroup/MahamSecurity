@@ -16,6 +16,7 @@ import moment from "moment";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
+import { createDocumentRegistry } from "typescript";
 
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
@@ -617,7 +618,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 export const updateTaskStatus = async (req: Request, res: Response) => {
     try {
         const { _id: userId } = req.user as UserPayload;
-        const { taskId, status } = req.body;
+        const { taskId, note, status, scheduleDocument,scheduleremoveDocument } = req.body;
+        
         const task = await ScheduledTask.findOne({
             _id: taskId,
             isDeleted: 0,
@@ -632,7 +634,22 @@ export const updateTaskStatus = async (req: Request, res: Response) => {
             );
         }
         task.status = status;
+        task.note = note;
         await task.save();
+        // Remove documents if provided
+        if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
+            await uploadHelper.removeDocuments(scheduleremoveDocument, userId.toString(), UserDocumentType.SCHEDULED_TASK);
+        }
+
+        // Handle document upload if present
+        if (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                scheduleDocument,
+                userId,
+                UserDocumentType.SCHEDULED_TASK,
+                taskId
+            );
+        }
         return prepareSuccessResponse(
             StatusCodes.OK,
             req,

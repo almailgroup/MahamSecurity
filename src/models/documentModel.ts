@@ -19,7 +19,8 @@ export enum UserDocumentType {
     ADD_GURD = 1,
     PAYROLL = 2,
     LEAVE_DOC = 3,
-    TASK = 4
+    TASK = 4,
+    SCHEDULED_TASK = 5,
 }
 
 const documentSchema = new Schema<IDocument>(

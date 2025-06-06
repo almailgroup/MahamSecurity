@@ -9,6 +9,7 @@ export interface scheduledTaskModelDoc {
     endDate: Date;
     type: number;
     status: number;
+    note: string;
     isDeleted: number;
 }
 
@@ -28,6 +29,7 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         endDate: { type: Date },
         type: { type: Number, enum: TaskType },
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
+        note: { type: String },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }
