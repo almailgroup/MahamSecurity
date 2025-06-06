@@ -1,4 +1,139 @@
-export const routeArray = [
-  
+import { UserType } from "@/actions/clientCommon";
 
+export const routeArray = [
+    {
+        routeName: "/dashboard",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE, UserType.SITES]
+    },
+    {
+        routeName: "/google_authenticator",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE, UserType.SITES]
+    },
+    {
+        routeName: "/settings",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE, UserType.SITES]
+    },
+    {
+        routeName: "/company",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+    {
+        routeName: "/guard-type",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/guard/list",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/guard/add",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/guard/edit",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/guard/view",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/site/list",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/site/add",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/site/edit",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/shifting",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/instruction",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/scheduling",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/leave-policy",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/leave",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/leave/details",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/payroll/list",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/payroll/add",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/payroll/edit",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/task",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/settings/availability-setting",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/settings/holiday-setting",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/settings/leave-setting",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/visitor",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/attendance",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
 ];

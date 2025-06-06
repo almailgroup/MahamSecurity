@@ -53,7 +53,7 @@ export interface taskAddPayload {
   endDate: string;   // changed from number to string
   type: number;
   taskDocument?: TaskDocument[];
-  removeDocument: string[];
+  removeTaskDocument: string[];
   _id?: string;
 }
 
@@ -90,7 +90,7 @@ export interface taskEditPayload {
   endDate: string; 
   type: number;
   taskDocument?: TaskDocument[];
-  removeDocument: string[];
+  removeTaskDocument: string[];
   _id?: string;
 }
 

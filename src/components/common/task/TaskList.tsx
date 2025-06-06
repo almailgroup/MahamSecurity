@@ -2,12 +2,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Edit, Trash2, Plus } from "lucide-react";
+import { Edit, Trash2, Plus, EyeIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
 import { SearchText } from "@/Constant";
-import { getTaskList, editTaskApi,deleteTaskAPi} from "@/actions/taskAction";
+import { getTaskList, editTaskApi, deleteTaskAPi } from "@/actions/taskAction";
 import PaginationCard from "../PaginationCard";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -37,6 +37,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskModal, setTaskModal] = useState(false);
     const [editData, setEditData] = useState(null);
+    const [viewMode, setViewMode] = useState(false); 
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -82,11 +83,31 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     const handleModalClose = () => {
         setTaskModal(false);
         setEditData(null);
+        setViewMode(false);
     };
+
+    // const handleEditData = (data: any) => {
+    //     setTaskModal(true);
+    //     setEditData(data);
+    // };
+
+    // const handleViewData = (data: any) => {
+    //     setTaskModal(true)
+    //     setEditData(data);
+
+    // }
 
     const handleEditData = (data: any) => {
         setTaskModal(true);
         setEditData(data);
+        setViewMode(false); // Edit mode
+    };
+
+    // Handler for View button
+    const handleViewData = (data: any) => {
+        setTaskModal(true);
+        setEditData(data);
+        setViewMode(true); // View mode - this is the key addition
     };
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
@@ -190,7 +211,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
             header: t("task.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
-         {
+        {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
         },
@@ -221,6 +242,16 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
@@ -302,6 +333,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                     close={handleModalClose}
                     editData={editData}
                     t={t}
+                    viewMode={viewMode} 
                 />
             )}
 

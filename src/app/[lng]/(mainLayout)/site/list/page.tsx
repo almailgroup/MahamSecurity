@@ -1,10 +1,8 @@
 "use client";
 import SitesList from "@/components/common/sites/SitesList"
 import { ContentLayout } from "@/components/layout/contentLayout"
-import { authStore } from "@/context/AuthProvider";
 import { useTranslation } from "@/i18n/client"
-import { useParams, useRouter } from "next/navigation"
-import { useEffect } from "react";
+import { useParams } from "next/navigation"
 
 type Props = {}
 
