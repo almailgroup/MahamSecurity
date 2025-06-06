@@ -88,3 +88,9 @@ export enum TaskStatus {
   COMPLETED = 3,
   CANCELED = 4,
 }
+
+
+export enum RolePermissionType {
+  ADMIN = 1,
+  COMPANY = 2,
+}

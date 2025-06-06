@@ -13,33 +13,27 @@ const permissionRoutesArray: RouteProps[] = [
         method: "post",
         path: "/add",
         handler: permissionController.addPermission,
-        validation: validation('adminPermissionValidator'),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])]
+        validation: validation('addPermissionValidator'),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
     {
         method: "get",
         path: "/list",
         handler: permissionController.listPermission,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES])]
-    },
-    {
-        method: "get",
-        path: "/details",
-        handler: permissionController.getPermissionDetail,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES])]
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY])]
     },
     {
         method: "put",
         path: "/edit",
         handler: permissionController.editPermission,
-        validation: validation('adminPermissionValidator'),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])]
+        validation: validation('updatePermissionValidator'),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
     {
         method: "delete",
         path: "/delete",
         handler: permissionController.deletePermission,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])]
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
 ];
 
