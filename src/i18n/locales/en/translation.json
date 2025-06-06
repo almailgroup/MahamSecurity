@@ -583,7 +583,17 @@
     "role_permission": "Roles & Permission",
     "role_name": "Role Name",
     "add_role": "Add Role",
-    "enter_role_name": "Enter role name"
+    "enter_role_name": "Enter role name",
+    "edit_role": "Edit Role",
+    "admin_list": "Admin List"
+    
+  },
+  "subadmin": {
+    "name": "Subadmin Name",
+    "email": "Email",
+    "mobile": "Mobile No",
+    "add_subadmin": "Add Sub Admin",
+    "edit_subadmin": "Edit Sub Admin"
     
   }
 }

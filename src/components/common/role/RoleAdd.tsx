@@ -5,12 +5,12 @@ import { useState, useMemo, useEffect, useCallback } from "react"
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
 import { useMutation, useQuery, useQueryClient } from "react-query"
 import { toast } from "react-toastify"
-import { ArrowLeft, Loader, LocateFixed, Mail } from "lucide-react"
+import { ArrowLeft, Loader } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { createZodValidator, handleApiError } from "@/lib/validation"
-import { siteValidationSchema } from "@/validation/validations"
-import { addRole, permissionList } from "@/actions/roleAction"
+import { addRole, AddRolePayload, permissionList } from "@/actions/roleAction"
+import { roleValidationSchema } from "@/validation/validations"
 
 type Permission = {
     _id: string;
@@ -25,9 +25,9 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
     const [btnLoading, setBtnLoading] = useState(false)
     const router = useRouter()
     const queryClient = useQueryClient();
-    const schema = siteValidationSchema(t);
+    const schema = roleValidationSchema(t);
 
-    // country list
+    // permission list
     const { data: permissionData, isFetching: isLoading } = useQuery<PermissionModule>(
         useMemo(() => ["permissionList"], []),
         async () => {
@@ -61,11 +61,11 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
 
     // Add role
     const { mutateAsync: addRoleApi } = useMutation(
-        async (data: any) => {
+        async (data: AddRolePayload) => {
             return await addRole(data)
         },
         {
-            onSuccess: async (data: any) => {
+            onSuccess: async (data) => {
                 const errorStatus = data?.status
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)
