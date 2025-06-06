@@ -117,7 +117,7 @@ const ADMIN_API_URL = {
   //visitor 
   visitorLog: path(BASE_URL, "/visitor/get-visitors"),
   deleteVisitor: path(BASE_URL, "/visitor/delete-visitor"),
-  visitorDetails: path(BASE_URL, "/visitor/visitor-details"), 
+  visitorDetails: path(BASE_URL, "/visitor/visitor-details"),
 
   //leave setting
   leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
@@ -135,7 +135,7 @@ const ADMIN_API_URL = {
   manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
   deleteAttendance: path(BASE_URL, "/attendance/delete_attendance"),
 
-    // PayRoll Module
+  // PayRoll Module
   payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
   addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
   editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
@@ -146,6 +146,16 @@ const ADMIN_API_URL = {
   addTask: path(BASE_URL, "/task/task-add-update"),
   editTask: path(BASE_URL, "/task/task-add-update"),
   deleteTask: path(BASE_URL, "/task/delete-task"),
+
+  // Role
+  roleList: path(BASE_URL, "/role/list"),
+  addRole: path(BASE_URL, "/role/add"),
+  editRole: path(BASE_URL, "/role/edit"),
+  deleteRole: path(BASE_URL, "/role/delete"),
+  roleDetails: path(BASE_URL, "/role/details"),
+  updateRoleStatus: path(BASE_URL, "/role/update-status"),
+  permissionList: path(BASE_URL, "/permission/list")
+
 
 };
 

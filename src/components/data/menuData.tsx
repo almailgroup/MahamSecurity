@@ -273,6 +273,20 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
 
+    {
+      groupLabel: "",
+      menus: [
+        {
+          href: "role/list",
+          label: t("role.role_permission"),
+          active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
+          icon: <SitesIcon className="size-5" />,
+          submenus: []
+        }
+      ]
+    },
+
+
 
 
     // ...(payoutPermissions
