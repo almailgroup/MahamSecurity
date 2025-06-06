@@ -236,7 +236,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                <Select value={formik.values.stateId} onValueChange={handleStateChange} disabled={!countryId || stateFetching}>
+                <Select value={formik.values.stateId} onValueChange={handleStateChange} >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_state")} />
                     </SelectTrigger>
@@ -270,7 +270,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                <Select value={formik.values.cityId} onValueChange={handleCityChange} disabled={!stateId || cityFetching}>
+                <Select value={formik.values.cityId} onValueChange={handleCityChange} >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_city")} />
                     </SelectTrigger>

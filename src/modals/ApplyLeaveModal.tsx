@@ -21,6 +21,7 @@ import { applyLeaveValidationSchema } from "@/validation/validations"
 import Image from "next/image"
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
 import IconPdf from "@/components/icons/IconPdf"
+import { usePathname, useRouter } from "next/navigation"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type ApplyLeaveModalProps = {
@@ -42,6 +43,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     const [toDate, setToDate] = useState<Date | undefined>(undefined)
     const [dateRange, setDateRange] = useState<string[]>([])
     const [isInitialized, setIsInitialized] = useState(false)
+    const pathname = usePathname();
+    const router = useRouter()
 
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
@@ -215,6 +218,30 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         }
     }, [status, dateRange])
 
+    // Clear leave type if it becomes invalid due to insufficient days
+    useEffect(() => {
+        const currentLeaveType = values.leaveType;
+        if (currentLeaveType && daysDifference > 0 && leaveSettingData?.remaining) {
+            let shouldClear = false;
+
+            switch (currentLeaveType) {
+                case "1": // Paid
+                    shouldClear = daysDifference > (leaveSettingData?.remaining.annualPaidLeave || 0);
+                    break;
+                case "3": // Comp-Off
+                    shouldClear = daysDifference > (leaveSettingData?.remaining.annualCompOffsLeave || 0);
+                    break;
+                case "4": // Floater
+                    shouldClear = daysDifference > (leaveSettingData?.remaining.annualFloaterLeave || 0);
+                    break;
+            }
+
+            if (shouldClear) {
+                setFieldValue("leaveType", "");
+            }
+        }
+    }, [daysDifference, leaveSettingData?.remaining]);
+
     const { mutateAsync: applyLeaveApi } = useMutation(
         async (data: ApplyLeavePayload) => {
             return await applyLeave(data)
@@ -228,7 +255,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                     const message = data?.message
                     toast.success(message)
                     handleClose()
-                    queryClient.invalidateQueries(["leave-list"])
+
+                    // Check if current route is leave/details
+                    if (pathname?.includes("/leave/details")) {
+                        router.push("/leave");
+                    } else {
+                        queryClient.invalidateQueries(["leave-list"]);
+                    }
                 }
                 setBtnLoading(false)
             },
@@ -407,8 +440,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         setFieldTouched("toDate", true)
     }
 
-    console.log(formik.values.attachments, "bbbbbbbbbbbbbbbb");
-
 
     return (
         <Dialog open={open} as="div" className="relative z-10 focus:outline-none" onClose={handleClose}>
@@ -499,41 +530,66 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     setFieldValue("leaveType", value)
                                                     setFieldTouched("leaveType", true)
                                                 }}
-                                                disabled= {!selectedGuardId}
+                                                disabled={!selectedGuardId}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
                                                     <SelectValue placeholder={t("leave.select_leave_type")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="1" disabled={leaveSettingData?.remaining?.annualPaidLeave === 0}>
+                                                    <SelectItem
+                                                        value="1"
+                                                        disabled={
+                                                            leaveSettingData?.remaining?.annualPaidLeave === 0 ||
+                                                            (leaveSettingData?.remaining?.annualPaidLeave && daysDifference > leaveSettingData.remaining.annualPaidLeave)
+                                                        }
+                                                    >
                                                         Paid (
                                                         {leaveSettingData?.remaining?.annualPaidLeave === 0
                                                             ? "Not available"
-                                                            : `${leaveSettingData?.remaining?.annualPaidLeave} days available`}
+                                                            : daysDifference > (leaveSettingData?.remaining?.annualPaidLeave || 0)
+                                                                ? `Insufficient days (${leaveSettingData?.remaining?.annualPaidLeave} available)`
+                                                                : `${leaveSettingData?.remaining?.annualPaidLeave} days available`}
                                                         )
                                                     </SelectItem>
 
                                                     <SelectItem value="2">Unpaid (∞ days available)</SelectItem>
 
-                                                    <SelectItem value="3" disabled={leaveSettingData?.remaining?.annualCompOffsLeave === 0}>
+                                                    <SelectItem
+                                                        value="3"
+                                                        disabled={
+                                                            leaveSettingData?.remaining?.annualCompOffsLeave === 0 ||
+                                                            (leaveSettingData?.remaining?.annualCompOffsLeave && daysDifference > leaveSettingData.remaining.annualCompOffsLeave)
+                                                        }
+                                                    >
                                                         Comps-Off (
                                                         {leaveSettingData?.remaining?.annualCompOffsLeave === 0
                                                             ? "Not available"
-                                                            : `${leaveSettingData?.remaining?.annualCompOffsLeave} days available`}
+                                                            : daysDifference > (leaveSettingData?.remaining?.annualCompOffsLeave || 0)
+                                                                ? `Insufficient days (${leaveSettingData?.remaining?.annualCompOffsLeave} available)`
+                                                                : `${leaveSettingData?.remaining?.annualCompOffsLeave} days available`}
                                                         )
                                                     </SelectItem>
 
-                                                    <SelectItem value="4" disabled={leaveSettingData?.remaining?.annualFloaterLeave === 0}>
+                                                    <SelectItem
+                                                        value="4"
+                                                        disabled={
+                                                            leaveSettingData?.remaining?.annualFloaterLeave === 0 ||
+                                                            (leaveSettingData?.remaining?.annualFloaterLeave && daysDifference > leaveSettingData.remaining.annualFloaterLeave)
+                                                        }
+                                                    >
                                                         Floater (
                                                         {leaveSettingData?.remaining?.annualFloaterLeave === 0
                                                             ? "Not available"
-                                                            : `${leaveSettingData?.remaining?.annualFloaterLeave} days available`}
+                                                            : daysDifference > (leaveSettingData?.remaining?.annualFloaterLeave || 0)
+                                                                ? `Insufficient days (${leaveSettingData?.remaining?.annualFloaterLeave} available`
+                                                                : `${leaveSettingData?.remaining?.annualFloaterLeave} days available`}
                                                         )
                                                     </SelectItem>
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage name="leaveType" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
+
 
                                         <div className="mb-2.5">
                                             <div className="bg-[#EAECF0] dark:bg-secondary rounded-md inline-flex gap-1 p-1">
@@ -592,13 +648,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 {formik.values.attachments.map((file: any, index: number) => (
                                                     <div
                                                         key={index}
-                                                        className="relative w-24 h-24 border rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-800"
+                                                        className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800"
                                                     >
                                                         {isImage(file.name) ? (
                                                             <Image
                                                                 src={file.path || "/placeholder.svg"}
                                                                 alt={`preview-${index}`}
-                                                                className="object-cover w-full h-full"
+                                                                className="object-cover w-full h-full rounded-lg"
                                                                 fill
                                                                 sizes="96px"
                                                             />
@@ -612,7 +668,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                         <button
                                                             type="button"
                                                             onClick={() => handleRemoveImage(index)}
-                                                            className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
                                                         >
                                                             <X className="w-3 h-3" />
                                                         </button>

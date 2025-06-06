@@ -17,6 +17,7 @@ import ImagePreviewModal from "../ImagePreviewModal"
 import Loading2 from "../loader2"
 import Swal from "sweetalert2"
 import LeaveRejectedModal from "@/modals/LeaveRejectModal"
+import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -49,6 +50,8 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [openModal, setOpenModal] = useState(false)
     const [editData, setEditData] = useState<LeavePayload | null>(null);
+    const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
+    const [openLeaveModal, setOpenLeaveModal] = useState(false)
 
     useEffect(() => {
         if (!leaveId) {
@@ -142,7 +145,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await approveRejectLeave({ leaveId: data?._id, status:2 });
+                    const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
                         return false
@@ -187,6 +190,16 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
         setImagePreviewModal(false);
     };
 
+    const handleLeaveApplyData = (data: LeavePayload) => {
+        setEditLeaveData(data)
+        setOpenLeaveModal(true)
+    }
+
+    const handleLeaveApplyModalClose = () => {
+        setOpenLeaveModal(false)
+        setEditLeaveData(null)
+    }
+
     if (showError404 || (!leaveId && !leaveFetching)) {
         return <Error404Container />
     }
@@ -218,6 +231,14 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                         {/* Right side - Approve & Reject */}
                         {leaveData?.status === LeaveStatus.PENDING && (
                             <div className="flex gap-3">
+                                <Button
+                                    size="sm"
+                                    variant="lightPrimary"
+                                    onClick={() => handleLeaveApplyData(leaveData)}
+                                >
+                                    Edit Leave
+                                </Button>
+
                                 <Button
                                     size="sm"
                                     variant="lightSuccess"
@@ -268,7 +289,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                 </div>
                             </CardHeader>
                             <CardContent>
-                                <div className="grid xl:grid-cols-3 sm:grid-cols-2 grid-cols-1 gap-4">
+                                <div className="grid xl:grid-cols-4 lg:grid-cols-2 sm:grid-cols-2 grid-cols-1 gap-4 mb-4">
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Leave Status:</p>
                                         <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
@@ -282,26 +303,50 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                         </Badge>
                                     </div>
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Duration Type:</p>
-                                        <Badge className="bg-purple-100 text-purple-800 border-purple-200 text-sm">
-                                            {getDurationTypeLabel(leaveData?.durationType)}
-                                        </Badge>
-                                    </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Total Days:</p>
-                                        <p className="text-sm text-green-700">{leaveData?.totalDays || 0} day</p>
-                                    </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Start Date:</p>
-                                        <p className="text-sm">{leaveData?.leaveDate ? moment(leaveData.leaveDate[0]?.date).format('DD MMM YYYY') : '-'}</p>
-                                    </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">End Date:</p>
-                                        <p className="text-sm">{leaveData?.leaveDate ? moment(leaveData?.leaveDate[leaveData?.leaveDate.length - 1]?.date).format('DD MMM YYYY') : '-'}</p>
+                                        <p className="text-sm text-green-700">
+                                            {leaveData?.totalDays || 0} day{leaveData?.totalDays !== 1 ? "s" : ""}
+                                        </p>
                                     </div>
                                     <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
                                         <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Applied On:</p>
-                                        <p className="text-sm">{leaveData?.createdAt ? moment(leaveData.createdAt).format('DD MMM YYYY') : '-'}</p>
+                                        <p className="text-sm">
+                                            {leaveData?.createdAt ? moment(leaveData.createdAt).format("DD MMM YYYY") : "-"}
+                                        </p>
+                                    </div>
+
+                                </div>
+                                <div className="m-3"> <h2>Leave Date</h2></div>
+
+                                {/* Leave Dates with Duration Types */}
+                                <div className="border border-border rounded-lg bg-background overflow-hidden w-30">
+                                    <div className="divide-y divide-border">
+                                        {leaveData?.leaveDate && leaveData.leaveDate.length > 0 ? (
+                                            leaveData.leaveDate.map((item: any, index: number) => (
+                                                <div key={index} className="flex items-center justify-between p-3">
+                                                    <div className="flex items-center gap-3">
+                                                        <Badge className="bg-primary">
+                                                            {moment(item.date).format("DD MMM YYYY")}
+                                                        </Badge>
+                                                    </div>
+                                                    <Badge
+                                                        className={`
+                                                        ${item.durationType === LeaveDurationType.FULL_DAY
+                                                                ? "bg-purple-100 text-purple-800 border-purple-200"
+                                                                : item.durationType === LeaveDurationType.FIRST_HALF
+                                                                    ? "bg-blue-100 text-blue-800 border-blue-200"
+                                                                    : "bg-amber-100 text-amber-800 border-amber-200"
+                                                            }
+                                                        text-xs
+                                                    `}
+                                                    >
+                                                        {getDurationTypeLabel(item.durationType)}
+                                                    </Badge>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="p-4 text-center text-muted-foreground">No leave dates available</div>
+                                        )}
                                     </div>
                                 </div>
                             </CardContent>
@@ -375,9 +420,9 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                                         {leaveData.document
                                             .map((attachment: any, idx: number) => {
-                                                 const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-                                                 const isImageFile = imageTypes.includes(attachment.fileType);
-                                            
+                                                const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+                                                const isImageFile = imageTypes.includes(attachment.fileType);
+
                                                 return (
                                                     <div
                                                         key={idx}
@@ -419,6 +464,14 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                 open={openModal}
                                 close={handleModalClose}
                                 editData={editData}
+                                t={t}
+                            />
+                        )}
+                        {openLeaveModal && (
+                            <ApplyLeaveModal
+                                open={openLeaveModal}
+                                close={handleLeaveApplyModalClose}
+                                editData={editLeaveData}
                                 t={t}
                             />
                         )}
