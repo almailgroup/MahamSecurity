@@ -14,19 +14,38 @@ const taskRoutesArray: RouteProps[] = [
         path: "/task-add-update",
         handler: taskController.createAndUpdateTask,
         validation: validation("taskCreteAndUpdateValidator"),
-        middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "get",
         path: "/get-task",
         handler: taskController.getTask,
-        middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR,UserType.GUARD])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])]
+    },
+    {
+        method: "get",
+        path: "/get-task-details",
+        handler: taskController.getTaskDetails,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR,UserType.SITES])]
+    },
+    {
+        method: "get",
+        path: "/guard/get-scheduled-task",
+        handler: taskController.getScheduledTask,
+        middleware: [JwtAuth([UserType.GUARD])]
+    },
+    {
+        method: "put",
+        path: "/guard/update-task-status",
+        handler: taskController.updateTaskStatus,
+        validation: validation("updateTaskStatusValidator"),
+        middleware: [JwtAuth([UserType.GUARD])]
     },
     {
         method: "delete",
         path: "/delete-task",
         handler: taskController.deletetask,
-        middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
     }
 ]
 
