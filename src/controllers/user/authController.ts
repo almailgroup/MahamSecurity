@@ -216,8 +216,8 @@ async function google2faCheck(req: Request, res: Response) {
     // Verify the OTP
     const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp);
     if (isCodeValid && isCodeValid.delta == 0) {
-      const newStatus = user.google2faStatus === 0 ? 1 : 0;
-      if (newStatus === 0) {
+      const newStatus = user.google2faStatus === 2 ? 1 : 2;
+      if (newStatus === 2) {
         await createUserActivity(
           userId,
           "Google Authenticator Off",
@@ -240,7 +240,7 @@ async function google2faCheck(req: Request, res: Response) {
         StatusCodes.OK,
         req,
         res,
-        newStatus === 0 ? "auth.google_2fa_disable" : "auth.google_2fa_enable"
+        newStatus === 2 ? "auth.google_2fa_disable" : "auth.google_2fa_enable"
       );
     } else {
       return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
