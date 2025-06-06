@@ -100,7 +100,7 @@ export function Menu({ isOpen }: MenuProps) {
 
   return (
     <ScrollArea className="[&>div>div[style]]:!block">
-      <nav className="mt-5 pt-3 h-full w-full border-t border-primary">
+      <nav className="mt-3 pt-3 h-full w-full border-t border-primary">
         <ul className="flex flex-col min-h-[calc(100vh-53px-36px-16px-32px)] lg:min-h-[calc(100vh-33px-40px-36px)] items-start space-y-1 px-2">
           {menuList.map(({ groupLabel, menus }, index) => (
             <li className={cn("w-full", groupLabel ? "pt-5" : "")} key={index}>

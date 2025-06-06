@@ -114,13 +114,13 @@ const LoginForm = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-10 xl:p-10 lg:min-h-screen">
+          <div className="lg:col-span-2 xl:col-span-1 left-part px-6 py-14 xl:py-20 lg:min-h-screen">
             <div className="flex flex-col max-w-md mx-auto h-full">
               <Link href={`/${lng}/dashboard`} className="hidden lg:block">
-                <MainLogo className="h-20 text-primary dark:text-white mx-auto" />
+                <MainLogo className="h-16 text-primary dark:text-white mx-auto" />
               </Link>
 
-              <div className="lg:pt-16 xl:pt-20">
+              <div className="lg:pt-12 xl:pt-16">
                 <H1 variant="h2" className="mb-5 text-primary">
                   {t("auth.login")}
                 </H1>
