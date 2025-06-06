@@ -21,8 +21,6 @@ async function addPermission(req: Request, res: Response) {
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             userId = companyId.toString();
         }
-        // const adminId = req.user._id
-        await Permission.findOne({ userId,permissionName })
         // await adminActivity(adminId, "permission.permission_add", "permission.permission_success(permissionName)");
         await Permission.create({ userId,permissionName, showName, moduleName });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_created");
@@ -38,8 +36,23 @@ async function addPermission(req: Request, res: Response) {
 
 async function listPermission(req: Request, res: Response) {
     try {
-        const permissions = await Permission.find({ status: 1 }).select("_id permissionName showName moduleName");
-        const groupedPermissions: any = {};
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
+        const permissions = await Permission.find({ status: 1, userId })
+            .select("_id permissionName showName moduleName");
+
+        const groupedPermissions: Record<string, any[]> = {};
+
         permissions.forEach(permission => {
             const module_name = permission.moduleName;
             if (!groupedPermissions[module_name]) {
@@ -62,8 +75,28 @@ async function getPermissionDetail(req: Request, res: Response) {
     try {
         const { id } = req.query;
         if (!id) return throwError("permission.Permission_id_required", StatusCodes.BAD_REQUEST);
-        const getPermission = await Permission.findOne({ _id: id }).select('_id permissionName showName moduleName status');
-        if (!getPermission) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
+
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
+        const getPermission = await Permission.findOne({
+            _id: id,
+            userId,
+        }).select('_id permissionName showName moduleName status');
+
+        if (!getPermission) {
+            return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
+        }
+
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_detail", getPermission);
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -90,14 +123,12 @@ async function editPermission(req: Request, res: Response) {
         }
         const permissions = await Permission.findOne({ _id: id ,userId}).select('permissionName showName moduleName');
         if (!permissions) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
-        await Permission.findOne({ userId,permissionName: { $regex: `^${permissionName}$`, $options: "i" }, _id: { $ne: id }, isDeleted: 0 });
         // if (existingPermission) { return throwError("permission.Permission_name_already_exists", StatusCodes.CONFLICT) }
         const updatedPermission = await Permission.findOneAndUpdate(
             { _id: id },
             { permissionName, showName, moduleName },
             { new: true }
         ).select('permissionName showName moduleName');
-        // const adminId = req.user._id
         const differences = await getDifferencesValue(permissions, updatedPermission);
         if (Object.keys(differences).length !== 0) {
             const description = describeChanges(differences);
@@ -118,11 +149,28 @@ async function editPermission(req: Request, res: Response) {
 async function deletePermission(req: Request, res: Response) {
     try {
         const { id } = req.query;
-        if (!id) { return throwError("permission.Permission_id_required", StatusCodes.BAD_REQUEST) }
-        const permissions = await Permission.findByIdAndDelete(id);
-        if (!permissions) return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
-        const adminId = req.user._id;
-        await adminActivity(adminId, "permission.permission_delete", `permission.permission_delete_success(${permissions.permissionName})`);
+        if (!id) {
+            return throwError("permission.Permission_id_required", StatusCodes.BAD_REQUEST);
+        }
+
+        const { userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const adminId = await getSuperAdminId(req);
+        let userId = "";
+
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            userId = adminId.toString();
+        }
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            userId = companyId.toString();
+        }
+
+        const permission = await Permission.findOneAndDelete({ _id: id, userId });
+        if (!permission) {
+            return throwError("permission.Permission_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        await adminActivity(req.user._id, "permission.permission_delete", `permission.permission_delete_success(${permission.permissionName})`);
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "permission.Permission_deleted");
     } catch (error: any) {
         return await prepareErrorResponse(
