@@ -13,9 +13,10 @@ import NoSsr from "@/security/NoSsr";
 
 import { languages } from "@/i18n/settings";
 import { Providers } from "@/providers/CookiesProvider";
+import MiddlewareProvider from "@/context/MiddlewareProvider";
 
 export async function generateStaticParams() {
-    return languages.map((lng) => ({ lng }));
+  return languages.map((lng) => ({ lng }));
 }
 
 const poppins = Poppins({
@@ -64,11 +65,11 @@ export default async function RootLayout({
           <ClientProvider>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
               <Providers>
-              {/* <MiddlewareProvider> */}
-              {/* <SocketContextProvider> */}
-                {children}
-              {/* </SocketContextProvider> */}
-              {/* </MiddlewareProvider> */}
+                <MiddlewareProvider>
+                  {/* <SocketContextProvider> */}
+                  {children}
+                  {/* </SocketContextProvider> */}
+                </MiddlewareProvider>
               </Providers>
             </ThemeProvider>
           </ClientProvider>

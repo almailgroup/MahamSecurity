@@ -1,18 +1,4 @@
-// import { Metadata } from "next";
-// import GuardTypeList from "@/components/common/guard-type/GuardTypeList";
-// import { ContentLayout } from "@/components/layout/contentLayout";
-
-
-// export default function DashboardPage() {
-//   return (
-//     <ContentLayout title="Gaurd Type List">
-//       <GuardTypeList/>
-//     </ContentLayout>
-//   )
-// }
-
 'use client';
-import { Metadata } from "next";
 import GuardTypeList from "@/components/common/guard-type/GuardTypeList";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { useTranslation } from "@/i18n/client"

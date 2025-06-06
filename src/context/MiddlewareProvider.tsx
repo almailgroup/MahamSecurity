@@ -2,20 +2,20 @@
 import { ReactNode, useEffect, useMemo, useContext } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authStore } from "./AuthProvider";
-import { useQuery } from "react-query";
 import permissionProvider from "./PermissionProvider";
 import { routeArray } from "@/helpers/routeConfiguration";
+import { useTranslation } from "react-i18next";
+import { UserType } from "@/actions/clientCommon";
 // import { getRole } from "@/actions/authAction";
-import { SocketContext } from "./SocketProvider";
-import { AdminBasePath } from "@/Constant"
 
 const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   const path = usePathname();
   const route = useRouter();
+  const { i18n } = useTranslation();
+  const lang = i18n.language || "en";
 
-  const { isAuthenticated } = authStore();
+  const { isAuthenticated, adminData } = authStore();
   const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
-  const { chatClient, connected, addSupportChatId, supportTicketId } = useContext(SocketContext);
 
   // const queryKey: [string] = useMemo(() => ["roleDataApi"], []);
   // const { data: roleData, isFetching } = useQuery(
@@ -41,52 +41,39 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   //   }
   // );
 
-  useEffect(() => {
-    if (connected && supportTicketId && path != "/support") {
-      chatClient.emit("leaveSupportChat", { supportId: supportTicketId });
-      addSupportChatId("")
-      return () => {
-        chatClient.off(`leaveSupportChat`, { supportId: supportTicketId });
-      };
-    }
-  }, [path])
-
   const handleRoutePermissions = () => {
     if (!path) return;
-    
-    if (path.split("/")[1] !== "auth" && !isAuthenticated) {
-      route.push(`${AdminBasePath}/auth/login`);
+    const pathSegments = path.split('/');
+
+    if (!pathSegments.includes('auth') && !isAuthenticated) {
+      route.push(`/${lang}/auth/login`);
       return;
     }
-    if (path.split("/")[1] === "auth" && isAuthenticated) {
-      route.push(`/dashboard`);
+
+    if (pathSegments.includes('auth') && isAuthenticated) {
+      route.push(`/${lang}/dashboard`);
       return;
     }
-    const permissionGranted = routeArray.some(
-      (routes: any) =>
-        routes?.routeName === path &&
-        routes?.permissionName.some((permission: string) =>
-          permissions.includes(permission)
-        )
+
+    const permissionGranted = routeArray.some((routes: any) =>
+      `/${lang}${routes?.routeName}` === path && routes?.userType.includes(adminData?.userType)
+      // routes?.routeName === path && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
     );
+
     if (isAuthenticated) {
-      if (admin == 0) {
+      if (path == "/google_authenticator") {
+        return;
+      } else if (permissionGranted || path == `/${lang}/dashboard`) {
         return;
       } else {
-        if (path == "/google_authenticator") {
-          return;
-        } else if (permissionGranted || path == "/dashboard") {
-          return;
-        } else {
-          route.push("/permission_denied");
-          return;
-        }
+        route.push("/permission_denied");
+        return;
       }
     }
   };
   useEffect(() => {
     handleRoutePermissions();
-  }, [isAuthenticated, path, route, admin, permissions]);
+  }, [isAuthenticated, path, route, adminData, permissions, lang]);
 
   return <>{children}</>;
 };
