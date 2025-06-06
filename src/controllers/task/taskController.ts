@@ -531,15 +531,22 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 isDeleted: 0,
                 isCancel: 1,
             }).lean();
-
             const guardDateConditions = activeSchedules
                 .filter((s) => s.guardId && s.fromDate && s.toDate)
                 .map((s) => ({
                     guardId: s.guardId,
-                    createdAt: {
-                        $gte: moment(s.fromDate).startOf("day").utc().toDate(),
-                        $lte: moment(s.toDate).endOf("day").utc().toDate(),
-                    },
+                    $and: [
+                        {
+                            startDate: {
+                                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                            }
+                        },
+                        {
+                            endDate: {
+                                $lte: moment(s.toDate).endOf("day").utc().toDate(),
+                            }
+                        }
+                    ]
                 }));
             match.$or = guardDateConditions;
         } else if (userType === UserType.GUARD) {
@@ -547,11 +554,12 @@ export const getScheduledTask = async (req: Request, res: Response) => {
         }
 
         if (startDate || endDate) {
-            match.startDate = {};
-            if (startDate)
-                match.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
-            if (endDate)
-                match.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+            if (startDate) {
+                match.startDate = { $gte: moment(startDate).startOf("day").utc().toDate() };
+            }
+            if (endDate) {
+                match.endDate = { $lte: moment(endDate).endOf("day").utc().toDate() };
+            }
         }
         if (status) {
             match.status = +status;
@@ -608,7 +616,6 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                     startDate: 1,
                 },
             },
-            // Lookup scheduled task documents
             {
                 $lookup: {
                     from: "documents",
@@ -653,7 +660,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
             {
                 $facet: {
                     data: [
-                        { $sort: { createdAt: -1 } },
+                        { $sort: { startDate: -1 } },
                         ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
                     ],
                     total: [{ $count: "count" }],
