@@ -151,5 +151,10 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
+    {
+        routeName: "/payroll/payslip",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
 
 ];

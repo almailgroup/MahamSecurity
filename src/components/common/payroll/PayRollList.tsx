@@ -18,6 +18,7 @@ import moment from "moment"
 import { useRouter } from "next/navigation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
+import PaySlipIcon from "@/components/icons/PaySlipIcon"
 
 
 
@@ -289,16 +290,16 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                            {/* <Tooltip>
+                            <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
+                                    <Button size="icon-sm" variant="default" >
+                                        <PaySlipIcon className={'size-5'} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{t("guard_module.delete")}</p>
+                                    <p>PaySlip</p>
                                 </TooltipContent>
-                            </Tooltip> */}
+                            </Tooltip>
                         </div>
                     </TooltipProvider>
                 )
