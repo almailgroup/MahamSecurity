@@ -34,17 +34,17 @@ export default function Sidebar({ }: SidebarProps) {
             <div className="relative h-full flex flex-col px-3 py-4 overflow-y-auto shadow-md dark:shadow-zinc-800">
               <Button
                 className={cn(
-                  "transition-transform ease-in-out duration-300 mb-1 text-white ",
-                  !sidebarToogleFlag ? "translate-x-1" : "translate-x-0"
+                  "transition-transform flex ease-in-out duration-300 mb-1 text-white",
+                  // !sidebarToogleFlag ? "translate-x-0" : "translate-x-0"
                 )}
                 variant="link"
                 asChild
               >
-                <Link href={`/${lng}/dashboard`} className="flex items-center justify-center gap-2">
+                <Link href={`/${lng}/dashboard`} className="">
                   {
                     sidebarToogleFlag ?
-                      <MainLogo className="w-28 text-[#d3d9d4]" />
-                      : <LogoIcon className="h-10 w-10" />
+                      <MainLogo className="w-44 text-[#d3d9d4]" />
+                      : <LogoIcon className="size-12 flex-shrink-0" />
                   }
                 </Link>
               </Button>
