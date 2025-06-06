@@ -4,7 +4,6 @@ import { TaskType } from "../utils/enum";
 
 export interface taskModelDoc {
     guardId: mongoose.Types.ObjectId;
-    companyId: mongoose.Types.ObjectId;
     title: string;
     description: string;
     startDate: Date;
@@ -18,11 +17,6 @@ const taskModelSchema = new Schema<taskModelDoc>(
         guardId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true,
-        },
-        companyId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.CompanyModel,
             required: true,
         },
         title: { type: String, trim: true },

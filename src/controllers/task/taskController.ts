@@ -9,7 +9,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { getCompany, getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
 import moment from "moment";
@@ -33,7 +33,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         } = req.body;
 
         // Get current user's company ID from token
-        const companyId: any = await getCompany(req);
+        const companyId: any = await getCompanyId(req);
 
         const guard = await User.findOne({
             _id: guardId,
@@ -132,7 +132,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             // Creating new task — assume dates are validated on front-end
             task = await Task.create({
                 guardId,
-                companyId,
                 title,
                 description,
                 startDate: moment(startDate).startOf("day").utc().toDate(),
@@ -668,7 +667,7 @@ export const deletetask = async (req: Request, res: Response) => {
             );
         }
 
-        const companyId = await getCompany(req);
+        const companyId = await getCompanyId(req);
         if (!companyId) {
             return prepareErrorResponse(
                 req,
