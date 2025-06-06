@@ -136,4 +136,20 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
+    {
+        routeName: "/role/list",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+    {
+        routeName: "/role/add",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+    {
+        routeName: "/role/edit",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+
 ];

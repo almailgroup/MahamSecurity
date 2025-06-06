@@ -95,7 +95,7 @@ export async function editRole(payload: EditRolePayload) {
 
 export async function updateRoleStatus(id: string) {
     try {
-        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateRoleStatus}?id=${id}`);
+        const response = await createAxiosPrivate().put(`${ADMIN_API_URL.updateRoleStatus}?id=${id}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
