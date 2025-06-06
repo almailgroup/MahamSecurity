@@ -574,5 +574,12 @@
     "add_leave": "Add Leave",
     "save_changes": "Save Changes",
     "save_availability": "Save Availability"
+  },
+  "role": {
+    "role_list": "Role List",
+    "role_permission": "Roles & Permission",
+    "role_name": "Role Name",
+    "add_role": "Add Role"
+    
   }
 }
