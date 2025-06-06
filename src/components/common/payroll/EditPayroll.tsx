@@ -467,7 +467,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         {/* File Upload */}
-                                        <div className="mt-4">
+                                        {/* <div className="mt-4">
                                             <label className="block text-sm">Upload Documents</label>
                                             <input
                                                 type="file"
@@ -517,7 +517,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     ))}
                                                 </div>
                                             )}
-                                        </div>
+                                        </div> */}
                                     </div>
 
                                     {/* Submit Button */}
