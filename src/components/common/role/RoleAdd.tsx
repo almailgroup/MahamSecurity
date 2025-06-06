@@ -111,7 +111,7 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
                                 <Input
                                     id="name"
                                     type="text"
-                                    placeholder="Enter admin user role"
+                                    placeholder={t("role.enter_role_name")}
                                     {...getFieldProps("roleName")}
                                 />
                                 <ErrorMessage
