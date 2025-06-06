@@ -10,11 +10,11 @@ import { Scheduling } from "../../models/schedulingModel";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose from "mongoose";
 import moment from "moment";
-
+  
 export const getDashboard = async (req: Request, res: Response) => {
   try {
     const userType = req.user.userType;
-    const companyId = await getCompanyId(req);
+    const companyId = await getCompanyId(req);   
 
     // Get today's start and end timestamps
     const todayStart = moment().startOf("day").toDate();
