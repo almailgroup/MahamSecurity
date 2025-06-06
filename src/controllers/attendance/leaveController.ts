@@ -334,11 +334,17 @@ const getLeaveList = async (req: Request, res: Response) => {
     }
 
     // Date range filter
-    if (startDate && endDate) {
-      const queryStartDate = moment(startDate as string).startOf('day').utc().toDate();
-      const queryEndDate = moment(endDate as string).endOf('day').utc().toDate();
-      matchFilter.startDate = { $lte: queryEndDate };
-      matchFilter.endDate = { $gte: queryStartDate };
+    if (startDate || endDate) {
+      const queryStartDate = startDate ? moment(startDate as string).startOf('day').toDate() : undefined;
+      const queryEndDate = endDate ? moment(endDate as string).endOf('day').toDate() : undefined;
+
+      if (queryStartDate && queryEndDate) {
+        matchFilter['leaveDate.date'] = { $gte: queryStartDate, $lte: queryEndDate };
+      } else if (queryStartDate) {
+        matchFilter['leaveDate.date'] = { $gte: queryStartDate };
+      } else if (queryEndDate) {
+        matchFilter['leaveDate.date'] = { $lte: queryEndDate };
+      }
     }
 
     // Aggregation pipeline
@@ -568,7 +574,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
           foreignField: 'leave',
           as: 'document',
           pipeline: [
-          { $match: { isDeleted: 0 } },
+            { $match: { isDeleted: 0 } },
             {
               $project: {
                 name: 1,
