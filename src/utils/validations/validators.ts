@@ -116,6 +116,7 @@ export default {
 
   //task validator
   taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator,
+  updateTaskStatusValidator: taskValidator.updateTaskStatusValidator,
 
   //permission validator
   adminPermissionValidator: permissionValidator.adminPermissionValidator,

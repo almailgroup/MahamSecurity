@@ -833,7 +833,13 @@
     "start_date_cannot_be_past": "Start date cannot be in the past.",
     "end_date_cannot_be_past": "End date cannot be in the past.",
     "guard_required":"Guard Id required",
-    "guard_invalid":"Guard is invalid"
+    "guard_invalid":"Guard is invalid",
+    "Invalid_Task_Id":"Invalid task id.",
+    "Task_Details_Fetched":"Task details fetched successfully.",
+    "Task_Status_Updated":"Task status updated successfully.",
+    "task_id_required":"Task id is required.",
+    "status_required":"Status is required.",
+    "status_invalid":"Invalid status."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

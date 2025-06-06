@@ -2,13 +2,20 @@ import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
 import { UserDocumentType } from "../../models/documentModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import {
+    prepareErrorResponse,
+    preparePaginationResponse,
+    prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { getCompany } from "../../utils/helper/userHelper";
+import { getCompany, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { UserType } from "../../utils/enum";
 import moment from "moment";
+import { ScheduledTask } from "../../models/scheduledTaskModel";
+import { Scheduling } from "../../models/schedulingModel";
+import { UserPayload } from "../../utils/interface/user";
 
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
@@ -22,7 +29,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             endDate,
             type,
             taskDocument,
-            removeTaskDocument
+            removeTaskDocument,
         } = req.body;
 
         // Get current user's company ID from token
@@ -62,8 +69,14 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             }
             const today = moment().startOf("day").utc().toDate();
 
-            const newStartDate = moment(startDate?.$date || startDate).startOf("day").utc().toDate();
-            const newEndDate = moment(endDate?.$date || endDate).endOf("day").utc().toDate();
+            const newStartDate = moment(startDate?.$date || startDate)
+                .startOf("day")
+                .utc()
+                .toDate();
+            const newEndDate = moment(endDate?.$date || endDate)
+                .endOf("day")
+                .utc()
+                .toDate();
 
             // Allow endDate update if not in the past
             if (newEndDate < today) {
@@ -75,7 +88,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                 );
             }
             if (endDate) {
-
                 if (moment(endDate).isBefore(today)) {
                     return prepareErrorResponse(
                         req,
@@ -87,7 +99,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             }
 
             // Only allow startDate update if existing startDate is today or future
-            const existingStartDate = moment(task.startDate).startOf("day").utc().toDate();
+            const existingStartDate = moment(task.startDate)
+                .startOf("day")
+                .utc()
+                .toDate();
             const existingEndDate = moment(task.endDate).endOf("day").utc().toDate();
 
             if (existingStartDate >= today && newStartDate >= today) {
@@ -107,13 +122,17 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             await task.save();
 
             if (Array.isArray(removeTaskDocument) && removeTaskDocument.length > 0) {
-                await uploadHelper.removeDocuments(removeTaskDocument, req.user._id.toString(), UserDocumentType.TASK);
+                await uploadHelper.removeDocuments(
+                    removeTaskDocument,
+                    req.user._id.toString(),
+                    UserDocumentType.TASK
+                );
             }
-
         } else {
             // Creating new task — assume dates are validated on front-end
             task = await Task.create({
                 guardId,
+                companyId,
                 title,
                 description,
                 startDate: moment(startDate).startOf("day").utc().toDate(),
@@ -139,7 +158,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
             res,
             taskId ? "task.Task_Updated" : "task.Task_Created"
         );
-
     } catch (error: any) {
         return prepareErrorResponse(
             req,
@@ -150,17 +168,19 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     }
 };
 
-
 // Get task
 export const getTask = async (req: Request, res: Response) => {
     try {
+        const { _id: userId, userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
         const guardId = req.query.guardId as string;
-
-        const companyId: any = await getCompany(req);
+        const type = req.query.type as string;
+        const startDate = req.query.startDate as string;
+        const endDate = req.query.endDate as string;
+        const companyId: any = await getCompanyId(req);
         if (!companyId) {
             return prepareErrorResponse(
                 req,
@@ -180,6 +200,34 @@ export const getTask = async (req: Request, res: Response) => {
 
         if (search) {
             matchStage.title = { $regex: search, $options: "i" };
+        }
+        if (type) {
+            matchStage.type = +type;
+        }
+        if (startDate || endDate) { 
+            matchStage.startDate = {};
+            if (startDate)
+                matchStage.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
+            if (endDate)
+                matchStage.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+        }
+        if (userType === UserType.SITES) {
+            const activeSchedules = await Scheduling.find({
+                siteId: userId,
+                isDeleted: 0,
+                isCancel: 1,
+            }).lean();
+
+            const guardDateConditions = activeSchedules
+                .filter((s) => s.guardId && s.fromDate && s.toDate)
+                .map((s) => ({
+                    guardId: s.guardId,
+                    createdAt: {
+                        $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                        $lte: moment(s.toDate).endOf("day").utc().toDate(),
+                    },
+                }));
+            matchStage.$or = guardDateConditions;
         }
 
         const pipeline: any = [
@@ -291,7 +339,297 @@ export const getTask = async (req: Request, res: Response) => {
             limit: limit || total,
         };
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, tasks, meta);
+        return await preparePaginationResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            tasks,
+            meta
+        );
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+// Get task details
+export const getTaskDetails = async (req: Request, res: Response) => {
+    try {
+        const taskId = req.query.taskId as string;
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const type = req.query.type as string;
+        const status = req.query.status as string;
+        const guardId = req.query.guardId as string;
+        const startDate = req.query.startDate as string;
+        const endDate = req.query.endDate as string;
+
+        if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Invalid_Task_Id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+        const match: any = {
+            taskId: new mongoose.Types.ObjectId(taskId),
+            isDeleted: 0,
+        };
+        
+        if (startDate || endDate) {
+            match.startDate = {};
+            if (startDate)
+                match.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
+            if (endDate)
+                match.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+        }
+        if (type) {
+            match.type = +type;
+        }
+        if (guardId) {
+            match.guardId = new mongoose.Types.ObjectId(guardId);
+        }
+        if (status) {
+            match.status = +status;
+        }
+        const result = await ScheduledTask.aggregate([
+            {
+                $match: match,
+            },
+            {
+                $lookup: {
+                    from: "tasks",
+                    localField: "taskId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                _id: 1,
+                                title: 1,
+                                description: 1,
+                                startDate: 1,
+                                endDate: 1,
+                                type: 1,
+                            },
+                        },
+                    ],
+                    as: "task",
+                },
+            },
+            { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "guardId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                email: 1,
+                                mobile: 1,
+                            },
+                        },
+                    ],
+                    as: "guard",
+                },
+            },
+            { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+            {
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1 } },
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                    ],
+                    total: [{ $count: "count" }],
+                },
+            },
+        ]);
+        if (!result[0]?.data) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Task_Not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+        return await preparePaginationResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            result[0]?.data || [],
+            {
+                total: result[0]?.total[0]?.count || 0,
+                page: page || 1,
+                limit: limit || result[0]?.total[0]?.count || 0,
+            }
+        );
+    } catch (error: any) {
+        console.log(error);
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+// Get scheduled task
+export const getScheduledTask = async (req: Request, res: Response) => {
+    try {
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const guardId = req.user._id;
+        const startDate = req.query.startDate as string;
+        const endDate = req.query.endDate as string;
+        const status = req.query.status as string;
+        const type = req.query.type as string;
+        const match: any = {
+            guardId: new mongoose.Types.ObjectId(guardId),
+            isDeleted: 0,
+        };
+
+        if (startDate || endDate) {
+            match.startDate = {};
+            if (startDate)
+                match.startDate.$gte = moment(startDate).startOf("day").utc().toDate();
+            if (endDate)
+                match.startDate.$lte = moment(endDate).endOf("day").utc().toDate();
+        }
+        if (status) {
+            match.status = +status;
+        }
+        if (type) {
+            match.type = +type;
+        }
+        const tasks = await ScheduledTask.aggregate([
+            {
+                $match: match,
+            },
+            {
+                $lookup: {
+                    from: "tasks",
+                    localField: "taskId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                _id: 1,
+                                title: 1,
+                                description: 1,
+                                startDate: 1,
+                                endDate: 1,
+                                type: 1,
+                            },
+                        },
+                    ],
+                    as: "task",
+                },
+            },
+            { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "guardId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                email: 1,
+                                mobile: 1,
+                            },
+                        },
+                    ],
+                    as: "guard",
+                },
+            },
+            { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+            {
+                $sort: {
+                    startDate: 1,
+                },
+            },
+            {
+                $project: {
+                    _id: 1,
+                    title: 1,
+                    description: 1,
+                    startDate: 1,
+                    endDate: 1,
+                    guard: 1,
+                    task: 1,
+                },
+            },
+            {
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1 } },
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                    ],
+                    total: [{ $count: "count" }],
+                },
+            },
+        ]);
+
+        return preparePaginationResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            tasks[0]?.data || [],
+            {
+                total: tasks[0]?.total[0]?.count || 0,
+                page: page || 1,
+                limit: limit || tasks[0]?.total[0]?.count || 0,
+            }
+        );
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+// Update task status
+
+export const updateTaskStatus = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId } = req.user as UserPayload;
+        const { taskId, status } = req.body;
+        const task = await ScheduledTask.findOne({
+            _id: taskId,
+            isDeleted: 0,
+            guardId: userId,
+        });
+        if (!task) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "task.Task_Not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+        task.status = status;
+        await task.save();
+        return prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "task.Task_Status_Updated"
+        );
     } catch (error: any) {
         return prepareErrorResponse(
             req,
@@ -384,5 +722,8 @@ export const deletetask = async (req: Request, res: Response) => {
 export default {
     createAndUpdateTask,
     getTask,
+    getTaskDetails,
+    getScheduledTask,
+    updateTaskStatus,
     deletetask,
 };

@@ -80,5 +80,11 @@ export enum NotificationType {
 export enum TaskType {
   DAILY = 1,
   WEEKLY = 2,
-  MONTHLY = 3,
+}
+
+export enum TaskStatus {
+  PENDING = 1,
+  IN_PROGRESS = 2,
+  COMPLETED = 3,
+  CANCELED = 4,
 }

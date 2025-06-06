@@ -36,7 +36,8 @@ const modelConstants = {
   SupportChatModel: "SupportChat",
   SalaryModel: "Salary",
   taxSettingModal: "Tax",
-  taskModel:"Task"
+  taskModel: "Task",
+  scheduledTaskModel: "scheduledTask",
 };
 
 export default { modelConstants };
