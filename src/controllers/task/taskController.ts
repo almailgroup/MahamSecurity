@@ -196,10 +196,6 @@ export const getTask = async (req: Request, res: Response) => {
         if (guardId) {
             matchStage.guardId = new mongoose.Types.ObjectId(guardId);
         }
-
-        if (search) {
-            matchStage.title = { $regex: search, $options: "i" };
-        }
         if (type) {
             matchStage.type = +type;
         }
