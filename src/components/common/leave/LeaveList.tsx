@@ -149,19 +149,16 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "userId.name",
             header: t("leave.user_name"),
         },
+        
         {
             accessorKey: "leaveType",
             header: t("leave.leave_type"),
             cell: ({ getValue }) => {
-                const purposeMap: Record<number, string> = {
-                    1: "Paid Leave",
-                    2: "Unpaid Leave",
-                    3: "Compensatory Off",
-                    4: "Floater Leave",
-                }
-                return purposeMap[getValue() as number] || "-"
+                const leaveTypeKey = String(getValue()); // ensure it's string for translation keys like "1", "2"
+                return t(`leave.types.${leaveTypeKey}`) || "-";
             },
         },
+
         {
             accessorKey: "totalDays",
             header: t("leave.total_days"),

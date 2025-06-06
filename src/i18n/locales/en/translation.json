@@ -400,6 +400,12 @@
     "add_leave": "Add Leave",
     "edit_leave": "Edit Leave",
     "leave_type": "Leave Type",
+    "types": {
+      "1": "Paid Leave",
+      "2": "Unpaid Leave",
+      "3": "Compensatory Off",
+      "4": "Floater Leave"
+    },
     "total_days": "Total Days",
     "start_date": "Start Date",
     "end_date": "End Date",
@@ -520,9 +526,9 @@
     "edit_task": "Edit Task",
     "edit": "Edit",
     "delete": "Delete",
-    "view":"View",
-    "view_task":"View Task",
-    "close":"Close",
+    "view": "View",
+    "view_task": "View Task",
+    "close": "Close",
     "actions": "Actions",
     "title": "Title",
     "start_date": "Start Date",
@@ -586,7 +592,6 @@
     "enter_role_name": "Enter role name",
     "edit_role": "Edit Role",
     "admin_list": "Admin List"
-    
   },
   "subadmin": {
     "name": "Subadmin Name",
@@ -594,6 +599,5 @@
     "mobile": "Mobile No",
     "add_subadmin": "Add Sub Admin",
     "edit_subadmin": "Edit Sub Admin"
-    
   }
 }
