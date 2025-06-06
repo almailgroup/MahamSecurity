@@ -3,7 +3,7 @@ import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
-import dashboardController, { getDashboard } from "../../controllers/dashboard /dashboardController";
+import dashboardController, { getDashboard } from "../../controllers/dashboard/dashboardController";
 
 const dashboardRoutesArray: RouteProps[] = [
   {
