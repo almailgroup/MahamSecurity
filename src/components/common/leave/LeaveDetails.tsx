@@ -118,7 +118,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response)
             }
-            if (response?.errorCode == 400 || response?.errorCode == 404) {
+            if (response?.errorCode == 400 || response?.errorCode == 404 || response?.errorCode == 500) {
                 setShowError404(true)
             }
 
