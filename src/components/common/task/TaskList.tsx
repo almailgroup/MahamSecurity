@@ -31,13 +31,18 @@ type guardType = {
     _id: string
     title: string
     isActive: boolean
+    startDate?: string | Date;
+    endDate?: string | Date;
+    guard?: {
+        name: string;
+    };
 }
 
 const TaskList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskModal, setTaskModal] = useState(false);
     const [editData, setEditData] = useState(null);
-    const [viewMode, setViewMode] = useState(false); 
+    const [viewMode, setViewMode] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -252,16 +257,18 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("task.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -333,7 +340,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                     close={handleModalClose}
                     editData={editData}
                     t={t}
-                    viewMode={viewMode} 
+                    viewMode={viewMode}
                 />
             )}
 
