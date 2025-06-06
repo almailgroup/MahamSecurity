@@ -12,10 +12,10 @@ import { describeStatusChanges, getDifferencesStatus, getDifferencesValue } from
 async function addRole(req: Request, res: Response) {
     try {
         const { roleName, permissionIds } = req.body;
-        const adminId = req.user._id
-        const roles = await Role.findOne({ roleName, isDeleted: 0 })
-        if (roles) return throwError("role.role_name_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
-        await adminActivity(adminId, "role.role_add", "role.role_add_success(roleName)");
+        // const adminId = req.user._id
+        await Role.findOne({ roleName, isDeleted: 0 })
+        // if (roles) return throwError("role.role_name_already_exists", StatusCodes.UNPROCESSABLE_ENTITY);
+        // await adminActivity(adminId, "role.role_add", "role.role_add_success(roleName)");
         await Role.create({ roleName, permissionIds });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_created");
     } catch (error: any) {

@@ -3,6 +3,7 @@ import AppStatic from "../utils/common/AppStatic";
 
 interface RoleModelDoc {
   roleName: string;
+  userId: mongoose.ObjectId;
   permissionIds: mongoose.Types.ObjectId[];
   status: number;
   isDeleted: number;
@@ -10,6 +11,11 @@ interface RoleModelDoc {
 
 const roleModelSchema = new Schema<RoleModelDoc>(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: true,
+    },
     roleName: { type: String, trim: true, required: true },
     permissionIds: {
       type: [mongoose.Types.ObjectId],
