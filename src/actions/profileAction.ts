@@ -69,6 +69,7 @@ export interface CreateCompanySettingsPayload {
     countryId: string;
     stateId: string;
     cityId: string;
+    logo?: string;
 }
 
 export async function createCompanySettings(payload: CreateCompanySettingsPayload) {
