@@ -26,6 +26,7 @@ import taskRouter from "./task/taskRouter";
 import supportTicketRoutes from "./supportTicket/supportTicketRoutes";
 import permissionRoutes from "./permission/permissionRoutes";
 import roleRoutes from "./role/roleRoutes";
+import dashboardRouter from "./dashboard/dashboardRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -56,5 +57,6 @@ router.use('/tax', taxSettingRouter)
 router.use('/task', taskRouter)
 router.use('/permission', permissionRoutes)
 router.use('/role',roleRoutes)
+router.use('/dashboard', dashboardRouter)
 
 export default router;
