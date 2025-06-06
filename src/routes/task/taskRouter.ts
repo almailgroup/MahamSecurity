@@ -4,7 +4,6 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
-import noteController from "../../controllers/note/noteController";
 import taskController from "../../controllers/task/taskController";
 
 

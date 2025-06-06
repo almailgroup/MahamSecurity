@@ -74,12 +74,25 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
         };
     } else if ([UserType.SITES].includes(userType)) {
         const guardDateConditions = await getRunningSchedules(userId);
-        searchQuery = {
-            $or: [
-                { userId: new mongoose.Types.ObjectId(userId), userType: UserType.SITES },
-                ...guardDateConditions,
-            ],
+        
+        // Base conditions that must always be true
+        const baseConditions = {
+            userId: new mongoose.Types.ObjectId(userId),
+            userType: UserType.SITES
         };
+
+        if (guardDateConditions && guardDateConditions.length > 0) {
+            // If we have date conditions, use $or to match either base conditions OR date conditions
+            searchQuery = {
+                $or: [
+                    baseConditions,
+                    { $or: guardDateConditions }
+                ]
+            };
+        } else {
+            // If no date conditions, just use base conditions
+            searchQuery = baseConditions;
+        }
     } else if ([UserType.GUARD].includes(userType)) {
         searchQuery.userId = { $in: [new mongoose.Types.ObjectId(userId)] };
         searchQuery.userType = { $in: [UserType.GUARD] };
@@ -98,6 +111,7 @@ async function getRunningSchedules(userId: string | mongoose.Types.ObjectId) {
     const guardDateConditions = activeSchedules
         .filter((s) => s.guardId && s.fromDate && s.toDate)
         .map((s) => ({
+            userId: s.guardId,
             createdAt: {
                 $gte: moment(s.fromDate).startOf("day").utc().toDate(),
                 $lte: moment(s.toDate).endOf("day").utc().toDate(),
