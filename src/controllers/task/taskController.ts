@@ -179,6 +179,7 @@ export const getTask = async (req: Request, res: Response) => {
         const type = req.query.type as string;
         const startDate = req.query.startDate as string;
         const endDate = req.query.endDate as string;
+        const sortOrder = req.query.sortOrder === "asc" ? 1 : -1; 
         const companyId: any = await getCompanyId(req);
         if (!companyId) {
             return prepareErrorResponse(
@@ -290,7 +291,7 @@ export const getTask = async (req: Request, res: Response) => {
             {
                 $facet: {
                     data: [
-                        { $sort: { createdAt: -1 } },
+                        { $sort: { startDate: sortOrder } },
                         ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
                         {
                             $project: {
