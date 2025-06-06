@@ -68,13 +68,13 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
         }).select("_id");
         const companyUserIds = companyUsers?.length != 0 ? companyUsers.map((u) => u._id) : [];
 
-        searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(userId)] };
+        searchQuery.userId = { $in: [...companyUserIds, new mongoose.Types.ObjectId(companyId)] };
         searchQuery.userType = {
             $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
         };
     } else if ([UserType.SITES].includes(userType)) {
-        const guardDateConditions = await getRunningSchedules(userId);
-        
+        const guardDateConditions = await getRunningSchedules(userId, "userId");
+
         // Base conditions that must always be true
         const baseConditions = {
             userId: new mongoose.Types.ObjectId(userId),
@@ -101,7 +101,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
     return searchQuery;
 }
 
-async function getRunningSchedules(userId: string | mongoose.Types.ObjectId) {
+async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, field: string) {
     const activeSchedules = await Scheduling.find({
         siteId: userId,
         isDeleted: 0,
@@ -111,7 +111,7 @@ async function getRunningSchedules(userId: string | mongoose.Types.ObjectId) {
     const guardDateConditions = activeSchedules
         .filter((s) => s.guardId && s.fromDate && s.toDate)
         .map((s) => ({
-            userId: s.guardId,
+            [field]: s.guardId,
             createdAt: {
                 $gte: moment(s.fromDate).startOf("day").utc().toDate(),
                 $lte: moment(s.toDate).endOf("day").utc().toDate(),
@@ -147,7 +147,6 @@ async function listOfTicket(req: Request, res: Response) {
                 { total: 0, page, limit }
             );
         }
-
         const pipeline: PipelineStage[] = [
             {
                 $addFields: {
@@ -341,6 +340,13 @@ async function sendMessage(req: Request, res: Response) {
         const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
 
+        if (userType === UserType.SITES) {
+            const ticket = await SupportTicket.findOne({ _id: ticketId, userId: userId });
+            if (!ticket) {
+                throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
+            }
+        }
+
         if (isCompanyTicket || isLowerLevelTicket) {
             const shouldUpdateStatus =
                 (isCompanyTicket && isAdminResponse) ||
@@ -409,9 +415,15 @@ async function chatListMessages(req: Request, res: Response) {
         searchQuery.ticketId = new mongoose.Types.ObjectId(ticketId as string);
 
         if (userType === UserType.SITES) {
-            searchQuery.$or = [...(await getRunningSchedules(userId))];
+            const ticket = await SupportTicket.findOne({ _id: ticketId, userId: userId });
+            if (ticket) {
+                searchQuery.senderId = new mongoose.Types.ObjectId(userId);
+            } else {
+                searchQuery.$or = [
+                    { senderId: new mongoose.Types.ObjectId(userId) },
+                    ...(await getRunningSchedules(userId, "senderId"))];
+            }
         }
-
         const pipeline: PipelineStage[] = [
             {
                 $match: searchQuery,
