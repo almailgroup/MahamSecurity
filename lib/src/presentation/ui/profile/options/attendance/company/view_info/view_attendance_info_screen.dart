@@ -1,3 +1,4 @@
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -58,6 +59,13 @@ class _ViewAttendanceInfoScreenState extends State<_ViewAttendanceInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
-    return Scaffold(appBar: CustomAppBar(title: l10n.viewAttendanceInfo), body: const AttendanceItemView());
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) => context.navigator.pop(true),
+      child: Scaffold(
+        appBar: CustomAppBar(title: l10n.viewAttendanceInfo, onPressed: () => context.navigator.pop(true)),
+        body: const AttendanceItemView(),
+      ),
+    );
   }
 }

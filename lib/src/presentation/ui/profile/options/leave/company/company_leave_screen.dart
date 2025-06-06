@@ -61,21 +61,23 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
       appBar: CustomAppBar(title: localizations.leaveList),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<CompanyLeaveHistoryBloc>(
-                loadingWidget: ListView.separated(
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const CompanyLeaveItemShimmer(),
-                ),
-                onRetry: () => context.read<CompanyLeaveHistoryBloc>().fetchListData(1),
-                placeholder: EmptyDataView(
-                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                  title: localizations.noLeaveListFound,
+              ? SafeArea(
+                child: EmptyStateView<CompanyLeaveHistoryBloc>(
+                  loadingWidget: ListView.separated(
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                    padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const CompanyLeaveItemShimmer(),
+                  ),
+                  onRetry: () => context.read<CompanyLeaveHistoryBloc>().fetchListData(1),
+                  placeholder: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: localizations.noLeaveListFound,
+                  ),
                 ),
               )
               : RefreshIndicator(
@@ -96,6 +98,9 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
                           itemBuilder:
                               (context, index) => CompanyLeaveItemView(
                                 data: list[index],
+                                onLeaveTap: () {
+                                  context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                                },
                                 onTapReject: () {
                                   onRejectLeave(
                                     context,

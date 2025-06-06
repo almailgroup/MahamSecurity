@@ -54,24 +54,26 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
       appBar: CustomAppBar(title: l10n.siteList),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<CreateSiteListBloc>(
-                onRetry: () => context.read<CreateSiteListBloc>().fetchListData(1),
-                loadingWidget: ListView.separated(
-                  padding: PaddingValue.large,
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const SiteItemShimmer(),
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                ),
-                placeholder: SafeArea(
-                  minimum: const EdgeInsets.all(Spacing.xLarge),
-                  child: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: l10n.noSiteYet,
-                    description: l10n.addSiteUsingTheBottomRightButton,
+              ? SafeArea(
+                child: EmptyStateView<CreateSiteListBloc>(
+                  onRetry: () => context.read<CreateSiteListBloc>().fetchListData(1),
+                  loadingWidget: ListView.separated(
+                    padding: PaddingValue.large,
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const SiteItemShimmer(),
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                  ),
+                  placeholder: SafeArea(
+                    minimum: const EdgeInsets.all(Spacing.xLarge),
+                    child: EmptyDataView(
+                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                      title: l10n.noSiteYet,
+                      description: l10n.addSiteUsingTheBottomRightButton,
+                    ),
                   ),
                 ),
               )

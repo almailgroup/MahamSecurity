@@ -67,22 +67,24 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
       ),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<MarkOrNoteBloc>(
-                loadingWidget: ListView.separated(
-                  padding: PaddingValue.large,
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const MarkOrNoteShimmer(),
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                ),
-                onRetry: () => context.read<MarkOrNoteBloc>().fetchListData(1),
-                placeholder: EmptyDataView(
-                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                  title: localizations.noMarkOrNoteListFound,
-                  description: localizations.addNoteDes,
+              ? SafeArea(
+                child: EmptyStateView<MarkOrNoteBloc>(
+                  loadingWidget: ListView.separated(
+                    padding: PaddingValue.large,
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const MarkOrNoteShimmer(),
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                  ),
+                  onRetry: () => context.read<MarkOrNoteBloc>().fetchListData(1),
+                  placeholder: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: localizations.noMarkOrNoteListFound,
+                    description: localizations.addNoteDes,
+                  ),
                 ),
               )
               : SafeArea(

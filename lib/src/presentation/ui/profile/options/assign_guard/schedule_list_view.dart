@@ -54,22 +54,24 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
       appBar: CustomAppBar(title: localizations.scheduleList),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<ScheduleListBloc>(
-                loadingWidget: ListView.separated(
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                  padding: PaddingValue.large,
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const ScheduleItemShimmer(),
-                ),
-                onRetry: () => context.read<ScheduleListBloc>().fetchListData(1),
-                placeholder: EmptyDataView(
-                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                  title: localizations.noScheduleListFound,
-                  description: localizations.noScheduleDesc,
+              ? SafeArea(
+                child: EmptyStateView<ScheduleListBloc>(
+                  loadingWidget: ListView.separated(
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                    padding: PaddingValue.large,
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const ScheduleItemShimmer(),
+                  ),
+                  onRetry: () => context.read<ScheduleListBloc>().fetchListData(1),
+                  placeholder: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: localizations.noScheduleListFound,
+                    description: localizations.noScheduleDesc,
+                  ),
                 ),
               )
               : SafeArea(

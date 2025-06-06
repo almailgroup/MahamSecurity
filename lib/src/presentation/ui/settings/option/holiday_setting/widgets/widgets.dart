@@ -52,9 +52,9 @@ class HolidayItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
-    final month = data.date != null ? DateFormat.MMM().format(data.date ?? DateTime.now()) : '';
-    final day = data.date != null ? DateFormat.EEEE().format(data.date ?? DateTime.now()) : '';
-    final dayNum = data.date != null ? data.date?.day.toString() : '';
+    final month = data.date != null ? DateFormat.MMM().format(data.date?.toLocal() ?? DateTime.now()) : '';
+    final day = data.date != null ? DateFormat.EEEE().format(data.date?.toLocal() ?? DateTime.now()) : '';
+    final dayNum = data.date != null ? data.date?.toLocal().day.toString() : '';
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,

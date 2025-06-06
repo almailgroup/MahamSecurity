@@ -2574,10 +2574,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Please enter notes.`
+  /// `Please enter notes`
   String get pleaseEnterNotes {
     return Intl.message(
-      'Please enter notes.',
+      'Please enter notes',
       name: 'pleaseEnterNotes',
       desc: '',
       args: [],
@@ -3739,21 +3739,6 @@ class AppLocalizations {
     return Intl.message('(name)', name: 'leaveStatus', desc: '', args: []);
   }
 
-  /// `Approved by`
-  String get approvedBy {
-    return Intl.message('Approved by', name: 'approvedBy', desc: '', args: []);
-  }
-
-  /// `Cancel Leave`
-  String get cancelLeave {
-    return Intl.message(
-      'Cancel Leave',
-      name: 'cancelLeave',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Attendance updated successfully.`
   String get attendanceUpdatedSuccessfully {
     return Intl.message(
@@ -3822,6 +3807,106 @@ class AppLocalizations {
   /// `Time Logs`
   String get timeLogs {
     return Intl.message('Time Logs', name: 'timeLogs', desc: '', args: []);
+  }
+
+  /// `Approved by {name}`
+  String approvedBy(Object name) {
+    return Intl.message(
+      'Approved by $name',
+      name: 'approvedBy',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Cancel Leave`
+  String get cancelLeave {
+    return Intl.message(
+      'Cancel Leave',
+      name: 'cancelLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Request`
+  String get leaveRequest {
+    return Intl.message(
+      'Leave Request',
+      name: 'leaveRequest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Details`
+  String get leaveDetails {
+    return Intl.message(
+      'Leave Details',
+      name: 'leaveDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No of day/s`
+  String get noOfDays {
+    return Intl.message('No of day/s', name: 'noOfDays', desc: '', args: []);
+  }
+
+  /// `Rejected: {rejectionReason}`
+  String rejectionReasonDetail(Object rejectionReason) {
+    return Intl.message(
+      'Rejected: $rejectionReason',
+      name: 'rejectionReasonDetail',
+      desc: '',
+      args: [rejectionReason],
+    );
+  }
+
+  /// `Uploaded Documents`
+  String get uploadedDocuments {
+    return Intl.message(
+      'Uploaded Documents',
+      name: 'uploadedDocuments',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave requested on {date}`
+  String leaveRequestedOn(Object date) {
+    return Intl.message(
+      'Leave requested on $date',
+      name: 'leaveRequestedOn',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Pending`
+  String get pending {
+    return Intl.message('Pending', name: 'pending', desc: '', args: []);
+  }
+
+  /// `Cancelled Leave`
+  String get cancelledLeave {
+    return Intl.message(
+      'Cancelled Leave',
+      name: 'cancelledLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to load PDF`
+  String get failedToLoadPdf {
+    return Intl.message(
+      'Failed to load PDF',
+      name: 'failedToLoadPdf',
+      desc: '',
+      args: [],
+    );
   }
 }
 

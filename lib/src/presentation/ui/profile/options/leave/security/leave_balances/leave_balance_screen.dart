@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/data/services/network/response/leave_setting.dart';
@@ -77,14 +78,16 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
       appBar: CustomAppBar(title: AppLocalizations.of(context).leaveBalanceAndHistory),
       body:
           showPlaceholders
-              ? EmptyStateView<LeaveHistoryBloc>(
-                onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
-                placeholder: SafeArea(
-                  minimum: const EdgeInsets.all(Spacing.xLarge),
-                  child: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-                    title: localizations.emptyNotificationsTitle,
-                    description: localizations.emptyNotificationsDescription,
+              ? SafeArea(
+                child: EmptyStateView<LeaveHistoryBloc>(
+                  onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
+                  placeholder: SafeArea(
+                    minimum: const EdgeInsets.all(Spacing.xLarge),
+                    child: EmptyDataView(
+                      icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
+                      title: localizations.emptyNotificationsTitle,
+                      description: localizations.emptyNotificationsDescription,
+                    ),
                   ),
                 ),
               )
@@ -222,6 +225,9 @@ class _LeaveHistoryTabView extends StatelessWidget {
                     itemBuilder:
                         (context, index) => LeaveBalanceItemView(
                           data: list[index],
+                          onTapViewInfo: () {
+                            context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                          },
                           onTapCancelLeave: () {
                             onCancelLeave(
                               context,

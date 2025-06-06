@@ -137,11 +137,87 @@ class AppRoutes with ChangeNotifier {
                 path: 'leave',
                 builder: (context, state) => const LeaveView(),
                 routes: [
-                  GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen()),
+                  GoRoute(
+                    path: 'apply-leave',
+                    builder: (context, state) => const ApplyLeaveScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '');
+                        },
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: 'leave-balance',
                     builder: (context, state) => const LeaveBalanceScreen(),
-                    routes: [GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen())],
+                    routes: [
+                      GoRoute(
+                        path: 'apply-leave',
+                        builder: (context, state) => const ApplyLeaveScreen(),
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'leave-details',
+                        builder: (context, state) {
+                          String? leaveId;
+                          if (state.extra is String) {
+                            leaveId = state.extra as String;
+                          }
+                          return LeaveDetailsScreen(leaveId: leaveId ?? '');
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'leave-details',
+                    builder: (context, state) {
+                      String? leaveId;
+                      if (state.extra is String) {
+                        leaveId = state.extra as String;
+                      }
+                      return LeaveDetailsScreen(leaveId: leaveId ?? '');
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '');
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -240,11 +316,87 @@ class AppRoutes with ChangeNotifier {
                     path: 'leave',
                     builder: (context, state) => const LeaveView(),
                     routes: [
-                      GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen()),
+                      GoRoute(
+                        path: 'apply-leave',
+                        builder: (context, state) => const ApplyLeaveScreen(),
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
+                      ),
                       GoRoute(
                         path: 'leave-balance',
                         builder: (context, state) => const LeaveBalanceScreen(),
-                        routes: [GoRoute(path: 'apply-leave', builder: (context, state) => const ApplyLeaveScreen())],
+                        routes: [
+                          GoRoute(
+                            path: 'apply-leave',
+                            builder: (context, state) => const ApplyLeaveScreen(),
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                          GoRoute(
+                            path: 'leave-details',
+                            builder: (context, state) {
+                              String? leaveId;
+                              if (state.extra is String) {
+                                leaveId = state.extra as String;
+                              }
+                              return LeaveDetailsScreen(leaveId: leaveId ?? '');
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'leave-details',
+                        builder: (context, state) {
+                          String? leaveId;
+                          if (state.extra is String) {
+                            leaveId = state.extra as String;
+                          }
+                          return LeaveDetailsScreen(leaveId: leaveId ?? '');
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),

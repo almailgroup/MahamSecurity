@@ -8,13 +8,20 @@ import 'package:security_saas/src/data/services/network/response/leave_response.
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class LeaveBalanceItemView extends StatelessWidget {
-  const LeaveBalanceItemView({super.key, required this.data, required this.onTapCancelLeave});
+  const LeaveBalanceItemView({
+    super.key,
+    required this.data,
+    required this.onTapCancelLeave,
+    required this.onTapViewInfo,
+  });
 
   final LeaveResponseData data;
   final VoidCallback onTapCancelLeave;
+  final VoidCallback onTapViewInfo;
 
   String getLeaveTypeName(int? type) {
     return LeaveRequestType.values.firstWhere((e) => e.value == type, orElse: () => LeaveRequestType.unpaid).name;
@@ -25,9 +32,9 @@ class LeaveBalanceItemView extends StatelessWidget {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final dateFormat = DateFormat('MMMM d, yyyy');
 
-    final startDate = data.leaveDate?[0].date ?? DateTime.now();
+    final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toLocal();
     final lastIndex = data.leaveDate?.length ?? 0;
-    final endDate = data.leaveDate?[lastIndex - 1].date ?? DateTime.now();
+    final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
     final isSameDate = startDate.isAtSameMomentAs(endDate);
     final dateRange =
         isSameDate ? dateFormat.format(startDate) : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
@@ -45,7 +52,7 @@ class LeaveBalanceItemView extends StatelessWidget {
               Padding(
                 padding: PaddingValue.normal,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,55 +82,21 @@ class LeaveBalanceItemView extends StatelessWidget {
                         StatusContainer(status: data.status ?? LeaveRequestStatus.pending),
                       ],
                     ),
-
-                    const Gap(Spacing.medium),
-
-                    /// Reason
-                    if ((data.reason ?? '').trim().isNotEmpty) ...[
-                      Text(
-                        context.localizations.reason,
-                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      const Gap(Spacing.xSmall),
-                      Text(data.reason!, style: textTheme.bodyMedium),
-                      const Gap(Spacing.medium),
-                    ],
-
-                    /// Rejection Reason (only if rejected)
-                    if (data.status == LeaveRequestStatus.rejected &&
-                        (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
-                      Text(
-                        context.localizations.rejectionReason,
-                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: colorScheme.error),
-                      ),
-                      const Gap(Spacing.xSmall),
-                      Text(
-                        data.rejectionReason.toString(),
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                      ),
-                      const Gap(Spacing.small),
-                    ],
-                    if (data.status == LeaveRequestStatus.approved) ...[
-                      Text(
-                        context.localizations.approvedBy,
-                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: AppColors.green),
-                      ),
-                      Text('${data.approvedBy?.name ?? ''}', style: textTheme.bodyMedium?.copyWith(color: AppColors.green)),
-                    ],
                   ],
                 ),
               ),
+              if (data.status == LeaveRequestStatus.rejected || data.status == LeaveRequestStatus.cancelled) ...[
+                CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                CommonTileButton(onTap: onTapViewInfo, text: context.localizations.viewInfo),
+              ],
               if (data.status == LeaveRequestStatus.approved || data.status == LeaveRequestStatus.pending) ...[
                 CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                Center(
-                  child: TextButton(
-                    style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                    onPressed: onTapCancelLeave,
-                    child: Text(
-                      context.localizations.cancelLeave,
-                      style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                    ),
-                  ),
+                Row(
+                  children: [
+                    Expanded(child: CommonTileButton(onTap: onTapCancelLeave, text: context.localizations.cancelLeave)),
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(child: CommonTileButton(onTap: onTapViewInfo, text: context.localizations.viewInfo)),
+                  ],
                 ),
               ],
             ],
@@ -217,8 +190,8 @@ class StatusContainer extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
-      padding: PaddingValue.small,
-      child: Text(status.name.capitalize, style: context.textTheme.titleSmall?.copyWith(color: textColor)),
+      padding: PaddingValue.xSmall,
+      child: Text(status.name.capitalize, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
     );
   }
 }

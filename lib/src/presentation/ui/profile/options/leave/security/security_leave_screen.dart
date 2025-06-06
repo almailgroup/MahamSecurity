@@ -193,6 +193,9 @@ class _LeaveHistoryView extends StatelessWidget {
                 itemBuilder:
                     (context, index) => LeaveBalanceItemView(
                       data: list[index],
+                      onTapViewInfo: () {
+                        context.push('${context.currentPath}/leave-details', extra: list[index].id ?? '');
+                      },
                       onTapCancelLeave: () {
                         onCancelLeave(
                           context,

@@ -131,13 +131,10 @@ class _CommonListViewState extends State<_CommonListView> {
               child: Column(
                 children: [
                   if (state.filteredItems.isNotEmpty || _searchController.text.isNotEmpty)
-                    InputFieldDecoration(
-                      labelText: localizations.search,
-                      child: CommonTextField(
-                        onChanged: (value) => context.read<CommonListBloc>().add(SearchTextChanged(value)),
-                        hintText: localizations.searchHere,
-                        controller: _searchController,
-                      ),
+                    CommonTextField(
+                      onChanged: (value) => context.read<CommonListBloc>().add(SearchTextChanged(value)),
+                      hintText: localizations.searchHere,
+                      controller: _searchController,
                     ),
                   const Gap(Spacing.normal),
                   Expanded(
@@ -151,7 +148,7 @@ class _CommonListViewState extends State<_CommonListView> {
                             ),
                           );
                         }
-                        return ListView.builder(
+                        return ListView.separated(
                           itemCount: state.filteredItems.length,
                           itemBuilder: (context, index) {
                             final item = state.filteredItems[index];
@@ -160,31 +157,35 @@ class _CommonListViewState extends State<_CommonListView> {
                                     ? state.multipleSelectedItems.contains(item)
                                     : state.selectedItem == item;
 
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(Spacing.medium),
-                                  border: Border.all(
-                                    color: selected ? context.colorScheme.primary : context.colorScheme.outline,
-                                  ),
+                            return Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(Spacing.small),
+                                border: Border.all(
+                                  color: selected ? context.colorScheme.primary : context.colorScheme.surfaceContainerHigh,
                                 ),
-                                child: ListTile(
-                                  title: Text(item),
-                                  leading: Checkbox(
-                                    value: selected,
-                                    onChanged:
-                                        (_) => context.read<CommonListBloc>().add(
-                                          SelectItem(item, isMultiSelect: widget.isMultiSelect),
-                                        ),
-                                  ),
-                                  onTap:
-                                      () => context.read<CommonListBloc>().add(
+                              ),
+                              child: ListTile(
+                                minTileHeight: 50,
+                                horizontalTitleGap: 0,
+                                // shape: Border.all(color: context.colorScheme.surfaceContainerHigh),
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(item),
+                                leading: Checkbox(
+                                  value: selected,
+                                  onChanged:
+                                      (_) => context.read<CommonListBloc>().add(
                                         SelectItem(item, isMultiSelect: widget.isMultiSelect),
                                       ),
                                 ),
+                                onTap:
+                                    () => context.read<CommonListBloc>().add(
+                                      SelectItem(item, isMultiSelect: widget.isMultiSelect),
+                                    ),
                               ),
                             );
+                          },
+                          separatorBuilder: (context, index) {
+                            return const Gap(Spacing.medium);
                           },
                         );
                       },

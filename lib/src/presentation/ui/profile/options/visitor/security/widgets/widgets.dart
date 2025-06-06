@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -105,7 +106,7 @@ class VisitorItemView extends StatelessWidget {
                               ),
                             VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
                             VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
-                            VisitorRow(title: 'Notes: ', subTitle: data.notes ?? ''),
+                            VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
                           ],
                         ),
                       ),
@@ -229,8 +230,9 @@ class VisitorSiteList extends StatelessWidget {
 class VisitorRow extends StatelessWidget {
   final String title;
   final String subTitle;
+  final bool isReadMore;
 
-  const VisitorRow({super.key, required this.title, required this.subTitle});
+  const VisitorRow({super.key, required this.title, required this.subTitle, this.isReadMore = false});
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +245,22 @@ class VisitorRow extends StatelessWidget {
             style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
           ),
         ),
-        Expanded(child: Text(subTitle)),
+        if (isReadMore) ...[
+          Expanded(
+            child: ReadMoreText(
+              subTitle,
+              trimMode: TrimMode.Line,
+              trimLines: 2,
+              trimCollapsedText: AppLocalizations.of(context).readMore,
+              trimExpandedText: AppLocalizations.of(context).readLess,
+              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+              moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+            ),
+          ),
+        ] else ...[
+          Expanded(child: Text(subTitle)),
+        ],
       ],
     );
   }

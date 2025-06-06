@@ -37,7 +37,7 @@ class LeaveDate {
     required this.durationType,
   });
 
-  final DateTime? date;
+  final String? date;
   final int? durationType;
 
   factory LeaveDate.fromJson(Map<String, dynamic> json) => _$LeaveDateFromJson(json);

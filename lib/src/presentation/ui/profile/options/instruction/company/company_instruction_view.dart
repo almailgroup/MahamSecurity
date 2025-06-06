@@ -54,20 +54,22 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
       appBar: CustomAppBar(title: localizations.instruction, showLeading: false),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<CompanyInstructionBloc>(
-                loadingWidget: ListView.builder(
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const InstructionItemShimmer(),
-                ),
-                onRetry: () => context.read<CompanyInstructionBloc>().fetchListData(1),
-                placeholder: SafeArea(
-                  minimum: const EdgeInsets.all(Spacing.xLarge),
-                  child: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: localizations.noInstructionText,
-                    description: localizations.addInstructionText,
+              ? SafeArea(
+                child: EmptyStateView<CompanyInstructionBloc>(
+                  loadingWidget: ListView.builder(
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const InstructionItemShimmer(),
+                  ),
+                  onRetry: () => context.read<CompanyInstructionBloc>().fetchListData(1),
+                  placeholder: SafeArea(
+                    minimum: const EdgeInsets.all(Spacing.xLarge),
+                    child: EmptyDataView(
+                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                      title: localizations.noInstructionText,
+                      description: localizations.addInstructionText,
+                    ),
                   ),
                 ),
               )

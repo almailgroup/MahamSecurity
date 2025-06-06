@@ -54,24 +54,26 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
       appBar: CustomAppBar(title: l10n.attendance),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<CompanyAttendanceBloc>(
-                loadingWidget: ListView.separated(
-                  padding: PaddingValue.large,
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const AttendanceItemShimmer(),
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                ),
-                onRetry: () => context.read<CompanyAttendanceBloc>().fetchListData(1),
-                placeholder: SafeArea(
-                  minimum: const EdgeInsets.all(Spacing.xLarge),
-                  child: EmptyDataView(
-                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: l10n.noAttendanceListFound,
-                    description: l10n.addManualAttendanceUsingTheBottomRightButton,
+              ? SafeArea(
+                child: EmptyStateView<CompanyAttendanceBloc>(
+                  loadingWidget: ListView.separated(
+                    padding: PaddingValue.large,
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const AttendanceItemShimmer(),
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                  ),
+                  onRetry: () => context.read<CompanyAttendanceBloc>().fetchListData(1),
+                  placeholder: SafeArea(
+                    minimum: const EdgeInsets.all(Spacing.xLarge),
+                    child: EmptyDataView(
+                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                      title: l10n.noAttendanceListFound,
+                      description: l10n.addManualAttendanceUsingTheBottomRightButton,
+                    ),
                   ),
                 ),
               )

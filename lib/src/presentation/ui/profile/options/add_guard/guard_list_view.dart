@@ -53,22 +53,24 @@ class _GuardListScreenState extends State<_GuardListScreen> {
       appBar: CustomAppBar(title: localizations.guardListTitle),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<GuardListBloc>(
-                loadingWidget: ListView.separated(
-                  padding: PaddingValue.large,
-                  itemCount: 20,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const GuardItemShimmer(),
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                ),
-                onRetry: () => context.read<GuardListBloc>().fetchListData(1),
-                placeholder: EmptyDataView(
-                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                  title: localizations.emptyGuardTitle,
-                  description: localizations.addGuardDesc,
+              ? SafeArea(
+                child: EmptyStateView<GuardListBloc>(
+                  loadingWidget: ListView.separated(
+                    padding: PaddingValue.large,
+                    itemCount: 20,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const GuardItemShimmer(),
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                  ),
+                  onRetry: () => context.read<GuardListBloc>().fetchListData(1),
+                  placeholder: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: localizations.emptyGuardTitle,
+                    description: localizations.addGuardDesc,
+                  ),
                 ),
               )
               : SafeArea(

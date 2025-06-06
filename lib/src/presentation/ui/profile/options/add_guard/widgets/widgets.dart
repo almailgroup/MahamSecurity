@@ -3,13 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
-Widget iconTextRow({required IconData icon, required String text, required Color color, required Color textColor}) {
+Widget iconTextRow({
+  required IconData icon,
+  required String text,
+  required Color color,
+  required Color textColor,
+  required BuildContext context,
+  bool isReadMore = false,
+}) {
   return Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
@@ -17,7 +25,22 @@ Widget iconTextRow({required IconData icon, required String text, required Color
       children: [
         Icon(icon, size: 16, color: color),
         const Gap(Spacing.small),
-        Expanded(child: Text(text, style: TextStyle(color: textColor))),
+        if (isReadMore) ...[
+          Expanded(
+            child: ReadMoreText(
+              text,
+              trimMode: TrimMode.Line,
+              trimLines: 2,
+              trimCollapsedText: AppLocalizations.of(context).readMore,
+              trimExpandedText: AppLocalizations.of(context).readLess,
+              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+              moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+            ),
+          ),
+        ] else ...[
+          Expanded(child: Text(text, style: TextStyle(color: textColor))),
+        ],
       ],
     ),
   );
@@ -130,24 +153,29 @@ class GuardItemView extends StatelessWidget {
                               text: data.mobile ?? '',
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurfaceVariant,
+                              context: context,
                             ),
                             iconTextRow(
                               icon: Icons.email,
                               text: data.email ?? '',
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurfaceVariant,
+                              context: context,
                             ),
                             iconTextRow(
+                              isReadMore: true,
                               icon: Icons.info,
                               text: (data.guard?.notes ?? '').toString(),
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurfaceVariant,
+                              context: context,
                             ),
                             iconTextRow(
                               icon: Icons.access_time,
                               text: (data.guard?.joinDate ?? DateTime.now()).toLocalString('yyyy-MM-dd'),
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurfaceVariant,
+                              context: context,
                             ),
                           ],
                         ),

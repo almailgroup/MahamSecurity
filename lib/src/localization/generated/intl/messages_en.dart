@@ -22,32 +22,38 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m0(value) => "Are you sure want to ${value}?";
 
-  static String m1(consumed) => "${consumed} Consumed";
+  static String m1(name) => "Approved by ${name}";
 
-  static String m2(dateRange) => "Date/s: ${dateRange}";
+  static String m2(consumed) => "${consumed} Consumed";
 
-  static String m3(count) => "You can select a maximum of ${count} files.";
+  static String m3(dateRange) => "Date/s: ${dateRange}";
 
-  static String m4(size) =>
+  static String m4(count) => "You can select a maximum of ${count} files.";
+
+  static String m5(size) =>
       "Some files were not added because they exceeded the maximum size of ${size} MB.";
 
-  static String m5(leaveType) => "Type: ${leaveType}";
+  static String m6(date) => "Leave requested on ${date}";
 
-  static String m6(leaveType) => "${leaveType} Balance";
+  static String m7(leaveType) => "Type: ${leaveType}";
 
-  static String m7(permissionName) =>
+  static String m8(leaveType) => "${leaveType} Balance";
+
+  static String m9(permissionName) =>
       "You have denied the ${permissionName} permission. Please go to device settings to enable ${permissionName} permissions.";
 
-  static String m8(permissionName) =>
+  static String m10(permissionName) =>
       "It looks like ${permissionName} access has been permanently disabled. Please go to your device settings to manually enable ${permissionName} permissions.";
 
-  static String m9(value) => "Please select ${value}";
+  static String m11(value) => "Please select ${value}";
 
-  static String m10(seconds) => "${seconds} seconds";
+  static String m12(rejectionReason) => "Rejected: ${rejectionReason}";
 
-  static String m11(totalDays) => "Total Days: ${totalDays}";
+  static String m13(seconds) => "${seconds} seconds";
 
-  static String m12(version) => "v${version} Available!";
+  static String m14(totalDays) => "Total Days: ${totalDays}";
+
+  static String m15(version) => "v${version} Available!";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -139,7 +145,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "approveDesc": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to approve this leave?",
     ),
-    "approvedBy": MessageLookupByLibrary.simpleMessage("Approved by"),
+    "approvedBy": m1,
     "areYouSureWantToActiveGuardTypeDesc": MessageLookupByLibrary.simpleMessage(
       "Are you sure want to Active guard type?",
     ),
@@ -178,6 +184,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cameraPermissionLabel": MessageLookupByLibrary.simpleMessage("Camera"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "cancelLeave": MessageLookupByLibrary.simpleMessage("Cancel Leave"),
+    "cancelledLeave": MessageLookupByLibrary.simpleMessage("Cancelled Leave"),
     "changeLanguage": MessageLookupByLibrary.simpleMessage("Change Language"),
     "checkIn": MessageLookupByLibrary.simpleMessage("check In"),
     "checkInGreaterDes": MessageLookupByLibrary.simpleMessage(
@@ -201,7 +208,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmPasswordFieldLabel": MessageLookupByLibrary.simpleMessage(
       "Confirm Password",
     ),
-    "consumed": m1,
+    "consumed": m2,
     "consumedTitle": MessageLookupByLibrary.simpleMessage("Consumed"),
     "continueButtonLabel": MessageLookupByLibrary.simpleMessage("Continue"),
     "continueLabel": MessageLookupByLibrary.simpleMessage("Continue"),
@@ -220,7 +227,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "dataNotFound": MessageLookupByLibrary.simpleMessage("Data Not Found"),
     "date": MessageLookupByLibrary.simpleMessage("Date"),
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("Date of Birth"),
-    "dateRange": m2,
+    "dateRange": m3,
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
     "deleteGuardDesc": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to delete this guard?",
@@ -358,9 +365,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "exNeedToAttendAFamilyFunction": MessageLookupByLibrary.simpleMessage(
       "Ex: Need to attend a family function",
     ),
+    "failedToLoadPdf": MessageLookupByLibrary.simpleMessage(
+      "Failed to load PDF",
+    ),
     "female": MessageLookupByLibrary.simpleMessage("Female"),
-    "fileCountLimit": m3,
-    "fileSizeLimit": m4,
+    "fileCountLimit": m4,
+    "fileSizeLimit": m5,
     "filesUnsupportedTypeDesc": MessageLookupByLibrary.simpleMessage(
       "Some files were not added because they are of unsupported type.",
     ),
@@ -452,6 +462,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Leave Balance and History",
     ),
     "leaveBalances": MessageLookupByLibrary.simpleMessage("Leave Balances"),
+    "leaveDetails": MessageLookupByLibrary.simpleMessage("Leave Details"),
     "leaveDocuments": MessageLookupByLibrary.simpleMessage("Leave Documents"),
     "leaveHistory": MessageLookupByLibrary.simpleMessage("Leave History"),
     "leaveList": MessageLookupByLibrary.simpleMessage("Leave List"),
@@ -459,13 +470,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "leavePolicyAddSuccess": MessageLookupByLibrary.simpleMessage(
       "Leave policy has been successfully changed.",
     ),
+    "leaveRequest": MessageLookupByLibrary.simpleMessage("Leave Request"),
+    "leaveRequestedOn": m6,
     "leaveSetting": MessageLookupByLibrary.simpleMessage("Leave Setting"),
     "leaveSettingDescription": MessageLookupByLibrary.simpleMessage(
       "Leave setting has been successfully changed.",
     ),
     "leaveStatus": MessageLookupByLibrary.simpleMessage("(name)"),
-    "leaveType": m5,
-    "leaveTypeBalance": m6,
+    "leaveType": m7,
+    "leaveTypeBalance": m8,
     "leaveTypeTitle": MessageLookupByLibrary.simpleMessage("Leave Type"),
     "leaveTypes": MessageLookupByLibrary.simpleMessage("Leave Types"),
     "legal": MessageLookupByLibrary.simpleMessage("Legal"),
@@ -514,6 +527,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noMarkOrNoteListFound": MessageLookupByLibrary.simpleMessage(
       "No mark or note list found!.",
     ),
+    "noOfDays": MessageLookupByLibrary.simpleMessage("No of day/s"),
     "noScheduleDesc": MessageLookupByLibrary.simpleMessage(
       "Add schedule using the bottom right button.",
     ),
@@ -578,11 +592,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "passwordFieldLabel": MessageLookupByLibrary.simpleMessage("Password"),
     "payroll": MessageLookupByLibrary.simpleMessage("Payroll"),
     "payrollHistory": MessageLookupByLibrary.simpleMessage("Payroll History"),
-    "permissionDeniedDescription": m7,
+    "pending": MessageLookupByLibrary.simpleMessage("Pending"),
+    "permissionDeniedDescription": m9,
     "permissionDeniedModalTitle": MessageLookupByLibrary.simpleMessage(
       "Permission Denied",
     ),
-    "permissionPermanentlyDeniedDescription": m8,
+    "permissionPermanentlyDeniedDescription": m10,
     "photosPermissionLabel": MessageLookupByLibrary.simpleMessage("Photos"),
     "pleaseActiveGuardTypeToDelete": MessageLookupByLibrary.simpleMessage(
       "Please active guard type to delete.",
@@ -619,7 +634,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please enter mobile number",
     ),
     "pleaseEnterNotes": MessageLookupByLibrary.simpleMessage(
-      "Please enter notes.",
+      "Please enter notes",
     ),
     "pleaseEnterPassword": MessageLookupByLibrary.simpleMessage(
       "Please enter password",
@@ -682,7 +697,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pleaseSelectStateFirst": MessageLookupByLibrary.simpleMessage(
       "Please select state first",
     ),
-    "pleaseSelectTime": m9,
+    "pleaseSelectTime": m11,
     "pleaseSelectVehicleType": MessageLookupByLibrary.simpleMessage(
       "Please select vehicle type",
     ),
@@ -696,9 +711,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Reject Reason cannot be empty!",
     ),
     "rejectionReason": MessageLookupByLibrary.simpleMessage("Rejection Reason"),
+    "rejectionReasonDetail": m12,
     "resendCodeLink": MessageLookupByLibrary.simpleMessage("Resend Code"),
     "resendIn": MessageLookupByLibrary.simpleMessage("Resend in "),
-    "resendTimer": m10,
+    "resendTimer": m13,
     "resetPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "Your new password must be unique from those previously used.",
     ),
@@ -820,7 +836,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "todayTotalShift": MessageLookupByLibrary.simpleMessage(
       "Today Total Shift:",
     ),
-    "totalDays": m11,
+    "totalDays": m14,
     "totalHours": MessageLookupByLibrary.simpleMessage("Total Hours"),
     "tryAgainButtonLabel": MessageLookupByLibrary.simpleMessage("Try Again"),
     "unavailableSlots": MessageLookupByLibrary.simpleMessage(
@@ -846,7 +862,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateAvailableDescription": MessageLookupByLibrary.simpleMessage(
       "We have added lots of new feature and fixed some bugs to make your experience smooth.",
     ),
-    "updateAvailableTitle": m12,
+    "updateAvailableTitle": m15,
     "updateGuardType": MessageLookupByLibrary.simpleMessage(
       "Update Guard Type",
     ),
@@ -860,6 +876,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uploadDocuments": MessageLookupByLibrary.simpleMessage("Upload documents"),
     "uploadFileText": MessageLookupByLibrary.simpleMessage("Upload File"),
+    "uploadedDocuments": MessageLookupByLibrary.simpleMessage(
+      "Uploaded Documents",
+    ),
     "userProfile": MessageLookupByLibrary.simpleMessage("User Profile"),
     "vehicleNumber": MessageLookupByLibrary.simpleMessage("Vehicle Number"),
     "vehicleType": MessageLookupByLibrary.simpleMessage("Vehicle Type"),

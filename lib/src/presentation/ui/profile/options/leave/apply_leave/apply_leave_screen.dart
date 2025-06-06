@@ -8,14 +8,13 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
+import 'package:security_saas/src/presentation/logic/user_profile.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/widgets/apply_leave_form.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-
-import '../../../../../logic/user_profile.dart';
 
 class ApplyLeaveScreen extends StatelessWidget {
   const ApplyLeaveScreen({super.key});

@@ -62,7 +62,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                               ),
                             VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
                             VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
-                            VisitorRow(title: 'Notes: ', subTitle: data.notes ?? ''),
+                            VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
                           ],
                         ),
                       ),

@@ -89,3 +89,10 @@ class CardExpiryDateInputFormatter extends TextInputFormatter {
     return newValue.copyWith(text: value, selection: TextSelection.collapsed(offset: value.length));
   }
 }
+
+class UpperCaseTextFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    return newValue.copyWith(text: newValue.text.toUpperCase());
+  }
+}

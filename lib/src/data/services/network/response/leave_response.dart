@@ -27,15 +27,15 @@ class LeaveResponseData {
 
   @JsonKey(name: '_id')
   final String? id;
-  final UserId? userId;
+  final CommonUserData? userId;
   final LeaveRequestType? leaveType;
   final List<LeaveDate>? leaveDate;
   final double? totalDays;
   final String? reason;
   final LeaveRequestStatus? status;
-  final dynamic approvedBy;
-  final dynamic approvedAt;
-  final dynamic rejectionReason;
+  final CommonUserData? approvedBy;
+  final String? approvedAt;
+  final String? rejectionReason;
   final int? isDeleted;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -50,15 +50,15 @@ class LeaveResponseData {
 
   LeaveResponseData copyWith({
     String? id,
-    UserId? userId,
+    CommonUserData? userId,
     LeaveRequestType? leaveType,
     List<LeaveDate>? leaveDate,
     double? totalDays,
     String? reason,
     LeaveRequestStatus? status,
-    dynamic approvedBy,
-    dynamic approvedAt,
-    dynamic rejectionReason,
+    CommonUserData? approvedBy,
+    String? approvedAt,
+    String? rejectionReason,
     int? isDeleted,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -86,8 +86,8 @@ class LeaveResponseData {
 }
 
 @JsonSerializable()
-class UserId {
-  UserId({required this.id, required this.name, required this.email, required this.companyId});
+class CommonUserData {
+  CommonUserData({required this.id, required this.name, required this.email, required this.companyId});
 
   @JsonKey(name: '_id')
   final String? id;
@@ -95,12 +95,12 @@ class UserId {
   final String? email;
   final String? companyId;
 
-  factory UserId.fromJson(Map<String, dynamic> json) => _$UserIdFromJson(json);
+  factory CommonUserData.fromJson(Map<String, dynamic> json) => _$CommonUserDataFromJson(json);
 
-  Map<String, dynamic> toJson() => _$UserIdToJson(this);
+  Map<String, dynamic> toJson() => _$CommonUserDataToJson(this);
 
-  UserId copyWith({String? id, String? name, String? email, String? companyId}) {
-    return UserId(
+  CommonUserData copyWith({String? id, String? name, String? email, String? companyId}) {
+    return CommonUserData(
       id: id ?? this.id,
       name: name ?? this.name,
       email: email ?? this.email,

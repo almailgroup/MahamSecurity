@@ -40,11 +40,13 @@ class _PayrollHistoryView extends StatelessWidget {
     final loading = context.select<PayrollHistoryBloc, bool>((value) => value.state.loading);
 
     if (showEmptyView) {
-      return EmptyStateView<PayrollHistoryBloc>(
-        onRetry: () => context.read<PayrollHistoryBloc>().add(const FetchPayrollHistoryList()),
-        placeholder: EmptyDataView(
-          icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-          title: localization.noDataFound,
+      return SafeArea(
+        child: EmptyStateView<PayrollHistoryBloc>(
+          onRetry: () => context.read<PayrollHistoryBloc>().add(const FetchPayrollHistoryList()),
+          placeholder: EmptyDataView(
+            icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
+            title: localization.noDataFound,
+          ),
         ),
       );
     }

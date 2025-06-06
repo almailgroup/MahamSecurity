@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/request.dart';
 import 'package:security_saas/src/data/services/network/response/response.dart';
@@ -366,6 +367,15 @@ final class GuardRepository extends BaseRepository {
       final response = await _apiClientService.getOneGuardAttendance(
         GuardAttendanceRequest(attendanceId: attendanceId),
       );
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<GuardShiftData>> getGuardShift({int page = 1, int limit = AppConstants.pageSize}) async {
+    try {
+      final response = await _apiClientService.getGuardShift(PaginationRequest(page: page, limit: limit));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

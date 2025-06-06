@@ -10,6 +10,7 @@ import 'package:security_saas/src/presentation/ui/profile/options/visitor/securi
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/logic/visitor_entry_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
+import 'package:security_saas/src/utils/input_formatters.dart';
 
 class VisitorEntryForm extends StatefulWidget {
   const VisitorEntryForm({super.key});
@@ -216,12 +217,17 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   selector: (state) => state.vehicleNumber,
                   builder: (context, vehicleNumber) {
                     return CommonTextField(
+                      inputFormatters: [
+                        UpperCaseTextFormatter(),
+                        FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9\-]')),
+                      ],
                       controller: _vehicleNumberController,
                       focusNode: _vehicleNumberFocusNode,
                       hintText: localizations.egMh12ab1234,
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
                       onEditingComplete: () => _notesFocusNode.requestFocus(),
+                      errorText: vehicleNumber.displayError?.getErrorMessage(context),
                     );
                   },
                 ),
@@ -230,7 +236,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                 labelText: localizations.notes,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
                   selector: (state) => state.notes,
-                  builder: (context, vehicleNumber) {
+                  builder: (context, notes) {
                     return CommonTextField(
                       maxLines: 3,
                       focusNode: _notesFocusNode,
@@ -238,6 +244,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       hintText: localizations.pleaseEnterNotes,
                       textInputAction: TextInputAction.done,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onNotesChanged(value),
+                      errorText: notes.displayError?.getErrorMessage(context),
                     );
                   },
                 ),

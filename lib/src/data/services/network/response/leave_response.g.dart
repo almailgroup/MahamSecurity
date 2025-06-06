@@ -11,7 +11,7 @@ LeaveResponseData _$LeaveResponseDataFromJson(Map<String, dynamic> json) =>
       id: json['_id'] as String?,
       userId: json['userId'] == null
           ? null
-          : UserId.fromJson(json['userId'] as Map<String, dynamic>),
+          : CommonUserData.fromJson(json['userId'] as Map<String, dynamic>),
       leaveType:
           $enumDecodeNullable(_$LeaveRequestTypeEnumMap, json['leaveType']),
       leaveDate: (json['leaveDate'] as List<dynamic>?)
@@ -20,9 +20,11 @@ LeaveResponseData _$LeaveResponseDataFromJson(Map<String, dynamic> json) =>
       totalDays: (json['totalDays'] as num?)?.toDouble(),
       reason: json['reason'] as String?,
       status: $enumDecodeNullable(_$LeaveRequestStatusEnumMap, json['status']),
-      approvedBy: json['approvedBy'],
-      approvedAt: json['approvedAt'],
-      rejectionReason: json['rejectionReason'],
+      approvedBy: json['approvedBy'] == null
+          ? null
+          : CommonUserData.fromJson(json['approvedBy'] as Map<String, dynamic>),
+      approvedAt: json['approvedAt'] as String?,
+      rejectionReason: json['rejectionReason'] as String?,
       isDeleted: (json['isDeleted'] as num?)?.toInt(),
       createdAt: json['createdAt'] == null
           ? null
@@ -70,14 +72,16 @@ const _$LeaveRequestStatusEnumMap = {
   LeaveRequestStatus.cancelled: 4,
 };
 
-UserId _$UserIdFromJson(Map<String, dynamic> json) => UserId(
+CommonUserData _$CommonUserDataFromJson(Map<String, dynamic> json) =>
+    CommonUserData(
       id: json['_id'] as String?,
       name: json['name'] as String?,
       email: json['email'] as String?,
       companyId: json['companyId'] as String?,
     );
 
-Map<String, dynamic> _$UserIdToJson(UserId instance) => <String, dynamic>{
+Map<String, dynamic> _$CommonUserDataToJson(CommonUserData instance) =>
+    <String, dynamic>{
       '_id': instance.id,
       'name': instance.name,
       'email': instance.email,

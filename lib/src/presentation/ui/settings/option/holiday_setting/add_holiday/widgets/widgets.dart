@@ -114,7 +114,7 @@ Future<void> pickDate({
   required void Function(String formattedDate) onChanged,
   required List<DateTime> unavailableDates,
 }) async {
-  final today = DateTime.now();
+  final today = DateTime.now().add(const Duration(days: 1));
   final firstDate = today;
   final maxDate = DateTime(2100, 1, 1);
 
@@ -178,134 +178,139 @@ class _CalendarDialogState extends State<_CalendarDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: PaddingValue.normal,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            BlocSelector<AddHolidayCubit, AddHolidayState, ({DateTime? focusedDay, DateTime? selectedDay})>(
-              selector: (state) => (focusedDay: state.focusedDay, selectedDay: state.selectedDay),
-              builder: (context, value) {
-                final focusedDay = value.focusedDay ?? widget.initialDate;
-                final selectedDay = value.selectedDay;
-                return TableCalendar(
-                  firstDay: DateTime.now(),
-                  lastDay: DateTime(2100, 1, 1),
-                  focusedDay: focusedDay,
-                  selectedDayPredicate: (day) => isSameDay(selectedDay, day),
-                  headerStyle: HeaderStyle(
-                    leftChevronIcon: Icon(Icons.chevron_left, color: context.colorScheme.onSurface),
-                    rightChevronIcon: Icon(Icons.chevron_right, color: context.colorScheme.onSurface),
-                    titleCentered: true,
-                    formatButtonVisible: false,
-                  ),
-                  onDaySelected: (selectedDay, focusedDay) {
-                    if (!_isUnavailable(selectedDay)) {
-                      context.read<AddHolidayCubit>().setSelectedDay(selectedDay);
-                      context.read<AddHolidayCubit>().setFocusedDay(focusedDay);
-                    }
-                  },
-                  enabledDayPredicate: (day) => !_isUnavailable(day),
-                  calendarBuilders: CalendarBuilders<dynamic>(
-                    dowBuilder: (context, day) {
-                      if (day.weekday == DateTime.saturday || day.weekday == DateTime.sunday) {
-                        return Center(
-                          child: Text(DateFormat.E().format(day), style: TextStyle(color: context.colorScheme.error)),
-                        );
-                      }
-                      return null;
-                    },
-                    // Handle unavailable days for all states
-                    defaultBuilder: (context, day, _) {
-                      if (_isUnavailable(day)) {
-                        return _unavailableDayWidget(day);
-                      }
-                      return null;
-                    },
-                    todayBuilder: (context, day, _) {
-                      if (_isUnavailable(day)) {
-                        return _unavailableDayWidget(day);
-                      }
-                      // Return default today styling for available days
-                      return Container(
-                        margin: const EdgeInsets.all(4.0),
-                        decoration: BoxDecoration(
-                          color: context.colorScheme.primary.applyOpacity(0.1),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: context.colorScheme.primary, width: 1),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '${day.day}',
-                            style: TextStyle(color: context.colorScheme.primary, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      );
-                    },
-                    selectedBuilder: (context, day, _) {
-                      if (_isUnavailable(day)) {
-                        return _unavailableDayWidget(day);
-                      }
-                      // Return default selected styling for available days
-                      return Container(
-                        margin: const EdgeInsets.all(4.0),
-                        decoration: BoxDecoration(color: context.colorScheme.primary, shape: BoxShape.circle),
-                        child: Center(
-                          child: Text(
-                            '${day.day}',
-                            style: TextStyle(color: context.colorScheme.onPrimary, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      );
-                    },
-                    outsideBuilder: (context, day, _) {
-                      if (_isUnavailable(day)) {
-                        return _unavailableDayWidget(day);
-                      }
-                      return null;
-                    },
-                    // Add disabled builder for better unavailable day handling
-                    disabledBuilder: (context, day, _) {
-                      if (_isUnavailable(day)) {
-                        return _unavailableDayWidget(day);
-                      }
-                      return null;
-                    },
-                  ),
-                );
-              },
-            ),
-            const Gap(Spacing.normal),
-            Padding(
-              padding: const EdgeInsets.only(left: Spacing.small),
-              child: Wrap(
-                spacing: Spacing.small,
-                runSpacing: Spacing.small,
-                children: [
-                  StatusRow(label: localizations.unavailableSlots, backgroundColor: context.colorScheme.error),
-                  StatusRow(label: localizations.availableSlots, backgroundColor: context.colorScheme.onSurface),
-                  StatusRow(label: localizations.selectedSlots, backgroundColor: context.colorScheme.primary),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            BlocSelector<AddHolidayCubit, AddHolidayState, DateTime?>(
-              selector: (state) => state.selectedDay,
-              builder: (context, selectedDay) {
-                return Row(
-                  children: [
-                    Expanded(child: TextButton(onPressed: () => context.pop(), child: Text(localizations.cancel))),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed:
-                            selectedDay != null && !_isUnavailable(selectedDay) ? () => context.pop(selectedDay) : null,
-                        child: Text(localizations.select),
-                      ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BlocSelector<AddHolidayCubit, AddHolidayState, ({DateTime? focusedDay, DateTime? selectedDay})>(
+                selector: (state) => (focusedDay: state.focusedDay, selectedDay: state.selectedDay),
+                builder: (context, value) {
+                  final focusedDay = value.focusedDay ?? widget.initialDate;
+                  final selectedDay = value.selectedDay;
+                  return TableCalendar(
+                    currentDay: DateTime.now().add(const Duration(days: 1)),
+                    firstDay: DateTime.now().add(const Duration(days: 1)),
+                    lastDay: DateTime(2100, 1, 1),
+                    focusedDay: focusedDay,
+                    selectedDayPredicate: (day) => isSameDay(selectedDay, day),
+                    headerStyle: HeaderStyle(
+                      leftChevronIcon: Icon(Icons.chevron_left, color: context.colorScheme.onSurface),
+                      rightChevronIcon: Icon(Icons.chevron_right, color: context.colorScheme.onSurface),
+                      titleCentered: true,
+                      formatButtonVisible: false,
                     ),
+                    onDaySelected: (selectedDay, focusedDay) {
+                      if (!_isUnavailable(selectedDay)) {
+                        context.read<AddHolidayCubit>().setSelectedDay(selectedDay);
+                        context.read<AddHolidayCubit>().setFocusedDay(focusedDay);
+                      }
+                    },
+                    enabledDayPredicate: (day) => !_isUnavailable(day),
+                    calendarBuilders: CalendarBuilders<dynamic>(
+                      dowBuilder: (context, day) {
+                        if (day.weekday == DateTime.saturday || day.weekday == DateTime.sunday) {
+                          return Center(
+                            child: Text(DateFormat.E().format(day), style: TextStyle(color: context.colorScheme.error)),
+                          );
+                        }
+                        return null;
+                      },
+                      // Handle unavailable days for all states
+                      defaultBuilder: (context, day, _) {
+                        if (_isUnavailable(day)) {
+                          return _unavailableDayWidget(day);
+                        }
+                        return null;
+                      },
+                      todayBuilder: (context, day, _) {
+                        if (_isUnavailable(day)) {
+                          return _unavailableDayWidget(day);
+                        }
+                        // Return default today styling for available days
+                        return Container(
+                          margin: const EdgeInsets.all(4.0),
+                          decoration: BoxDecoration(
+                            color: context.colorScheme.primary.applyOpacity(0.1),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: context.colorScheme.primary, width: 1),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '${day.day}',
+                              style: TextStyle(color: context.colorScheme.primary, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        );
+                      },
+                      selectedBuilder: (context, day, _) {
+                        if (_isUnavailable(day)) {
+                          return _unavailableDayWidget(day);
+                        }
+                        // Return default selected styling for available days
+                        return Container(
+                          margin: const EdgeInsets.all(4.0),
+                          decoration: BoxDecoration(color: context.colorScheme.primary, shape: BoxShape.circle),
+                          child: Center(
+                            child: Text(
+                              '${day.day}',
+                              style: TextStyle(color: context.colorScheme.onPrimary, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        );
+                      },
+                      outsideBuilder: (context, day, _) {
+                        if (_isUnavailable(day)) {
+                          return _unavailableDayWidget(day);
+                        }
+                        return null;
+                      },
+                      // Add disabled builder for better unavailable day handling
+                      disabledBuilder: (context, day, _) {
+                        if (_isUnavailable(day)) {
+                          return _unavailableDayWidget(day);
+                        }
+                        return null;
+                      },
+                    ),
+                  );
+                },
+              ),
+              const Gap(Spacing.normal),
+              Padding(
+                padding: const EdgeInsets.only(left: Spacing.small),
+                child: Wrap(
+                  spacing: Spacing.small,
+                  runSpacing: Spacing.small,
+                  children: [
+                    StatusRow(label: localizations.unavailableSlots, backgroundColor: context.colorScheme.error),
+                    StatusRow(label: localizations.availableSlots, backgroundColor: context.colorScheme.onSurface),
+                    StatusRow(label: localizations.selectedSlots, backgroundColor: context.colorScheme.primary),
                   ],
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              BlocSelector<AddHolidayCubit, AddHolidayState, DateTime?>(
+                selector: (state) => state.selectedDay,
+                builder: (context, selectedDay) {
+                  return Row(
+                    children: [
+                      Expanded(child: TextButton(onPressed: () => context.pop(), child: Text(localizations.cancel))),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed:
+                              selectedDay != null && !_isUnavailable(selectedDay)
+                                  ? () => context.pop(selectedDay)
+                                  : null,
+                          child: Text(localizations.select),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

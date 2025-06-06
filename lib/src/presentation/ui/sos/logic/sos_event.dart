@@ -1,23 +1,18 @@
-import 'package:equatable/equatable.dart';
+sealed class SosEvent {}
 
-abstract class SosEvent extends Equatable {
-  const SosEvent();
+final class IsSos extends SosEvent {
+  final bool isSos;
 
-  @override
-  List<Object?> get props => [];
+  IsSos(this.isSos);
 }
 
-/// Fired internally when accelerometer detects 3 shakes quickly.
-class ShakeDetected extends SosEvent {
-  const ShakeDetected();
+final class StartSos extends SosEvent {
+  StartSos();
 }
 
-/// Fired when user taps “Stop Alarm” button.
-class ManualStop extends SosEvent {
-  const ManualStop();
+final class SendSos extends SosEvent {
+  SendSos();
 }
-
-/// Internal event: countdown tick (every second)
-class Tick extends SosEvent {
-  const Tick();
+final class StopSos extends SosEvent {
+  StopSos();
 }

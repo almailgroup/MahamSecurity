@@ -1,29 +1,16 @@
 import 'package:equatable/equatable.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 
-class SosState extends Equatable {
-  final bool _isRunning;
-  final int _remainingSeconds;
-
-  const SosState._(this._isRunning, this._remainingSeconds);
-
-  /// Initial/Idle state
-  const factory SosState.idle() = _Idle;
-
-  /// Running state with X seconds remaining
-  const factory SosState.running(int remainingSeconds) = _Running;
-
-  bool get isIdle => !_isRunning;
-  bool get isRunning => _isRunning;
-  int get remainingSeconds => _remainingSeconds;
+final class SosState extends Equatable {
+  final bool isSos;
+  final ProgressStatus<bool> status;
 
   @override
-  List<Object?> get props => [_isRunning, _remainingSeconds];
-}
+  List<Object?> get props => [isSos, status];
 
-class _Idle extends SosState {
-  const _Idle() : super._(false, 0);
-}
+  const SosState({this.isSos = false, this.status = const ProgressStatus.initial()});
 
-class _Running extends SosState {
-  const _Running(int remainingSeconds) : super._(true, remainingSeconds);
+  SosState copyWith({bool? isSos, ProgressStatus<bool>? status}) {
+    return SosState(isSos: isSos ?? this.isSos, status: status ?? this.status);
+  }
 }

@@ -762,6 +762,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                     child:
                         filePathList.isNotEmpty
                             ? BuildFileGrid(
+                              onDocumentTap: (filePath) {
+                                context.push('${context.currentPath}/document-view', extra: filePath);
+                              },
                               onRemoveFile: (index) {
                                 context.read<GuardEntryCubit>().removeFile(index);
                               },

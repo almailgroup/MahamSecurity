@@ -1,14 +1,16 @@
+import 'dart:ui';
+
 import 'package:json_annotation/json_annotation.dart';
 
 enum LeaveOptions {
-  firstHalf(1,'First Half'),
-  secondHalf(2,'Second Half'),
-  fullDay(3,'Full Day');
+  firstHalf(1, 'First Half'),
+  secondHalf(2, 'Second Half'),
+  fullDay(3, 'Full Day');
 
   final int value;
   final String title;
 
-  const LeaveOptions(this.value,this.title);
+  const LeaveOptions(this.value, this.title);
 }
 
 enum LeaveType {
@@ -92,21 +94,21 @@ enum LeaveRequestType {
 
 @JsonEnum(valueField: 'value')
 enum LeaveRequestStatus {
-  pending(1, 'PENDING'),
-  approved(2, 'APPROVED'),
-  rejected(3, 'REJECTED'),
-  cancelled(4, 'CANCELED');
+  pending(1, 'PENDING', Color(0xFF008EFB)),
+  approved(2, 'APPROVED', Color(0xFF00AA73)),
+  rejected(3, 'REJECTED', Color(0xFFF1023B)),
+  cancelled(4, 'CANCELED', Color(0xFFF5AF19));
 
   final int value;
   final String name;
+  final Color color;
 
-  const LeaveRequestStatus(this.value, this.name);
+  const LeaveRequestStatus(this.value, this.name, this.color);
 }
 
-enum CompanyLeaveDecisionStatus{
+enum CompanyLeaveDecisionStatus {
   accept(2, 'accept'),
   reject(3, 'reject');
-
 
   final int value;
   final String name;

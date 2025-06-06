@@ -1,15 +1,34 @@
-import 'package:equatable/equatable.dart';
-import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
 
-final class ShiftState extends Equatable {
-  final List<ShiftModel>? shiftList;
+base class ShiftState extends PaginationListState<GuardShiftData> {
+  const ShiftState({
+    super.data,
+    super.error,
+    super.loading,
+    super.reachAtEnd,
+    this.status = const ProgressStatus.initial(),
+  });
+
+  final ProgressStatus<bool> status;
 
   @override
-  List<Object?> get props => [shiftList];
+  List<Object?> get props => super.props..add([status]);
 
-  const ShiftState({this.shiftList});
-
-  ShiftState copyWith({List<ShiftModel>? shiftList}) {
-    return ShiftState(shiftList: shiftList ?? this.shiftList);
+  @override
+  ShiftState copyWith({
+    bool? loading,
+    List<GuardShiftData>? data,
+    bool? reachAtEnd,
+    Object? error,
+    ProgressStatus<bool>? status,
+  }) {
+    return ShiftState(
+      loading: loading ?? this.loading,
+      data: data ?? this.data,
+      reachAtEnd: reachAtEnd ?? this.reachAtEnd,
+      error: error ?? this.error,
+      status: status ?? this.status,
+    );
   }
 }

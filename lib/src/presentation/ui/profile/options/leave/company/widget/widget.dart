@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -10,11 +11,18 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class CompanyLeaveItemView extends StatelessWidget {
-  const CompanyLeaveItemView({super.key, required this.data, required this.onTapReject, required this.onTapApprove});
+  const CompanyLeaveItemView({
+    super.key,
+    required this.data,
+    required this.onTapReject,
+    required this.onTapApprove,
+    required this.onLeaveTap,
+  });
 
   final LeaveResponseData data;
   final VoidCallback onTapReject;
   final VoidCallback onTapApprove;
+  final VoidCallback onLeaveTap;
 
   String getLeaveTypeName(int? type) {
     return LeaveRequestType.values.firstWhere((e) => e.value == type, orElse: () => LeaveRequestType.unpaid).name;
@@ -26,9 +34,9 @@ class CompanyLeaveItemView extends StatelessWidget {
     final dateFormat = DateFormat('MMMM d, yyyy');
     final localizations = context.localizations;
 
-    final startDate = data.leaveDate?[0].date ?? DateTime.now();
+    final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toLocal();
     final lastIndex = data.leaveDate?.length ?? 0;
-    final endDate = data.leaveDate?[lastIndex - 1].date ?? DateTime.now();
+    final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
     final isSameDate = startDate.isAtSameMomentAs(endDate);
     final dateRange =
         isSameDate ? dateFormat.format(startDate) : '${dateFormat.format(startDate)} - ${dateFormat.format(endDate)}';
@@ -36,113 +44,146 @@ class CompanyLeaveItemView extends StatelessWidget {
     final leaveType = getLeaveTypeName(data.leaveType?.value);
     final rawTotalDays = data.totalDays?.toDouble() ?? 0;
     final totalDays = rawTotalDays % 1 == 0 ? rawTotalDays.toInt() : rawTotalDays;
+    final status = LeaveRequestStatus.values.firstWhereOrNull((element) => element == data.status);
+    return GestureDetector(
+      onTap: onLeaveTap,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: LayoutConstraints.medium,
+          child: CommonCard(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: Spacing.normal,
+                    left: Spacing.normal,
+                    right: Spacing.normal,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: status?.color.applyOpacity(0.2),
+                            radius: 24,
+                            child: Icon(Icons.flight_takeoff, size: 24, color: status?.color),
+                          ),
+                          const Gap(Spacing.normal),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(guardName, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                                const Gap(Spacing.xSmall),
+                                Text(
+                                  localizations.leaveType(leaveType),
+                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                ),
+                                Text(
+                                  localizations.dateRange(dateRange),
+                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                ),
+                                Text(
+                                  context.localizations.totalDays(totalDays),
+                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                ),
+                                if ((data.reason ?? '').trim().isNotEmpty) ...[
+                                  ReadMoreText(
+                                    '${context.localizations.reason}: ${data.reason}',
+                                    trimMode: TrimMode.Line,
+                                    trimLines: 2,
+                                    trimCollapsedText: AppLocalizations.of(context).readMore,
+                                    trimExpandedText: AppLocalizations.of(context).readLess,
+                                    style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                    lessStyle: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.primary,
+                                    ),
+                                    moreStyle: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.primary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Gap(Spacing.medium),
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: LayoutConstraints.medium,
-        child: CommonCard(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: Spacing.normal,
-                  left: Spacing.normal,
-                  right: Spacing.normal,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          radius: 24,
-                          child: SvgImageFromAsset.square(SvgIcons.calendar, size: 24, color: colorScheme.surface),
+                      /// Rejection Reason (only if rejected)
+                      if (data.status == LeaveRequestStatus.rejected &&
+                          (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
+                        ReadMoreText(
+                          '${context.localizations.rejectionReason}: ${data.rejectionReason}',
+                          trimMode: TrimMode.Line,
+                          trimLines: 2,
+                          trimCollapsedText: AppLocalizations.of(context).readMore,
+                          trimExpandedText: AppLocalizations.of(context).readLess,
+                          style: TextStyle(color: context.colorScheme.error),
+                          lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+                          moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
                         ),
-                        const Gap(Spacing.normal),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(guardName, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                              const Gap(Spacing.xSmall),
-                              Text(
-                                localizations.leaveType(leaveType),
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                              ),
-                              Text(
-                                localizations.dateRange(dateRange),
-                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                              ),
-                              Text(
-                                context.localizations.totalDays(totalDays),
-                                style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-                              ),
-                            ],
+                        const Gap(Spacing.small),
+                      ],
+                    ],
+                  ),
+                ),
+
+                if (data.status == LeaveRequestStatus.pending) ...[
+                  const CommonDivider(paddingSize: Spacing.none),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapReject,
+                          child: Text(
+                            context.localizations.reject,
+                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                           ),
                         ),
-                        StatusContainer(status: data.status ?? LeaveRequestStatus.pending),
-                      ],
-                    ),
-                    const Gap(Spacing.medium),
-
-                    /// Reason
-                    if ((data.reason ?? '').trim().isNotEmpty) ...[
-                      Text(
-                        context.localizations.reason,
-                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
                       ),
-                      const Gap(Spacing.xSmall),
-                      Text(data.reason!, style: textTheme.bodyMedium),
-                      const Gap(Spacing.medium),
+                      const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                      Expanded(
+                        child: TextButton(
+                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                          onPressed: onTapApprove,
+                          child: Text(
+                            context.localizations.approve,
+                            style: context.textTheme.bodyMedium?.copyWith(color: AppColors.green),
+                          ),
+                        ),
+                      ),
                     ],
-
-                    /// Rejection Reason (only if rejected)
-                    if (data.status == LeaveRequestStatus.rejected &&
-                        (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
-                      Text(
-                        context.localizations.rejectionReason,
-                        style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: colorScheme.error),
-                      ),
-                      const Gap(Spacing.xSmall),
-                      Text(
-                        data.rejectionReason.toString(),
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                      ),
-                      const Gap(Spacing.small),
-                    ],
-                  ],
-                ),
-              ),
-              if (data.status == LeaveRequestStatus.pending) ...[
+                  ),
+                ],
                 const CommonDivider(paddingSize: Spacing.none),
                 Row(
                   children: [
                     Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapReject,
-                        child: Text(
-                          context.localizations.reject,
-                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: status?.color.applyOpacity(0.2),
+                          borderRadius: const BorderRadius.only(
+                            bottomLeft: Radius.circular(11),
+                            bottomRight: Radius.circular(11),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed: onTapApprove,
+                        height: 35,
+
                         child: Text(
-                          context.localizations.approve,
-                          style: context.textTheme.bodyMedium?.copyWith(color: AppColors.green),
+                          status?.name ?? '',
+                          style: context.textTheme.bodyMedium?.copyWith(color: status?.color),
                         ),
                       ),
                     ),
                   ],
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -181,14 +222,11 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
                         ],
                       ),
                     ),
-                    TextShimmer(width: 60), // Status
                   ],
                 ),
                 Gap(Spacing.medium),
 
                 /// Reason section
-                TextShimmer(width: 80),
-                Gap(Spacing.xSmall),
                 TextShimmer(width: double.infinity),
                 Gap(Spacing.xSmall),
                 TextShimmer(width: double.infinity),
@@ -212,43 +250,6 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class StatusContainer extends StatelessWidget {
-  final LeaveRequestStatus status;
-
-  const StatusContainer({required this.status, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final Color backgroundColor;
-    final Color textColor;
-
-    switch (status) {
-      case LeaveRequestStatus.pending:
-        backgroundColor = context.colorScheme.primary.applyOpacity(0.2);
-        textColor = context.colorScheme.primary;
-        break;
-      case LeaveRequestStatus.approved:
-        backgroundColor = AppColors.green.applyOpacity(0.2);
-        textColor = AppColors.green;
-        break;
-      case LeaveRequestStatus.rejected:
-        backgroundColor = Colors.red.applyOpacity(0.2);
-        textColor = context.colorScheme.error;
-        break;
-      case LeaveRequestStatus.cancelled:
-        backgroundColor = AppColors.orange.applyOpacity(0.2);
-        textColor = AppColors.orange;
-        break;
-    }
-
-    return Container(
-      decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
-      padding: PaddingValue.small,
-      child: Text(status.name.capitalize, style: context.textTheme.titleSmall?.copyWith(color: textColor)),
     );
   }
 }

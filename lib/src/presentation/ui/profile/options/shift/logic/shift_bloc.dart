@@ -1,23 +1,16 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:security_saas/src/core/base/base_bloc.dart';
-import 'package:security_saas/src/presentation/presentation.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/shift/logic/shift_event.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/shift/logic/shift_state.dart';
+import 'package:security_saas/src/core/base/loading_handler.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
+import 'package:security_saas/src/data/repository/guard_repository.dart';
 
-base class ShiftBloc extends BaseBloc<ShiftEvent, ShiftState> {
-  ShiftBloc() : super(const ShiftState()) {
-    on<SetShiftList>(shiftList);
-  }
+base class ShiftBloc extends PaginationListBloc<GuardShiftData> {
+  ShiftBloc(super.initialState, {required this.guardRepository, required this.loadingHandler});
 
-  void shiftList(SetShiftList event, Emitter<ShiftState> emit) {
-    final list = [
-      const ShiftModel(time: '08:00 AM to 10:00 AM', address: 'Rjd business hub, Katargam, Surat'),
-      const ShiftModel(time: '11:00 AM to 01:00 PM', address: 'G-2/101,Star Homes, Amroli'),
-      const ShiftModel(time: '02:00 AM to 03:00 PM', address: 'Elaunch solution, Vesu, Surat'),
-      const ShiftModel(time: '04:00 AM to 05:00 PM', address: 'Rjd business hub, Katargam, Surat'),
-      const ShiftModel(time: '06:00 AM to 08:00 PM', address: 'G-2/101,Star Homes, Amroli'),
-      const ShiftModel(time: '09:00 AM to 11:00 PM', address: 'Rjd business hub, Katargam, Surat'),
-    ];
-    emit(state.copyWith(shiftList: list));
+  final GuardRepository guardRepository;
+  final LoadingHandler loadingHandler;
+
+  @override
+  Future<List<GuardShiftData>> fetchListData(int page) async {
+    return await guardRepository.getGuardShift(limit: pageSize, page: page);
   }
 }

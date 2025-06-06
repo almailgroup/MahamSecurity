@@ -33,12 +33,11 @@ Map<String, dynamic> _$LeaveRequestToJson(LeaveRequest instance) =>
     };
 
 LeaveDate _$LeaveDateFromJson(Map<String, dynamic> json) => LeaveDate(
-      date:
-          json['date'] == null ? null : DateTime.parse(json['date'] as String),
+      date: json['date'] as String?,
       durationType: (json['durationType'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$LeaveDateToJson(LeaveDate instance) => <String, dynamic>{
-      'date': instance.date?.toIso8601String(),
+      'date': instance.date,
       'durationType': instance.durationType,
     };

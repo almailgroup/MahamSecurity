@@ -176,7 +176,8 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
                           ? Center(child: Text(widget.noDataText ?? AppLocalizations.of(context).noDataFound))
                           : Scrollbar(
                             child: TransparentCard(
-                              color: widget.dropDownListBackgroundColor,
+                              shape: ShapeBorderRadius.small,
+                              color: widget.dropDownListBackgroundColor ?? context.colorScheme.surfaceContainer,
                               child: CustomScrollView(
                                 clipBehavior: Clip.hardEdge,
                                 scrollBehavior: ScrollConfiguration.of(context).copyWith(

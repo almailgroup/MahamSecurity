@@ -7,6 +7,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
@@ -209,6 +210,17 @@ class ApiClientService {
 
   // endregion ---------------------------------------- Guard Attendance ----------------------------------------
 
+  // region ---------------------------------------- Guard Shift ----------------------------------------
+  Future<List<GuardShiftData>> getGuardShift(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/scheduling/assigned-schedules',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, GuardShiftData.fromJson));
+  }
+
+  // endregion ---------------------------------------- Guard Shift ----------------------------------------
+
   // region ---------------------------------------- Visitor ----------------------------------------
 
   Future<List<VisitorData>> getVisitorList(PaginationRequest paginationRequest) async {
@@ -359,8 +371,11 @@ class ApiClientService {
     await _dioClient.post<dynamic>('/leave-setting/add-leave-setting', data: request.toJson());
   }
 
-  Future<LeaveData> getLeaveSetting() async {
-    final response = await _dioClient.get<dynamic>('/leave-setting/get-leave-setting');
+  Future<LeaveData> getLeaveSetting({LeaveRequest? request}) async {
+    final response = await _dioClient.get<dynamic>(
+      '/leave-setting/get-leave-setting',
+      queryParameters: request?.toJson(),
+    );
 
     return _parseResponseData(response, (responseData) => LeaveData.fromJson(responseData as Map<String, dynamic>));
   }
@@ -413,6 +428,16 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => _parseList(responseData, LeaveResponseData.fromJson));
   }
 
+  Future<LeaveResponseData> getLeaveDetails({required String leaveId}) async {
+    final response = await _dioClient.get<dynamic>(
+      '/leave/leave-details/$leaveId',
+    );
+    return _parseResponseData(
+      response,
+      (responseData) => LeaveResponseData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
   Future<void> approveLeave(LeaveApproveRequest request) async {
     await _dioClient.post<dynamic>('/leave/update-leave-status', data: request.toJson());
   }
@@ -461,7 +486,10 @@ class ApiClientService {
   }
 
   Future<List<AttendanceResponse>> companyAttendanceList(PaginationRequest request) async {
-    final response = await _dioClient.get<dynamic>('/attendance/daily-attendance/list', queryParameters: request.toJson());
+    final response = await _dioClient.get<dynamic>(
+      '/attendance/daily-attendance/list',
+      queryParameters: request.toJson(),
+    );
     return _parseResponseData(response, (responseData) => _parseList(responseData, AttendanceResponse.fromJson));
   }
 

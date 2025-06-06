@@ -13,9 +13,9 @@ final class LeaveRepository extends BaseRepository {
   LeaveRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
   final ApiClientService _apiClientService;
 
-  Future<LeaveData> getAvailableLeaves() async {
+  Future<LeaveData> getAvailableLeaves({String? guardId}) async {
     try {
-      final response = await _apiClientService.getLeaveSetting();
+      final response = await _apiClientService.getLeaveSetting(request: LeaveRequest(guardId: guardId));
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -25,6 +25,15 @@ final class LeaveRepository extends BaseRepository {
   Future<List<LeaveResponseData>> getLeaveList({required int page}) async {
     try {
       final response = await _apiClientService.getLeaveList(PaginationRequest(page: page));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<LeaveResponseData> getLeaveDetails({required String leaveId}) async {
+    try {
+      final response = await _apiClientService.getLeaveDetails(leaveId:leaveId);
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

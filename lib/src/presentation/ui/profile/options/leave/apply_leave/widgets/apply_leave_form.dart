@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -45,12 +46,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     final state = cubit.state;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      cubit.getAvailableLeaves();
       if (widget.userType == UserType.company) {
         cubit.getGuardList();
       }
 
       if (widget.userType == UserType.guard) {
+        cubit.getAvailableLeaves();
         cubit.setGuardControllerData();
       }
     });
@@ -103,10 +104,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                         key: ValueKey(guardList),
                         items: guardList,
                         noDataText: localizations.noGuardAvailable,
-
                         value: guard.value,
                         onChanged: (value) {
                           context.read<LeaveCubit>().onGuardChanged(value ?? '');
+                          if (_leaveTypeController.text.isNotEmpty) {
+                            _leaveTypeController.clear();
+                          }
                         },
                         hintText: localizations.selectGuard,
                       );
@@ -114,7 +117,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                   ),
                 ),
               ],
-              const DateRangeCard(),
+              DateRangeCard(leaveTypeController: _leaveTypeController),
               InputFieldDecoration(
                 labelText: localizations.leaveTypeTitle,
                 child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
@@ -195,7 +198,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                             ),
                           ),
                           const Gap(Spacing.small),
-                          if (selectedIndex == 1) const _CustomView(),
+                          if (selectedIndex == 1) _CustomView(leaveTypeController: _leaveTypeController),
                         ],
                       ),
                       const Gap(Spacing.medium),
@@ -260,6 +263,9 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                     child:
                         filePathList.isNotEmpty
                             ? BuildFileGrid(
+                              onDocumentTap: (filePath) {
+                                context.push('${context.currentPath}/document-view', extra: filePath);
+                              },
                               onRemoveFile: (index) {
                                 context.read<LeaveCubit>().removeFile(index);
                               },
@@ -334,7 +340,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     ];
 
     final leaveTypeToRemaining = {
-      LeaveRequestType.paid.name: leaveData?.remaining?.annualPaidLeave?.toStringAsFixed(1) ?? '0',
+      LeaveRequestType.paid.name: leaveData?.remaining?.annualPaidLeave?.toRound ?? '0',
       LeaveRequestType.compOff.name: leaveData?.remaining?.annualCompOffsLeave?.toString() ?? '0',
       LeaveRequestType.floater.name: leaveData?.remaining?.annualFloaterLeave?.toString() ?? '0',
       LeaveRequestType.unpaid.name: '∞',
@@ -354,10 +360,11 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
               const Gap(Spacing.small),
               ...leaveOptions.map((option) {
                 final isUnpaid = option == LeaveRequestType.unpaid.name;
-                final trailingText = leaveTypeToRemaining[option] ?? '0';
-                final availableLeaves = double.tryParse(trailingText) ?? 0;
+                final trailingText = (leaveTypeToRemaining[option] ?? '0').toString();
+                final availableLeaves = double.tryParse(trailingText) ?? 0.0;
 
-                final isSelectable = isUnpaid || (availableLeaves > state.leaveDaysCount);
+                final isSelectable =
+                    isUnpaid || (availableLeaves >= state.leaveDaysCount && state.leaveDaysCount > 0.0);
 
                 return AbsorbPointer(
                   absorbing: !isSelectable,
@@ -392,7 +399,9 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
 }
 
 class _CustomView extends StatefulWidget {
-  const _CustomView();
+  const _CustomView({required this.leaveTypeController});
+
+  final TextEditingController leaveTypeController;
 
   @override
   State<_CustomView> createState() => _CustomViewState();
@@ -406,22 +415,9 @@ class _CustomViewState extends State<_CustomView> {
     return BlocSelector<
       LeaveCubit,
       LeaveState,
-      ({
-        ExtraInput? startDate,
-        ExtraInput? endDate,
-        String fromCustomHalfDay,
-        String toCustomHalfDay,
-        Map<DateTime, String> dailyDurations,
-      })
+      ({ExtraInput? startDate, ExtraInput? endDate, Map<DateTime, String> dailyDurations})
     >(
-      selector:
-          (state) => (
-            startDate: state.startDate,
-            endDate: state.endDate,
-            fromCustomHalfDay: state.fromCustomHalfDay,
-            toCustomHalfDay: state.toCustomHalfDay,
-            dailyDurations: state.dailyDurations,
-          ),
+      selector: (state) => (startDate: state.startDate, endDate: state.endDate, dailyDurations: state.dailyDurations),
       builder: (context, data) {
         final startDate = data.startDate?.value;
         final endDate = data.endDate?.value;
@@ -442,21 +438,26 @@ class _CustomViewState extends State<_CustomView> {
               dailyDurations.entries.map((entry) {
                 final date = entry.key;
                 final selected = entry.value;
-
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(child: Text(DateFormat('dd MMM yyyy').format(date))),
+                    Flexible(child: Padding(
+                      padding: const EdgeInsets.only(top:Spacing.normal),
+                      child: Text(DateFormat('dd MMM yyyy').format(date)),
+                    )),
                     Flexible(
                       child: CustomDropDown(
                         items: durationOptions,
                         value: selected,
                         onChanged: (value) {
-                          context.read<LeaveCubit>().updateDailyDuration(date, value!);
-                          // context.read<LeaveCubit>().onFromHalfDayChanged(value ?? '');
+                          context.read<LeaveCubit>().updateDailyDuration(
+                            date,
+                            value!,
+                            leaveTypeController: widget.leaveTypeController,
+                          );
                         },
-                        hintText: LeaveOptions.firstHalf.title,
+                        hintText: LeaveOptions.fullDay.title,
                       ),
                     ),
                   ],
@@ -469,7 +470,9 @@ class _CustomViewState extends State<_CustomView> {
 }
 
 class DateRangeCard extends StatefulWidget {
-  const DateRangeCard({super.key});
+  const DateRangeCard({super.key, required this.leaveTypeController});
+
+  final TextEditingController leaveTypeController;
 
   @override
   State<DateRangeCard> createState() => _DateRangeCardState();
@@ -498,7 +501,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
 
         if (startDate.isAfter(endDate)) {
           cubit.clearEndDate();
-          cubit.setStartDate(startDate);
+          cubit.setStartDate(startDate, leaveTypeController: widget.leaveTypeController);
           return context.pop();
         }
 
@@ -506,7 +509,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
         cubit.setLeaveDaysCount(days.toDouble());
       }
 
-      cubit.setStartDate(startDate);
+      cubit.setStartDate(startDate, leaveTypeController: widget.leaveTypeController);
       context.pop();
     }
   }
@@ -525,7 +528,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
       }
 
       final days = calculateDaysBetween(start, endDate.toString());
-      cubit.setEndDate(endDate, days.toDouble());
+      cubit.setEndDate(endDate, days.toDouble(), leaveTypeController: widget.leaveTypeController);
       context.pop();
     }
   }
@@ -569,7 +572,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
+                child: InkWell(
                   onTap: () {
                     showDialog<void>(
                       context: context,
@@ -594,33 +597,34 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       },
                     );
                   },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Spacing.xSmall,
-                    children: [
-                      Text(localizations.startDate, style: TextStyle(color: dateColor, fontSize: 16)),
+                  child: Container(
+                    color: Colors.transparent,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Spacing.xSmall,
+                      children: [
+                        Text(localizations.startDate, style: TextStyle(color: dateColor, fontSize: 16)),
 
-                      BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
-                        selector: (state) => state.startDate,
-                        builder: (context, startDate) {
-                          return Text(
-                            _formatDate(startDate!.value) ?? '--',
-                            style: TextStyle(color: dateColor, fontSize: 18, fontWeight: FontWeight.bold),
-                          );
-                        },
-                      ),
-                    ],
+                        BlocSelector<LeaveCubit, LeaveState, ExtraInput?>(
+                          selector: (state) => state.startDate,
+                          builder: (context, startDate) {
+                            return Text(
+                              _formatDate(startDate!.value) ?? '--',
+                              style: TextStyle(color: dateColor, fontSize: 18, fontWeight: FontWeight.bold),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               Expanded(
-                child: GestureDetector(
+                child: InkWell(
                   onTap: () {
                     final startDate = context.read<LeaveCubit>().state.startDate.value;
                     if (startDate.isNullOrEmpty) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(localizations.pleaseSelectStartDateFirst)));
+                      showErrorMessage(context: context, content: localizations.pleaseSelectStartDateFirst);
                       return;
                     }
 
@@ -630,6 +634,8 @@ class _DateRangeCardState extends State<DateRangeCard> {
                         return CommonAlertDialog(
                           title: localizations.selectDate,
                           customContent: SfDateRangePicker(
+                            initialSelectedDate: DateTime.now(),
+                            initialDisplayDate: DateTime.now(),
                             selectionMode: DateRangePickerSelectionMode.single,
                             onSelectionChanged: _onSelectionChanged,
                             onSubmit: (_) => _handleEndDateSubmit(),

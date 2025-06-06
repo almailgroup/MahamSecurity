@@ -1,3 +1,5 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -14,8 +16,8 @@ import 'apply_leave_state.dart';
 base class LeaveCubit extends BaseCubit<LeaveState> {
   LeaveCubit({
     required LoadingHandler loadingHandler,
-    required UserRepository userRepository,
     required LeaveRepository leaveRepository,
+    required UserRepository userRepository,
     required GuardRepository guardRepository,
   }) : _userRepository = userRepository,
        _leaveRepository = leaveRepository,
@@ -27,13 +29,13 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   final UserRepository _userRepository;
   final LeaveRepository _leaveRepository;
-  final GuardRepository _guardRepository;
   final LoadingHandler _loadingHandler;
+  final GuardRepository _guardRepository;
 
-  Future<void> getAvailableLeaves() async {
+  Future<void> getAvailableLeaves({String? guardId}) async {
     try {
       final result = await processRequest(
-        _leaveRepository.getAvailableLeaves,
+        () => _leaveRepository.getAvailableLeaves(guardId: guardId),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
@@ -53,7 +55,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     }
   }
 
-  void setGuardControllerData(){
+  void setGuardControllerData() {
     emit(state.copyWith(guard: const ExtraInput.pure('Guard ID')));
   }
 
@@ -71,10 +73,10 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     return List.generate(end.difference(start).inDays + 1, (i) => DateTime(start.year, start.month, start.day + i));
   }
 
-  void updateDailyDuration(DateTime date, String value) {
+  void updateDailyDuration(DateTime date, String value, {required TextEditingController leaveTypeController}) {
     final updated = Map<DateTime, String>.from(state.dailyDurations)..[date] = value;
     emit(state.copyWith(dailyDurations: updated));
-    recalculateLeaveDaysCount();
+    recalculateLeaveDaysCount(leaveTypeController: leaveTypeController);
   }
 
   void onNoteChanged(String value) {
@@ -83,6 +85,12 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   void onGuardChanged(String value) {
     emit(state.copyWith(guard: ExtraInput.dirty(value)));
+    if (state.leaveType.value.isNotEmpty) {
+      emit(state.copyWith(leaveType: const ExtraInput.dirty('')));
+    }
+    final guardId = state.guardList.firstWhere((e) => e.name == value).id;
+
+    getAvailableLeaves(guardId: guardId);
   }
 
   void removeFile(int index) {
@@ -111,7 +119,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     }
   }
 
-  void setStartDate(DateTime date) {
+  void setStartDate(DateTime date, {required TextEditingController leaveTypeController}) {
     emit(state.copyWith(startDate: ExtraInput.dirty(date.toString())));
 
     if (state.endDate.value.isNotEmpty) {
@@ -119,15 +127,21 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     } else {
       initDailyDurations(DateTime.parse(state.startDate.value), date);
     }
+    if (leaveTypeController.text.isNotEmpty || state.leaveType.value.isNotEmpty) {
+      recalculateLeaveDaysCount(leaveTypeController: leaveTypeController);
+    }
   }
 
   void setLeaveDaysCount(double days) {
     emit(state.copyWith(leaveDaysCount: days));
   }
 
-  void setEndDate(DateTime date, double days) {
+  void setEndDate(DateTime date, double days, {required TextEditingController leaveTypeController}) {
     emit(state.copyWith(endDate: ExtraInput.dirty(date.toString()), leaveDaysCount: days));
     initDailyDurations(DateTime.parse(state.startDate.value), date);
+    if (leaveTypeController.text.isNotEmpty || state.leaveType.value.isNotEmpty) {
+      recalculateLeaveDaysCount(leaveTypeController: leaveTypeController);
+    }
   }
 
   void onSelectedIndexChanged(int value) {
@@ -138,17 +152,15 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     // Handle full day selection
     if (value == LeaveType.fullDay.value) {
       newLeaveDaysCount = calculateDaysBetween(state.startDate.value, state.endDate.value).toDouble();
-    }
-    // Handle custom day selection when count is 1
-    else if (state.leaveDaysCount == 1 && value == LeaveType.custom.value) {
-      newLeaveDaysCount = 0.5;
+      if (state.endDate.value.isNotEmpty) {
+        initDailyDurations(DateTime.parse(state.startDate.value), DateTime.parse(state.endDate.value));
+      }
     }
 
     // Always reset half-day options when changing leave type
     fromHalfDay = LeaveOptions.firstHalf.title;
     toHalfDay = LeaveOptions.secondHalf.title;
 
-    // Single state emission with all changes
     emit(
       state.copyWith(
         selectedIndex: value,
@@ -159,13 +171,28 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     );
   }
 
-  void recalculateLeaveDaysCount() {
+  void recalculateLeaveDaysCount({required TextEditingController leaveTypeController}) {
     final count = state.dailyDurations.entries.fold<double>(0.0, (sum, entry) {
       final type = entry.value;
       if (type == LeaveOptions.fullDay.title) return sum + 1.0;
       if (type == LeaveOptions.firstHalf.title || type == LeaveOptions.secondHalf.title) return sum + 0.5;
       return sum;
     });
+
+    ///clear the controller and the leave type if the leave days exceed the leave available
+    final leaveType = state.leaveType.value;
+    final remainingMap = {
+      LeaveRequestType.paid.name: state.leaveTypeData?.remaining?.annualPaidLeave ?? 0,
+      LeaveRequestType.compOff.name: state.leaveTypeData?.remaining?.annualCompOffsLeave ?? 0,
+      LeaveRequestType.floater.name: state.leaveTypeData?.remaining?.annualFloaterLeave ?? 0,
+    };
+
+    final allowed = remainingMap[leaveType] ?? 0;
+
+    if (leaveType.isNotEmpty && count > allowed && leaveType != LeaveRequestType.unpaid.name) {
+      emit(state.copyWith(leaveType: const ExtraInput.dirty('')));
+      leaveTypeController.clear();
+    }
 
     emit(state.copyWith(leaveDaysCount: count));
   }
@@ -260,7 +287,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
         orElse: () => LeaveOptions.fullDay,
       );
 
-      return LeaveDate(date: date, durationType: matchingOption.value);
+      return LeaveDate(date: date.toLocalString('yyyy-MM-dd'), durationType: matchingOption.value);
     }).toList();
   }
 

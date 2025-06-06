@@ -53,23 +53,25 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
       appBar: CustomAppBar(title: l10n.guardTypeTitle),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<CreateGuardTypeBloc>(
-                loadingWidget: ListView.separated(
-                  padding: PaddingValue.large,
-                  itemCount: 10,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const GuardTypeItemShimmer(),
-                  separatorBuilder: (context, index) {
-                    return const Gap(Spacing.large);
-                  },
-                ),
-                onRetry: () => context.read<CreateGuardTypeBloc>().fetchListData(1),
-                placeholder: SafeArea(
-                  minimum: const EdgeInsets.all(Spacing.xLarge),
-                  child: EmptyDataView(
-                    title: l10n.noGuardTypeYet,
-                    description: l10n.addGuardTypeUsingTheBottomRightButton,
+              ? SafeArea(
+                child: EmptyStateView<CreateGuardTypeBloc>(
+                  loadingWidget: ListView.separated(
+                    padding: PaddingValue.large,
+                    itemCount: 10,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const GuardTypeItemShimmer(),
+                    separatorBuilder: (context, index) {
+                      return const Gap(Spacing.large);
+                    },
+                  ),
+                  onRetry: () => context.read<CreateGuardTypeBloc>().fetchListData(1),
+                  placeholder: SafeArea(
+                    minimum: const EdgeInsets.all(Spacing.xLarge),
+                    child: EmptyDataView(
+                      title: l10n.noGuardTypeYet,
+                      description: l10n.addGuardTypeUsingTheBottomRightButton,
+                    ),
                   ),
                 ),
               )
