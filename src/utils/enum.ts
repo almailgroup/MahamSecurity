@@ -82,3 +82,8 @@ export enum TaskType {
   WEEKLY = 2,
   MONTHLY = 3,
 }
+
+export enum permissionType {
+  ADMIN = 1,
+  COMPANY = 2
+}

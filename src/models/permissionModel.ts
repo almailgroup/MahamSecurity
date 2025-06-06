@@ -1,12 +1,14 @@
 import { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
+import { permission } from "process";
+import { permissionType } from "../utils/enum";
 
 interface PermissionModelDoc {
   permissionName: string;
   showName: string;
   moduleName: string;
   status: number;
-  type: string;
+  type: number;
   isDeleted: number;
 }
 
@@ -16,9 +18,9 @@ const permissionModelSchema = new Schema<PermissionModelDoc>(
     showName: { type: String, required: true },
     moduleName: { type: String, required: true },
     type: {
-      type: String,
+      type: Number,
       // required: true,
-      comment: "1 -> Admin | 2 -> Company",
+      enum: permissionType, 
     },
     status: {
       type: Number,
