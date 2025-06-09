@@ -56,6 +56,32 @@ const roleRoutesArray: RouteProps[] = [
             // checkPermission(["role_delete"])
         ]
     },
+    {
+        method: "post",
+        path: "/add-sub-admin",
+        handler: roleController.createSubAdmin,
+        validation: validation('subAdminRoleValidator'),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR])] 
+    },
+    {
+        method: "put",
+        path: "/update-sub-admin",
+        handler: roleController.updateSubAdmin,
+        validation: validation('subAdminRoleValidator'),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR])] 
+    },
+     {
+        method: "get",
+        path: "/get-sub-admin",
+        handler: roleController.getSubAdmin,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR])] 
+    },
+    {
+        method: "delete",
+        path: "/delete-sub-admin",
+        handler: roleController.deleteSubAdmin,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR])]
+    },
 ];
 
 const router = Router();
