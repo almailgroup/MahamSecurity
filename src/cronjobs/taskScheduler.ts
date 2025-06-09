@@ -163,7 +163,7 @@ export const initializeTaskSchedulerCron = () => {
 
     // Weekly cron job - runs at midnight UTC every Saturday
     cron.schedule(
-        "*/10 * * * * *",
+        "0 0 * * 6",
         () => {
             processWeeklyTasks();
         },

@@ -484,7 +484,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
             {
                 $facet: {
                     data: [
-                        { $sort: { createdAt: -1 } },
+                        { $sort: { startDate: -1, endDate: -1 } },
                         ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
                     ],
                     total: [{ $count: "count" }],
@@ -673,7 +673,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
             {
                 $facet: {
                     data: [
-                        { $sort: { startDate: -1 } },
+                        { $sort: { startDate: -1, endDate: -1 } },
                         ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
                     ],
                     total: [{ $count: "count" }],
