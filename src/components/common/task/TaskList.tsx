@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Edit, Trash2, Plus, EyeIcon } from "lucide-react";
+import { Edit, Trash2, Plus, EyeIcon , FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
@@ -301,7 +301,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightSecondary" onClick={() => handleTaskDetailsData(row.original)}>
-                                        <EyeIcon size={20} />
+                                        <FileText   size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
