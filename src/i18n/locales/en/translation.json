@@ -842,7 +842,12 @@
     "status_invalid":"Invalid status.",
     "Scheduled_Task_Not_found":"Scheduled task not found.",
     "Scheduled_Task_deleted":"Scheduled task deleted successfully.",
-    "Scheduled_Task_already_deleted":"Scheduled task already deleted."
+    "Scheduled_Task_already_deleted":"Scheduled task already deleted.",
+    "update_type_required" : "Task update type is required.",
+    "note_min_length":"Note must be at least 2 characters long.",
+    "note_or_document_required":"Note or document is required.",
+    "schedule_document_must_be_array":"Schedule document must be an array.",
+    "scheduleremove_document_must_be_array":"Schedule remove document must be an array."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
