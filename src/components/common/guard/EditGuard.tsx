@@ -429,7 +429,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 <Select
                     value={values?.stateId}
                     onValueChange={handleStateChange}
-                    disabled={!countryId || stateFetching}
+                    // disabled={!countryId || stateFetching}
                 >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_state")} />
@@ -467,7 +467,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 <Select
                     value={values?.cityId}
                     onValueChange={handleCityChange}
-                    disabled={!stateId || cityFetching}
+                    // disabled={!stateId || cityFetching}
                 >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_city")} />
