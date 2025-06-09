@@ -643,7 +643,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     }
 
     // Find the role (without isDeleted filter to check if already deleted)
-    const role = await Role.findOne({ _id: id,userId: adminId, isDeleted: 0 });
+    const role = await Role.findOne({ _id: id, });
     if (!role) {
       return throwError("role.Role_not_found", StatusCodes.NOT_FOUND);
     }

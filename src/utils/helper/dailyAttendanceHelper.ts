@@ -200,17 +200,17 @@ export const updateDailyAttendanceForCheckOut = async (
 // Helper function to update daily attendance minutes when an attendance is deleted
 export const updateDailyAttendanceMinutesOnDelete = async (
     attendance: any,
-    startOfDay: Date
+    startOfDay: Date,
+    endOfDay: Date
 ): Promise<void> => {
     try {
         // Find the daily attendance record
         const dailyAttendance = await DailyAttendance.findOne({
             guardId: attendance.userId,
             companyId: (attendance.schedulingId as any).companyId,
-            date: startOfDay,
+            date: { $gte: startOfDay, $lte: endOfDay },
             isDeleted: 0,
         });
-
         if (dailyAttendance) {
             // Calculate minutes to subtract
             let minutesToSubtract = 0;

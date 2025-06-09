@@ -29,6 +29,14 @@ const shiftingValidator = (req: Request) =>
         message: req.t("validation.shift_name_already_exists"),
         path: ["shiftName"],
       });
+
+      if (data.startTime === data.endTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.start_time_and_end_time_cannot_be_same"),
+          path: ["endTime"],
+        });
+      }
     }
     // const toMinutes = (time: string) => {
     //   const [h, m] = time.split(":").map(Number);
@@ -63,6 +71,14 @@ const updateShiftingValidator = (req: Request) =>
             code: z.ZodIssueCode.custom,
             message: req.t("validation.shift_name_already_exists"),
             path: ["shiftName"],
+          });
+        }
+
+        if (data.startTime && data.endTime && data.startTime === data.endTime) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.start_time_and_end_time_cannot_be_same"),
+            path: ["endTime"],
           });
         }
       }

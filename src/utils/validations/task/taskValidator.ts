@@ -89,7 +89,7 @@ export const updateTaskStatusValidator = (req: Request) =>
             note: z
                 .string()
                 .trim()
-                .min(2, req.t("task.note_min_length"))
+                // .min(2, req.t("task.note_min_length"))
                 .optional(),
             scheduleDocument: z
                 .array(z.any(), { required_error: req.t("task.schedule_document_must_be_array") })
@@ -109,19 +109,19 @@ export const updateTaskStatusValidator = (req: Request) =>
                 message: req.t("task.status_required"),
                 path: ["status"],
             }
-        )
-        .refine(
-            (data) => {
-                if (data.type === 2) {
-                    return data.note !== undefined || (data.scheduleDocument && data.scheduleDocument.length > 0);
-                }
-                return true;
-            },
-            {
-                message: req.t("task.note_or_document_required"),
-                path: ["note"],
-            }
         );
+// .refine(
+//     (data) => {
+//         if (data.type === 2) {
+//             return data.note !== undefined || (data.scheduleDocument && data.scheduleDocument.length > 0);
+//         }
+//         return true;
+//     },
+//     {
+//         message: req.t("task.note_or_document_required"),
+//         path: ["note"],
+//     }
+// );
 
 export default {
     taskCreteAndUpdateValidator,

@@ -325,6 +325,7 @@
     "scheduling_cancelled_success": "Scheduling cancelled successfully.",
     "scheduling_created": "Scheduling created successfully.",
     "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
+    "start_time_and_end_time_cannot_be_same": "Start time and end time cannot be same.",
 
     "leaveType_required": "Please specify a leave type.",
     "description_min": "Description must be at least 2 characters long.",
@@ -912,7 +913,8 @@
     "sub_admin_updated": "Sub-admin updated successfully.",
     "sub_admin_deleted": "Sub-admin deleted successfully.",
     "sub_admin_not_found": "id not found.",
-    "Role_not_found_or_not_owned": "Role not found or not owned by the current user."
+    "Role_not_found_or_not_owned": "Role not found or not owned by the current user.",
+    "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions."
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",
