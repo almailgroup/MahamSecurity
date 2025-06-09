@@ -79,7 +79,7 @@ const updateSchedulingValidator = (req: Request) =>
     .superRefine(async (data, ctx) => {
       // Only validate if at least one date is present
       if (data.fromDate || data.toDate) {
-        validateDateRange(req, data, ctx);
+        // validateDateRange(req, data, ctx);
       }
     });
 

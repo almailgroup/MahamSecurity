@@ -232,20 +232,20 @@ async function getAllScheduling(req: Request, res: Response) {
       // Add search filter if search term exists
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "guard.name": { $regex: search, $options: "i" } },
-                  { "guard.email": { $regex: search, $options: "i" } },
-                  { "guard.mobile": { $regex: search, $options: "i" } },
-                  { "site.name": { $regex: search, $options: "i" } },
-                  { "site.email": { $regex: search, $options: "i" } },
-                  { "site.mobile": { $regex: search, $options: "i" } },
-                  { "shift.shiftName": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "guard.name": { $regex: search, $options: "i" } },
+                { "guard.email": { $regex: search, $options: "i" } },
+                { "guard.mobile": { $regex: search, $options: "i" } },
+                { "site.name": { $regex: search, $options: "i" } },
+                { "site.email": { $regex: search, $options: "i" } },
+                { "site.mobile": { $regex: search, $options: "i" } },
+                { "shift.shiftName": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
 
       // Pagination and count
@@ -423,16 +423,16 @@ async function getSchedules(req: Request, res: Response) {
       // Add search filter if search term exists
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "site.name": { $regex: search, $options: "i" } },
-                  { "guard.name": { $regex: search, $options: "i" } },
-                  { "shift.shiftName": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "site.name": { $regex: search, $options: "i" } },
+                { "guard.name": { $regex: search, $options: "i" } },
+                { "shift.shiftName": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
 
       // Pagination and count
@@ -475,27 +475,34 @@ async function validateRunningSchedulingUpdate(
     fromDate?: Date;
     toDate?: Date;
   }
-) {
-  const today = moment().utc();
-  const isRunning = moment(scheduling.fromDate).isBefore(today) && moment(scheduling.toDate).isAfter(today);
+): Promise<{ isRunning: boolean, allowedUpdates: Partial<typeof updateData> }> {
+  const today = moment().startOf("day").utc();
 
-  if (!isRunning) return false;
+  const originalIsRunning =
+    moment(scheduling.fromDate).isSameOrBefore(today) &&
+    moment(scheduling.toDate).isAfter(today);
 
-  // Check if trying to update restricted fields
-  if (updateData.shiftId || updateData.guardId || updateData.fromDate) {
-    throwError(
-      "scheduling.Cannot_update_running_scheduling",
-      StatusCodes.BAD_REQUEST
-    );
-  }
-  if (updateData.toDate) {
-    const newToDate = moment(updateData.toDate).utc();
-    if (newToDate < today) {
-      throwError("scheduling.ToDate_must_be_future", StatusCodes.BAD_REQUEST);
-    }
+  if (!originalIsRunning) {
+    return { isRunning: false, allowedUpdates: updateData }; // allow full update
   }
 
-  return true;
+  const allowedUpdates: any = {};
+
+  // Allow updating fromDate only if it's strictly in future
+  if (
+    updateData.fromDate &&
+    moment(scheduling.fromDate).isSame(today, "day") &&
+    moment(updateData.fromDate).isAfter(today)
+  ) {
+    allowedUpdates.fromDate = updateData.fromDate;
+  }
+
+  // Allow toDate only if it is in future
+  if (updateData.toDate && moment(updateData.toDate).isAfter(today)) {
+    allowedUpdates.toDate = updateData.toDate;
+  }
+
+  return { isRunning: true, allowedUpdates };
 }
 
 // Update Scheduling
@@ -504,6 +511,13 @@ async function updateScheduling(req: Request, res: Response) {
     const { schedulingId, shiftId, guardId, fromDate, toDate, instructions } =
       req.body;
     const companyId: any = await getCompanyId(req);
+
+    if (fromDate > toDate) {
+      return throwError(
+        "scheduling.FromDate_must_be_less_than_ToDate",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     // Find scheduling
     const scheduling = await Scheduling.findOne({
@@ -527,24 +541,24 @@ async function updateScheduling(req: Request, res: Response) {
     const utcToDate = toDate ? moment(toDate).endOf('day').utc().toDate() : undefined;
 
     // Check if it's a running scheduling update
-    const isRunningUpdate = await validateRunningSchedulingUpdate(scheduling, {
+    const { isRunning, allowedUpdates } = await validateRunningSchedulingUpdate(scheduling, {
       shiftId,
       guardId,
       fromDate: utcFromDate,
       toDate: utcToDate,
     });
-
-    if (isRunningUpdate) {
-      scheduling.toDate = utcToDate;
+    if (isRunning) {
+      if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
+      if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
+
       await scheduling.save();
 
-      // Update daily attendance records for extended period
       await updateDailyAttendanceForSchedule(
         scheduling.guardId.toString(),
         scheduling._id.toString(),
         scheduling.fromDate,
-        utcToDate
+        scheduling.toDate
       );
 
       return prepareSuccessResponse(
