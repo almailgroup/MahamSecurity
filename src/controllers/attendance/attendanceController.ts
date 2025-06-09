@@ -1640,9 +1640,10 @@ export const deleteAttendance = async (req: Request, res: Response) => {
 
     // Get the start of day for the attendance date
     const startOfDay = moment(attendance.checkIn).startOf("day").utc().toDate();
+    const endOfDay = moment(attendance.checkIn).endOf("day").utc().toDate();
 
     // Update daily attendance minutes after marking attendance as deleted
-    await updateDailyAttendanceMinutesOnDelete(attendance, startOfDay);
+    await updateDailyAttendanceMinutesOnDelete(attendance, startOfDay, endOfDay);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,

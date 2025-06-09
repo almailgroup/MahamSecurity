@@ -325,6 +325,7 @@
     "scheduling_cancelled_success": "Scheduling cancelled successfully.",
     "scheduling_created": "Scheduling created successfully.",
     "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
+    "start_time_and_end_time_cannot_be_same": "Start time and end time cannot be same.",
 
     "leaveType_required": "Please specify a leave type.",
     "description_min": "Description must be at least 2 characters long.",
