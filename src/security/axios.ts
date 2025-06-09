@@ -146,6 +146,10 @@ const ADMIN_API_URL = {
   addTask: path(BASE_URL, "/task/task-add-update"),
   editTask: path(BASE_URL, "/task/task-add-update"),
   deleteTask: path(BASE_URL, "/task/delete-task"),
+  taskDetailsList: path(BASE_URL, "/task/get-task-details"),
+  taskDetailsDelete: path(BASE_URL, "/task/delete-scheduled-task"),
+
+
 
   // Role
   roleList: path(BASE_URL, "/role/list"),

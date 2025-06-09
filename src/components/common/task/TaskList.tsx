@@ -23,6 +23,8 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
+import { useRouter } from "next/navigation"
+
 
 
 type Props = {};
@@ -52,6 +54,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
+    const router = useRouter();
 
     const {
         data: taskData,
@@ -102,6 +105,10 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     //     setEditData(data);
 
     // }
+
+     const handleTaskDetailsData = (data: task) => {
+        router.push(`task-details?id=${data?._id}`);
+    }
 
     const handleEditData = (data: any) => {
         setTaskModal(true);
@@ -288,6 +295,17 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipTrigger>
                                 <TooltipContent>
                                     <p>{t("task.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleTaskDetailsData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.details")}</p>
                                 </TooltipContent>
                             </Tooltip>
                         </div>
