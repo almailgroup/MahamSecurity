@@ -35,7 +35,7 @@ interface Guard {
 interface TaskData {
     _id: string;
     guard?: Guard;
-    title: string;
+    note: string;
     startDate: string
     endDate: string
     type: number
@@ -95,7 +95,7 @@ const TaskDetailsModal: FC<Props> = ({
             taskId: editData?._id ?? "",
             guardId: editData?.guard?._id ?? "",
             startDate: editData?.startDate ?? "",
-            title: editData?.title ?? "",
+            note: editData?.note ?? "",
             endDate: editData?.endDate ?? "",
             type: editData?.type ? editData.type.toString() : "2",
             description: editData?.task?.description ?? "",
@@ -142,6 +142,9 @@ const TaskDetailsModal: FC<Props> = ({
         if (editData?.scheduledTaskDocuments && editData.scheduledTaskDocuments.length > 0) {
             const formattedImages = editData.scheduledTaskDocuments.map((doc: any) => {
                 const imagePath = `${BASE_URL}/${doc.fileUrl}`;
+
+                console.log("imagePath", imagePath);
+
                 return {
                     path: imagePath,
                     name: doc.name,
@@ -372,31 +375,26 @@ const TaskDetailsModal: FC<Props> = ({
                                             </div>
                                         </div>
 
-                                        {/* Description */}
-                                        <div>
-                                            <label htmlFor="description" className="block text-sm font-medium mb-1">
-                                                {t("task.description")}
-                                            </label>
-                                            <textarea
-                                                id="description"
-                                                name="description"
-                                                value={values.description}
-                                                onChange={handleChange}
-                                                onBlur={handleBlur}
-                                                placeholder={t("task.enter_description")}
-                                                className={`w-full h-[100px] p-3 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${isViewMode ? 'bg-gray-50 cursor-default' : 'bg-white'
-                                                    }`}
-                                                readOnly={isViewMode}
-                                                disabled={isViewMode}
-                                            />
-                                            {!isViewMode && (
-                                                <ErrorMessage
-                                                    name="description"
-                                                    component="span"
-                                                    className="pt-1 text-red-600 text-sm"
+                                        {/* note */}
+                                        {editData?.note && (
+                                            <div>
+                                                <Input
+                                                    id="note"
+                                                    type="text"
+                                                    labelText={t("task.notes")}
+                                                    {...getFieldProps("note")}
+                                                    disabled={isViewMode}
+                                                    className={isViewMode ? "bg-gray-50 cursor-not-allowed" : ""}
                                                 />
-                                            )}
-                                        </div>
+                                                {!isViewMode && (
+                                                    <ErrorMessage
+                                                        name="title"
+                                                        component="span"
+                                                        className="pt-1 text-red-600 text-sm"
+                                                    />
+                                                )}
+                                            </div>
+                                        )}
 
                                         {/* Images */}
                                         <div>
