@@ -288,7 +288,7 @@ async function deleteRole(req: Request, res: Response) {
 
 export const createSubAdmin = async (req: Request, res: Response) => {
     try {
-        const { roleName, roleId, email, password, name, mobile } = req.body;
+        const { roleId, email, password, name, mobile } = req.body;
         const { userType, _id: currentUserId } = req.user as UserPayload;
 
         let adminId: string;
@@ -315,7 +315,7 @@ export const createSubAdmin = async (req: Request, res: Response) => {
             }
         } else {
             // Create new role under current user's ownership
-            const newRole = await Role.create([{ userId: adminId, roleName, status: 1 }]);
+            const newRole = await Role.create([{ userId: adminId, status: 1 }]);
             role = newRole[0];
         }
 
@@ -367,7 +367,7 @@ export const createSubAdmin = async (req: Request, res: Response) => {
 
 export const updateSubAdmin = async (req: Request, res: Response) => {
   try {
-    const { roleName, roleId, email, password, name, mobile, id } = req.body;
+    const { roleName, roleId, email, name, mobile, id } = req.body;
     const { userType, _id: currentUserId } = req.user as UserPayload;
     let adminId: string;
     if (userType === UserType.ADMIN) {
@@ -416,10 +416,6 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
       isActive: 1,
       roleId: role._id,
     };
-
-    if (password) {
-      updateData.password = await bcrypt.hash(password, 10);
-    }
 
     user = await User.findOneAndUpdate(
       { _id: id , userType: type, isDeleted: 0 },
@@ -580,12 +576,10 @@ async function getSubAdmin(req: Request, res: Response) {
       res,
       "role.sub_admin_list_retrieved",
       {
-        roles: rolesWithSubAdmins,
-        pagination: {
+          
           total: totalRoles,
           page: page || 1,
           limit: limit || totalRoles
-        }
       }
     );
   } catch (error: any) {

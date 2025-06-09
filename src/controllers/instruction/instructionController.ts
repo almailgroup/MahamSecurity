@@ -4,7 +4,7 @@ import { Instruction } from "../../models/instructionModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
-import mongoose, { Types } from "mongoose";
+import mongoose, { Types, PipelineStage } from "mongoose";
 import { findUserByType } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
 
@@ -43,26 +43,91 @@ export const getInstructions = async (req: Request, res: Response) => {
       query.company = userId;
     }
 
-    if (search) {
-      query.title = { $regex: search, $options: "i" };
-    }
     if (siteId) {
       query.site = siteId;
     }
 
-    const [instructions, total] = await Promise.all([
-      Instruction.find(query)
-        .populate({
-          path: "site",
-          select: "name email mobile address location",
-        })
-        .select("_id title description site company")
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      Instruction.countDocuments(query),
+    // Create aggregation pipeline
+    const pipeline: PipelineStage[] = [
+      { $match: query },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'site',
+          foreignField: '_id',
+          as: 'siteData'
+        }
+      },
+      { $unwind: '$siteData' }
+    ];
+
+    // Add search condition if search term exists
+    if (search) {
+      pipeline.push({
+        $match: {
+          $or: [
+            { title: { $regex: search, $options: 'i' } },
+            { 'siteData.name': { $regex: search, $options: 'i' } }
+          ]
+        }
+      });
+    }
+
+    // Add pagination
+    pipeline.push(
+      { $skip: skip },
+      { $limit: limit || 0 },
+      {
+        $project: {
+          _id: 1,
+          title: 1,
+          description: 1,
+          company: 1,
+          site: {
+            _id: '$siteData._id',
+            name: '$siteData.name',
+            email: '$siteData.email',
+            mobile: '$siteData.mobile',
+            address: '$siteData.address',
+            location: '$siteData.location'
+          }
+        }
+      }
+    );
+
+    // Get total count with search condition
+    const countPipeline: PipelineStage[] = [
+      { $match: query },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'site',
+          foreignField: '_id',
+          as: 'siteData'
+        }
+      },
+      { $unwind: '$siteData' }
+    ];
+
+    if (search) {
+      countPipeline.push({
+        $match: {
+          $or: [
+            { title: { $regex: search, $options: 'i' } },
+            { 'siteData.name': { $regex: search, $options: 'i' } }
+          ]
+        }
+      });
+    }
+
+    countPipeline.push({ $count: 'total' });
+
+    const [instructions, totalCount] = await Promise.all([
+      Instruction.aggregate(pipeline),
+      Instruction.aggregate(countPipeline)
     ]);
 
+    const total = totalCount[0]?.total || 0;
     const meta = { total, page: page || 1, limit: limit || total };
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, instructions, meta);

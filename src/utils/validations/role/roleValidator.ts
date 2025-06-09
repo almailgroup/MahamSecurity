@@ -36,30 +36,10 @@ export const adminRoleValidator = (req: Request) =>
 
 export const subAdminRoleValidator = (req: Request) =>
   z.object({
-    roleName: z
-      .string({ required_error: req.t("role.roleName_required") })
-      .min(1, req.t("role.roleName_required"))
-      .superRefine(async (roleName, ctx) => {
-        const userId = req.user?._id;
-        const id = req.body.id;
-        
-        const query: any = {
-          roleName: { $regex: new RegExp(`^${roleName}$`, "i") },
-          userId: userId,
-          isDeleted: 0,
-        };
-
-        if (id) {
-          query._id = { $ne: id };
-        }
-
-        const exists = await Role.findOne(query);
-        if (exists) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("role.role_name_already_exists"),
-          });
-        }
+    roleId: z
+      .string({
+        required_error: req.t("role.roleId_required"),
+        invalid_type_error: req.t("role.roleId_invalid"),
       }),
     email: z
       .string({ required_error: req.t("role.email_required") })
@@ -144,31 +124,6 @@ export const subAdminRoleValidator = (req: Request) =>
       .refine((id) => mongoose.Types.ObjectId.isValid(id), {
         message: req.t("role.id_invalid"),
       }),
-    roleName: z
-      .string({ required_error: req.t("role.roleName_required") })
-      .min(1, req.t("role.roleName_required"))
-      .superRefine(async (roleName, ctx) => {
-        const userId = req.user?._id;
-        const id = req.body.id;
-        
-        const query: any = {
-          roleName: { $regex: new RegExp(`^${roleName}$`, "i") },
-          userId: userId,
-          isDeleted: 0,
-        };
-
-        if (id) {
-          query._id = { $ne: id };
-        }
-
-        const exists = await Role.findOne(query);
-        if (exists) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("role.role_name_already_exists"),
-          });
-        }
-      }),
     email: z
       .string({ required_error: req.t("role.email_required") })
       .email(req.t("role.email_invalid"))
@@ -220,19 +175,6 @@ export const subAdminRoleValidator = (req: Request) =>
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("role.mobile_already_exists"),
-          });
-        }
-      }),
-    password: z
-      .string()
-      .min(8, req.t("role.password_min"))
-      .max(128, req.t("role.password_max"))
-      .optional()
-      .superRefine((password, ctx) => {
-        if (!req.body.id && !password) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("role.password_required"),
           });
         }
       }),

@@ -918,6 +918,9 @@
     "sub_admin_not_found": "Sub-admin not found.",
     "user_id_required": "User ID is required.",
     "Role_not_found_or_not_owned": "Role not found or not owned by the current user.",
+    "roleId_required": "Role ID is required.",
+    "no_sub_admins_found": "No sub-admins found.",
+    "roleId_invalid": "Role ID must be a valid string.",
     "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions."
   },
   "dashboard":{
