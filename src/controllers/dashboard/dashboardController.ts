@@ -208,7 +208,7 @@ export const getDashboard = async (req: Request, res: Response) => {
     } else if (userType === UserType.COMPANY) {
       successMessage = "dashboard.COMPANY_Data_fetched_successfully";
     } else if (userType === UserType.SITES) {
-      successMessage = "dashboard.SITES_Data_fetched_successfully";
+      successMessage = "dashboard.SITE_Data_fetched_successfully";
     }
 
     return await prepareSuccessResponse(
