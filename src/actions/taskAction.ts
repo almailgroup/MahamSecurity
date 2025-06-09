@@ -122,3 +122,41 @@ export async function deleteTaskAPi(id: string) {
         }));
     }
 }
+
+
+
+interface taskDetailsListPayload {
+    taskId?: string;
+    page?: number;
+    limit?: number;
+    search?: string
+    isActive?: string;
+}
+
+export async function getTaskDetailsList(taskId: string) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.taskDetailsList}?taskId=${taskId}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+export async function deleteTaskDetailsAPi(id: string) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.taskDetailsDelete}?_id=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}

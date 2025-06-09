@@ -112,6 +112,11 @@ export const routeArray = [
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
+        routeName: "/task-details",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
         routeName: "/settings/availability-setting",
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
