@@ -1382,3 +1382,20 @@ export const roleValidationSchema = (t: any) =>
       .min(1, { message: t("role.permissions.required") })
       .nonempty({ message: t("role.permissions.required") }),
   });
+
+export const CreateTicketValidationSchema = (t: any) =>
+  z.object({
+    subject: z.string()
+      .min(2, { message: t("ticket.subject_min") })
+      .max(100, { message: t("ticket.subject_max") })
+      .refine((value) => value.trim().length > 0, {
+        message: t("ticket.subject_required"),
+      }),
+    message: z.string()
+      .min(5, { message: t("ticket.msg_min") })
+      .max(500, { message: t("ticket.msg_max") })
+      .refine((value) => value.trim().length > 0, {
+        message: t("ticket.msg_required"),
+      }),
+    // mediaMessage: z.array(z.string()).optional(),
+  });

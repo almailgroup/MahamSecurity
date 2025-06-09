@@ -604,5 +604,19 @@
     "mobile": "Mobile No",
     "add_subadmin": "Add Sub Admin",
     "edit_subadmin": "Edit Sub Admin"
+  },
+  "ticket": {
+    "subject": "Subject",
+    "ticket_no": "Ticket No",
+    "created_at": "Created At",
+    "ticket_create": "Add ticket",
+    "pending": "Pending",
+    "closed": "Closed",
+    "responded": "Responded",
+    "write_msg": "Write Message",
+    "enter_subject": "Enter subject", 
+    "enter_msg": "Enter messages",
+    "user_name": "User Name"
+
   }
 }

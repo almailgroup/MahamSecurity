@@ -104,14 +104,14 @@ const SchedulingViewModal: FC<Props> = ({
                                     <div className="text-sm font-medium w-1/2 text-muted">
                                         {t("scheduling.from_date")}
                                     </div>
-                                    <div className="w-1/2">{editData?.fromDate ? moment(editData?.fromDate).format("DD-MM-YYYY, hh:mm A") : '-'}</div>
+                                    <div className="w-1/2">{editData?.fromDate ? moment(editData?.fromDate).format("DD-MM-YYYY") : '-'}</div>
                                 </div>
 
                                 <div className="flex">
                                     <div className="text-sm font-medium w-1/2 text-muted">
                                         {t("scheduling.to_date")}
                                     </div>
-                                    <div className="w-1/2">{editData?.toDate ? moment(editData?.toDate).format("DD-MM-YYYY, hh:mm A") : '-'}</div>
+                                    <div className="w-1/2">{editData?.toDate ? moment(editData?.toDate).format("DD-MM-YYYY") : '-'}</div>
                                 </div>
 
                             </div>

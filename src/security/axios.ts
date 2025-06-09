@@ -167,6 +167,15 @@ const ADMIN_API_URL = {
   deleteSubadmin: path(BASE_URL, "/"),
   updateSubadminStatus: path(BASE_URL, "/"),
 
+  // Support Ticket
+  createSupportTicket: path(BASE_URL, "/support/create-ticket"),
+  sendMessage: path(BASE_URL, "/support/send-message"),
+  ticketDetails: path(BASE_URL, "/support/ticket-details"),
+  supportTicketList: path(BASE_URL, "/support/list-ticket"),
+  supportChatList: path(BASE_URL, "/support/chat-list"),
+  closeTicket: path(BASE_URL, "/support/close-ticket"),
+
+
 
 };
 
