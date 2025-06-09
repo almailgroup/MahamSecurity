@@ -3,36 +3,85 @@ import mongoose from "mongoose";
 import { Request } from "express";
 import { Role } from "../../../models/roleModel";
 import { User } from "../../../models/userModel";
+import { objectIdValidator } from "../common/commonValidator";
+import { getUserId } from "../../../controllers/role/roleController";
 
-export const adminRoleValidator = (req: Request) =>
+// 🔹 Base Schema
+const baseRoleSchema = (req: Request) =>
   z.object({
     roleName: z
       .string({ required_error: req.t("role.roleName_required") })
-      .min(1, req.t("role.roleName_required"))
-    .superRefine(async (roleName, ctx) => {
-        const userId = req.user?._id 
+      .min(1, req.t("role.roleName_required")),
+    permissionIds: z
+      .array(
+        z
+          .string()
+          .refine((id) => mongoose.Types.ObjectId.isValid(id), {
+            message: req.t("role.permissionIds_invalid"),
+          })
+      )
+      .min(1, req.t("role.permissionIds_required")) // required & must have at least 1
+      .optional()
+  });
+
+// 🔹 Create Role Validator
+const createRoleValidator = (req: Request) =>
+  baseRoleSchema(req).superRefine(async (data, ctx) => {
+    const { userId } = await getUserId(req);
+    const exists = await Role.findOne({
+      roleName: data.roleName.trim(),
+      userId: userId,
+      isDeleted: 0,
+    });
+    if (exists) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: req.t("role.role_name_already_exists"),
+        path: ["roleName"],
+      });
+    }
+  });
+
+// 🔹 Update Role Validator
+const updateRoleValidator = (req: Request) =>
+  baseRoleSchema(req)
+    .partial() // Make all fields optional for update
+    .extend({
+      roleId: objectIdValidator(req, "roleId"),
+    })
+    .superRefine(async (data, ctx) => {
+      const { userId } = await getUserId(req);
+
+      const isAvailable = await Role.findOne({
+        _id: data.roleId,
+        userId,
+        isDeleted: 0,
+        status: 1,
+      });
+      if (!isAvailable) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("role.role_not_found"),
+          path: ["roleId"],
+        });
+        return;
+      }
+      // If roleName is being updated, check for duplicates
+      if (data.roleName) {
         const exists = await Role.findOne({
-          roleName: { $regex: `^${roleName}$`, $options: "i" },
-          userId: userId,
+          roleName: data.roleName.trim(),
+          _id: { $ne: data.roleId }, // Exclude current role
           isDeleted: 0,
         });
         if (exists) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: req.t("role.role_name_already_exists"),
+            path: ["roleName"],
           });
         }
-      }),
-    permissionIds: z
-      .array(
-        z.string().refine(
-          (id) => mongoose.Types.ObjectId.isValid(id),
-          { message: req.t("role.permissionIds_invalid") }
-        )
-      )
-      .min(1, req.t("role.permissionIds_required"))
-      .optional(),
-  });
+      }
+    });
 
 export const subAdminRoleValidator = (req: Request) =>
   z.object({
@@ -185,7 +234,8 @@ export const subAdminRoleValidator = (req: Request) =>
   });
 
 export default {
-  adminRoleValidator,
+  createRoleValidator,
+  updateRoleValidator,
   subAdminRoleValidator,
   updatedsubAdminRoleValidator
 };

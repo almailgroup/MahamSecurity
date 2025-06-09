@@ -3,7 +3,6 @@ import { RouteProps } from "../../utils/interface/common";
 import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import roleController from "../../controllers/role/roleController";
-import { checkPermission } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
 import apiRouteHandler from "../../utils/handler/routehandler";
 
@@ -14,7 +13,7 @@ const roleRoutesArray: RouteProps[] = [
         method: "post",
         path: "/add",
         handler: roleController.addRole,
-        validation: validation('adminRoleValidator'),
+        validation: validation('createRoleValidator'),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             // checkPermission(["role_add"])
         ]
@@ -35,7 +34,7 @@ const roleRoutesArray: RouteProps[] = [
         method: "put",
         path: "/edit",
         handler: roleController.editRole,
-        validation: validation('adminRoleValidator'),
+        validation: validation('updateRoleValidator'),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             // checkPermission(["role_update"])
         ]

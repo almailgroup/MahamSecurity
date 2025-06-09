@@ -470,7 +470,14 @@
     "subject_required": "Subject is required",
     "ticketId_required": "Ticket Id is required",
     "message_max": "Message cannot exceed 500 characters",
-    "message_only_spaces": "Message cannot be only spaces"
+    "message_only_spaces": "Message cannot be only spaces",
+
+    "roleId_required": "Role id is required.",
+    "roleId_string": "Role Id must be a string.",
+    "roleId_invalid": "Role Id must be a valid string.",
+
+    "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
+    "permissionIds_required": "Permission id is required"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -872,14 +879,16 @@
     "permission_delete_success": "Permission {0} deleted successfully.",
     "Type_invalid": "Type must be a valid number.",
     "Type_positive": "Type must be greater than 0.",
-    "Type_required": "Type is required!"
+    "Type_required": "Type is required!",
+    "Invalid_permission_ids": "Invalid permission Ids."
   },
   "role": {
+    "roleId_required": "Role id is required.",
     "roleName_required": "Role name is required!",
     "id_required": "Id is required.",
     "id_invalid":"Id must be a string.",
     "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
-    "permissionIds_required": "At least one permission is required!",
+    "permissionIds_required": "Permission id is required",
     "role_name_already_exists": "A role with this name already exists.",
     "role_add": "Adding new role",
     "role_add_success": "Role '{roleName}' added successfully.",
@@ -918,10 +927,11 @@
     "sub_admin_not_found": "Sub-admin not found.",
     "user_id_required": "User ID is required.",
     "Role_not_found_or_not_owned": "Role not found or not owned by the current user.",
-    "roleId_required": "Role ID is required.",
     "no_sub_admins_found": "No sub-admins found.",
     "roleId_invalid": "Role ID must be a valid string.",
-    "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions."
+    "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions.",
+    "role_activated_successfully": "Role activated successfully.",
+    "role_deactivated_successfully": "Role deactivated successfully."
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",

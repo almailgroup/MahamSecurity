@@ -123,9 +123,11 @@ export default {
   updatePermissionValidator: permissionValidator.updatePermissionValidator,
 
   // role validator
-  adminRoleValidator: roleValidator.adminRoleValidator,
+  createRoleValidator: roleValidator.createRoleValidator,
+  updateRoleValidator: roleValidator.updateRoleValidator,
   subAdminRoleValidator: roleValidator.subAdminRoleValidator,
   updatedsubAdminRoleValidator: roleValidator.updatedsubAdminRoleValidator,
+  
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,
