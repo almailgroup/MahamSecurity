@@ -876,6 +876,8 @@
   },
   "role": {
     "roleName_required": "Role name is required!",
+    "id_required": "Id is required.",
+    "id_invalid":"Id must be a string.",
     "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
     "permissionIds_required": "At least one permission is required!",
     "role_name_already_exists": "A role with this name already exists.",
@@ -912,7 +914,9 @@
     "name_max":"Name cannot exceed 50 characters.",
     "sub_admin_updated": "Sub-admin updated successfully.",
     "sub_admin_deleted": "Sub-admin deleted successfully.",
-    "sub_admin_not_found": "id not found.",
+    "id_already_deleted": "Sub-admin has already been deleted.",
+    "sub_admin_not_found": "Sub-admin not found.",
+    "user_id_required": "User ID is required.",
     "Role_not_found_or_not_owned": "Role not found or not owned by the current user.",
     "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions."
   },

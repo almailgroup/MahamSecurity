@@ -356,7 +356,6 @@ export const createSubAdmin = async (req: Request, res: Response) => {
             }
         );
     } catch (error: any) {
-        console.error("[createSubAdmin] Error:", error);
         return await prepareErrorResponse(
             req,
             res,
@@ -370,11 +369,6 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
   try {
     const { roleName, roleId, email, password, name, mobile, id } = req.body;
     const { userType, _id: currentUserId } = req.user as UserPayload;
-
-    if (!id) {
-      return throwError("role.user_id_required", StatusCodes.BAD_REQUEST);
-    }
-
     let adminId: string;
     if (userType === UserType.ADMIN) {
       adminId = (await getSuperAdminId(req)).toString();
@@ -458,7 +452,6 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
       }
     );
   } catch (error: any) {
-    console.error("[updateSubAdmin] Error:", error);
     return await prepareErrorResponse(
       req,
       res,
@@ -467,17 +460,6 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
     );
   }
 };
-
-
-
-
-
-
-
-
-
-
-
 
 async function getSubAdmin(req: Request, res: Response) {
   try {
@@ -521,7 +503,7 @@ async function getSubAdmin(req: Request, res: Response) {
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .lean(); // Use lean() to get plain JavaScript objects
+      .lean();
 
     // Get total count for pagination
     const totalRoles = await Role.countDocuments(roleQuery);
@@ -618,14 +600,14 @@ async function getSubAdmin(req: Request, res: Response) {
 
 export const deleteSubAdmin = async (req: Request, res: Response) => {
   try {
-    const { id } = req.query as { id?: string };
+    const { id } = req.query;
     if (!id) {
-      return throwError("role.role_id_required", StatusCodes.BAD_REQUEST);
+      return throwError("role.user_id_required", StatusCodes.BAD_REQUEST);
     }
 
     const { userType, _id: currentUserId } = req.user as UserPayload;
-
     let adminId: string;
+
     if (userType === UserType.ADMIN) {
       adminId = (await getSuperAdminId(req)).toString();
     } else if ([UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY].includes(userType)) {
@@ -634,7 +616,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
       return throwError("auth.unauthorized", StatusCodes.UNAUTHORIZED);
     }
 
-    // Determine sub-user type for deletion consistency
+    // Determine sub-user type to check
     let type = 0;
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
       type = UserType.SUB_ADMIN;
@@ -642,28 +624,32 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
       type = UserType.SUPERVISOR;
     }
 
-    // Find the role (without isDeleted filter to check if already deleted)
-    const role = await Role.findOne({ _id: id, });
-    if (!role) {
-      return throwError("role.Role_not_found", StatusCodes.NOT_FOUND);
-    }
-    if (role.isDeleted === 1) {
-      return throwError("role.Role_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
-    }
+    // Find the sub-admin user including deleted ones
+    const user = await User.findOne({
+      _id: id,
+      userType: type
+    });
 
-    // Find the associated user by roleId and userType
-    const user = await User.findOne({ roleId: id, userType: type });
     if (!user) {
       return throwError("role.sub_admin_not_found", StatusCodes.NOT_FOUND);
     }
+
+    // Check if user is already deleted
     if (user.isDeleted === 1) {
-      return throwError("role.sub_admin_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
+      return throwError("role.id_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
-    // Soft delete both role and user
-    role.isDeleted = 1;
-    await role.save();
+    // Check if user has any sub-admins under them
+    const hasSubAdmins = await User.findOne({
+      companyId: user._id,
+      isDeleted: 0
+    });
 
+    if (hasSubAdmins) {
+      return throwError("role.cannot_delete_has_sub_admins", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
+    // Perform soft delete
     user.isDeleted = 1;
     await user.save();
 
@@ -671,17 +657,11 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     await adminActivity(
       req.user._id,
       "role.sub_admin_delete",
-      `Sub-admin "${user.name}" with role "${role.roleName}" deleted successfully`
+      `Sub-admin "${user.name}" (${user.email}) deleted successfully`
     );
 
-    return await prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "role.sub_admin_deleted"
-    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.sub_admin_deleted");
   } catch (error: any) {
-    console.error("[deleteSubAdmin] Error:", error);
     return await prepareErrorResponse(
       req,
       res,
@@ -690,9 +670,6 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     );
   }
 };
-
-
-
 
 export default {
   addRole,
@@ -703,6 +680,6 @@ export default {
   deleteRole,
   createSubAdmin,
   getSubAdmin,
+  updateSubAdmin,
   deleteSubAdmin,
-  updateSubAdmin
 };

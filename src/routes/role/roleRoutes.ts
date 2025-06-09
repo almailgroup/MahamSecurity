@@ -67,7 +67,7 @@ const roleRoutesArray: RouteProps[] = [
         method: "put",
         path: "/update-sub-admin",
         handler: roleController.updateSubAdmin,
-        validation: validation('subAdminRoleValidator'),
+        validation: validation('updatedsubAdminRoleValidator'),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR])] 
     },
      {

@@ -125,6 +125,7 @@ export default {
   // role validator
   adminRoleValidator: roleValidator.adminRoleValidator,
   subAdminRoleValidator: roleValidator.subAdminRoleValidator,
+  updatedsubAdminRoleValidator: roleValidator.updatedsubAdminRoleValidator,
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,
