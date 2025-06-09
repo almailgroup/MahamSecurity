@@ -887,7 +887,8 @@
     "role_already_assign": "This role is currently assigned to a user and cannot be deleted.",
     "role_delete": "Deleting role",
     "role_deleted": "Role deleted successfully.",
-    "Role_already_deleted": "Role has already been deleted."
+    "Role_already_deleted": "Role has already been deleted.",
+    "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions."
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",

@@ -8,7 +8,7 @@ import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse
 import { User } from "../../models/userModel";
 import { describeStatusChanges, getDifferencesStatus, getDifferencesValue } from "../../utils/helper/diffHelper";
 import { UserPayload } from "../../utils/interface/user";
-import { UserType } from "../../utils/enum";
+import { RolePermissionType, UserType } from "../../utils/enum";
 
 
 async function addRole(req: Request, res: Response) {
@@ -18,13 +18,27 @@ async function addRole(req: Request, res: Response) {
         const companyId = await getCompanyId(req);
         const adminId = await getSuperAdminId(req);
         let userId = "";
+        let expectedPermissionType = 0;
+
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
-            userId = adminId.toString()
+            userId = adminId.toString();
+            expectedPermissionType = RolePermissionType.ADMIN;
         }
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
-            userId = companyId.toString()
+            userId = companyId.toString();
+            expectedPermissionType = RolePermissionType.COMPANY;
         }
-        // await adminActivity(adminId, "role.role_add", "role.role_add_success(roleName)");
+
+        const permissions = await Permission.find({
+            _id: { $in: permissionIds },
+            type: expectedPermissionType,
+            isDeleted: 0
+        });
+
+        if (permissions.length !== permissionIds.length) {
+            return throwError("role.invalid_permission_type", StatusCodes.BAD_REQUEST);
+        }
+
         await Role.create({ userId, roleName, permissionIds });
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_created");
     } catch (error: any) {
@@ -166,7 +180,7 @@ async function editRole(req: Request, res: Response) {
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             userId = companyId.toString()
         }
-        const isAvailable = await Role.findOne({ _id: id,userId, isDeleted: 0 });
+        const isAvailable = await Role.findOne({ _id: id, userId, isDeleted: 0 });
         if (!isAvailable) {
             return throwError("role.role_not_found", StatusCodes.NOT_FOUND);
         }
