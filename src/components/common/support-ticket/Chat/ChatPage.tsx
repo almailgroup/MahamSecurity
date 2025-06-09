@@ -318,9 +318,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     );
 
-    console.log(userData, "userData");
-
-
     useEffect(() => {
         if (userData?._id) {
             joinSupportChat(userData?._id);
@@ -547,20 +544,21 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             setLoading(true)
             let uploadedFileNames: string[] = []
 
-            // if (selectedFiles.length > 0) {
-            //     const filesToUpload = selectedFiles.map(fp => fp.file)
-            //     try {
-            //         uploadedFileNames = await uploadMultipleFiles(filesToUpload, 'support')
+            if (selectedFiles.length > 0) {
+                const filesToUpload = selectedFiles.map(fp => fp.file)
+                try {
+                    const uploadedFiles = await uploadMultipleFiles(filesToUpload, 'support')
+                    uploadedFileNames = uploadedFiles.map((uploaded: any) => uploaded.path)
 
-            //         if (!uploadedFileNames || uploadedFileNames.length === 0) {
-            //             throw new Error('Failed to upload files')
-            //         }
-            //     } catch (error: any) {
-            //         console.error('Upload error:', error)
-            //         Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
-            //         return
-            //     }
-            // }
+                    if (!uploadedFileNames || uploadedFileNames.length === 0) {
+                        throw new Error('Failed to upload files')
+                    }
+                } catch (error: any) {
+                    console.error('Upload error:', error)
+                    Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
+                    return
+                }
+            }
 
             // Determine message type based on files
             let msgType = 1 // Default to text
@@ -750,8 +748,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                         !moment(messages[index - 1]?.createdAt)
                                             .startOf("day")
                                             .isSame(messageDate);
-
-                                    console.log(newMessage?.mediaMessage?.length)
 
                                     return (
                                         <div key={index}>
@@ -1079,18 +1075,19 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                     </div>
                 </CardFooter>
             )}
+
             {/* < ImagePreviewModal
                 modalOpen={imagePreviewModal}
                 modelClose={handleImageModalClose}
                 imagePreview={imagePreviewLink}
             /> */}
 
-            {/* <SwiperSupportImagePreviewModal
+            <SwiperSupportImagePreviewModal
                 modalOpen={previewModalOpen}
                 modelClose={handleImageModalClose}
                 mediaItems={mediaItems}
                 initialIndex={initialIndex}
-            /> */}
+            />
         </Card>
     )
 }
