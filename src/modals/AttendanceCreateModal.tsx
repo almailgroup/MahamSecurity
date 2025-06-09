@@ -127,7 +127,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
     }
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik
-    
+
     const handleGuardChange = (guardId: string) => {
         setSelectedGuardId(guardId)
         setFieldValue("guardId", guardId)
@@ -248,7 +248,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 {t("attendance.date")}
                                             </label>
                                             <SingleDatePicker
-                                                date={values.date ? new Date(values.date) : undefined}
+                                                date={values.date ? moment(values.date).format("DD-MM-YYYY") : undefined}
                                                 onDateChange={(date) => {
                                                     const formattedDate = date ? moment(date).format("YYYY-MM-DD") : ""
                                                     setFieldValue("date", formattedDate)

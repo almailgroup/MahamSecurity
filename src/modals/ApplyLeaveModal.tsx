@@ -22,6 +22,7 @@ import Image from "next/image"
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
 import IconPdf from "@/components/icons/IconPdf"
 import { usePathname, useRouter } from "next/navigation"
+import moment from "moment"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type ApplyLeaveModalProps = {
@@ -499,7 +500,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <div className="flex items-start flex-col">
                                                 <label className="text-sm text-gray-500 mb-1">From</label>
                                                 <SingleDatePicker
-                                                    date={fromDate}
+                                                    date={moment(fromDate).format("DD-MM-YYYY")}
+                                                    // date={fromDate}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder={t("leave.select_date")}
                                                 />
@@ -511,7 +513,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <div className="flex items-end flex-col">
                                                 <label className="text-sm text-gray-500 mb-1">To</label>
                                                 <SingleDatePicker
-                                                    date={toDate}
+                                                    date={moment(toDate).format("DD-MM-YYYY")}
+                                                    // date={toDate}
                                                     onDateChange={handleToDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     minDate={fromDate}

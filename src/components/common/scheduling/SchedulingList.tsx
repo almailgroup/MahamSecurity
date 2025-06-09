@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
+import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery } from "react-query"
 import Loading from "../loader"
@@ -19,6 +19,7 @@ import moment from "moment"
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
+import SchedulingViewModal from "@/modals/SchedulingViewModal"
 
 const SchedulingList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -33,6 +34,8 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
+    const [openViewModal, setViewOpenModal] = useState(false)
+    const [viewData, setViewData] = useState<SchedulingPayload | null>(null);
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList",], []),
@@ -113,6 +116,17 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
         setOpenModal(false)
         setEditData(null)
     }
+
+    const handleViewData = (data: SchedulingPayload) => {
+        setViewData(data)
+        setViewOpenModal(true)
+    }
+
+    const handleViewModalClose = () => {
+        setViewOpenModal(false)
+        setViewData(null)
+    }
+
     // update status
     const handleChangeStatus = async (data: SchedulingPayload) => {
         const confirmed = await Swal.fire({
@@ -244,33 +258,64 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "isCancel",
             header: t("scheduling.is_cancel"),
             cell: ({ row }) => {
-                const data: any = row.original;
+                const data: any = row.original
+                const today = moment().format("YYYY-MM-DD")
+                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null
+                const canChangeStatus = toDate && toDate > today
+
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isCancel === 1 ? "Active" : "Cancelled"}
-                        </Badge>
-                    </button>
-                );
+                    <div>
+                        {canChangeStatus ? (
+                            <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                                <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
+                                    {data?.isCancel === 1 ? "Active" : "Cancelled"}
+                                </Badge>
+                            </button>
+                        ) : (
+                            <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
+                                {data?.isCancel === 1 ? "Active" : "Cancelled"}
+                            </Badge>
+                        )}
+                    </div>
+                )
             },
         },
         {
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
+                const data = row.original
+                const today = moment().format("YYYY-MM-DD")
+                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null
+
+                // Check if toDate is future date (greater than today)
+                const canEdit = toDate && toDate > today
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
+                                    <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+
+                            {canEdit && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -394,6 +439,15 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                     open={openModal}
                     close={handleModalClose}
                     editData={editData}
+                    t={t}
+                />
+            )}
+
+            {openViewModal && (
+                <SchedulingViewModal
+                    open={openViewModal}
+                    close={handleViewModalClose}
+                    editData={viewData}
                     t={t}
                 />
             )}

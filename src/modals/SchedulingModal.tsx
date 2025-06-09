@@ -46,7 +46,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     // Check if fields should be disabled (when editing and fromDate is less than current date)
     const shouldDisableFields = useMemo(() => {
         if (!editData?.fromDate) return false
-        const fromDate = new Date(editData.fromDate).toISOString().split("T")[0]
+        const fromDate = moment(editData.fromDate).format("YYYY-MM-DD")
         return fromDate < todayDate
     }, [editData?.fromDate])
 
@@ -168,8 +168,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
             guardId: editData?.guard?._id ?? "",
             siteId: editData?.site?._id ?? "",
             shiftId: editData?.shift?._id ?? "",
-            fromDate: editData?.fromDate ? new Date(editData.fromDate).toISOString().split("T")[0] : "",
-            toDate: editData?.toDate ? new Date(editData.toDate).toISOString().split("T")[0] : "",
+            fromDate: editData?.fromDate ? moment(editData.fromDate).format("YYYY-MM-DD") : "",
+            toDate: editData?.toDate ? moment(editData.toDate).format("YYYY-MM-DD") : "",
             instructions: Array.isArray(editData?.instructions)
                 ? editData.instructions.map((instruction: any) =>
                     typeof instruction === "string" ? instruction : instruction._id,
@@ -415,7 +415,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 {t("scheduling.from_date")}
                                             </label>
                                             <SingleDatePicker
-                                                date={values.fromDate ? new Date(values.fromDate) : undefined}
+                                                date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder="dd/mm/yyyy"
                                                 disabled={shouldDisableFields}
@@ -429,7 +429,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 {t("scheduling.to_date")}
                                             </label>
                                             <SingleDatePicker
-                                                date={values.toDate ? new Date(values.toDate) : undefined}
+                                                date={values.toDate ? moment(values.toDate).format("DD-MM-YYYY") : undefined}
                                                 onDateChange={handleToDateChange}
                                                 placeholder="dd/mm/yyyy"
                                                 // disabled={shouldDisableFields}
