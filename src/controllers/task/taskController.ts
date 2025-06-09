@@ -181,14 +181,6 @@ export const getTask = async (req: Request, res: Response) => {
         const endDate = req.query.endDate as string;
         const sortOrder = req.query.sortOrder === "asc" ? 1 : -1; 
         const companyId: any = await getCompanyId(req);
-        if (!companyId) {
-            return prepareErrorResponse(
-                req,
-                res,
-                "company.Company_Not_Found",
-                StatusCodes.BAD_REQUEST
-            );
-        }
 
         const matchStage: any = {
             isDeleted: 0,
@@ -354,6 +346,7 @@ export const getTask = async (req: Request, res: Response) => {
 // Get task details
 export const getTaskDetails = async (req: Request, res: Response) => {
     try {
+        const companyId: any = await getCompanyId(req);
         const taskId = req.query.taskId as string;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
@@ -393,6 +386,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
         if (status) {
             match.status = +status;
         }
+
         const result = await ScheduledTask.aggregate([
             {
                 $match: match,
@@ -430,6 +424,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
                                 name: 1,
                                 email: 1,
                                 mobile: 1,
+                                companyId: 1,
                             },
                         },
                     ],
@@ -437,6 +432,11 @@ export const getTaskDetails = async (req: Request, res: Response) => {
                 },
             },
             { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+            {
+                $match: {
+                    "guard.companyId": new mongoose.Types.ObjectId(companyId),
+                },
+            },
 
             // Lookup scheduled task documents
             {
@@ -652,6 +652,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                     description: 1,
                     startDate: 1,
                     endDate: 1,
+                    status: 1,
                     guard: 1,
                     task: 1,
                     scheduledTaskDocuments: 1,
@@ -690,11 +691,10 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 };
 
 // Update task status
-
 export const updateTaskStatus = async (req: Request, res: Response) => {
     try {
         const { _id: userId } = req.user as UserPayload;
-        const { taskId, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
+        const { taskId, type, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
 
         const task = await ScheduledTask.findOne({
             _id: taskId,
@@ -709,23 +709,30 @@ export const updateTaskStatus = async (req: Request, res: Response) => {
                 StatusCodes.NOT_FOUND
             );
         }
-        task.status = status;
-        task.note = note;
-        await task.save();
-        // Remove documents if provided
-        if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
-            await uploadHelper.removeDocuments(scheduleremoveDocument, userId.toString(), UserDocumentType.SCHEDULED_TASK);
+
+        if (type === 1) {
+            task.status = status;
+        } else if (type === 2) {
+            task.note = note;
+            
+            // Remove documents if provided
+            if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
+                await uploadHelper.removeDocuments(scheduleremoveDocument, userId.toString(), UserDocumentType.SCHEDULED_TASK);
+            }
+
+            // Handle document upload if present
+            if (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) {
+                await uploadHelper.createDocuments(
+                    scheduleDocument,
+                    userId,
+                    UserDocumentType.SCHEDULED_TASK,
+                    taskId
+                );
+            }
         }
 
-        // Handle document upload if present
-        if (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) {
-            await uploadHelper.createDocuments(
-                scheduleDocument,
-                userId,
-                UserDocumentType.SCHEDULED_TASK,
-                taskId
-            );
-        }
+        await task.save();
+        
         return prepareSuccessResponse(
             StatusCodes.OK,
             req,

@@ -107,29 +107,21 @@ async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, fie
         isDeleted: 0,
         isCancel: 1,
     }).lean();
-    let guardDateConditions:any = [];
-    if(field === "senderId"){
-    guardDateConditions = activeSchedules
-        .filter((s) => s.guardId && s.fromDate && s.toDate)
-        .map((s) => ({
-            createdAt: {
-                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
-                $lte: moment(s.toDate).endOf("day").utc().toDate(),
-            },
-        }));
-    }else{
-     guardDateConditions = activeSchedules
-        .filter((s) => s.guardId && s.fromDate && s.toDate)
-        .map((s) => ({
-            [field]: s.guardId,
-            createdAt: {
-                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
-                $lte: moment(s.toDate).endOf("day").utc().toDate(),
-            },
-        }));
-    }
 
-    return guardDateConditions;
+    return activeSchedules
+    .filter(s => s.guardId && s.fromDate && s.toDate)
+    .map(s => {
+        const dateCondition = {
+            createdAt: {
+                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                $lte: moment(s.toDate).endOf("day").utc().toDate(),
+            }
+        };
+
+        return field === "senderId"
+            ? dateCondition
+            : { [field]: s.guardId, ...dateCondition };
+    });
 }
 
 async function listOfTicket(req: Request, res: Response) {
@@ -426,12 +418,9 @@ async function chatListMessages(req: Request, res: Response) {
 
         if (userType === UserType.SITES) {
             const ticket = await SupportTicket.findOne({ _id: ticketId, userId: userId });
-            if (ticket) {
-                searchQuery.senderId = new mongoose.Types.ObjectId(userId);
-            } else {
-                searchQuery.$or = [...(await getRunningSchedules(userId, "senderId"))];
-            }
+            if (!ticket) searchQuery.$or = [...(await getRunningSchedules(userId, "senderId"))];
         }
+
         const pipeline: PipelineStage[] = [
             {
                 $match: searchQuery,
