@@ -4,6 +4,7 @@ import { Request } from "express";
 import { Role } from "../../../models/roleModel";
 import { User } from "../../../models/userModel";
 import { objectIdValidator } from "../common/commonValidator";
+import { getUserId } from "../../../controllers/role/roleController";
 
 // 🔹 Base Schema
 const baseRoleSchema = (req: Request) =>
@@ -26,7 +27,7 @@ const baseRoleSchema = (req: Request) =>
 // 🔹 Create Role Validator
 const createRoleValidator = (req: Request) =>
   baseRoleSchema(req).superRefine(async (data, ctx) => {
-    const userId = req.user?._id;
+    const { userId } = await getUserId(req);
     const exists = await Role.findOne({
       roleName: { $regex: `^${data.roleName}$`, $options: "i" },
       userId: userId,
