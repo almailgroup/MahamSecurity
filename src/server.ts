@@ -39,7 +39,7 @@ async function initializeSuperAdmin() {
 server.listen(ENV.PORT, () => {
     redisClient.on('connect', () => console.log(AppString.redis_connection_established))
     redisClient.on('error', () => console.error(AppString.failure_redis_connection))
-    // socketConnectionHandler(io)
+    socketConnectionHandler(io)
     import('./db/mongoDbClient')
     console.log(AppString.server_connection_established)
     initializeSuperAdmin()
