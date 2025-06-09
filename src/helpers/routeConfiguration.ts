@@ -161,5 +161,25 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
+    {
+        routeName: "/support-ticket/admin",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/support-ticket/guard",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/support-ticket/site",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/support-ticket",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN]
+    },
 
 ];

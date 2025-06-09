@@ -84,6 +84,7 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
         {
           groupLabel: "",
           menus: [
@@ -107,8 +108,22 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "support-ticket",
+              label: t("general_module.support_ticket"),
+              active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
+              icon: <SettingsIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
       ]
       : []),
+
 
     ...(adminData?.userType === 3 || adminData?.userType === 4
       ? [
@@ -313,8 +328,40 @@ export function useMenuList(pathname: string): Group[] {
 
       ]
       : []),
+      
 
-
+    ...(adminData?.userType === 3 || adminData?.userType === 4
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("general_module.support_ticket"),
+              active: pathname.includes("support-ticket/admin") || pathname.includes("support-ticket/guard") || pathname.includes("support-ticket/chat") || pathname.includes("support-ticket/site"),
+              icon: <SettingsIcon className="size-5" />,
+              submenus: [
+                {
+                  href: "/support-ticket/admin",
+                  label: t("general_module.admin"),
+                  active: pathname.includes("support-ticket/admin"),
+                },
+                {
+                  href: "/support-ticket/guard",
+                  label: t("general_module.guard"),
+                  active: pathname.includes("support-ticket/guard"),
+                },
+                {
+                  href: "/support-ticket/site",
+                  label: t("general_module.site"),
+                  active: pathname.includes("/support-ticket/site")
+                },
+              ],
+            }
+          ]
+        },
+      ]
+      : []),
 
 
 

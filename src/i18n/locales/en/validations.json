@@ -127,5 +127,13 @@
     "permissions": {
       "required": "At least one permission must be selected"
     }
+  },
+  "ticket": {
+    "subject_min": "Subject must be at least 2 characters.",
+    "subject_max": "Subject cannot be more than 100 characters.",
+    "subject_required": "Subject is required.",
+    "msg_min": "Message must be at least 5 characters.",
+    "msg_max": "Message cannot be more than 500 characters.",
+    "msg_required": "Message is required."
   }
 }
