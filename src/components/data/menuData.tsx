@@ -363,6 +363,34 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+      ...(adminData?.userType === 8
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("general_module.support_ticket"),
+              active: pathname.includes("support-ticket/company") || pathname.includes("support-ticket/guards") || pathname.includes("support-ticket/chat"),
+              icon: <SettingsIcon className="size-5" />,
+              submenus: [
+                {
+                  href: "/support-ticket/company",
+                  label: t("general_module.company"),
+                  active: pathname.includes("support-ticket/company"),
+                },
+                {
+                  href: "/support-ticket/guards",
+                  label: t("general_module.guard"),
+                  active: pathname.includes("support-ticket/guards"),
+                },
+              ],
+            }
+          ]
+        },
+      ]
+      : []),
+
 
 
 
