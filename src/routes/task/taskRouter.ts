@@ -35,8 +35,8 @@ const taskRoutesArray: RouteProps[] = [
     },
     {
         method: "put",
-        path: "/guard/update-task-status",
-        handler: taskController.updateTaskStatus,
+        path: "/guard/update-task",
+        handler: taskController.updateTask,
         validation: validation("updateTaskStatusValidator"),
         middleware: [JwtAuth([UserType.GUARD])]
     },

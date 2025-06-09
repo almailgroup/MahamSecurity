@@ -691,7 +691,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 };
 
 // Update task status
-export const updateTaskStatus = async (req: Request, res: Response) => {
+export const updateTask = async (req: Request, res: Response) => {
     try {
         const { _id: userId } = req.user as UserPayload;
         const { taskId, type, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
@@ -883,7 +883,7 @@ export default {
     getTask,
     getTaskDetails,
     getScheduledTask,
-    updateTaskStatus,
+    updateTask,
     deletetask,
     deleteScheduledTask,
 };
