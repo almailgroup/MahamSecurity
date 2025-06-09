@@ -14,29 +14,9 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
             const token = getAccessToken(req);
-            if (!token) return throwError("Access token missing", StatusCodes.UNAUTHORIZED);
+            const lang: any = req.headers.lang;
 
-            let decodedToken: any;
-            try {
-                decodedToken = verifyJwtToken(token);
-            } catch (err: any) {
-                return throwError("Invalid token", StatusCodes.UNAUTHORIZED);
-            }
-
-            const userId = decodedToken.id;
-            if (!userId) return throwError("Invalid token payload", StatusCodes.UNAUTHORIZED);
-
-            // Check token exists in Redis
-            const tokenExists = await checkTokenInRedis(token, userId);
-            if (!tokenExists) return throwError("Token expired or invalidated", StatusCodes.UNAUTHORIZED);
-
-            // Fetch user
-            const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 }).select(
-                "_id name mobile email userType isActive"
-            );
-            if (!user) return throwError(AppString.not_found("User"), StatusCodes.NOT_FOUND);
-            if (user.isActive !== 1)
-                return throwError("Your account is inactive", StatusCodes.FORBIDDEN);
+            const user = await verifyUserFromToken(token);
 
             // Check role permission
             if (allowedRoles.length > 0 && !allowedRoles.includes(user.userType)) {
@@ -48,15 +28,9 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
                 );
             }
 
-            const lang: any = req.headers.lang;
             if (lang) req.i18n.changeLanguage(lang);
-
             // Attach user to request
             req.user = user;
-
-            // Check package if user type requires it
-            if (PACKAGE_CHECK_USER_TYPES.includes(user.userType))
-                await checkCompanyPackage(req, user.userType);
 
             next();
         } catch (error: any) {
@@ -69,6 +43,39 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
         }
     };
 };
+
+export const verifyUserFromToken = async (token: string) => {
+    if (!token) return throwError("Access token missing", StatusCodes.UNAUTHORIZED);
+
+    let decodedToken: any;
+    try {
+        decodedToken = verifyJwtToken(token);
+    } catch (err: any) {
+        return throwError("Invalid token", StatusCodes.UNAUTHORIZED);
+    }
+
+    const userId = decodedToken.id;
+    if (!userId) return throwError("Invalid token payload", StatusCodes.UNAUTHORIZED);
+
+    // Check token exists in Redis
+    const tokenExists = await checkTokenInRedis(token, userId);
+    if (!tokenExists) return throwError("Token expired or invalidated", StatusCodes.UNAUTHORIZED);
+
+    // Fetch user
+    const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 }).select(
+        "_id name mobile email userType isActive"
+    );
+    if (!user) return throwError(AppString.not_found("User"), StatusCodes.NOT_FOUND);
+    if (user.isActive !== 1)
+        return throwError("Your account is inactive", StatusCodes.FORBIDDEN);
+
+
+    // Check package if user type requires it
+    if (PACKAGE_CHECK_USER_TYPES.includes(user.userType))
+        await checkCompanyPackage(user);
+
+    return user;
+}
 
 export function getAccessToken(req: Request): string {
     const authHeader = req.get("Authorization");
