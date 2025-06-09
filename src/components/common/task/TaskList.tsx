@@ -27,10 +27,11 @@ import moment from "moment"
 
 type Props = {};
 
-type guardType = {
+type task = {
     _id: string
     title: string
     isActive: boolean
+    type: number
     startDate?: string | Date;
     endDate?: string | Date;
     guard?: {
@@ -210,7 +211,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     };
 
 
-    const columns: ColumnDef<guardType>[] = [
+    const columns: ColumnDef<task>[] = [
         {
             accessorKey: "id",
             header: t("task.id"),
@@ -219,6 +220,15 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
+        },
+        {
+            accessorKey: "type",
+            header: t("task.type"),
+            cell: ({ row }) => {
+                const type = row.original.type;
+                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                return <div>{typeLabel}</div>;
+            },
         },
         {
             accessorKey: "title",
