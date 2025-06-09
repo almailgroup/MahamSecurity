@@ -132,7 +132,7 @@ export async function supportChatList(params: ChatListPayload) {
     }
 }
 
-export async function closeTicket(id: string) {
+export async function closeTicketApi(id: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.closeTicket}?ticketId=${id}`);
         const responseDataObject: DataResponse = response.data

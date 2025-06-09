@@ -10,10 +10,9 @@ import Image from "next/image"
 import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react"
 import { useMutation, useQuery, useQueryClient } from "react-query"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { getSupportTicketMessages, getSupportTicketData, closeSupportTicket, sendMessages } from "@/actions/authAction"
 import Swal from "sweetalert2";
 import moment from "moment";
-import ImagePreviewModal from "../../common/ImagePreviewModal"
+import ImagePreviewModal from "../../ImagePreviewModal"
 import IconPdf from "@/components/icons/IconPdf"
 import { SocketContext } from "@/context/SocketProvider"
 import EmojiPicker from 'emoji-picker-react'
@@ -21,7 +20,8 @@ import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import permissionProvider from "@/context/PermissionProvider"
 import { toast } from "react-toastify"
-import SwiperSupportImagePreviewModal from "../../common/SwiperSupportImagePreviewModal";
+import SwiperSupportImagePreviewModal from "../../SwiperImagePreviewModal";
+import { closeTicketApi, sendMessage, supportChatList, ticketDetails, TicketDetailsPayload } from "@/actions/supportTicketAction"
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -116,11 +116,11 @@ const generateVideoThumbnail = (file: File): Promise<string> => {
 
 export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCompoProps) {
     const route = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
+    const pathname: any = usePathname();
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
+    const ticketId: any = searchParams.get("id")
     const [loading, setLoading] = useState(false);
     const queryClient = useQueryClient();
-    const ticketId: any = searchParams.get("id");
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [message, setMessage] = useState("");
@@ -309,7 +309,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const { data: userData } = useQuery(
         queryKey,
         async () => {
-            const response = await getSupportTicketData(ticketId);
+            const response = await ticketDetails(ticketId);
             return response?.data;
         },
         {
@@ -317,6 +317,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             refetchOnWindowFocus: false,
         }
     );
+
+    console.log(userData, "userData");
+
 
     useEffect(() => {
         if (userData?._id) {
@@ -371,39 +374,44 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     }, [connected, chatClient, ticketId])
 
-    const { mutateAsync: changeStatus } = useMutation(
-        async (ticketId: string) => {
-            return await closeSupportTicket(ticketId);
-        },
-        {
-            onSuccess: (res: any) => {
-                //   refetch();
-            },
-            onError: (error: any) => { },
-        }
-    );
-
-    const handleChangeStatus = async (data: any) => {
+    const handleChangeStatus = async (data: TicketDetailsPayload) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
-            text: "You want to close this ticket?",
+            text: `You want to close this ticket?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
             confirmButtonText: "Yes",
+            cancelButtonText: "Cancel",
             showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await closeTicketApi(data?._id);
+                    if (response.status == 2) {
+                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        return false;
+                    } else {
+                        Swal.fire(
+                            "Success",
+                            `Ticket closed successfully`,
+                            "success"
+                        );
+                        return true;
+                    }
+                } catch (error: any) {
+                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
         });
+
         if (confirmed.isConfirmed) {
-            try {
-                await changeStatus(data);
-                closeTicket(data)
-                return Swal.fire("Success", "Ticket closed successfully", "success");
-            } catch (error: any) {
-                Swal.fire("Error", error.message || "Failed to update status", "error");
-            }
+            // refetch();
         }
     };
+
 
     useEffect(() => {
         if (userData?._id) {
@@ -416,12 +424,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const { isLoading } = useQuery(
         queryKeyMsg,
         async () => {
-            const response = await getSupportTicketMessages({
-                params: {
-                    ticketId: ticketId,
-                    page: page,
-                    limit: 50
-                },
+            const response = await supportChatList({
+                ticketId: ticketId,
+                page: page,
+                limit: 50
             });
 
             // Update hasMore based on response
@@ -430,7 +436,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             }
             setMessages((prev: any) => {
                 const newMessages = [...prev]
-                response.data.forEach((message: any) => {
+                response?.data?.forEach((message: any) => {
                     if (!newMessages.some((m) => m._id == message._id)) {
                         newMessages.push(message)
                     }
@@ -514,7 +520,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     const { mutateAsync: sendMessageMutation } = useMutation(
         async (payload: SendMessagePayload) => {
-            return await sendMessages(payload);
+            return await sendMessage(payload);
         },
         {
             onSuccess: (res: any) => {
@@ -541,20 +547,20 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             setLoading(true)
             let uploadedFileNames: string[] = []
 
-            if (selectedFiles.length > 0) {
-                const filesToUpload = selectedFiles.map(fp => fp.file)
-                try {
-                    uploadedFileNames = await uploadMultipleFiles(filesToUpload, 'support')
+            // if (selectedFiles.length > 0) {
+            //     const filesToUpload = selectedFiles.map(fp => fp.file)
+            //     try {
+            //         uploadedFileNames = await uploadMultipleFiles(filesToUpload, 'support')
 
-                    if (!uploadedFileNames || uploadedFileNames.length === 0) {
-                        throw new Error('Failed to upload files')
-                    }
-                } catch (error: any) {
-                    console.error('Upload error:', error)
-                    Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
-                    return
-                }
-            }
+            //         if (!uploadedFileNames || uploadedFileNames.length === 0) {
+            //             throw new Error('Failed to upload files')
+            //         }
+            //     } catch (error: any) {
+            //         console.error('Upload error:', error)
+            //         Swal.fire('Error', `Failed to upload files: ${error.message}`, 'error')
+            //         return
+            //     }
+            // }
 
             // Determine message type based on files
             let msgType = 1 // Default to text
@@ -666,9 +672,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 <div className="flex gap-3">
                     <div className="w-10 h-10 rounded-full overflow-hidden">
                         <Avatar className="w-10 h-10 rounded-[14px] mx-auto mb-5">
-                            {userData?.profileImage && userData?.profileImage !== "null" ? (
+                            {userData?.userData?.profileImage && userData?.userData?.profileImage !== "null" ? (
                                 <Image
-                                    src={`${BASE_PATH}/${userData.profileImage}`}
+                                    src={`${BASE_PATH}/${userData?.userData?.profileImage}`}
                                     alt="Profile"
                                     width={112}
                                     height={112}
@@ -676,13 +682,13 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 />
                             ) : (
                                 <AvatarFallback className="bg-primary text-white">
-                                    {`${userData?.firstName?.charAt(0) ?? ""}${userData?.lastName?.charAt(0) ?? ""}`.toUpperCase()}
+                                    {`${userData?.userData?.name?.charAt(0) ?? ""}`.toUpperCase()}
                                 </AvatarFallback>
                             )}
                         </Avatar>
                     </div>
                     <div className="flex flex-col">
-                        <H6>{userData?.name ?? "-"}</H6>
+                        <H6>{userData?.userData?.name ?? "-"}</H6>
                         <p className="text-secondary/70 text-sm">Subject : {userData?.subject ?? "-"}</p>
                     </div>
                 </div>
@@ -1079,12 +1085,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 imagePreview={imagePreviewLink}
             /> */}
 
-            <SwiperSupportImagePreviewModal
+            {/* <SwiperSupportImagePreviewModal
                 modalOpen={previewModalOpen}
                 modelClose={handleImageModalClose}
                 mediaItems={mediaItems}
                 initialIndex={initialIndex}
-            />
+            /> */}
         </Card>
     )
 }

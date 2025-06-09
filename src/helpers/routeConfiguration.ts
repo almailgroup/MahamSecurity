@@ -199,5 +199,10 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.SITES]
     },
-
+    // coomon chat page
+    {
+        routeName: "/support-ticket/chat",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
 ];

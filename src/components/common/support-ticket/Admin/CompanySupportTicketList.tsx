@@ -64,7 +64,7 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
     }
 
     const handleMessageData = (data: TicketDetailsPayload) => {
-        router.push(`chat?id=${data?._id}`);
+        router.push(`support-ticket/chat?id=${data?.ticketId}`);
     }
 
     // Define table columns
