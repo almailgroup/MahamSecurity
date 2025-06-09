@@ -20,8 +20,8 @@ const baseRoleSchema = (req: Request) =>
             message: req.t("role.permissionIds_invalid"),
           })
       )
-      .min(1, req.t("role.permissionIds_required"))
-      .optional(),
+      .min(1, req.t("role.permissionIds_required")) // required & must have at least 1
+      .optional()
   });
 
 // 🔹 Create Role Validator
@@ -29,7 +29,7 @@ const createRoleValidator = (req: Request) =>
   baseRoleSchema(req).superRefine(async (data, ctx) => {
     const { userId } = await getUserId(req);
     const exists = await Role.findOne({
-      roleName: { $regex: `^${data.roleName}$`, $options: "i" },
+      roleName: data.roleName.trim(),
       userId: userId,
       isDeleted: 0,
     });
@@ -50,10 +50,26 @@ const updateRoleValidator = (req: Request) =>
       roleId: objectIdValidator(req, "roleId"),
     })
     .superRefine(async (data, ctx) => {
+      const { userId } = await getUserId(req);
+
+      const isAvailable = await Role.findOne({
+        _id: data.roleId,
+        userId,
+        isDeleted: 0,
+        status: 1,
+      });
+      if (!isAvailable) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("role.role_not_found"),
+          path: ["roleId"],
+        });
+        return;
+      }
       // If roleName is being updated, check for duplicates
       if (data.roleName) {
         const exists = await Role.findOne({
-          roleName: { $regex: `^${data.roleName}$`, $options: "i" },
+          roleName: data.roleName.trim(),
           _id: { $ne: data.roleId }, // Exclude current role
           isDeleted: 0,
         });

@@ -192,17 +192,8 @@ async function getRoleDetail(req: Request, res: Response) {
 async function editRole(req: Request, res: Response) {
   try {
     const { roleId, roleName, permissionIds } = req.body;
-    const { userId, expectedPermissionType } = await getUserId(req);
+    const { expectedPermissionType } = await getUserId(req);
 
-    const isAvailable = await Role.findOne({
-      _id: roleId,
-      userId,
-      isDeleted: 0,
-      status: 1,
-    });
-    if (!isAvailable) {
-      return throwError("role.role_not_found", StatusCodes.NOT_FOUND);
-    }
     // validate permissionIds
     if (permissionIds && permissionIds.length > 0) {
       const permissions = await Permission.find({

@@ -474,7 +474,10 @@
 
     "roleId_required": "Role id is required.",
     "roleId_string": "Role Id must be a string.",
-    "roleId_invalid": "Role Id must be a valid string."
+    "roleId_invalid": "Role Id must be a valid string.",
+
+    "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
+    "permissionIds_required": "Permission id is required"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
@@ -885,7 +888,7 @@
     "id_required": "Id is required.",
     "id_invalid":"Id must be a string.",
     "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
-    "permissionIds_required": "At least one permission is required!",
+    "permissionIds_required": "Permission id is required",
     "role_name_already_exists": "A role with this name already exists.",
     "role_add": "Adding new role",
     "role_add_success": "Role '{roleName}' added successfully.",
