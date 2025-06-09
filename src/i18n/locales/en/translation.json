@@ -892,6 +892,7 @@
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",
     "COMPANY_Data_fetched_successfully":"Company Dashboard data fetched successfully",
-    "SITE_Data_fetched_successfully":"Site Dashboard data fetched successfully"
+    "SITE_Data_fetched_successfully":"Site Dashboard data fetched successfully",
+    "Dashboard_Data_fetched_successfully":"Dashboard data fetched successfully"
   }
 }

@@ -87,14 +87,14 @@ export const getDashboard = async (req: Request, res: Response) => {
           totalGuard: totalGuards,
           todayGuard: todayGuards,
         },
-        visitors: {
-          totalVisitors,
-          todayVisitors,
-        },
-        task: {
-          totalTasks,
-          todayTasks,
-        },
+        // visitors: {
+        //   totalVisitors,
+        //   todayVisitors,
+        // },
+        // task: {
+        //   totalTasks,
+        //   todayTasks,
+        // },
       };
     }
     else if (userType === UserType.COMPANY) {
@@ -186,10 +186,10 @@ export const getDashboard = async (req: Request, res: Response) => {
           totalGuard,
           todayGuard,
         },
-        visitors: {
-          totalVisitors,
-          todayVisitors,
-        },
+        // visitors: {
+        //   totalVisitors,
+        //   todayVisitors,
+        // },
         task: {
           totalTasks,
           todayTasks,
@@ -202,13 +202,13 @@ export const getDashboard = async (req: Request, res: Response) => {
     }
 
     // Success messages per user type
-    let successMessage = "Dashboard data fetched successfully";
+    let successMessage = "dashboard.Dashboard_Data_fetched_successfully";
     if (userType === UserType.ADMIN) {
-      successMessage = "Admin Dashboard data fetched successfully";
+      successMessage = "dashboard.Data_fetched_successfully";
     } else if (userType === UserType.COMPANY) {
-      successMessage = "Company Dashboard data fetched successfully";
+      successMessage = "dashboard.COMPANY_Data_fetched_successfully";
     } else if (userType === UserType.SITES) {
-      successMessage = "Site Dashboard data fetched successfully";
+      successMessage = "dashboard.SITES_Data_fetched_successfully";
     }
 
     return await prepareSuccessResponse(
