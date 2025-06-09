@@ -8,7 +8,7 @@ function addClientToUserMap(uId: string, clientId: string) {
         userMap.set(uId, []);
     }
     userMap.get(uId)?.push({ client_id: clientId });
-    // console.log(userMap)
+    console.log(userMap);
 }
 
 function removeClientFromUserMap(uId: string, clientId: string) {
@@ -43,7 +43,7 @@ async function socketProvider(io: Server, client: Socket, userId: string) {
         removeClientFromUserMap(uId, client.id);
     })
 
-    supporChatHandler(io, client)
+    supporChatHandler(uId, io, client)
 }
 
 export { socketProvider, userMap }
