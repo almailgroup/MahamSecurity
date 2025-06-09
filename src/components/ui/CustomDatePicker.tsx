@@ -1,18 +1,19 @@
 "use client"
 
 import { format, parse, isValid } from "date-fns"
-import { Calendar, X } from "lucide-react"
+import { Calendar, X } from 'lucide-react'
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { DayPicker } from "react-day-picker"
 import "react-day-picker/dist/style.css"
 import classNames from "react-day-picker/style.module.css";
+import moment from "moment"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
 type SingleDatePickerProps = {
-    date: Date | undefined
+    date: string | undefined  // Changed from Date | undefined to string | undefined
     onDateChange: (date: Date | undefined) => void
     placeholder?: string
     disabled?: boolean
@@ -37,9 +38,21 @@ export function SingleDatePicker({
     const calendarRef = useRef<any>(null)
     const inputRef = useRef<any>(null)
 
+    // Convert formatted string to Date object for internal use
+    const dateObject = date ? moment(date, "DD-MM-YYYY").toDate() : undefined
+
     useEffect(() => {
         if (date) {
-            setInputValue(format(date, "dd/MM/yyyy"))
+            // Use the formatted string directly if it matches DD-MM-YYYY format
+            if (moment(date, "DD-MM-YYYY", true).isValid()) {
+                setInputValue(date.replace(/-/g, '/')) // Convert DD-MM-YYYY to DD/MM/YYYY for display
+            } else {
+                // Fallback: try to parse and format
+                const parsedDate = moment(date).toDate()
+                if (isValid(parsedDate)) {
+                    setInputValue(format(parsedDate, "dd/MM/yyyy"))
+                }
+            }
         } else {
             setInputValue("")
         }
@@ -57,12 +70,12 @@ export function SingleDatePicker({
             }
         } else if (minDate) {
             setCalendarMonth(minDate)
-        } else if (date) {
-            setCalendarMonth(date)
+        } else if (dateObject) {
+            setCalendarMonth(dateObject)
         } else {
             setCalendarMonth(new Date())
         }
-    }, [minDate, maxDate, date])
+    }, [minDate, maxDate, dateObject])
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
@@ -103,8 +116,8 @@ export function SingleDatePicker({
         setIsEditingInput(false)
 
         // Restore formatted value if input is invalid
-        if (date) {
-            setInputValue(format(date, "dd/MM/yyyy"))
+        if (dateObject) {
+            setInputValue(format(dateObject, "dd/MM/yyyy"))
         }
     }
 
@@ -189,7 +202,7 @@ export function SingleDatePicker({
                     <div className="p-4">
                         <DayPicker
                             mode="single"
-                            selected={date}
+                            selected={dateObject}
                             onSelect={(newDate) => {
                                 if (newDate) {
                                     // Fix: Ensure we preserve the exact date without timezone issues

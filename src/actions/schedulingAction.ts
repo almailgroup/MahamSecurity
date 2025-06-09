@@ -41,8 +41,8 @@ export interface SchedulingPayload {
     guardId: string;
     siteId: string;
     assignedBy: string;
-    fromDate: string;
-    toDate: string;
+    fromDate: string | Date;
+    toDate: string | Date;
     isCancel: number;
     isDeleted: number;
     instructions: string[];
