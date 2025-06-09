@@ -50,11 +50,11 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
 };
 
 // Authenticated version
-export const checkCompanyPackage = async (req: Request, userType: UserType) => {
-  if (!PACKAGE_CHECK_USER_TYPES.includes(userType)) return;
+export const checkCompanyPackage = async (requestUser: any) => {
+  if (!PACKAGE_CHECK_USER_TYPES.includes(requestUser.userType)) return;
 
   const user = await User.findOne({
-    _id: req.user._id,
+    _id: requestUser._id,
     isActive: 1,
     isDeleted: 0,
   });

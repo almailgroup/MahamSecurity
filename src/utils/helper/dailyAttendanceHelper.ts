@@ -85,6 +85,7 @@ export const updateDailyAttendanceForSchedule = async (
                     : DailyAttendanceStatus.SCHEDULED,
                 type: DailyAttendanceType.MANUAL,
                 scheduleId: scheduleId,
+                autoAttendanceStatus : DailyAttendanceStatus.SCHEDULED,
             },
         }
     );
