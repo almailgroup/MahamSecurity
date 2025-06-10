@@ -26,6 +26,7 @@ import fs from "fs";
 import { Guard } from "../../models/guardModel";
 import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
+import { toWords } from 'number-to-words';
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -330,6 +331,7 @@ const getMonthlyAttendanceSummaryData = async (
                     _id: 1,
                     address: 1,
                     companyName: 1,
+                    logo: 1
                   }
                 }
               ],
@@ -1116,7 +1118,8 @@ const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails:
       companyDetails: companyDetails ? {
         _id: companyDetails._id,
         companyName: companyDetails.companyName,
-        address: companyDetails.address
+        address: companyDetails.address,
+        logo: companyDetails.logo
       } : null
     } : null,
     payrollSetting: {
@@ -1378,7 +1381,6 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
     const guardId = req.query.guardId as string;
-
     const salary = await Salary.findOne({
       guard: guardId,
       company: companyId,
@@ -1438,8 +1440,13 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     result.salaryStatus = null;
     result.bonus = 0;
     result.notes = "";
-    console.log(result);
-    console.log(result.company.companyDetails.address);
+    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
+    result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0))
+    const logoPath = result.company.companyDetails.logo
+      ? path.join(__dirname, `../../../uploads/${result.company.companyDetails.logo}`)
+      : null;
+
+    result.cmpLogo = logoPath ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString('base64')}` : null;
 
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");

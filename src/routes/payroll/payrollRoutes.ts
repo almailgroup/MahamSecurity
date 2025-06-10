@@ -24,6 +24,12 @@ const payrollRoutes = [
     path: "/",
     handler: payrollController.getSalaryList,
     middleware: [JwtAuth([UserType.GUARD])],
+  },
+  {
+    method: "get",
+    path: "/download-salary-slip",
+    handler: payrollController.downloadSalaryslip,
+    middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR,UserType.GUARD])],
   }
 ];
 

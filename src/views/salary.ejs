@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Payslip</title>
+    <!--[if mso]>
+      <noscript>
+        <xml>
+          <o:OfficeDocumentSettings>
+            <o:PixelsPerInch>96</o:PixelsPerInch>
+          </o:OfficeDocumentSettings>
+        </xml>
+      </noscript>
+    <![endif]-->
+  </head>
+
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      background-color: #f8f9fa;
+    "
+  >
+    <table
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="background-color: #f8f9fa; padding: 20px"
+    >
+      <tr>
+        <td align="center" style="position: relative">
+          <!-- Main Container -->
+          <table
+            width="900"
+            cellpadding="0"
+            cellspacing="0"
+            style="
+              background-color: #ffffff;
+              border: 1px solid #e9ecef;
+              border-radius: 8px;
+              position: relative;
+            "
+          >
+            <!-- Watermark -->
+            <tr>
+              <td>
+                <div
+                  style="
+                    position: absolute;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%) rotate(-45deg);
+                    opacity: 0.1;
+                    font-size: 36px;
+                    font-weight: bold;
+                    color: #6c757d;
+                    z-index: 1;
+                    pointer-events: none;
+                  "
+                >
+                <% if (cmpLogo) { %>
+                  <img src="<%= cmpLogo %>" alt="Company Logo" style="width: 300px;">
+                <% } %>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Content -->
+            <tr>
+              <td style="padding: 30px; position: relative; z-index: 2">
+                <!-- Header -->
+                <table width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td width="80%" style="vertical-align: top"> 
+                      <h2
+                        style="
+                          margin: 0;
+                          font-size: 18px;
+                          font-weight: 600;
+                          color: #212529;
+                        "
+                      >
+                        PAYSLIP <%= salaryMonth || '' %> <%= salaryYear || '' %>
+                      </h2>
+                      <p
+                        style="
+                          margin: 8px 0 4px;
+                          font-size: 14px;
+                          color: #6c757d;
+                        "
+                      >
+                        <%= company?.companyDetails?.companyName || '' %>
+                      </p>
+                      <p style="margin: 4px 0; font-size: 14px; color: #6c757d">
+                        <%= company?.companyDetails?.address?.fullAddress || ''
+                        %>,<%= company?.companyDetails?.address?.city || ''
+                        %><br />
+                        <%= company?.companyDetails?.address?.state + ',' || ''
+                        %> <%= company?.companyDetails?.address?.zipCode || ''
+                        %>.
+                      </p>
+                    </td>
+                    <td
+                      width="20%"
+                      style="text-align: right; vertical-align: top"
+                    >
+                      <div
+                        style="
+                          border-radius: 4px;
+                          margin-left: auto;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          font-size: 12px;
+                          color: #6c757d;
+                        "
+                      >
+                      <% if (cmpLogo) { %>
+                        <img src="<%= cmpLogo %>" alt="Company Logo" style="width: 150px;">
+                      <% } %>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Employee Name -->
+                <p
+                  style="
+                    margin: 24px 0 8px;
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: #212529;
+                  "
+                >
+                  <%= guard?.name || '' %>
+                </p>
+
+                <!-- Employee Details -->
+                <table
+                  width="100%"
+                  cellpadding="8"
+                  cellspacing="0"
+                  style="border-top: 1px solid #6c757d; margin: 16px 0"
+                >
+                  <tr>
+                    <td
+                      width="25%"
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                      "
+                    >
+                      <strong style="font-size: 14px; color: #212529"
+                        >EMP NUMBER:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"></span>
+                        <%= guard?._id || 'N/A' %></span
+                      >
+                    </td>
+                    <td
+                      width="25%"
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                      "
+                    >
+                      <strong style="font-size: 14px; color: #212529"
+                        >Date Joined:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"
+                        ><%= guardJoinDate || 'N/A' %></span
+                      >
+                    </td>
+                    <td
+                      width="25%"
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                      "
+                    >
+                    <strong style="font-size: 14px; color: #212529"
+                    >Job Title:</strong
+                  ><br />
+                  <span style="font-size: 14px; color: #212529"
+                    >Security Guard</span
+                  >
+                    </td>
+                    <td
+                      width="25%"
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                      "
+                    >
+                    <strong style="font-size: 14px; color: #212529"
+                    >Guard Type:</strong
+                  ><br />
+                  <span style="font-size: 14px; color: #212529"
+                    ><%= guard.guardDetails?.guardType?.title || 'N/A' %></span
+                  >
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                    style="
+                      border-bottom: 1px solid #e9ecef;
+                      vertical-align: top;
+                      padding-top: 12px;
+                    "
+                  >
+                    <strong style="font-size: 14px; color: #212529"
+                      >Email:</strong
+                    ><br />
+                    <span style="font-size: 14px; color: #212529"
+                      ><%= guard.email || 'N/A' %></span
+                    >
+                  </td>
+                    <td
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                        padding-top: 12px;
+                      "
+                    >
+                      <strong style="font-size: 14px; color: #212529"
+                        >Mobile Number:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"
+                        ><%= guard.mobile || 'N/A' %></span
+                      >
+                    </td>
+                    <td
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                        padding-top: 12px;
+                      "
+                    >
+                      <strong style="font-size: 14px; color: #212529"
+                        >Account Holder:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"
+                        ><%= payrollSetting?.bankDetails?.accountHolderName || 'N/A' %></span
+                      >
+                    </td>
+                    <td
+                      style="
+                        border-bottom: 1px solid #e9ecef;
+                        vertical-align: top;
+                        padding-top: 12px;
+                      "
+                    >
+                      <strong style="font-size: 14px; color: #212529"
+                        >Bank Name:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"
+                        ><%= payrollSetting?.bankDetails?.bankName || 'N/A' %></span
+                      >
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="vertical-align: top; padding-top: 12px">
+                      <strong style="font-size: 14px; color: #212529"
+                        >Bank Swift Code:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"
+                        ><%= payrollSetting?.bankDetails?.swiftCode || 'N/A' %></span
+                      >
+                    </td>
+                    <td style="vertical-align: top; padding-top: 12px">
+                      <strong style="font-size: 14px; color: #212529"
+                        >Account No:</strong
+                      ><br />
+                      <span style="font-size: 14px; color: #212529"
+                        ><%= payrollSetting?.bankDetails?.accountNumber || 'N/A' %></span
+                      >
+                    </td>
+                    <td colspan="2"></td>
+                  </tr>
+                </table>
+
+                <!-- Salary Details Header -->
+                <h3
+                  style="
+                    margin: 24px 0 16px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: #212529;
+                    border-top: 1px solid #6c757d;
+                    padding-top: 16px;
+                  "
+                >
+                  SALARY DETAILS
+                </h3>
+
+                <!-- Working Days Info -->
+                <table
+                  width="100%"
+                  cellpadding="8"
+                  cellspacing="0"
+                  style="border-top: 1px solid #6c757d; margin-bottom: 16px"
+                >
+                  <tr>
+                    <td width="25%" style="text-align: center">
+                      <p style="margin: 0; font-size: 12px; color: #6c757d">
+                        Actual Payable Days
+                      </p>
+                      <p
+                        style="
+                          margin: 4px 0 0;
+                          font-size: 16px;
+                          font-weight: 500;
+                          color: #212529;
+                        "
+                      >
+                      <%= summary?.totalPresentDays || '0' %>
+                      </p>
+                    </td>
+                    <td width="25%" style="text-align: center">
+                      <p style="margin: 0; font-size: 12px; color: #6c757d">
+                        Total Working Days
+                      </p>
+                      <p
+                        style="
+                          margin: 4px 0 0;
+                          font-size: 16px;
+                          font-weight: 500;
+                          color: #212529;
+                        "
+                      >
+                      <%= summary?.totalWorkingDays || '0' %>
+                      </p>
+                    </td>
+                    <td width="25%" style="text-align: center">
+                      <p style="margin: 0; font-size: 12px; color: #6c757d">
+                        Loss of Pay Days
+                      </p>
+                      <p
+                        style="
+                          margin: 4px 0 0;
+                          font-size: 16px;
+                          font-weight: 500;
+                          color: #212529;
+                        "
+                      >
+                      <%= summary?.totalLeaves || '0' %>
+                      </p>
+                    </td>
+                    <td width="25%" style="text-align: center">
+                      <p style="margin: 0; font-size: 12px; color: #6c757d">
+                        Holidays
+                      </p>
+                      <p
+                        style="
+                          margin: 4px 0 0;
+                          font-size: 16px;
+                          font-weight: 500;
+                          color: #212529;
+                        "
+                      >
+                      <%= summary?.totalHolidays || '0' %>
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Earnings -->
+                <h3
+                  style="
+                    margin: 16px 0 8px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: #212529;
+                  "
+                >
+                  EARNINGS
+                </h3>
+
+                <table
+                  width="50%"
+                  cellpadding="4"
+                  cellspacing="0"
+                  style="margin-left: auto"
+                >
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                      Basic Wage:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                        $<%= payrollSetting?.basicWage || '0' %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                        Gross Wage:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                        $<%= payrollSetting?.grossWage || '0' %>
+                </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                        Net Wage:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                        $<%= payrollSetting?.netWage || '0' %>
+                </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                        Present Days Wage:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                    $<%= payrollSummary?.presentDaysWage || '0' %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                        Overtime Amount:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                    $<%= payrollSummary?.overTimeAmount || '0' %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                        Bonus:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                    $<%= payrollSummary?.bonus || '0' %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 14px; color: #212529; padding: 2px 0">
+                        Unpaid Leave Cut:
+                    </td>
+                    <td
+                      style="
+                        font-size: 14px;
+                        color: #212529;
+                        text-align: right;
+                        padding: 2px 0;
+                      "
+                    >
+                    $<%= payrollSummary?.unpaidLeaveCut || '0' %>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Payable Salary -->
+                <table
+                  width="100%"
+                  cellpadding="8"
+                  cellspacing="0"
+                  style="
+                    background-color: #f8f9fa;
+                    margin: 16px 0;
+                    border-radius: 4px;
+                  "
+                >
+                  <tr>
+                    <td width="50%"></td>
+                    <td width="50%">
+                      <table width="100%" cellpadding="4" cellspacing="0">
+                        <tr>
+                          <td
+                            style="
+                              font-size: 14px;
+                              font-weight: 600;
+                              color: #212529;
+                            "
+                          >
+                            Payable Salary:
+                          </td>
+                          <td
+                            style="
+                              font-size: 14px;
+                              font-weight: 600;
+                              color: #212529;
+                              text-align: right;
+                            "
+                          >
+                          $<%= payrollSummary?.netSalary || '0' %>
+                        </td>
+                        </tr>
+                        <tr>
+                          <td
+                            style="
+                              font-size: 14px;
+                              font-weight: 600;
+                              color: #212529;
+                            "
+                          >
+                            Salary in Words:
+                          </td>
+                          <td
+                            style="
+                              font-size: 12px;
+                              font-style: italic;
+                              color: #212529;
+                              text-align: right;
+                            "
+                          >
+                          <%= salaryInWord %>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Notes -->
+                <p style="margin: 16px 0 8px; font-size: 14px; color: #212529">
+                  <strong>**Note :</strong>
+                  <em
+                    >All amounts displayed in this payslip are in
+                    <strong>USD ($)</strong></em
+                  >
+                </p>
+                <p
+                  style="
+                    margin: 8px 0 0;
+                    font-size: 11px;
+                    font-style: italic;
+                    color: #212529;
+                  "
+                >
+                  *This is computer generated statement, does not require
+                  signature.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
