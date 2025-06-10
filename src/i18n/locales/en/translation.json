@@ -575,7 +575,9 @@
     "start_date_cannot_be_past": "Start date cannot be in the past",
     "end_date_required": "End date is required",
     "end_date_cannot_be_past": "End date cannot be in the past",
-    "end_date_must_be_after_start_date": "End date must be after start date"
+    "end_date_must_be_after_start_date": "End date must be after start date",
+    "document_size_exceeded": "Each document must be smaller than {size}",
+    "total_documents_size_exceeded": "Documents size must be smaller than 5MB"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",

@@ -1436,7 +1436,41 @@ export const taskAddValidationSchema = (t: any) =>
       .trim()
       .min(1, t("task.description_required")),
 
-    taskDocument: z.array(z.any()).optional(),
+    // taskDocument: z.array(z.any()).optional(),
+    taskDocument: z.array(
+      z.any().refine((file) => {
+        // If no file is provided, it's valid (since it's optional)
+        if (!file) return true;
+        
+        // For browser File objects
+        if (file instanceof File) {
+          return file.size <= 5 * 1024 * 1024; // 5MB in bytes
+        }
+        
+        // For other file representations (e.g., from Node.js)
+        if (file.size) {
+          return file.size <= 5 * 1024 * 1024;
+        }
+        
+        // If we can't determine size, assume invalid
+        return false;
+      }, {
+        message: t("task.document_size_exceeded", { size: "5MB" })
+      })
+    )
+    .optional()
+    .refine((files) => {
+      // Optional: Add validation for total size if multiple files are allowed
+      if (!files) return true;
+      const totalSize = files.reduce((sum, file) => {
+        if (file instanceof File) return sum + file.size;
+        if (file.size) return sum + file.size;
+        return sum;
+      }, 0);
+      return totalSize <= 5 * 1024 * 1024;
+    }, {
+      message: t("task.total_documents_size_exceeded", { size: "5MB" })
+    }),
   }).refine((data) => {
     if (data.startDate && data.endDate) {
       const startDate = new Date(data.startDate);

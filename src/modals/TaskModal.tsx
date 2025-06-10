@@ -603,6 +603,7 @@ const TaskModal: FC<Props> = ({
                                                     multiple
                                                     onChange={handleFileChange}
                                                 />
+                                                <ErrorMessage name="taskDocument" component="span" className="block mt-1 pt-1  text-red-500 text-sm" />
 
                                                 <div className="flex flex-wrap mt-2 gap-2">
                                                     {(formik.values.taskDocument || []).map((file: any, idx: any) => (
