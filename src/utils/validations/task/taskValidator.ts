@@ -27,7 +27,14 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                     invalid_type_error: req.t("validation.title_string"),
                 })
                 .min(2, req.t("validation.title_min"))
-                .max(50, req.t("validation.title_max"))
+                .max(55, req.t("validation.title_max"))
+                .transform((val) => val.trim()),
+            description: z
+                .string({
+                    required_error: req.t("task.description_required"),
+                    invalid_type_error: req.t("task.description_string"),
+                })
+                .min(2, req.t("task.description_min_length"))
                 .transform((val) => val.trim()),
             startDate: dateStringOrDate.optional().refine(
                 (date) => {

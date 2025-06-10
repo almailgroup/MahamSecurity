@@ -84,12 +84,72 @@ const getMonthlyAttendanceSummaryData = async (
             },
           },
           {
+            $lookup: {
+              from: "guards",
+              let: { userId: "$_id" },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $eq: ["$user", "$$userId"] }
+                      ]
+                    }
+                  }
+                },
+                {
+                  $lookup: {
+                    from: "guardtypes",
+                    localField: "guardType",
+                    foreignField: "_id",
+                    pipeline: [
+                      {
+                        $project: {
+                          _id: 1,
+                          title: 1
+                        }
+                      }
+                    ],
+                    as: "guardType"
+                  }
+                },
+                {
+                  $unwind: {
+                    path: "$guardType",
+                    preserveNullAndEmptyArrays: true
+                  }
+                },
+                {
+                  $project: {
+                    _id: 1,
+                    gender: 1,
+                    dateOfBirth: 1,
+                    height: 1,
+                    weight: 1,
+                    language: 1,
+                    guardType: 1,
+                    joinDate: 1,
+                    notes: 1
+                  }
+                }
+              ],
+              as: "guardDetails"
+            }
+          },
+          {
+            $unwind: {
+              path: "$guardDetails",
+              preserveNullAndEmptyArrays: true
+            }
+          },
+          {
             $project: {
               _id: 1,
               name: 1,
               email: 1,
               mobile: 1,
               countryId: 1,
+              guardDetails: 1
             },
           },
         ],
@@ -234,6 +294,66 @@ const getMonthlyAttendanceSummaryData = async (
         holidays: { $first: "$holidays" },
       },
     },
+
+    // Get company details
+    {
+      $lookup: {
+        from: "users",
+        let: { companyId: new mongoose.Types.ObjectId(companyId) },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$_id", "$$companyId"] },
+                  { $eq: ["$userType", UserType.COMPANY] },
+                  { $eq: ["$isDeleted", 0] },
+                ],
+              },
+            },
+          },
+          {
+            $lookup: {
+              from : "companies",
+              localField: "_id",
+              foreignField: "company",
+              pipeline: [
+                {
+                  $project: {
+                    _id: 1,
+                    address: 1,
+                    companyName: 1,
+                  }
+                }
+              ],
+              as: "companyDetails"
+            }
+          },
+          {
+            $unwind: {
+              path: "$companyDetails",
+              preserveNullAndEmptyArrays: true
+            }
+          },
+          {
+            $project: {
+              _id: 1,
+              name: 1,
+              email: 1,
+              mobile: 1,
+              countryId: 1,
+              address: 1,
+              companyDetails: 1
+            },
+          },
+        ],
+        as: "company",
+      },
+    },
+    { $unwind: {
+      path: "$company",
+      preserveNullAndEmptyArrays: true
+    } },
 
     // Get payroll settings
     {
@@ -845,6 +965,7 @@ const getMonthlyAttendanceSummaryData = async (
     {
       $project: {
         _id: 0,
+        company: 1,
         guard: 1,
         summary: 1,
         payrollSetting: 1,
