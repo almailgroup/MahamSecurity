@@ -48,7 +48,7 @@ const shiftingModelSchema = new Schema<shiftingModelDoc>(
 );
 
 // Add compound index for site-wise unique shift names
-shiftingModelSchema.index({ siteId: 1, shiftName: 1, isDeleted: 1 }, { unique: true });
+shiftingModelSchema.index({ siteId: 1, shiftName: 1 }, { unique: true });
 
 export const Shifting = model<shiftingModelDoc>(
     AppStatic.modelConstants.ShiftingModel,
