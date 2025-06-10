@@ -931,7 +931,9 @@
     "roleId_invalid": "Role ID must be a valid string.",
     "invalid_permission_type": "Cannot assign of the wrong permissions. Admin users can only assign admin permissions, and company users can only assign company permissions.",
     "role_activated_successfully": "Role activated successfully.",
-    "role_deactivated_successfully": "Role deactivated successfully."
+    "role_deactivated_successfully": "Role deactivated successfully.",
+    "role_already_activated": "Role is already activated.",
+    "role_already_deactivated": "Role is already deactivated"
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",

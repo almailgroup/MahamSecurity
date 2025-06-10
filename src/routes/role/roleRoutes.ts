@@ -81,6 +81,12 @@ const roleRoutesArray: RouteProps[] = [
         handler: roleController.deleteSubAdmin,
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR])]
     },
+    {
+        method: "patch",
+        path: "/update-sub-admin-status",
+        handler: roleController.updateSubAdminStatus,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR])] 
+    }
 ];
 
 const router = Router();
