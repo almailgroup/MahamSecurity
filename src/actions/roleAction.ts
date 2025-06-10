@@ -75,7 +75,7 @@ export async function addRole(payload: AddRolePayload) {
 }
 
 export interface EditRolePayload {
-    id: string;
+    roleId: string;
     roleName: string;
     permissionIds: string[];
 }
