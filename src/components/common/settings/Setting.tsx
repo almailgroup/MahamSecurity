@@ -12,8 +12,7 @@ import { UserType } from "@/actions/clientCommon"
 const Setting = ({ t }: { t: (key: string) => string }) => {
     const { admin, permissions } = permissionProvider();
     const { adminData }: AuthStoreProps = authStore();
-    console.log(adminData);
-
+    
     return (
         <Tabs defaultValue="account">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6">
