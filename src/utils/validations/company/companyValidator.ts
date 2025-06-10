@@ -35,7 +35,7 @@ export const companyValidator = (req: Request) =>
         required_error: req.t("validation.password_required"),
       })
         .min(8, req.t("validation.password_min"))
-        .max(128, req.t("validation.password_max"))
+        .max(20, req.t("validation.password_max"))
     ),
 
     mobile: z.string({

@@ -14,6 +14,7 @@ export const holidaySettingValidator = (req: Request) => {
           })
           .min(2, req.t("validation.title_min"))
           .max(255, req.t("validation.title_max"))
+          .transform((val) => val.trim())
       ),
       date: z.preprocess(
         (val) => (val === "" ? undefined : val),
@@ -29,34 +30,22 @@ export const holidaySettingValidator = (req: Request) => {
             message: req.t("validation.date_past_not_allowed"),
           })
       ),
-    })
-  //   .superRefine(async (data, ctx) => {
-  //     const userId = (req.user as any)?._id;
+    });
 
-  //     if (!data.title || !data.date || !userId) return;
-
-  //     const duplicate = await someCheckHolidayTitleExists(
-  //       data.title,
-  //       userId,
-  //       new Date(data.date)
-  //     );
-
-  //     if (duplicate) {
-  //       ctx.addIssue({
-  //         path: ["title"],
-  //         message: req.t("holidaySetting.Holiday_setting_title_exist"),
-  //         code: "custom",
-  //       });
-
-  //       ctx.addIssue({
-  //         path: ["date"],
-  //         message: req.t("holidaySetting.Holiday_setting_date_exist"),
-  //         code: "custom",
-  //       });
-  //     }
-  //   });
-
-  return z.array(singleHolidaySchema);
+  return z.object({
+    holidays: z.array(singleHolidaySchema)
+  }).superRefine((data, ctx) => {
+    if (data.holidays && data.holidays.length > 0) {
+      const firstHoliday = data.holidays[0];
+      if (firstHoliday.title && !/^[a-zA-Z0-9 ]+$/.test(firstHoliday.title)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.title_invalid_chars"),
+          path: ["title"]
+        });
+      }
+    }
+  });
 };
 
 export default {
