@@ -169,7 +169,8 @@
     "expiry_date_required": "Expiry Date is required",
     "package_invalid": "Package is Invalid",
     "expiry_date_invalid": "Expiry Date is Invalid",
-    "expiry_date_future": "Expiry Date must be in the future"
+    "expiry_date_future": "Expiry Date must be in the future",
+    "name_invalid":"Only letters, numbers, and spaces are allowed."
   },
   "guard_type_module": {
     "guard_type": "Guard Type",
@@ -187,7 +188,8 @@
     "guard_type_list_name": "Guard Type List",
     "name_required": "Guard Type is required",
     "name_min": "Guard Type must be at least 2 characters long",
-    "name_max": "Guard Type must be at most 100 characters long"
+    "name_max": "Guard Type must be at most 100 characters long",
+    "name_alpha_only": "Guard Type may only contain letters."
   },
   "guard_module": {
     "id": "Id",
@@ -249,10 +251,12 @@
     "name_required": "Name is required",
     "name_min": "Name must be at least 2 characters long",
     "name_max": "Name must be at most 50 characters long",
+    "name_invalid":"Only letters and spaces are allowed.",
     "email_required": "Email is required",
     "email_invalid": "Email must be a valid email address",
     "password_required": "Password is required",
     "password_min": "Password must be at least 8 characters long",
+    "password_max":"Password must be at most 20 characters long",
     "password_format": "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
     "phone_required": "Phone Number is required",
     "phone_min": "Phone Number must be at least 8 digits",
@@ -286,7 +290,10 @@
     "notes_required": "Notes is required",
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes must be at most 255 characters long",
+    "max_10_images":"You can upload maximum 10 files",
     "coordinates_length": "location must be at least 2 character long",
+    "height_invalid":"Height must be up to 3 digits with 2 decimals",
+    "weight_invalid":"Weight must be up to 3 digits with 2 decimals",
     "height_required": "Height is required",
     "weight_required": "Weight is required"
   },
