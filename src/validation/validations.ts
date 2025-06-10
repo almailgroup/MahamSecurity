@@ -1392,10 +1392,15 @@ export const taskAddValidationSchema = (t: any) =>
     //   .refine((val) => /^[a-f\d]{24}$/i.test(val), {
     //     message: t("task.guard_invalid"),
     //   }),
-    title: z // Fixed typo from "ttile" to "title"
-      .string()
-      .min(1, t("task.title_required"))
-      .max(255, t("task.title_max")),
+
+    title: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("task.title_required"),
+      })
+        .min(2, { message: t("task.title_min") })
+        .max(55, { message: t("task.title_max") })
+    ),
     startDate: z
       .string()
       .min(1, t("task.start_date_required")),
@@ -1424,7 +1429,13 @@ export const taskAddValidationSchema = (t: any) =>
     // type: z.number().optional(),
     // type: z.string().nonempty("Type is required"),
 
-    description: z.string().optional(),
+    // description: z.string().optional(),
+    description: z.string({
+      required_error: t("task.description_required"),
+    })
+      .trim()
+      .min(1, t("task.description_required")),
+
     taskDocument: z.array(z.any()).optional(),
   }).refine((data) => {
     if (data.startDate && data.endDate) {
