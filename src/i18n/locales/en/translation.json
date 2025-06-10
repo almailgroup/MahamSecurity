@@ -513,8 +513,11 @@
     "pf_contribution_must_be_number": "PF contribution must be a number",
     "pf_contribution_must_be_positive": "PF contribution must be a positive value",
     "account_number_required": "Account number is required",
-    "account_number_min": "Account number must be at least 16 characters",
-    "account_number_max": "Account number must not exceed 30 characters",
+    "account_number_min": "Account number must be at least 9 characters",
+    "account_number_max": "Account number must not exceed 18 characters",
+    "account_number_numeric":"Account number must contain only numbers",
+    "account_holder_name_alpha_only":"Account holder name must contain only letters and spaces",
+    "bank_name_alpha_only":"Bank name must contain only letters and spaces",
     "account_holder_name_required": "Account holder name is required",
     "account_holder_name_min": "Account holder name must be at least 2 characters",
     "account_holder_name_max": "Account holder name must not exceed 55 characters",
@@ -522,8 +525,9 @@
     "bank_name_min": "Bank name must be at least 2 characters",
     "bank_name_max": "Bank name must not exceed 55 characters",
     "swift_code_required": "SWIFT code is required",
-    "swift_code_min": "SWIFT code must be at least 16 characters",
-    "swift_code_max": "SWIFT code must not exceed 30 characters"
+    "swift_code_min": "SWIFT code must be at least 8 characters",
+    "swift_code_max": "SWIFT code must not exceed 11 characters",
+    "swift_code_alpha_numeric_only":"SWIFT code must contain only letters and numbers"
   },
   "task": {
     "id": "ID",

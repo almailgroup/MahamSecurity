@@ -636,16 +636,7 @@ export const updateGuardValidationSchema = (t: any) =>
         message: t("guard_module.weight_invalid"),
       }),
 
-    guardDocument: z.array(
-      z.object({
-        name: z.string(),
-        size: z.number(),
-        type: z.string(),
-        path: z.string(),
-        thumbnail: z.string().nullable(),
-      })
-    ).max(10, { message: t("guard_module.max_10_images") })
-      .optional(),
+    guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
   });
 
 
@@ -1296,11 +1287,15 @@ export const payRollValidationSchema = (t: any) => {
       required_error: t("payroll.account_number_required"),
     })
       .trim()
-      .min(16, t("payroll.account_number_min"))
-      .max(30, t("payroll.account_number_max"))
+      .min(9, t("payroll.account_number_min"))
+      .max(18, t("payroll.account_number_max"))
+      .regex(/^[0-9]+$/, {
+        message: t("payroll.account_number_numeric"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.account_number_required"),
       }),
+
 
     accountHolderName: z.string({
       required_error: t("payroll.account_holder_name_required"),
@@ -1308,6 +1303,9 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
+      .regex(/^[A-Za-z\s]+$/, {
+        message: t("payroll.account_holder_name_alpha_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.account_holder_name_required"),
       }),
@@ -1318,6 +1316,9 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.bank_name_min"))
       .max(55, t("payroll.bank_name_max"))
+      .regex(/^[A-Za-z\s]+$/, {
+        message: t("payroll.bank_name_alpha_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.bank_name_required"),
       }),
@@ -1326,8 +1327,11 @@ export const payRollValidationSchema = (t: any) => {
       required_error: t("payroll.swift_code_required"),
     })
       .trim()
-      .min(16, t("payroll.swift_code_min"))
-      .max(30, t("payroll.swift_code_max"))
+      .min(8, t("payroll.swift_code_min"))
+      .max(11, t("payroll.swift_code_max"))
+      .regex(/^[A-Za-z0-9]+$/, {
+        message: t("payroll.swift_code_alpha_numeric_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.swift_code_required"),
       }),
