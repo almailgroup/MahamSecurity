@@ -379,17 +379,17 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 type="text"
                                                 placeholder={t("general_module.enter_zipcode")}
                                                 // inputMode="numeric"
-                                                pattern="\d*"
+                                                pattern="[a-zA-Z0-9]*"
                                                 {...getFieldProps("zipcode")}
                                                 onChange={(e) => {
-                                                const value = e.target.value;
-                                                // Only allow integers (no decimal points)
-                                                if (/^\d*$/.test(value)) {
-                                                    setFieldValue("zipcode", value);
-                                                }
-                                            }}
+                                                    const value = e.target.value;
+                                                    // Only allow alphanumeric characters (letters and numbers, no special characters)
+                                                    if (/^[a-zA-Z0-9]*$/.test(value)) {
+                                                        setFieldValue("zipcode", value);
+                                                    }
+                                                }}
                                             />
-                                            
+
                                             <ErrorMessage
                                                 name="zipcode"
                                                 component="span"
