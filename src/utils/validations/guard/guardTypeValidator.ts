@@ -20,6 +20,7 @@ const guardTypeValidator = (req: Request) =>
       })
       .min(2, req.t("validation.title_min"))
       .max(50, req.t("validation.title_max"))
+      .regex(/^[A-Za-z\s]+$/, req.t("validation.title_alpha_only"))
       .transform((val) => val.trim())
       .superRefine(async (title, ctx) => {
         const companyId = await getCompanyId(req);

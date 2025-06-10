@@ -134,6 +134,7 @@
     "date_of_birth_invalid": "Invalid date format for dateOfBirth",
     "guard_type_id_invalid": "Invalid guard type id.",
     "join_date_invalid": "Invalid date format for joinDate",
+    "title_alpha_only": "Title must contain only alphabetic characters.",
 
     "language_required": "Language is required.",
     "language_string": "Language must be a string.",
