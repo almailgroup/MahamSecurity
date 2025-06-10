@@ -93,7 +93,7 @@ const getMonthlyAttendanceSummaryData = async (
           {
             $lookup: {
               from: "guards",
-              let: { userId: "_id" },
+              let: { userId: "$_id" },
               pipeline: [
                 {
                   $match: {
