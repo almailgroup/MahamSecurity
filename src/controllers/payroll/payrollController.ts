@@ -23,6 +23,9 @@ import puppeteer from "puppeteer";
 import ejs from "ejs";
 import path from "path";
 import fs from "fs";
+import { Guard } from "../../models/guardModel";
+import { Company } from "../../models/companyModel";
+import { User } from "../../models/userModel";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -1018,53 +1021,14 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
 
     if (salary) {
       // Fetch guard details
-      const guardDetails = await findUserByCompany(guardId, companyId, UserType.GUARD);
+      const [guardDetails, guardModelDetails, company, companyDetails] = await Promise.all([
+        findUserByCompany(guardId, companyId, UserType.GUARD),
+        Guard.findOne({ user: guardId }).populate('guardType', 'title'),
+        User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
+        Company.findOne({ company: companyId, isDeleted: 0 }),
+      ]);
 
-      // Format salary data to match the attendance summary structure
-      const formattedResponse = {
-        guard: {
-          _id: salary.guard,
-          name: guardDetails?.name || "",
-          email: guardDetails?.email || "",
-          mobile: guardDetails?.mobile || "",
-          countryId: guardDetails?.countryId || "",
-        },
-        payrollSetting: {
-          _id: salary._id,
-          basicWage: salary.basicWage,
-          grossWage: salary.grossWage,
-          netWage: salary.netWage,
-          hourlyWage: salary.hourlyWage,
-          overTimeWage: salary.overTimeWage,
-          bankDetails: salary.bankDetails,
-        },
-        summary: {
-          totalWorkingDays: salary.totalWorkingDays,
-          totalPresentDays: salary.totalPresentDays,
-          leaves: salary.leaves,
-          totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) +
-            (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
-          totalHolidays: salary.totalHolidays,
-          totalGrossMinutes: salary.totalGrossMinutes,
-          totalEffectiveMinutes: salary.totalEffectiveMinutes,
-          overtimeMinutes: salary.overtimeMinutes,
-        },
-        payrollSummary: {
-          totalWage: salary.grossWage,
-          perDayWage: salary.perDayWage,
-          presentDaysWage: salary.presentDaysWage,
-          overTimeAmount: salary.overtimeAmount,
-          unpaidLeaveCut: salary.leaveDeductions,
-          taxAmount: salary.taxAmount,
-          netSalary: salary.finalSalary,
-        },
-        isSalaryGiven: true,
-        salaryReleasedAt: salary.releasedAt,
-        salaryReleasedBy: salary.releasedBy,
-        salaryStatus: salary.status,
-        bonus: salary.bonus || 0,
-        notes: salary.notes || "",
-      };
+      const formattedResponse = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails);
 
       return prepareSuccessResponse(
         StatusCodes.OK,
@@ -1101,9 +1065,6 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
-    result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
-    result.salaryYear = year;
-    result.salaryStatus = null;
     result.bonus = 0;
     result.notes = "";
 
@@ -1125,6 +1086,76 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     );
   }
 };
+
+const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails: any, company: any, companyDetails: any) => {
+  // Format salary data to match the attendance summary structure
+  return {
+    guard: {
+      _id: salary.guard,
+      name: guardDetails?.name || "",
+      email: guardDetails?.email || "",
+      mobile: guardDetails?.mobile || "",
+      countryId: guardDetails?.countryId || "",
+      guardDetails: guardModelDetails ? {
+        _id: guardModelDetails._id,
+        gender: guardModelDetails.gender,
+        dateOfBirth: guardModelDetails.dateOfBirth,
+        height: guardModelDetails.height,
+        weight: guardModelDetails.weight,
+        language: guardModelDetails.language,
+        guardType: guardModelDetails.guardType,
+        joinDate: guardModelDetails.joinDate,
+        notes: guardModelDetails.notes
+      } : null
+    },
+    company: company ? {
+      _id: company._id,
+      name: company.name,
+      email: company.email,
+      mobile: company.mobile,
+      companyDetails: companyDetails ? {
+        _id: companyDetails._id,
+        companyName: companyDetails.companyName,
+        address: companyDetails.address
+      } : null
+    } : null,
+    payrollSetting: {
+      _id: salary._id,
+      basicWage: salary.basicWage,
+      grossWage: salary.grossWage,
+      netWage: salary.netWage,
+      hourlyWage: salary.hourlyWage,
+      overTimeWage: salary.overTimeWage,
+      bankDetails: salary.bankDetails,
+    },
+    summary: {
+      totalWorkingDays: salary.totalWorkingDays,
+      totalPresentDays: salary.totalPresentDays,
+      leaves: salary.leaves,
+      totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) +
+        (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
+      totalHolidays: salary.totalHolidays,
+      totalGrossMinutes: salary.totalGrossMinutes,
+      totalEffectiveMinutes: salary.totalEffectiveMinutes,
+      overtimeMinutes: salary.overtimeMinutes,
+    },
+    payrollSummary: {
+      totalWage: salary.grossWage,
+      perDayWage: salary.perDayWage,
+      presentDaysWage: salary.presentDaysWage,
+      overTimeAmount: salary.overtimeAmount,
+      unpaidLeaveCut: salary.leaveDeductions,
+      taxAmount: salary.taxAmount,
+      netSalary: salary.finalSalary,
+    },
+    isSalaryGiven: true,
+    salaryReleasedAt: salary.releasedAt,
+    salaryReleasedBy: salary.releasedBy,
+    salaryStatus: salary.status,
+    bonus: salary.bonus || 0,
+    notes: salary.notes || "",
+  };
+}
 
 // Create and release salary from monthly attendance
 const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
@@ -1358,52 +1389,14 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
 
     if (salary) {
       // Fetch guard details
-      const guardDetails = await findUserByCompany(guardId, companyId, UserType.GUARD);
-      // Format salary data to match the attendance summary structure
-      const formattedResponse = {
-        guard: {
-          _id: salary.guard,
-          name: guardDetails?.name || "",
-          email: guardDetails?.email || "",
-          mobile: guardDetails?.mobile || "",
-          countryId: guardDetails?.countryId || "",
-        },
-        payrollSetting: {
-          _id: salary._id,
-          basicWage: salary.basicWage,
-          grossWage: salary.grossWage,
-          netWage: salary.netWage,
-          hourlyWage: salary.hourlyWage,
-          overTimeWage: salary.overTimeWage,
-          bankDetails: salary.bankDetails,
-        },
-        summary: {
-          totalWorkingDays: salary.totalWorkingDays,
-          totalPresentDays: salary.totalPresentDays,
-          leaves: salary.leaves,
-          totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) +
-            (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
-          totalHolidays: salary.totalHolidays,
-          totalGrossMinutes: salary.totalGrossMinutes,
-          totalEffectiveMinutes: salary.totalEffectiveMinutes,
-          overtimeMinutes: salary.overtimeMinutes,
-        },
-        payrollSummary: {
-          totalWage: salary.grossWage,
-          perDayWage: salary.perDayWage,
-          presentDaysWage: salary.presentDaysWage,
-          overTimeAmount: salary.overtimeAmount,
-          unpaidLeaveCut: salary.leaveDeductions,
-          taxAmount: salary.taxAmount,
-          netSalary: salary.finalSalary,
-        },
-        isSalaryGiven: true,
-        salaryReleasedAt: salary.releasedAt,
-        salaryReleasedBy: salary.releasedBy,
-        salaryStatus: salary.status,
-        bonus: salary.bonus || 0,
-        notes: salary.notes || "",
-      };
+      const [guardDetails, guardModelDetails, company, companyDetails] = await Promise.all([
+        findUserByCompany(guardId, companyId, UserType.GUARD),
+        Guard.findOne({ user: guardId }).populate('guardType', 'title'),
+        User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
+        Company.findOne({ company: companyId, isDeleted: 0 }),
+      ]);
+
+      const formattedResponse = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails);
 
       return prepareSuccessResponse(
         StatusCodes.OK,
