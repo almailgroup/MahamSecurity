@@ -95,15 +95,16 @@ export function useMenuList(pathname: string): Group[] {
               icon: <SitesIcon className="size-5" />,
               submenus: [
                 {
-                  href: "/role/list",
-                  label: t("role.role_list"),
-                  active: pathname.includes("role/list"),
-                },
-                {
                   href: "/subadmin/list",
                   label: t("role.admin_list"),
                   active: pathname.includes("subadmin/list"),
                 },
+                {
+                  href: "/role/list",
+                  label: t("role.role_list"),
+                  active: pathname.includes("role/list"),
+                },
+
               ],
             }
           ]
@@ -316,15 +317,16 @@ export function useMenuList(pathname: string): Group[] {
               icon: <SitesIcon className="size-5" />,
               submenus: [
                 {
-                  href: "/role/list",
-                  label: t("role.role_list"),
-                  active: pathname.includes("role/list"),
-                },
-                {
                   href: "/supervisor/list",
                   label: t("role.supervisor_list"),
                   active: pathname.includes("supervisor/list"),
                 },
+                {
+                  href: "/role/list",
+                  label: t("role.role_list"),
+                  active: pathname.includes("role/list"),
+                },
+
 
               ],
             }

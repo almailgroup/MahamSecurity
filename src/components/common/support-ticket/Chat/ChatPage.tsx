@@ -754,14 +754,20 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 </div>
                                             )}
                                             <li>
-                                                <div
+                                                {/* <div
                                                     className={cn(
                                                         "",
                                                         newMessage?.userData?.userType === adminData?.userType ? "text-end" : "text-start"
                                                     )}
+                                                > */}
+                                                <div
+                                                    className={cn(
+                                                        "flex gap-3 items-start",
+                                                        newMessage?.userData?.userType === adminData?.userType ? "flex-row-reverse" : "flex-row"
+                                                    )}
                                                 >
                                                     {/* Profile Image */}
-                                                    {/* <div className="flex-shrink-0">
+                                                    <div className="flex-shrink-0">
                                                         <Avatar className="w-8 h-8">
                                                             {newMessage?.userData?.profileImage && newMessage?.userData?.profileImage !== "null" ? (
                                                                 <Image
@@ -777,9 +783,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                 </AvatarFallback>
                                                             )}
                                                         </Avatar>
-                                                    </div> */}
+                                                    </div>
 
-                                                    <div className="relative">
+                                                    <div className={cn(
+                                                        "relative flex-1",
+                                                        newMessage?.userData?.userType === adminData?.userType ? "text-end" : "text-start"
+                                                    )}>
                                                         {/* ===== MEDIA + TEXT SECTION ===== */}
                                                         {newMessage?.mediaMessage.length > 0 ? (
                                                             <div
