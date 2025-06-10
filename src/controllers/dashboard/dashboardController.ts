@@ -8,7 +8,6 @@ import { Package } from "../../models/packageModel";
 import { Visitor } from "../../models/visitorModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { getCompanyId } from "../../utils/helper/userHelper";
-import mongoose from "mongoose";
 import moment from "moment";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
   
@@ -23,7 +22,7 @@ export const getDashboard = async (req: Request, res: Response) => {
 
     let dashboardData: any = {};
 
-    if (userType === UserType.ADMIN) {
+    if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
       // Total Companies and registered today
       const totalCompanies = await User.countDocuments({
         userType: UserType.COMPANY,
@@ -98,7 +97,7 @@ export const getDashboard = async (req: Request, res: Response) => {
         // },
       };
     }
-    else if (userType === UserType.COMPANY) {
+    else if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
       // Total Sites and today Sites for company
       const totalSites = await User.countDocuments({
         userType: UserType.SITES,
@@ -235,9 +234,9 @@ export const getDashboard = async (req: Request, res: Response) => {
 
     // Success messages per user type
     let successMessage = "dashboard.Dashboard_Data_fetched_successfully";
-    if (userType === UserType.ADMIN) {
+    if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
       successMessage = "dashboard.Data_fetched_successfully";
-    } else if (userType === UserType.COMPANY) {
+    } else if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
       successMessage = "dashboard.COMPANY_Data_fetched_successfully";
     } else if (userType === UserType.SITES) {
       successMessage = "dashboard.SITE_Data_fetched_successfully";

@@ -10,7 +10,7 @@ const dashboardRoutesArray: RouteProps[] = [
     method: "get",
     path: "/get-dashboard",
     handler: dashboardController.getDashboard,
-    middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SITES])],
+    middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES])],
   }
 ];
 

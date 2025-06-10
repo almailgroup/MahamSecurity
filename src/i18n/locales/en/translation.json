@@ -856,7 +856,10 @@
     "note_min_length":"Note must be at least 2 characters long.",
     "note_or_document_required":"Note or document is required.",
     "schedule_document_must_be_array":"Schedule document must be an array.",
-    "scheduleremove_document_must_be_array":"Schedule remove document must be an array."
+    "scheduleremove_document_must_be_array":"Schedule remove document must be an array.",
+    "Task_already_exists_for_guard_in_same_timeframe": "A task already exists for this guard in the same timeframe.",
+    "description_required": "Description is required.",
+    "description_min_length": "Description must be at least 2 characters long."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

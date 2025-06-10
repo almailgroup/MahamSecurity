@@ -21,10 +21,21 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                 .refine((val) => /^[a-f\d]{24}$/i.test(val), {
                     message: req.t("task.guard_invalid"),
                 }),
-            title: z
-                .string()
-                .min(1, req.t("task.title_required"))
-                .max(255, req.t("task.title_max")),
+             title: z
+                .string({
+                    required_error: req.t("validation.title_required"),
+                    invalid_type_error: req.t("validation.title_string"),
+                })
+                .min(2, req.t("validation.title_min"))
+                .max(55, req.t("validation.title_max"))
+                .transform((val) => val.trim()),
+            description: z
+                .string({
+                    required_error: req.t("task.description_required"),
+                    invalid_type_error: req.t("task.description_string"),
+                })
+                .min(2, req.t("task.description_min_length"))
+                .transform((val) => val.trim()),
             startDate: dateStringOrDate.optional().refine(
                 (date) => {
                     if (!date) return true; // allow undefined

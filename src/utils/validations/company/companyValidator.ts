@@ -193,6 +193,16 @@ export const companySettingsValidator = (req: Request) =>
       })
       .min(2, req.t("validation.country_min"))
       .max(50, req.t("validation.country_max")),
+     zipcode: z
+      .string({
+        required_error: req.t("validation.zipcode_required"),
+        invalid_type_error: req.t("validation.zipcode_string"),
+      })
+      .min(4, { message: req.t("validation.zipcode_min") })
+      .max(10, { message: req.t("validation.zipcode_max") })
+      .regex(/^[0-9A-Za-z\s-]+$/, {
+        message: req.t("validation.zipcode_format"),
+      }),
     
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId", true).optional(),
