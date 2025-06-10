@@ -362,7 +362,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     <div className="flex justify-between">
                       <div className="w-[40%]">
                         <h4 className="text-lg font-semibold text-foreground">
-                          PAYSLIP {getMonthName(paySlipData?.month)} {selectedYear}
+                          PAYSLIP {selectedMonth} {selectedYear}
                         </h4>
                         <p className="mt-1 text-gray-600 text-sm dark:text-muted-foreground">{paySlipData?.company?.companyDetails?.companyName}</p>
                         {!isEmpty(paySlipData?.company?.companyDetails?.address?.fullAddress) ? (
@@ -371,7 +371,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                               {paySlipData?.company?.companyDetails?.address?.fullAddress}, {paySlipData?.company?.companyDetails?.address?.city}
                             </p>
                             <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
-                              {paySlipData?.company?.companyDetails?.address?.state}, {paySlipData?.company?.companyDetails?.address?.country}, {paySlipData?.company?.companyDetails?.address?.zipCode}
+                              {paySlipData?.company?.companyDetails?.address?.state}, {paySlipData?.company?.companyDetails?.address?.country}, {paySlipData?.company?.companyDetails?.address?.zipCode}.
                             </p>
                           </>
                         ) : "N/A"}
@@ -386,13 +386,14 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                         {[
                           ['EMP NUMBER: ', paySlipData?.guard?.id ?? "N/A"],
                           ['Date Joined:', formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? "N/A"],
-                          ['Job Title:', paySlipData?.guard?.guardDetails?.guardType?.title ?? "N/A"],
+                          ['Job Title:', "Security Guard"],
+                          ['Guard Type:', paySlipData?.guard?.guardDetails?.guardType?.title ?? "N/A"],
                           ['Email:', paySlipData?.guard?.email ?? "N/A"],
                           ['Mobile Number:', paySlipData?.guard?.mobile ?? "N/A"],
-                          ['Bank:', paySlipData?.payrollSetting?.bankDetails?.bankName ?? "N/A"],
-                          ['Bank IFSC:', paySlipData?.payrollSetting?.bankDetails?.swiftCode ?? "N/A"],
-                          ['Account #:', paySlipData?.payrollSetting?.bankDetails?.accountNumber ?? "N/A"],
                           ['Account Holder:', paySlipData?.payrollSetting?.bankDetails?.accountHolderName ?? "N/A"],
+                          ['Bank Name:', paySlipData?.payrollSetting?.bankDetails?.bankName ?? "N/A"],
+                          ['Bank Swift Code:', paySlipData?.payrollSetting?.bankDetails?.swiftCode ?? "N/A"],
+                          ['Account No:', paySlipData?.payrollSetting?.bankDetails?.accountNumber ?? "N/A"],
                         ].map(([label, value], i) => (
                           <div key={i} className="flex flex-col">
                             <span className="font-semibold text-foreground">{label}</span>
@@ -426,35 +427,35 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     <div className="flex flex-col gap-1 text-sm text-foreground w-[40%] ms-auto pe-2">
                       <div className="flex justify-between">
                         <span>Basic Wage:</span>
-                        <span>₹{paySlipData?.payrollSetting?.basicWage?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSetting?.basicWage?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Gross Wage:</span>
-                        <span>₹{paySlipData?.payrollSetting?.grossWage?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSetting?.grossWage?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Net Wage:</span>
-                        <span>₹{paySlipData?.payrollSetting?.netWage?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSetting?.netWage?.toFixed(2)}</span>
                       </div>
                       {/* <div className="flex justify-between">
                         <span>Total Wage:</span>
-                        <span>₹{paySlipData?.payrollSummary?.totalWage?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSummary?.totalWage?.toFixed(2)}</span>
                       </div> */}
                       <div className="flex justify-between">
                         <span>Present Days Wage:</span>
-                        <span>₹{paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Overtime Amount:</span>
-                        <span>₹{paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Bonus:</span>
-                        <span>₹{paySlipData?.bonus?.toFixed(2)}</span>
+                        <span>${paySlipData?.bonus?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Unpaid Leave Cut:</span>
-                        <span>₹{paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
+                        <span>${paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
                       </div>
                       {/* <div className="flex justify-between">
                         <span>Tax Amount:</span>
@@ -477,7 +478,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     <p className="mb-1 text-sm text-foreground">
                       <strong>**Note :</strong>{' '}
                       <span className="italic">
-                        All amounts displayed in this payslip are in <strong>INR</strong>
+                        All amounts displayed in this payslip are in <strong>USD ($)</strong>
                       </span>
                     </p>
                     <p className="italic text-[11px] mt-1 text-foreground">

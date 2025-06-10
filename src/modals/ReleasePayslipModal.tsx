@@ -4,7 +4,7 @@ import { Dialog, DialogBackdrop, DialogTitle } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
 import { createZodValidator } from '@/lib/validation';
-import { payRollValidationSchema } from '@/validation/validations';
+import { releaseSalaryValidationSchema } from '@/validation/validations';
 
 interface ReleasePayslipModalProps {
   isOpen: boolean;
@@ -21,17 +21,7 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
   onSubmit,
   initialData,
 }) => {
-//   const [form, setForm] = useState({
-//     overtimeMinutes: initialData?.summary?.overtimeMinutes || 0,
-//     bonus: initialData?.bonus || 0,
-//     notes: initialData?.notes || '',
-//     accountNumber: initialData?.payrollSetting?.bankDetails?.accountNumber || '',
-//     accountHolderName: initialData?.payrollSetting?.bankDetails?.accountHolderName || '',
-//     bankName: initialData?.payrollSetting?.bankDetails?.bankName || '',
-//     swiftCode: initialData?.payrollSetting?.bankDetails?.swiftCode || '',
-//     transactionId: '',
-//   });
-const addPayrollSchema = payRollValidationSchema(t);
+const addPayrollSchema = releaseSalaryValidationSchema(t);
 
 const presentDaysWage = initialData?.payrollSummary?.presentDaysWage || 0;
 const overTimeWage = initialData?.payrollSetting?.overTimeWage || 0;
@@ -43,12 +33,12 @@ const taxAmount = initialData?.payrollSummary?.taxAmount || 0;
     initialValues: {
         overtimeMinutes: initialData?.summary?.overtimeMinutes || 0,
         bonus: initialData?.bonus || 0,
-        notes: initialData?.notes || '',
+        // notes: initialData?.notes || '',
         accountNumber: initialData?.payrollSetting?.bankDetails?.accountNumber || '',
         accountHolderName: initialData?.payrollSetting?.bankDetails?.accountHolderName || '',
         bankName: initialData?.payrollSetting?.bankDetails?.bankName || '',
         swiftCode: initialData?.payrollSetting?.bankDetails?.swiftCode || '',
-        transactionId: '',
+        // transactionId: '',
     },
     validateOnBlur: false,
     validate: createZodValidator(addPayrollSchema),
@@ -64,24 +54,11 @@ const taxAmount = initialData?.payrollSummary?.taxAmount || 0;
     },
 })
 
-
 const {
     values,
     handleChange,
     handleSubmit,
   } = formik;
-
-//   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-//     const { name, value } = e.target;
-//     const parsedValue = name === 'bonus' || name === 'overtimeMinutes' ? Number(value) : value;
-//     setForm(prev => ({ ...prev, [name]: parsedValue }));
-//   };
-
-//   const handleSubmit = (e: React.FormEvent) => {
-//     e.preventDefault();
-//     onSubmit(form);
-//   };
-
   const convertMinutesToHours = (minutes?: number) => {
     if (!minutes || minutes <= 0) return '0 min';
     const hrs = Math.floor(minutes / 60);
@@ -92,13 +69,6 @@ const {
   // Live Net Salary calculation
   const overtimeAmount = (values.overtimeMinutes || 0) * overTimeWage;
   const netSalary = presentDaysWage + overtimeAmount + Number(values.bonus || 0) - unpaidLeaveCut - taxAmount;
-//   const presentDaysWage = initialData?.payrollSummary?.presentDaysWage || 0;
-//   const overTimeWage = initialData?.payrollSetting?.overTimeWage || 0;
-//   const overtimeAmount = (form.overtimeMinutes || 0) * overTimeWage;
-//   const bonus = Number(form.bonus) || 0;
-//   const unpaidLeaveCut = initialData?.payrollSummary?.unpaidLeaveCut || 0;
-//   const taxAmount = initialData?.payrollSummary?.taxAmount || 0;
-//   const netSalary = presentDaysWage + overtimeAmount + bonus - unpaidLeaveCut - taxAmount;
 
   // Helper to show disabled fields
   const DisabledField = ({ label, value, highlight = false }: { label: string; value: any; highlight?: boolean }) => (
@@ -120,11 +90,9 @@ const {
           <div className="flex flex-col space-y-1.5 text-center sm:text-left px-3 py-3 border-b border-border relative">
             <DialogTitle className="text-xl font-bold mb-2">Release Salary</DialogTitle>
             <p className="text-sm text-gray-500">Review and update the salary details before releasing.</p>
-            <Button
-              onClick={onClose}
-              variant={"outline"}
-              className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg"
-            >✕</Button>
+            <Button onClick={onClose} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                <X className="h-3 w-3" />
+            </Button>
           </div>
           <FormikProvider value={formik}>
           <form onSubmit={handleSubmit} className="space-y-4 px-1 py-3">
@@ -170,7 +138,9 @@ const {
                     value={values.overtimeMinutes}
                     onChange={handleChange}
                     className="w-full border rounded p-2"
+                    min={0}
                   />
+                  <ErrorMessage name="overtimeMinutes" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
                 <div>
                   <label>Bonus</label>
@@ -180,7 +150,9 @@ const {
                     value={values.bonus}
                     onChange={handleChange}
                     className="w-full border rounded p-2"
+                    min={0}
                   />
+                  <ErrorMessage name="bonus" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
                 <div>
                   <label>Account Number</label>
@@ -190,6 +162,7 @@ const {
                     onChange={handleChange}
                     className="w-full border rounded p-2"
                   />
+                  <ErrorMessage name="accountNumber" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
                 <div>
                   <label>Account Holder Name</label>
@@ -199,6 +172,7 @@ const {
                     onChange={handleChange}
                     className="w-full border rounded p-2"
                   />
+                  <ErrorMessage name="accountHolderName" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
                 <div>
                   <label>Bank Name</label>
@@ -208,6 +182,7 @@ const {
                     onChange={handleChange}
                     className="w-full border rounded p-2"
                   />
+                  <ErrorMessage name="bankName" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
                 <div>
                   <label>Swift Code</label>
@@ -219,7 +194,7 @@ const {
                   />
                   <ErrorMessage name="swiftCode" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
-                <div>
+                {/* <div>
                   <label>Transaction ID</label>
                   <input
                     name="transactionId"
@@ -227,9 +202,9 @@ const {
                     onChange={handleChange}
                     className="w-full border rounded p-2"
                   />
-                </div>
+                </div> */}
               </div>
-              <div className="mt-4">
+              {/* <div className="mt-4">
                 <label>Notes</label>
                 <textarea
                   name="notes"
@@ -237,7 +212,7 @@ const {
                   onChange={handleChange}
                   className="w-full border rounded p-2"
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex justify-end gap-2 mt-4">
               <Button type="button" onClick={onClose} variant="secondary">Cancel</Button>
