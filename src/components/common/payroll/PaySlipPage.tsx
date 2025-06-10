@@ -12,6 +12,7 @@ import { useQuery } from 'react-query';
 import { getMonthlySummary } from '@/actions/payrollAction';
 import { handleApiError } from '@/lib/validation';
 import Loading from '../loader';
+import { PayslipSkeleton } from './PayslipSkeleton';
 
 // Types
 interface PayslipData {
@@ -220,13 +221,19 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
             ))}
           </ListboxOptions>
         </Listbox>
-        <Button
-          className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
-          onClick={handleDownloadPdf}
-        >
-          {selectedMonth} Pay Slip
-          <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
-        </Button>
+        {
+
+          skeletonLoader ?
+            <Button>Create PaySlip</Button>
+            :
+            <Button
+              className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
+              onClick={handleDownloadPdf}
+            >
+              {selectedMonth} Pay Slip
+              <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
+            </Button>
+        }
       </div>
       <Card className='col-span-1 border-solid'>
         <CardContent>
@@ -254,7 +261,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       </Card>
       <Card className="col-span-3 relative border-solid">
         <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
-          <MainLogo className='h-32'/>
+          <MainLogo className='h-32' />
         </div>
         <div className="flex flex-col w-full">
           <CardContent className="">

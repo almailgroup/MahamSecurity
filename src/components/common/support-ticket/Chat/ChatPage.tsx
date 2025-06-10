@@ -22,11 +22,12 @@ import permissionProvider from "@/context/PermissionProvider"
 import { toast } from "react-toastify"
 import SwiperSupportImagePreviewModal from "../../SwiperImagePreviewModal";
 import { closeTicketApi, sendMessage, supportChatList, ticketDetails, TicketDetailsPayload } from "@/actions/supportTicketAction"
+import { handleApiError } from "@/lib/validation"
+import { authStore } from "@/context/AuthProvider"
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
     ticketId: string;
-    senderType: number;
     mediaMessage: string[];
     message: string;
     msgType: number;
@@ -127,8 +128,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [mediaFiles, setMediaFiles] = useState<string[]>([]);
     const [isImageLoaded, setIsImageLoaded] = useState(false)
     const [isVideoLoaded, setIsVideoLoaded] = useState(false)
-    const { joinSupportChat, hanldeSendMessage, connected, chatClient, closeTicket } =
-        useContext(SocketContext);
+    const { joinSupportChat, hanldeSendMessage, connected, chatClient, closeTicket } = useContext(SocketContext);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const emojiPickerRef = useRef<HTMLDivElement | null>(null);
@@ -136,6 +136,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([])
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const { adminData } = authStore();
 
     const [page, setPage] = useState(1);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -305,18 +306,22 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     };
 
-    const queryKey = useMemo(() => ["ticketDetails", ticketId], [ticketId]);
+
     const { data: userData } = useQuery(
-        queryKey,
+        useMemo(() => ["ticketDetails", ticketId], [ticketId]),
         async () => {
             const response = await ticketDetails(ticketId);
-            return response?.data;
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            return response?.data
         },
         {
             enabled: !!ticketId,
             refetchOnWindowFocus: false,
-        }
-    );
+        },
+    )
+
 
     useEffect(() => {
         if (userData?._id) {
@@ -371,7 +376,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     }, [connected, chatClient, ticketId])
 
-    const handleChangeStatus = async (data: TicketDetailsPayload) => {
+    const handleChangeStatus = async (data: string) => {
         const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `You want to close this ticket?`,
@@ -384,7 +389,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await closeTicketApi(data?._id);
+                    const response = await closeTicketApi(data);
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
                         return false;
@@ -409,7 +414,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     };
 
-
     useEffect(() => {
         if (userData?._id) {
             closeTicket(userData?._id);
@@ -427,6 +431,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 limit: 50
             });
 
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+
             // Update hasMore based on response
             if (response?.data?.length < 50) {
                 setHasMore(false);
@@ -438,7 +446,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         newMessages.push(message)
                     }
                 })
-
                 // Sort by timestamp to ensure correct order
                 return newMessages.sort((a, b) => b.createdAt - a.createdAt)
             })
@@ -570,7 +577,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
             const payload: SendMessagePayload = {
                 ticketId,
-                senderType: 3,
                 mediaMessage: [...mediaFiles, ...uploadedFileNames],
                 message: message.trim(),
                 msgType
@@ -615,18 +621,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         };
     }, [showEmojiPicker]);
 
-    const handleClickImage = (imageUrl: string) => {
-        setImagePreviewLink(imageUrl);
-        setImagePreviewModal(true);
-    };
-    // const handleImageModalClose = () => {
-    //     setImagePreviewLink("");
-    //     setImagePreviewModal(false);
-    // };
 
     const handleIconClick = (pdf: any) => {
-        const pdfUrl = BASE_PATH + `/${pdf}`;
-        window.open(pdfUrl, "_blank");
+        window.open(pdf, "_blank");
     };
     const handleBack = () => {
         if (toggle === false) {
@@ -687,7 +684,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                     </div>
                     <div className="flex flex-col">
                         <H6>{userData?.userData?.name ?? "-"}</H6>
-                        <p className="text-secondary/70 text-sm">Subject : {userData?.subject ?? "-"}</p>
+                        <p className="text-primary text-sm">Subject : {userData?.subject ?? "-"}</p>
                     </div>
                 </div>
 
@@ -710,7 +707,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 Close Ticket
                             </Button>
                         )}
-                    <Button className={cn('ps-2 lg:hidden', backArrowClass)} size={'sm'} onClick={handleBack}>
+                    <Button size={'sm'} onClick={handleBack}>
                         <ArrowLeft className="me-1" /> Back
                     </Button>
                 </div>
@@ -760,16 +757,35 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 <div
                                                     className={cn(
                                                         "",
-                                                        newMessage.senderType === 3 ? "text-end" : "text-start"
+                                                        newMessage?.userData?.userType === adminData?.userType ? "text-end" : "text-start"
                                                     )}
                                                 >
+                                                    {/* Profile Image */}
+                                                    {/* <div className="flex-shrink-0">
+                                                        <Avatar className="w-8 h-8">
+                                                            {newMessage?.userData?.profileImage && newMessage?.userData?.profileImage !== "null" ? (
+                                                                <Image
+                                                                    src={`${BASE_PATH}/${newMessage?.userData?.profileImage}`}
+                                                                    alt="Profile"
+                                                                    width={32}
+                                                                    height={32}
+                                                                    className="object-cover rounded-full"
+                                                                />
+                                                            ) : (
+                                                                <AvatarFallback className="bg-primary text-white text-xs">
+                                                                    {`${newMessage?.userData?.name?.charAt(0) ?? "U"}`.toUpperCase()}
+                                                                </AvatarFallback>
+                                                            )}
+                                                        </Avatar>
+                                                    </div> */}
+
                                                     <div className="relative">
                                                         {/* ===== MEDIA + TEXT SECTION ===== */}
                                                         {newMessage?.mediaMessage.length > 0 ? (
                                                             <div
                                                                 className={cn(
                                                                     "inline-flex flex-col p-2 rounded-xl",
-                                                                    newMessage.senderType === 3 ? "bg-primary text-white" : "bg-primary text-white"
+                                                                    newMessage?.userData?.userType === adminData?.userType ? "bg-primary text-white" : "bg-primary text-white"
                                                                 )}
                                                                 style={{ maxWidth: "220px" }}
                                                             >
@@ -883,7 +899,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                 <div
                                                                     className={cn(
                                                                         "inline-block px-4 py-2 rounded-lg max-w-[60%]",
-                                                                        newMessage.senderType === 3 ? "bg-primary text-white" : "bg-primary text-white"
+                                                                        newMessage?.userData?.userType === adminData?.userType ? "bg-primary text-white" : "bg-primary text-white"
                                                                     )}
                                                                 >
                                                                     {newMessage.message}
@@ -1075,12 +1091,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                     </div>
                 </CardFooter>
             )}
-
-            {/* < ImagePreviewModal
-                modalOpen={imagePreviewModal}
-                modelClose={handleImageModalClose}
-                imagePreview={imagePreviewLink}
-            /> */}
 
             <SwiperSupportImagePreviewModal
                 modalOpen={previewModalOpen}
