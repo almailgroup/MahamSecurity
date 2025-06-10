@@ -462,6 +462,7 @@ async function chatListMessages(req: Request, res: Response) {
                     userData: "$userData",
                 },
             },
+            { $sort: { createdAt: -1 } },
             {
                 $facet: {
                     data: [
