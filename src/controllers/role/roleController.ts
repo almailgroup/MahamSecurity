@@ -80,8 +80,9 @@ async function listRole(req: Request, res: Response) {
     const { userId } = await getUserId(req);
 
     const isAll = parseInt(req.query.isAll as string);
+    
     if (isAll === 1) {
-      const roleList = await Role.find({ isDeleted: 0, status: 1 }).select(
+      const roleList = await Role.find({ isDeleted: 0,userId, status: 1 }).select(
         "roleName"
       );
       return await prepareSuccessResponse(
