@@ -244,7 +244,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 // title={t("instruction.guard_type_list")}
                 columns={columns}
                 data={instructionData?.data || []}
-                searchKey="title, site"
+                searchKey="title site.name"
                 searchPlaceholder="Search"
                 onSearch={handleSearch}
                 totalCount={total}

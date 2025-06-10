@@ -1298,7 +1298,7 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(9, t("payroll.account_number_min"))
       .max(18, t("payroll.account_number_max"))
-      .regex(/^[0-9]+$/, {
+      .regex(/^[A-Za-z0-9]+$/, {
         message: t("payroll.account_number_numeric"),
       })
       .refine(val => val !== '', {
@@ -1325,7 +1325,7 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.bank_name_min"))
       .max(55, t("payroll.bank_name_max"))
-      .regex(/^[A-Za-z\s]+$/, {
+      .regex(/^[A-Za-z0-9]+$/, {
         message: t("payroll.bank_name_alpha_only"),
       })
       .refine(val => val !== '', {
