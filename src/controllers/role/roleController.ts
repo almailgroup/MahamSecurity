@@ -338,72 +338,47 @@ export const createSubAdmin = async (req: Request, res: Response) => {
   try {
     const { roleId, email, password, name, mobile } = req.body;
     const { userType, _id: currentUserId } = req.user as UserPayload;
-
-    let adminId: string;
-    if (userType === UserType.ADMIN) {
-      adminId = (await getSuperAdminId(req)).toString();
-    } else if ([UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY].includes(userType)) {
-      adminId = currentUserId.toString();
-    }
-
-    // Determine sub-user type to create
-    let type = 0;
-    if (userType === UserType.SUB_ADMIN) {
-      type = UserType.ADMIN; // SUB_ADMIN can now create ADMIN
-    } else if (userType === UserType.ADMIN) {
+    let userId: string;
+    let type: number
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      userId = (await getCompanyId(req)).toString();
       type = UserType.SUPERVISOR;
     }
-
     // Enforce: Only use role created by the same user
     let role;
     if (roleId) {
-      role = await Role.findOne({ _id: roleId, userId: adminId, isDeleted: 0 });
+      role = await Role.findOne({ _id: roleId, userId, isDeleted: 0 });
       if (!role) {
         return throwError("role.Role_not_found_or_not_owned", StatusCodes.FORBIDDEN);
       }
     } else {
       // Create new role under current user's ownership
-      const newRole = await Role.create([{ userId: adminId, status: 1 }]);
+      const newRole = await Role.create([{ userId, status: 1 }]);
       role = newRole[0];
     }
 
     // Create user
     const hashedPassword = await bcrypt.hash(password, 10);
-    const newUsers = await User.create([{
+    await User.create([{
       name,
       email,
       mobile,
       password: hashedPassword,
       userType: type,
-      roleId: role._id,
-      companyId: adminId,
+      roleId: role?._id,
+      companyId: userId,
       isActive: 1,
       hasSubAdmin: false,
     }]);
-
-    const user = newUsers[0];
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
-      "role.sub_admin_created",
-      {
-        role: {
-          _id: role._id,
-          roleName: role.roleName,
-          status: role.status,
-        },
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          mobile: user.mobile,
-          isActive: user.isActive,
-        },
-      }
+      "role.sub_admin_created"
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -420,29 +395,20 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
   try {
     const { roleId, email, name, mobile, id } = req.body;
     const { userType, _id: currentUserId } = req.user as UserPayload;
-    let adminId: string;
-    if (userType === UserType.ADMIN) {
-      adminId = (await getSuperAdminId(req)).toString();
-    } else if (
-      [UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY].includes(
-        userType
-      )
-    ) {
-      adminId = currentUserId.toString();
-    } else {
-      return throwError("auth.unauthorized", StatusCodes.UNAUTHORIZED);
-    }
-
-    let type = 0;
+    let userId: string;
+    let type: number
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      userId = (await getCompanyId(req)).toString();
       type = UserType.SUPERVISOR;
     }
 
     let user = await User.findOne({
       _id: id,
       userType: type,
+      companyId: userId,
       isDeleted: 0,
     });
 
@@ -452,7 +418,7 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
 
     let role;
     if (roleId) {
-      role = await Role.findOne({ _id: roleId, userId: adminId, isDeleted: 0 });
+      role = await Role.findOne({ _id: roleId, userId, isDeleted: 0 });
       if (!role) {
         return throwError(
           "role.Role_not_found_or_not_owned",
@@ -461,7 +427,7 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
       }
     } else {
       const newRole = await Role.create([
-        { userId: adminId, status: 1 },
+        { userId, status: 1 },
       ]);
       role = newRole[0];
       if (!role) {
@@ -497,21 +463,7 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
       StatusCodes.OK,
       req,
       res,
-      "role.sub_admin_updated",
-      {
-        role: {
-          _id: role._id,
-          roleName: role.roleName,
-          status: role.status,
-        },
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          mobile: user.mobile,
-          isActive: user.isActive,
-        },
-      }
+      "role.sub_admin_updated"
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -526,127 +478,57 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
 async function getSubAdmin(req: Request, res: Response) {
   try {
     const { userType, _id: currentUserId } = req.user as UserPayload;
-    let adminId: string;
-
-    if (userType === UserType.ADMIN) {
-      adminId = (await getSuperAdminId(req)).toString();
-    } else if (userType === UserType.SUB_ADMIN || userType === UserType.SUPERVISOR) {
-      adminId = currentUserId.toString();
+    let userId: string;
+    let type: number
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      userId = (await getSuperAdminId(req)).toString();
+      type = UserType.SUB_ADMIN;
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      userId = (await getCompanyId(req)).toString();
+      type = UserType.SUPERVISOR;
     }
 
-    // Get pagination parameters
-    const page = parseInt(req.query.page as string);
-    const limit = parseInt(req.query.limit as string);
-    const skip = page && limit ? (page - 1) * limit : 0;
 
-    // Get search and status filters
-    const search = req.query.search as string;
-    const status = req.query.status ? parseInt(req.query.status as string) : undefined;
+    const pageNumber = parseInt(req.query.page as string) || 1;
+    const limitNumber = parseInt(req.query.limit as string) || 10;
+    const search = (req.query.search as string)?.trim();
+    const isActive = req.query.isActive as string;
 
-    // Build query for roles
-    const roleQuery: any = {
-      userId: adminId,
-      isDeleted: 0
+    // Base filter always filters companies that are not deleted
+    let baseFilter: any = {
+      isDeleted: 0,
+      companyId: userId,
+      userType: type,
     };
 
-    if (status !== undefined) {
-      roleQuery.status = status;
-    }
-
+    // Add search filter if search is present
     if (search) {
-      const trimmedSearch = search.trim();
-      const regex = new RegExp(trimmedSearch, "i");
-      roleQuery.$or = [{ roleName: regex }];
+      baseFilter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+        { mobile: { $regex: search, $options: "i" } },
+      ];
+    }
+    if (isActive === "1" || isActive === "2") {
+      baseFilter.isActive = Number(isActive);
     }
 
-    // Get roles with pagination
-    const roles = await Role.find(roleQuery)
-      .select("_id roleName permissionIds status")
+    const totalCompanies = await User.countDocuments(baseFilter);
+    const companies = await User.find(baseFilter)
+      .select(
+        "-google2faSecret -google2faStatus -language -location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v -isDeleted"
+      )
+      .populate("roleId", "roleName")
       .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
+      .skip((pageNumber - 1) * limitNumber)
+      .limit(limitNumber);
 
-    // Get total count for pagination
-    const totalRoles = await Role.countDocuments(roleQuery);
-
-    if (roles.length === 0) {
-      return await prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "role.no_sub_admins_found",
-        {
-          roles: [],
-          total: 0,
-          page: page || 1,
-          limit: limit || 0
-        }
-      );
-    }
-
-    // Get all role IDs
-    const roleIds = roles.map(role => role._id);
-
-    // Get all sub-admin users for these roles
-    const users = await User.find({
-      roleId: { $in: roleIds },
-      userType: UserType.SUB_ADMIN,
-      isDeleted: 0
-    })
-      .select("_id name email mobile isActive hasSubAdmin roleId")
-      .lean(); // Use lean() to get plain JavaScript objects
-
-    // Get all permissions for these roles
-    const allPermissionIds = roles.reduce((acc: string[], role) => {
-      const permissionIds = role.permissionIds.map(id => id.toString());
-      return [...acc, ...permissionIds];
-    }, []);
-
-    const permissions = await Permission.find({
-      _id: { $in: allPermissionIds }
-    })
-      .select("_id permissionName")
-      .lean(); // Use lean() to get plain JavaScript objects
-
-    // Create a map of permissions for quick lookup
-    const permissionMap = new Map(permissions.map(p => [p._id.toString(), p.permissionName]));
-
-    // Group users by role
-    const rolesWithSubAdmins = roles.map(role => {
-      const roleUsers = users.filter(user => user.roleId.toString() === role._id.toString());
-      const rolePermissions = role.permissionIds.map(id => ({
-        _id: id.toString(),
-        permissionName: permissionMap.get(id.toString()) || null
-      }));
-
-      return {
-        _id: role._id.toString(),
-        roleName: role.roleName,
-        status: role.status,
-        permissions: rolePermissions,
-        subAdmins: roleUsers.map(user => ({
-          _id: user._id.toString(),
-          name: user.name,
-          email: user.email,
-          mobile: user.mobile,
-          isActive: user.isActive,
-          hasSubAdmin: user.hasSubAdmin
-        }))
-      };
+    return await preparePaginationResponse(StatusCodes.OK, req, res, companies, {
+      total: totalCompanies,
+      page: pageNumber,
+      limit: limitNumber,
     });
-    // Prepare the response with pagination
-    return await preparePaginationResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      rolesWithSubAdmins,
-      {
-        total: totalRoles,
-        page: page || 1,
-        limit: limit || totalRoles,
-      }
-    );
+
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -661,60 +543,33 @@ async function getSubAdmin(req: Request, res: Response) {
 export const deleteSubAdmin = async (req: Request, res: Response) => {
   try {
     const { id } = req.query;
+    const { userType, _id: currentUserId } = req.user as UserPayload;
+
     if (!id || !mongoose.Types.ObjectId.isValid(id as string)) {
       return throwError("role.roleId_required", StatusCodes.BAD_REQUEST);
     }
-
-    const { userType, _id: currentUserId } = req.user as UserPayload;
-    let adminId: string;
-
-    if (userType === UserType.ADMIN) {
-      adminId = (await getSuperAdminId(req)).toString();
-    } else if (
-      [UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY].includes(
-        userType
-      )
-    ) {
-      adminId = currentUserId.toString();
-    } else {
-      return throwError("auth.unauthorized", StatusCodes.UNAUTHORIZED);
-    }
-
-    // Determine sub-user type to check
-    let type = 0;
+    let userId: string;
+    let type: number
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      userId = (await getCompanyId(req)).toString();
       type = UserType.SUPERVISOR;
     }
 
-    // Find the sub-admin user including deleted ones
     const user = await User.findOne({
       _id: id,
       userType: type,
+      companyId: userId
     });
 
     if (!user) {
       return throwError("role.sub_admin_not_found", StatusCodes.NOT_FOUND);
     }
-
-    // Check if user is already deleted
     if (user.isDeleted === 1) {
       return throwError(
         "role.id_already_deleted",
-        StatusCodes.UNPROCESSABLE_ENTITY
-      );
-    }
-
-    // Check if user has any sub-admins under them
-    const hasSubAdmins = await User.findOne({
-      companyId: user._id,
-      isDeleted: 0,
-    });
-
-    if (hasSubAdmins) {
-      return throwError(
-        "role.cannot_delete_has_sub_admins",
         StatusCodes.UNPROCESSABLE_ENTITY
       );
     }
@@ -724,11 +579,11 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
     await user.save();
 
     // Log the activity
-    await adminActivity(
-      req.user._id,
-      "role.sub_admin_delete",
-      `Sub-admin "${user.name}" (${user.email}) deleted successfully`
-    );
+    // await adminActivity(
+    //   req.user._id,
+    //   "role.sub_admin_delete",
+    //   `Sub-admin "${user.name}" (${user.email}) deleted successfully`
+    // );
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -736,6 +591,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
       res,
       "role.sub_admin_deleted"
     );
+
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -753,27 +609,20 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
       return throwError("role.roleId_required", StatusCodes.BAD_REQUEST);
     }
     const { userType, _id: currentUserId } = req.user as UserPayload;
-    let adminId: string;
-    if (userType === UserType.ADMIN) {
-      adminId = (await getSuperAdminId(req)).toString();
-    } else if (
-      [UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY].includes(
-        userType
-      )
-    ) {
-      adminId = currentUserId.toString();
-    }
-    // Determine sub-user type to check
-    let type = 0;
+    let userId: string;
+    let type: number
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      userId = (await getSuperAdminId(req)).toString();
       type = UserType.SUB_ADMIN;
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      userId = (await getCompanyId(req)).toString();
       type = UserType.SUPERVISOR;
     }
     // Find the sub-admin user
     const user = await User.findOne({
       _id: id,
       userType: type,
+      companyId: userId,
       isDeleted: 0,
     });
     if (!user) {
@@ -793,8 +642,8 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
       req,
       res,
       user.isActive === 1
-        ? "role.role_already_activated"
-        : "role.role_already_deactivated"
+        ? "role.role_activated"
+        : "role.role_deactivated"
     );
   } catch (error: any) {
     return await prepareErrorResponse(

@@ -1,10 +1,13 @@
-import { z } from "zod";
+import { date, z } from "zod";
 import mongoose from "mongoose";
 import { Request } from "express";
 import { Role } from "../../../models/roleModel";
 import { User } from "../../../models/userModel";
 import { objectIdValidator } from "../common/commonValidator";
 import { getUserId } from "../../../controllers/role/roleController";
+import { UserPayload } from "../../interface/user";
+import { UserType } from "../../enum";
+import { getCompanyId, getSuperAdminId } from "../../helper/userHelper";
 
 // 🔹 Base Schema
 const baseRoleSchema = (req: Request) =>
@@ -174,62 +177,58 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
       }),
     email: z
       .string({ required_error: req.t("role.email_required") })
-      .email(req.t("role.email_invalid"))
-      .superRefine(async (email, ctx) => {
-        const id = req.body.id;
-
-        const query: any = {
-          email: { $regex: new RegExp(`^${email}$`, "i") },
-          isDeleted: 0,
-        };
-
-        if (id) {
-          const user = await User.findOne({ roleId: id, isDeleted: 0 });
-          if (user) {
-            query._id = { $ne: user._id };
-          }
-        }
-
-        const exists = await User.findOne(query);
-        if (exists) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("role.email_already_exists"),
-          });
-        }
-      }),
+      .email(req.t("role.email_invalid")),
     mobile: z
       .string({ required_error: req.t("role.mobile_required") })
       .min(8, req.t("role.mobile_min"))
-      .max(14, req.t("role.mobile_max"))
-      .superRefine(async (mobile, ctx) => {
-        const id = req.body.id;
-        const escapedMobile = mobile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-        const query: any = {
-          mobile: { $regex: new RegExp(`^${escapedMobile}$`, "i") },
-          isDeleted: 0,
-        };
-
-        if (id) {
-          const user = await User.findOne({ roleId: id, isDeleted: 0 });
-          if (user) {
-            query._id = { $ne: user._id };
-          }
-        }
-
-        const exists = await User.findOne(query);
-        if (exists) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("role.mobile_already_exists"),
-          });
-        }
-      }),
+      .max(14, req.t("role.mobile_max")),
     name: z
       .string({ required_error: req.t("role.name_required") })
       .min(2, req.t("role.name_min"))
       .max(50, req.t("role.name_max")),
+  }).superRefine(async (data, ctx) => {
+    const id = req.body.id;
+    const { userType, _id: currentUserId } = req.user as UserPayload;
+    let userId: string;
+    let type: number
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      userId = (await getSuperAdminId(req)).toString();
+      type = UserType.SUB_ADMIN;
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      userId = (await getCompanyId(req)).toString();
+      type = UserType.SUPERVISOR;
+    }
+    if (data.id && data.email) {
+      const query: any = {
+        email: { $regex: new RegExp(`^${data.email}$`, "i") },
+        isDeleted: 0,
+        _id: { $ne: data.id }
+      };
+      const exists = await User.findOne(query);
+      if (exists) {
+        ctx.addIssue({
+          path: ["email"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("role.email_already_exists"),
+        });
+      }
+    }
+    if (data.id && data.mobile) {
+      const escapedMobile = data.mobile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const query: any = {
+        mobile: { $regex: new RegExp(`^${escapedMobile}$`, "i") },
+        isDeleted: 0,
+        _id: { $ne: data.id }
+      };
+      const exists = await User.findOne(query);
+      if (exists) {
+        ctx.addIssue({
+          path: ["mobile"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("role.mobile_already_exists"),
+        });
+      }
+    }
   });
 
 export default {
