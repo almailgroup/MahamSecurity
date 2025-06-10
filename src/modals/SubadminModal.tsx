@@ -9,30 +9,17 @@ import { Loader, X, Search } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { sitesList } from "@/actions/siteAction";
-import 'react-time-picker/dist/TimePicker.css';
-import { Textarea } from "@/components/ui/textarea";
-import TimeInput from "@/components/ui/TimeInput";
-import { shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
-import { addSubadmin, editSubadmin } from "@/actions/subadminAction";
-interface Site {
-    _id: string;
-    name: string;
-}
-interface ShiftingData {
-    _id: string;
-    site?: Site;
-    siteId?: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    description?: string;
-}
+import { subadminAddValidationSchema, subadminEditValidationSchema } from "@/validation/validations";
+import { addSubadmin, editSubadmin, SubadminPayload } from "@/actions/subadminAction";
+import { roleList } from "@/actions/roleAction";
+import PhoneInput from "@/components/ui/phone-input";
+import { InputPassWord } from "@/components/ui/input-password";
+import { authStore } from "@/context/AuthProvider";
 
 interface Props {
     open: boolean;
     close: () => void;
-    editData: ShiftingData | null;
+    editData: SubadminPayload | null;
     t: (key: string) => string
 }
 
@@ -43,17 +30,15 @@ const SubadminModal: FC<Props> = ({
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
-    const [searchText, setSearchText] = useState("")
-    const [currentPage, setCurrentPage] = useState(1)
-    const [limit, setLimit] = useState(10)
-    const schemaAdd = shiftingAddValidationSchema(t);
-    const schemaEdit = shiftingEditValidationSchema(t);
+    const { adminData } = authStore();
+    const schemaAdd = subadminAddValidationSchema(t);
+    const schemaEdit = subadminEditValidationSchema(t);
     const schema = editData ? schemaEdit : schemaAdd;
 
-    const { data: siteData, refetch: listSiteIsFetching, isFetching } = useQuery(
-        useMemo(() => ["siteList"], []),
+    const { data: roleData, refetch: listRoleIsFetching, isFetching } = useQuery(
+        useMemo(() => ["roleList"], []),
         async () => {
-            const response = await sitesList({})
+            const response = await roleList({})
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -68,19 +53,23 @@ const SubadminModal: FC<Props> = ({
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            shiftingId: editData?._id ?? "",
-            siteId: editData?.site?._id ?? "",
-            shiftName: editData?.shiftName ?? "",
-            startTime: editData?.startTime ?? "",
-            endTime: editData?.endTime ?? "",
-            description: editData?.description ?? "",
+            id: editData?._id ?? "",
+            roleId: editData?.roleId?._id ?? "",
+            name: editData?.name ?? "",
+            email: editData?.email ?? "",
+            mobile: editData?.mobile ?? "",
+            password: "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
             if (editData) {
-                await editSubadmingApi(values)
+                const dataToSend = { ...values } as Partial<typeof values>;
+                if (!values.password) {
+                    delete dataToSend.password;
+                }
+                await editSubadmingApi(dataToSend)
                 setBtnLoading(false)
             } else {
                 await addSubadminApi(values);
@@ -102,6 +91,7 @@ const SubadminModal: FC<Props> = ({
                     toast.success(message);
                     handleClose();
                     queryClient.invalidateQueries(['subadmin-list']);
+                    queryClient.invalidateQueries(['supervisor-list']);
                 }
                 setBtnLoading(false);
             },
@@ -125,6 +115,7 @@ const SubadminModal: FC<Props> = ({
                     toast.success(message);
                     handleClose();
                     queryClient.invalidateQueries(['subadmin-list']);
+                    queryClient.invalidateQueries(['supervisor-list']);
                 }
                 setBtnLoading(false);
             },
@@ -138,11 +129,9 @@ const SubadminModal: FC<Props> = ({
         close();
         resetForm();
         setBtnLoading(false);
-        // Reset state when closing
-        setCurrentPage(1);
     };
 
-    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
     return (
         <>
@@ -156,7 +145,9 @@ const SubadminModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                    {editData ? t("subadmin.edit_subadmin") : t("subadmin.add_subadmin")}
+                                    {adminData.userType === 1 || adminData.userType === 2
+                                        ? (editData ? t("subadmin.edit_subadmin") : t("subadmin.add_subadmin"))
+                                        : (editData ? t("subadmin.edit_supervisor") : t("subadmin.add_supervisor"))}
                                 </DialogTitle>
 
                                 <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
@@ -166,95 +157,106 @@ const SubadminModal: FC<Props> = ({
                             <div className="dialog-body">
                                 <FormikProvider value={formik}>
                                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+
                                         <div>
                                             <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                {t("shifting.site")}
+                                                {t("subadmin.names")}
+                                            </label>
+                                            <Input
+                                                id="name"
+                                                type="text"
+                                                placeholder={t("subadmin.enter_name")}
+                                                {...getFieldProps("name")}
+                                            />
+                                            <ErrorMessage
+                                                name="name"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="email" className="block text-sm font-medium mb-2">
+                                                {t("auth.email")}
+                                            </label>
+                                            <Input
+                                                type="email"
+                                                id="email"
+                                                placeholder={t("subadmin.enter_email")}
+                                                {...getFieldProps("email")}
+                                            />
+                                            <ErrorMessage
+                                                name="email"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="mobile" className="block text-sm font-medium mb-2">
+                                                {t("auth.mobile_no")}
+                                            </label>
+                                            <PhoneInput
+                                                field={{
+                                                    name: "mobile",
+                                                    value: formik.values.mobile,
+                                                    onChange: (value: string) => setFieldValue("mobile", value),
+                                                    onBlur: () => setFieldTouched("mobile", true),
+                                                }}
+                                            />
+                                            <ErrorMessage
+                                                name="mobile"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+
+                                        {!editData && (
+                                            <div>
+                                                <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                                    {t("auth.Password")}
+                                                </label>
+                                                <InputPassWord
+                                                    type="password"
+                                                    {...getFieldProps("password")}
+                                                    placeholder={t("subadmin.enter_password")}
+                                                />
+                                                <ErrorMessage
+                                                    name="password"
+                                                    component="span"
+                                                    className="pt-1 text-red-600 text-sm"
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div>
+                                            <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                                {t("subadmin.role")}
                                             </label>
                                             <Select
-                                                value={getFieldProps("siteId").value}
-                                                onValueChange={(value) => setFieldValue("siteId", value)}
+                                                value={getFieldProps("roleId").value}
+                                                onValueChange={(value) => setFieldValue("roleId", value)}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-sm">
-                                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                                    <SelectValue placeholder={t("subadmin.select_role")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {siteData && siteData.length > 0 ? (
-                                                        siteData.map((site: any) => (
-                                                            <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                                {site.name}
+                                                    {roleData && roleData.length > 0 ? (
+                                                        roleData.map((role: any) => (
+                                                            <SelectItem key={role._id} value={role._id} className="text-sm">
+                                                                {role.roleName}
                                                             </SelectItem>
                                                         ))
                                                     ) : (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_sites_found")}
+                                                            {t("subadmin.no_role_found")}
                                                         </div>
                                                     )}
                                                 </SelectContent>
                                             </Select>
 
                                             <ErrorMessage
-                                                name="siteId"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <Input
-                                                id="name"
-                                                type="text"
-                                                placeholder={t("shifting.enter_shift_name")}
-                                                labelText={t("shifting.shift_name")}
-                                                {...getFieldProps("shiftName")}
-                                            />
-                                            <ErrorMessage
-                                                name="shiftName"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <TimeInput
-                                                label={t("shifting.start_time")}
-                                                value={values.startTime}
-                                                onChange={(value) => setFieldValue('startTime', value)}
-                                                placeholder={t("shifting.select_start_time")}
-                                            />
-                                            <ErrorMessage
-                                                name="startTime"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <TimeInput
-                                                label={t("shifting.end_time")}
-                                                value={values.endTime}
-                                                onChange={(value) => setFieldValue('endTime', value)}
-                                                placeholder={t("shifting.select_end_time")}
-                                            />
-                                            <ErrorMessage
-                                                name="endTime"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
-
-                                        <label htmlFor="description" className="block text-sm font-medium">
-                                            {t("shifting.description")}
-                                        </label>
-                                        <div>
-                                            <Textarea
-                                                id="description"
-                                                placeholder={t("shifting.enter_description")}
-                                                rows={4}
-                                                {...getFieldProps("description")}
-                                                className="w-full p-2 border border-border rounded-md"
-                                            />
-                                            <ErrorMessage
-                                                name="description"
+                                                name="roleId"
                                                 component="span"
                                                 className="pt-1 text-red-600 text-sm"
                                             />

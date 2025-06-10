@@ -312,13 +312,18 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: "",
               label: t("role.role_permission"),
-              active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
+              active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit") || pathname.includes("supervisor/list"),
               icon: <SitesIcon className="size-5" />,
               submenus: [
                 {
                   href: "/role/list",
                   label: t("role.role_list"),
                   active: pathname.includes("role/list"),
+                },
+                {
+                  href: "/supervisor/list",
+                  label: t("role.supervisor_list"),
+                  active: pathname.includes("supervisor/list"),
                 },
 
               ],
@@ -328,7 +333,7 @@ export function useMenuList(pathname: string): Group[] {
 
       ]
       : []),
-      
+
 
     ...(adminData?.userType === 3 || adminData?.userType === 4
       ? [
@@ -363,7 +368,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-      ...(adminData?.userType === 8
+    ...(adminData?.userType === 8
       ? [
         {
           groupLabel: "",

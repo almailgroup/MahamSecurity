@@ -1479,3 +1479,69 @@ export const CreateTicketValidationSchema = (t: any) =>
       }),
     // mediaMessage: z.array(z.string()).optional(),
   });
+
+export const subadminAddValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, { message: t("subadmin.name_min") })
+      .max(50, { message: t("subadmin.name_max") })
+      .refine((val) => val !== "", {
+        message: t("subadmin.name_required"),
+      }),
+    email: z
+      .string()
+      .trim()
+      .email({ message: t("account.email_invalid") })
+      .min(1, { message: t("account.email_required") }),
+    mobile: z
+      .string()
+      .trim()
+      .min(8, { message: t("account.mobile_min") })
+      .max(16, { message: t("account.mobile_max") })
+      .refine((val) => val !== "", {
+        message: t("account.mobile_required"),
+      }),
+    password: z
+      .string()
+      .trim()
+      .min(8, { message: t("change_password.new_min") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        message: t("change_password.password_format"),
+      })
+      .refine((val) => val !== "", {
+        message: t("auth.password_required"),
+      }),
+    roleId: z
+      .string()
+      .nonempty({ message: t("subadmin.role_required") }),
+  });
+
+export const subadminEditValidationSchema = (t: any) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, { message: t("subadmin.name_min") })
+      .max(50, { message: t("subadmin.name_max") })
+      .refine((val) => val !== "", {
+        message: t("subadmin.name_required"),
+      }),
+    email: z
+      .string()
+      .trim()
+      .email({ message: t("account.email_invalid") })
+      .min(1, { message: t("account.email_required") }),
+    mobile: z
+      .string()
+      .trim()
+      .min(8, { message: t("account.mobile_min") })
+      .max(16, { message: t("account.mobile_max") })
+      .refine((val) => val !== "", {
+        message: t("account.mobile_required"),
+      }),
+    roleId: z
+      .string()
+      .nonempty({ message: t("subadmin.role_required") }),
+  });
