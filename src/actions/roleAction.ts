@@ -24,6 +24,7 @@ interface RoleListPayload {
     limit?: number;
     search?: string
     status?: string;
+    isAll?: number;
 }
 
 export async function roleList(params: RoleListPayload) {

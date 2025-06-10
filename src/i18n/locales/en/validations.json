@@ -138,5 +138,11 @@
     "msg_min": "Message must be at least 5 characters.",
     "msg_max": "Message cannot be more than 500 characters.",
     "msg_required": "Message is required."
+  },
+  "subadmin": {
+    "name_min": "Name must be at least 2 characters.",
+    "name_max": "Name must not exceed 50 characters.",
+    "name_required": "Name is required.",
+    "role_required": "Role is required."
   }
 }

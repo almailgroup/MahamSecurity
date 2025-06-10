@@ -116,7 +116,7 @@ const SubadminList = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleDelete = async (data: SubadminPayload) => {
-        await Swal.fire({
+        const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `You want to delete this subadmin?`,
             icon: "warning",
@@ -147,6 +147,9 @@ const SubadminList = ({ t }: { t: (key: string) => string }) => {
             },
             allowOutsideClick: () => !Swal.isLoading(),
         })
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
     }
 
     // Define table columns
@@ -169,7 +172,7 @@ const SubadminList = ({ t }: { t: (key: string) => string }) => {
             header: t("subadmin.mobile"),
         },
         {
-            accessorKey: "roleName",
+            accessorKey: "roleId.roleName",
             header: t("role.role_name"),
         },
         {
@@ -267,14 +270,14 @@ const SubadminList = ({ t }: { t: (key: string) => string }) => {
                 }
             />
 
-            {/* {openModal && (
+            {openModal && (
                 <SubadminModal
                     open={openModal}
                     close={handleModalClose}
                     editData={editData}
                     t={t}
                 />
-            )} */}
+            )}
         </>
     )
 }

@@ -162,11 +162,11 @@ const ADMIN_API_URL = {
   permissionList: path(BASE_URL, "/permission/list"),
 
   // Subadmin
-  subadminList: path(BASE_URL, "/"),
-  addSubadmin: path(BASE_URL, "/"),
-  editSubadmin: path(BASE_URL, "/"),
-  deleteSubadmin: path(BASE_URL, "/"),
-  updateSubadminStatus: path(BASE_URL, "/"),
+  subadminList: path(BASE_URL, "/role/get-sub-admin"),
+  addSubadmin: path(BASE_URL, "/role/add-sub-admin"),
+  editSubadmin: path(BASE_URL, "/role/update-sub-admin"),
+  deleteSubadmin: path(BASE_URL, "/role/delete-sub-admin"),
+  updateSubadminStatus: path(BASE_URL, "/role/update-sub-admin-status"),
 
   // Support Ticket
   createSupportTicket: path(BASE_URL, "/support/create-ticket"),

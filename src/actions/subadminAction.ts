@@ -1,6 +1,6 @@
 "use server"
 
-import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 
 export interface DataResponse {
@@ -11,13 +11,22 @@ export interface DataResponse {
     status: 1
 }
 
-export interface SubadminPayload {
-    _id: string;
-    roleName: string;
-    permissionIds: string[];
-    isActive?: number;
+interface Role {
+  _id: string;
+  roleName: string;
 }
 
+export interface SubadminPayload {
+  _id: string;
+  companyId: string;
+  email: string;
+  isActive: number;
+  mobile: string;
+  name: string;
+  packageId: string | null;
+  profileImage: string;
+  roleId: Role;
+}
 
 interface SubadminListPayload {
     page?: number;
@@ -55,8 +64,11 @@ export async function deleteSubadmin(id: string) {
 }
 
 export interface AddSubaminPayload {
-    roleName: string;
-    permissionIds: string[];
+    roleId: string;
+    name: string;
+    email: string;
+    password: string;
+    mobile: string;
 }
 
 export async function addSubadmin(payload: AddSubaminPayload) {
@@ -75,8 +87,11 @@ export async function addSubadmin(payload: AddSubaminPayload) {
 
 export interface EditSubadminPayload {
     id: string;
-    roleName: string;
-    permissionIds: string[];
+    roleId: string;
+    name: string;
+    email: string;
+    password?: string;
+    mobile: string;
 }
 
 export async function editSubadmin(payload: EditSubadminPayload) {
@@ -95,7 +110,7 @@ export async function editSubadmin(payload: EditSubadminPayload) {
 
 export async function updateSubadminStatus(id: string) {
     try {
-        const response = await createAxiosPrivate().put(`${ADMIN_API_URL.updateSubadminStatus}?id=${id}`);
+        const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateSubadminStatus}?id=${id}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
