@@ -89,6 +89,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                     toast.success(message)
                     handleClose()
                     queryClient.invalidateQueries(["admin-ticket-list"])
+                    queryClient.invalidateQueries(["company-site-ticket-list"])
                 }
                 setBtnLoading(false)
             },

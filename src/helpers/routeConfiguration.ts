@@ -166,6 +166,7 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
+    // for company
     {
         routeName: "/support-ticket/admin",
         permissionName: [""],
@@ -181,10 +182,27 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
+    // for admin
     {
         routeName: "/support-ticket",
         permissionName: [""],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN]
     },
-
+    // for site 
+    {
+        routeName: "/support-ticket/guards",
+        permissionName: [""],
+        userType: [UserType.SITES]
+    },
+    {
+        routeName: "/support-ticket/company",
+        permissionName: [""],
+        userType: [UserType.SITES]
+    },
+    // coomon chat page
+    {
+        routeName: "/support-ticket/chat",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
 ];
