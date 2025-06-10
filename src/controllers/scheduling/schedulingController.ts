@@ -353,6 +353,8 @@ async function getSchedules(req: Request, res: Response) {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
+                location: 1,
+                address: 1,
               },
             },
           ],

@@ -130,6 +130,25 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
                 );
             }
         } else {
+            // Prevent duplicate task: same guard, overlapping date, same title
+            const normalizedTitle = title.trim().toLowerCase();
+
+            const existingTask = await Task.findOne({
+                guardId,
+                isDeleted: 0,
+                title: new RegExp(`^${normalizedTitle}$`, 'i'), // case-insensitive match
+                startDate: { $lte: moment(endDate).endOf("day").utc().toDate() },
+                endDate: { $gte: moment(startDate).startOf("day").utc().toDate() },
+            });
+
+            if (existingTask) {
+                return prepareErrorResponse(
+                    req,
+                    res,
+                    "task.Task_already_exists_for_guard_in_same_timeframe",
+                    StatusCodes.CONFLICT
+                );
+            }
             // Creating new task — assume dates are validated on front-end
             task = await Task.create({
                 guardId,
