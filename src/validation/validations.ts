@@ -942,6 +942,15 @@ export const changeCompanySettingValidationSchema = (t: any) => {
       .string()
       .trim()
       .nonempty({ message: t("site.country_required") }),
+
+    zipcode: z
+      .string()
+      .trim()
+      .min(4, { message: t("company_setting.zipcode_min") })
+      .max(10, { message: t("company_setting.zipcode_max") })
+      .refine((val) => val !== "", {
+        message: t("company_setting.zipcode_required"),
+      }),
   });
 };
 
