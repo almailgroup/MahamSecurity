@@ -684,7 +684,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                     </div>
                     <div className="flex flex-col">
                         <H6>{userData?.userData?.name ?? "-"}</H6>
-                        <p className="text-secondary/70 text-sm">Subject : {userData?.subject ?? "-"}</p>
+                        <p className="text-primary text-sm">Subject : {userData?.subject ?? "-"}</p>
                     </div>
                 </div>
 
@@ -707,7 +707,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 Close Ticket
                             </Button>
                         )}
-                    <Button className={cn('ps-2 lg:hidden', backArrowClass)} size={'sm'} onClick={handleBack}>
+                    <Button size={'sm'} onClick={handleBack}>
                         <ArrowLeft className="me-1" /> Back
                     </Button>
                 </div>
@@ -760,6 +760,25 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         newMessage?.userData?.userType === adminData?.userType ? "text-end" : "text-start"
                                                     )}
                                                 >
+                                                    {/* Profile Image */}
+                                                    {/* <div className="flex-shrink-0">
+                                                        <Avatar className="w-8 h-8">
+                                                            {newMessage?.userData?.profileImage && newMessage?.userData?.profileImage !== "null" ? (
+                                                                <Image
+                                                                    src={`${BASE_PATH}/${newMessage?.userData?.profileImage}`}
+                                                                    alt="Profile"
+                                                                    width={32}
+                                                                    height={32}
+                                                                    className="object-cover rounded-full"
+                                                                />
+                                                            ) : (
+                                                                <AvatarFallback className="bg-primary text-white text-xs">
+                                                                    {`${newMessage?.userData?.name?.charAt(0) ?? "U"}`.toUpperCase()}
+                                                                </AvatarFallback>
+                                                            )}
+                                                        </Avatar>
+                                                    </div> */}
+
                                                     <div className="relative">
                                                         {/* ===== MEDIA + TEXT SECTION ===== */}
                                                         {newMessage?.mediaMessage.length > 0 ? (
