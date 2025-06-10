@@ -15,6 +15,7 @@ import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
+import { io } from "../../server";
 
 async function createTicket(req: Request, res: Response) {
     const { subject, message, mediaMessage, msgType } = req.body;
@@ -109,19 +110,19 @@ async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, fie
     }).lean();
 
     return activeSchedules
-    .filter(s => s.guardId && s.fromDate && s.toDate)
-    .map(s => {
-        const dateCondition = {
-            createdAt: {
-                $gte: moment(s.fromDate).startOf("day").utc().toDate(),
-                $lte: moment(s.toDate).endOf("day").utc().toDate(),
-            }
-        };
+        .filter(s => s.guardId && s.fromDate && s.toDate)
+        .map(s => {
+            const dateCondition = {
+                createdAt: {
+                    $gte: moment(s.fromDate).startOf("day").utc().toDate(),
+                    $lte: moment(s.toDate).endOf("day").utc().toDate(),
+                }
+            };
 
-        return field === "senderId"
-            ? dateCondition
-            : { [field]: s.guardId, ...dateCondition };
-    });
+            return field === "senderId"
+                ? dateCondition
+                : { [field]: s.guardId, ...dateCondition };
+        });
 }
 
 async function listOfTicket(req: Request, res: Response) {
@@ -365,8 +366,9 @@ async function sendMessage(req: Request, res: Response) {
                 }
             );
         }
+        const userFind = await User.findOne({ _id: userId });
 
-        await SupportChat.create({
+        const chatData = await SupportChat.create({
             ticketId,
             senderId: userId,
             message,
@@ -374,16 +376,16 @@ async function sendMessage(req: Request, res: Response) {
             msgType,
             senderType: userType,
         });
-        // const ticketObj = {
-        //     _id: chatData?._id,
-        //     ticketId: chatData?.ticketId,
-        //     message: chatData?.message,
-        //     mediaMessage: chatData?.mediaMessage,
-        //     msgType: chatData?.msgType,
-        //     createdAt: new Date(),
-        //     name: userFind.name,
-        // };
-        // io.to(String(chatData?.ticketId))?.emit("supportSendMessage", {ticketObj});
+        const ticketObj = {
+            _id: chatData?._id,
+            ticketId: chatData?.ticketId,
+            message: chatData?.message,
+            mediaMessage: chatData?.mediaMessage,
+            msgType: chatData?.msgType,
+            createdAt: new Date(),
+            name: userFind.name,
+        };
+        io.to(String(chatData?.ticketId))?.emit("supportSendMessage", { ticketObj });
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -503,7 +505,7 @@ async function closeTicket(req: Request, res: Response) {
             { _id: ticketId },
             { $set: { status: SupportTicketStatus.CLOSE } }
         );
-        // io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: AppString.ticket_is_closed });
+        io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: "AppString.ticket_is_closed" });
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
