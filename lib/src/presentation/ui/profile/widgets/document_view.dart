@@ -30,41 +30,44 @@ class DocumentView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(),
-      body: FutureBuilder<String>(
-        future: getResolvedPath(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: SafeArea(
+        child: FutureBuilder<String>(
+          future: getResolvedPath(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          final resolvedPath = snapshot.data!;
-          final isLocal = resolvedPath.startsWith('/');
+            final resolvedPath = snapshot.data!;
+            final isLocal = resolvedPath.startsWith('/');
 
-          if (isPdf) {
-            return const PDF().fromUrl(
-              resolvedPath,
-              placeholder: (progress) => const Center(child: CircularProgressIndicator()),
-              errorWidget: (error) =>  Center(child: Text(AppLocalizations.of(context).failedToLoadPdf)),
-            );
-          } else {
-            return Center(
-              child: InteractiveViewer(
-                panEnabled: true,
-                minScale: 0.5,
-                maxScale: 5.0,
-                child: isLocal
-                    ? Image.file(File(resolvedPath), fit: BoxFit.contain)
-                    : CachedNetworkImage(
-                  imageUrl: resolvedPath,
-                  fit: BoxFit.contain,
-                  placeholder: (context, url) =>
-                  const Center(child: SvgImageFromAsset.square(SvgIcons.placeholder, size: 40)),
-                  errorWidget: (context, url, error) => const Icon(Icons.error),
+            if (isPdf) {
+              return const PDF().fromUrl(
+                resolvedPath,
+                placeholder: (progress) => const Center(child: CircularProgressIndicator()),
+                errorWidget: (error) => Center(child: Text(AppLocalizations.of(context).failedToLoadPdf)),
+              );
+            } else {
+              return Center(
+                child: InteractiveViewer(
+                  panEnabled: true,
+                  minScale: 0.5,
+                  maxScale: 5.0,
+                  child:
+                      isLocal
+                          ? Image.file(File(resolvedPath), fit: BoxFit.contain)
+                          : CachedNetworkImage(
+                            imageUrl: resolvedPath,
+                            fit: BoxFit.contain,
+                            placeholder:
+                                (context, url) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
+                            errorWidget: (context, url, error) => const Icon(Icons.error),
+                          ),
                 ),
-              ),
-            );
-          }
-        },
+              );
+            }
+          },
+        ),
       ),
     );
   }

@@ -36,7 +36,8 @@ enum DrawerOptionEnum {
   shifting('Shifting', SvgIcons.icnAddShifting),
   assignGuard('Assign Guard(Scheduling)', SvgIcons.visitor),
   site('Site', SvgIcons.shift),
-  guardType('Guard Type', SvgIcons.icnGuardType);
+  guardType('Guard Type', SvgIcons.icnGuardType),
+  task('Task', SvgIcons.instruction);
 
   final String icon;
   final String title;
@@ -179,7 +180,11 @@ class _ProfileViewState extends State<_ProfileView> {
                                       context.push('${context.currentPath}/instruction');
                                       break;
                                     case DrawerOptionEnum.payroll:
-                                      context.push('${context.currentPath}/payroll');
+                                      if (userType == UserType.company) {
+                                        context.push('${context.currentPath}/company-payroll');
+                                      } else {
+                                        context.push('${context.currentPath}/payroll');
+                                      }
                                       break;
                                     case DrawerOptionEnum.mark:
                                       context.push('${context.currentPath}/mark-or-note');
@@ -210,6 +215,9 @@ class _ProfileViewState extends State<_ProfileView> {
                                       break;
                                     case DrawerOptionEnum.guardType:
                                       context.push('${context.currentPath}/create-guard-type-list-view');
+                                      break;
+                                    case DrawerOptionEnum.task:
+                                      context.push('${context.currentPath}/task-list');
                                       break;
                                   }
                                 },

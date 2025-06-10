@@ -10,15 +10,40 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/sos/logic/sos_event.dart';
+import 'package:security_saas/src/utils/form_inputs.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/sos_bloc.dart';
 import 'logic/sos_state.dart';
 
 class SosScreen extends StatelessWidget {
   const SosScreen({super.key});
 
+  void _onStatusChanged(BuildContext context, SosState state) {
+    if (state.fetchCurrentLocationStatus case ProgressStatusSuccess<bool>()) {
+      context.read<SosBloc>().add(SendSos());
+    } else if (state.fetchCurrentLocationStatus case ProgressStatusFailed()) {
+      showErrorMessage(
+        context: context,
+        content: (state.fetchCurrentLocationStatus as ProgressStatusFailed).error.toString(),
+      );
+      context.read<SosBloc>().add(StopSos());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (context) => SosBloc(), child: const _SosScreen());
+    return BlocProvider(
+      create:
+          (context) => SosBloc(
+            guardRepository: RepositoryProvider.of(context),
+            loadingHandler: LoadingDialogHandler(context: context),
+          ),
+      child: BlocListener<SosBloc, SosState>(
+        listenWhen: (previous, current) => previous.fetchCurrentLocationStatus != current.fetchCurrentLocationStatus,
+        listener: _onStatusChanged,
+        child: const _SosScreen(),
+      ),
+    );
   }
 }
 
@@ -49,13 +74,11 @@ class _SosScreenState extends State<_SosScreen> {
     _timer?.cancel();
     if (state.status case ProgressStatusSuccess<bool>()) {
       showSuccessMessage(context: context, content: 'SOS alert sent successfully.');
-    } else if (state.status case ProgressStatusFailed()) {
-      showSuccessMessage(context: context, content: 'SOS alert cancel successfully.');
     } else if (state.status case ProgressStatusProcessing()) {
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (timer.tick == 10) {
+        if (timer.tick == 3) {
           _timer?.cancel();
-          context.read<SosBloc>().add(SendSos());
+          context.read<SosBloc>().add(FetchCurrentLocation());
         }
       });
     }
@@ -73,7 +96,7 @@ class _SosScreenState extends State<_SosScreen> {
           action: [
             FloatingTooltip(
               message:
-                  'Press SOS Button in case of an EMERGENCY. On pressing button an sos message along with the link of your CURRENT LOCATION on google map will be sent as a SMS and notification.',
+                  'Press SOS Button or Shake Device 3 times in case of an EMERGENCY. On pressing button an sos message along with the link of your CURRENT LOCATION on google map will be sent as a SMS and notification.',
               child: Padding(padding: EdgeInsets.only(right: Spacing.large), child: SvgIcon(SvgIcons.icnInfo)),
             ),
           ],
@@ -105,7 +128,13 @@ class _SosScreenState extends State<_SosScreen> {
                   ] else ...[
                     const Gap(Spacing.xxxLarge + Spacing.medium),
                     InkWell(
-                      onTap: () => context.read<SosBloc>().add(StartSos()),
+                      onTap: () {
+                        if (_emergencyController.text.isNotEmpty) {
+                          context.read<SosBloc>().add(StartSos());
+                        } else {
+                          showErrorMessage(context: context, content: 'Please enter emergency note');
+                        }
+                      },
                       child: Container(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(shape: BoxShape.circle, color: context.colorScheme.error),
@@ -123,12 +152,19 @@ class _SosScreenState extends State<_SosScreen> {
                     ),
                     const Gap(Spacing.xxxLarge),
                   ],
-                  CommonTextField(
-                    maxLines: 5,
-                    textInputAction: TextInputAction.done,
-                    controller: _emergencyController,
-                    inputFieldLabel: 'Emergency Note',
-                    hintText: 'Please enter emergency note',
+                  BlocSelector<SosBloc, SosState, ExtraInput>(
+                    selector: (state) => state.message,
+                    builder: (context, message) {
+                      return CommonTextField(
+                        inputFieldLabel: 'Emergency Note',
+                        controller: _emergencyController,
+                        hintText: 'Please enter emergency note',
+                        onChanged: (value) => context.read<SosBloc>().add(OnMessageChange(value)),
+                        errorText: message.getErrorMessage(context),
+                        maxLines: 5,
+                        textInputAction: TextInputAction.done,
+                      );
+                    },
                   ),
                   const Gap(Spacing.xxxLarge),
                 ],

@@ -457,7 +457,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
           '';
 
       if (state.selectImageList.isNotEmpty) {
-        final uploadList = state.selectImageList.where((e) => e is! String).toList();
+        final uploadList = state.selectImageList.where((e) => e.runtimeType != String).toList();
         if (uploadList.isNotEmpty) {
           await uploadGuardDocuments(uploadList, isEdit: true);
         }

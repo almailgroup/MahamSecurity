@@ -34,7 +34,9 @@ GuardShiftData _$GuardShiftDataFromJson(Map<String, dynamic> json) =>
           : DateTime.parse(json['toDate'] as String),
       isCancel: (json['isCancel'] as num?)?.toInt(),
       isDeleted: (json['isDeleted'] as num?)?.toInt(),
-      instructions: json['instructions'] as List<dynamic>?,
+      instructions: (json['instructions'] as List<dynamic>?)
+          ?.map((e) => InstructionsData.fromJson(e as Map<String, dynamic>))
+          .toList(),
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
@@ -86,4 +88,18 @@ Map<String, dynamic> _$ShiftToJson(Shift instance) => <String, dynamic>{
       'shiftName': instance.shiftName,
       'startTime': instance.startTime,
       'endTime': instance.endTime,
+    };
+
+InstructionsData _$InstructionsDataFromJson(Map<String, dynamic> json) =>
+    InstructionsData(
+      id: json['id'] as String?,
+      title: json['title'] as String?,
+      description: json['description'] as String?,
+    );
+
+Map<String, dynamic> _$InstructionsDataToJson(InstructionsData instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'title': instance.title,
+      'description': instance.description,
     };

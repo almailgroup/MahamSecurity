@@ -190,7 +190,7 @@ class StatusContainer extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
-      padding: PaddingValue.xSmall,
+      padding: PaddingValue.small,
       child: Text(status.name.capitalize, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
     );
   }

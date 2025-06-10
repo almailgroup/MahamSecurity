@@ -114,167 +114,164 @@ class AttendanceInfoContain extends StatelessWidget {
           ),
         ),
         const CommonDivider(paddingSize: Spacing.none),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: Spacing.large, end: Spacing.large, top: Spacing.large),
+        const Gap(Spacing.medium),
+        const Text('TIME LOGS'),
+        const Gap(Spacing.small),
+        SizedBox(
+          height: context.height,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('TIME LOGS'),
-              const Gap(Spacing.normal),
-              Row(
-                children: [
-                  Flexible(
-                    child: ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      itemBuilder: (context, index) {
-                        final list = guardAttendanceInfoData.attendances;
-                        return Column(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.greyColor.applyOpacity(0.2),
-                                borderRadius: ShapeBorderRadius.xSmall,
-                              ),
-                              padding: PaddingValue.small,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        SvgImageFromAsset(
-                                          SvgIcons.icnArrowDownLeft,
-                                          color: StatusColor.of(context).success,
-                                        ),
-                                        const Gap(Spacing.small),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                list?[index].checkIn?.toLocalString('hh:mm:ss a') ?? '',
-                                                style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
-                                              ),
-                                              Text(
-                                                list?[index].checkInLocation?.address?.fullAddress ?? '',
-                                                style: textTheme.bodySmall?.copyWith(color: colorScheme.onSecondary),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Row(
-                                    children: [
-                                      GestureDetector(
-                                        onTap: () {
-                                          context.push(
-                                            '${context.currentPath}/location-provider',
-                                            extra: LocationArgs(
-                                              position: list?[index].checkInLocation?.location?.coordinates,
-                                            ),
-                                          );
-                                        },
-                                        child: SvgImageFromAsset(
-                                          SvgIcons.icnLocation,
-                                          height: 22,
-                                          color: colorScheme.outline.applyOpacity(0.5),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Gap(Spacing.small),
-                            if (list?[index].checkOut != null) ...[
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: colorScheme.error.applyOpacity(0.1),
-                                  borderRadius: ShapeBorderRadius.xSmall,
-                                ),
-                                padding: PaddingValue.small,
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: Spacing.large,
+                    end: Spacing.large,
+                    bottom: Spacing.large + 300,
+                  ),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (context, index) {
+                    final list = guardAttendanceInfoData.attendances;
+                    return Column(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.greyColor.applyOpacity(0.2),
+                            borderRadius: ShapeBorderRadius.xSmall,
+                          ),
+                          padding: PaddingValue.small,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
+                                    SvgImageFromAsset(
+                                      SvgIcons.icnArrowDownLeft,
+                                      color: StatusColor.of(context).success,
+                                    ),
+                                    const Gap(Spacing.small),
                                     Expanded(
-                                      child: Row(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: colorScheme.error),
-                                          const Gap(Spacing.small),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  list?[index].checkOut?.toLocalString('hh:mm:ss a') ?? '',
-                                                  style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
-                                                ),
-                                                Text(
-                                                  list?[index].checkOutLocation?.address?.fullAddress ?? '',
-                                                  style: textTheme.bodySmall?.copyWith(color: colorScheme.onSecondary),
-                                                ),
-                                              ],
-                                            ),
+                                          Text(
+                                            list?[index].checkIn?.toLocalString('hh:mm:ss a') ?? '',
+                                            style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                          ),
+                                          Text(
+                                            list?[index].checkInLocation?.address?.fullAddress ?? '',
+                                            style: textTheme.bodySmall?.copyWith(color: colorScheme.onSecondary),
                                           ),
                                         ],
                                       ),
                                     ),
-                                    Row(
-                                      children: [
-                                        GestureDetector(
-                                          onTap: () {
-                                            context.push(
-                                              '${context.currentPath}/location-provider',
-                                              extra: LocationArgs(
-                                                position: list?[index].checkOutLocation?.location?.coordinates,
-                                              ),
-                                            );
-                                          },
-                                          child: SvgImageFromAsset(
-                                            SvgIcons.icnLocation,
-                                            height: 22,
-                                            color: colorScheme.outline.applyOpacity(0.5),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
                                   ],
                                 ),
                               ),
-                            ] else ...[
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: colorScheme.error.applyOpacity(0.1),
-                                  borderRadius: ShapeBorderRadius.xSmall,
-                                ),
-                                padding: PaddingValue.small,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  children: [
-                                    SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: colorScheme.error),
-                                    const Gap(Spacing.small),
-                                    Text(
-                                      'OUT missing',
-                                      style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                              Row(
+                                children: [
+                                  GestureDetector(
+                                    onTap: () {
+                                      context.push(
+                                        '${context.currentPath}/location-provider',
+                                        extra: LocationArgs(
+                                          position: list?[index].checkInLocation?.location?.coordinates,
+                                        ),
+                                      );
+                                    },
+                                    child: SvgImageFromAsset(
+                                      SvgIcons.icnLocation,
+                                      height: 22,
+                                      color: colorScheme.outline.applyOpacity(0.5),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ],
-                          ],
-                        );
-                      },
-                      separatorBuilder: (context, index) {
-                        return const Gap(Spacing.small);
-                      },
-                      itemCount: guardAttendanceInfoData.attendances?.length ?? 0,
-                    ),
-                  ),
-                ],
+                          ),
+                        ),
+                        const Gap(Spacing.small),
+                        if (list?[index].checkOut != null) ...[
+                          Container(
+                            decoration: BoxDecoration(
+                              color: colorScheme.error.applyOpacity(0.1),
+                              borderRadius: ShapeBorderRadius.xSmall,
+                            ),
+                            padding: PaddingValue.small,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: colorScheme.error),
+                                      const Gap(Spacing.small),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              list?[index].checkOut?.toLocalString('hh:mm:ss a') ?? '',
+                                              style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                            ),
+                                            Text(
+                                              list?[index].checkOutLocation?.address?.fullAddress ?? '',
+                                              style: textTheme.bodySmall?.copyWith(color: colorScheme.onSecondary),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () {
+                                        context.push(
+                                          '${context.currentPath}/location-provider',
+                                          extra: LocationArgs(
+                                            position: list?[index].checkOutLocation?.location?.coordinates,
+                                          ),
+                                        );
+                                      },
+                                      child: SvgImageFromAsset(
+                                        SvgIcons.icnLocation,
+                                        height: 22,
+                                        color: colorScheme.outline.applyOpacity(0.5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          Container(
+                            decoration: BoxDecoration(
+                              color: colorScheme.error.applyOpacity(0.1),
+                              borderRadius: ShapeBorderRadius.xSmall,
+                            ),
+                            padding: PaddingValue.small,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              children: [
+                                SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: colorScheme.error),
+                                const Gap(Spacing.small),
+                                Text('OUT missing', style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                  separatorBuilder: (context, index) {
+                    return const Gap(Spacing.small);
+                  },
+                  itemCount: guardAttendanceInfoData.attendances?.length ?? 0,
+                ),
               ),
             ],
           ),

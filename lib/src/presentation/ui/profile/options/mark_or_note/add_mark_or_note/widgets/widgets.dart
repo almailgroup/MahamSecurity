@@ -60,7 +60,7 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
                 hintText: l10n.pleaseEnterTitle,
                 inputFieldLabel: l10n.title,
                 onChanged: (value) => context.read<AddMarkOrNoteCubit>().onTitleChanged(value),
-                errorText: title.displayError?.getErrorMessage(context),
+                errorText: title.getErrorMessage(context),
               );
             },
           ),
@@ -74,7 +74,7 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
                 inputFieldLabel: l10n.description,
                 maxLines: 5,
                 onChanged: (value) => context.read<AddMarkOrNoteCubit>().onDescriptionChanged(value),
-                errorText: description.displayError?.getErrorMessage(context),
+                errorText: description.getErrorMessage(context),
                 maxLength: 500,
               );
             },
@@ -92,7 +92,7 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
                 onTap: () {
                   onDateTimePickerOpen(_dateController, context);
                 },
-                errorText: date.displayError?.getErrorMessage(context),
+                errorText: date.getErrorMessage(context),
               );
             },
           ),

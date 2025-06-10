@@ -1,0 +1,411 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
+import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/task/add_task/logic/add_task_cubit.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/task/add_task/logic/add_task_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/widgets/profile_widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+
+class AddTaskForm extends StatefulWidget {
+  final TaskResponseData args;
+
+  const AddTaskForm({super.key, required this.args});
+
+  @override
+  State<AddTaskForm> createState() => _AddTaskFormState();
+}
+
+class _AddTaskFormState extends State<AddTaskForm> {
+  late final TextEditingController _titleController;
+
+  late final TextEditingController _fromDateController;
+  late final TextEditingController _toDateController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _documentController;
+
+  late final FocusNode _titleFocusNode;
+  late final FocusNode _guardFocusNode;
+  late final FocusNode _taskTypeFocusNode;
+  late final FocusNode _fromDateFocusNode;
+  late final FocusNode _toDateFocusNode;
+  late final FocusNode _descriptionFocusNode;
+  late final FocusNode _documentFocusNode;
+
+  @override
+  void dispose() {
+    _fromDateController.dispose();
+    _toDateController.dispose();
+    _descriptionController.dispose();
+
+    _titleFocusNode.dispose();
+    _taskTypeFocusNode.dispose();
+    _guardFocusNode.dispose();
+    _fromDateFocusNode.dispose();
+    _toDateFocusNode.dispose();
+    _descriptionFocusNode.dispose();
+    _documentFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    final cubit = context.read<AddTaskCubit>();
+    final state = cubit.state;
+    final args = widget.args;
+    final isEdit = args.moduleType == FormActionType.edit.value;
+
+    if (isEdit) {
+      _setEditData(cubit, args);
+    }
+
+    _titleController = TextEditingController(text: isEdit ? args.title ?? '' : state.title.value);
+    _documentController = TextEditingController();
+    _fromDateController = TextEditingController(
+      text: isEdit ? (args.startDate ?? DateTime.now()).toLocalString('yyyy-MM-dd') : state.fromDate.value,
+    );
+    _toDateController = TextEditingController(
+      text: isEdit ? (args.endDate ?? DateTime.now()).toLocalString('yyyy-MM-dd') : state.toDate.value,
+    );
+    _descriptionController = TextEditingController(text: isEdit ? args.description ?? '' : state.description.value);
+
+    _titleFocusNode = FocusNode();
+    _taskTypeFocusNode = FocusNode();
+    _guardFocusNode = FocusNode();
+    _fromDateFocusNode = FocusNode();
+    _toDateFocusNode = FocusNode();
+    _descriptionFocusNode = FocusNode();
+    _documentFocusNode = FocusNode();
+
+    super.initState();
+  }
+
+  void _setEditData(AddTaskCubit cubit, TaskResponseData args) {
+    final matchedTaskType = TaskType.values.firstWhere((e) => e.value == args.type);
+
+    cubit.setData(
+      title: args.title ?? '',
+      guard: args.guard?.name ?? '',
+      startDate: args.startDate?.toLocalString('yyyy-MM-dd') ?? '',
+      endDate: args.endDate?.toLocalString('yyyy-MM-dd') ?? '',
+      type: matchedTaskType.name,
+      description: args.description ?? '',
+      selectImageList: args.taskDocument?.map((e) => e.fileUrl).toList() ?? [],
+      taskDocuments: args.taskDocument ?? [],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations;
+
+    return AutofillGroup(
+      child: Column(
+        children: [
+          ///task title
+          InputFieldDecoration(
+            labelText: localizations.title,
+            child: BlocSelector<AddTaskCubit, AddTaskState, ExtraInput>(
+              selector: (state) => state.title,
+              builder: (context, userName) {
+                return CommonTextField(
+                  controller: _titleController,
+                  focusNode: _titleFocusNode,
+                  hintText: localizations.taskTitleDesc,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddTaskCubit>().onTitleChanged(value),
+                  onEditingComplete: () => _guardFocusNode.requestFocus(),
+                  errorText: userName.getErrorMessage(context),
+                );
+              },
+            ),
+          ),
+
+          ///guard
+          InputFieldDecoration(
+            labelText: localizations.guard,
+            child: BlocSelector<AddTaskCubit, AddTaskState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+              selector: (state) => (guard: state.guard, guardList: state.guardList),
+              builder: (context, value) {
+                final guard = value.guard;
+                final guardList =
+                    value.guardList
+                        .where((e) => e.isActive == ActiveStatus.active.value)
+                        .map((e) => e.name ?? '')
+                        .toList();
+                return CustomDropDown(
+                  key: ValueKey(guardList),
+                  items: guardList,
+                  noDataText: localizations.noGuardAvailable,
+                  focus: _guardFocusNode,
+                  value: guard.value,
+                  onChanged: (value) {
+                    _taskTypeFocusNode.requestFocus();
+                    context.read<AddTaskCubit>().onGuardChanged(value ?? '');
+                  },
+                  hintText: localizations.selectGuard,
+                );
+              },
+            ),
+          ),
+
+          ///task type
+          InputFieldDecoration(
+            labelText: localizations.taskType,
+            child: BlocSelector<AddTaskCubit, AddTaskState, ExtraInput>(
+              selector: (state) => state.taskType,
+              builder: (context, taskType) {
+                return CustomDropDown(
+                  items: TaskType.values.map((e) => e.name.toLowerCase().capitalize).toList(),
+                  focus: _taskTypeFocusNode,
+                  value: taskType.value,
+                  onChanged: (value) {
+                    context.read<AddTaskCubit>().onTaskTypeChanged(value ?? '');
+                    _fromDateFocusNode.requestFocus();
+                  },
+                  hintText: localizations.pleaseSelectTaskType,
+                );
+              },
+            ),
+          ),
+
+          /// from date to date
+          Row(
+            spacing: Spacing.small,
+            children: [
+              Expanded(
+                child: InputFieldDecoration(
+                  labelText: localizations.from,
+                  child: BlocSelector<AddTaskCubit, AddTaskState, ExtraInput>(
+                    selector: (state) => state.fromDate,
+                    builder: (context, dateOfBirth) {
+                      return CommonTextField(
+                        controller: _fromDateController,
+                        focusNode: _fromDateFocusNode,
+                        hintText: localizations.selectFromDate,
+                        readOnly: true,
+                        suffixIcon: const Icon(Icons.calendar_month),
+                        onTap: () async {
+                          await pickDate(
+                            context: context,
+                            controller: _fromDateController,
+                            minSelectableDate: DateTime.now(),
+                            onChanged: (date) {
+                              final cubit = context.read<AddTaskCubit>();
+                              final toDateText = _toDateController.text;
+                              if (toDateText.isNotEmpty) {
+                                try {
+                                  final from = DateFormat('yyyy-MM-dd').parse(date);
+                                  final to = DateFormat('yyyy-MM-dd').parse(toDateText);
+                                  if (from.isAfter(to)) {
+                                    _toDateController.clear(); // Clear controller
+                                  }
+                                } catch (_) {}
+                              }
+                              cubit.onFromDateChanged(date);
+                              _toDateFocusNode.requestFocus();
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Expanded(
+                child: InputFieldDecoration(
+                  labelText: localizations.toDate,
+                  child: BlocSelector<AddTaskCubit, AddTaskState, ExtraInput>(
+                    selector: (state) => state.toDate,
+                    builder: (context, toDate) {
+                      return CommonTextField(
+                        controller: _toDateController,
+                        focusNode: _toDateFocusNode,
+                        hintText: localizations.selectToDate,
+                        readOnly: true,
+                        suffixIcon: const Icon(Icons.calendar_month),
+                        onTap: () async {
+                          final fromDateText = _fromDateController.text;
+                          DateTime? fromDate;
+                          if (fromDateText.isNotEmpty) {
+                            try {
+                              fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                            } catch (_) {}
+                          }
+                          if (_fromDateController.text.isEmpty) {
+                            showErrorMessage(context: context, content: localizations.pleaseSelectFromDateFirst);
+                            return;
+                          }
+                          await pickDate(
+                            context: context,
+                            controller: _toDateController,
+                            minSelectableDate: fromDate ?? DateTime.now(),
+                            onChanged: (date) {
+                              context.read<AddTaskCubit>().onToDateChanged(date);
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Gap(Spacing.small),
+
+          ///description
+          InputFieldDecoration(
+            labelText: localizations.description,
+            child: BlocSelector<AddTaskCubit, AddTaskState, ExtraInput>(
+              selector: (state) => state.description,
+              builder: (context, value) {
+                return CommonTextField(
+                  controller: _descriptionController,
+                  focusNode: _descriptionFocusNode,
+                  maxLines: 5,
+                  inputFormatters: [LengthLimitingTextInputFormatter(500)],
+                  hintText: localizations.pleaseEnterTaskDescription,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (value) => context.read<AddTaskCubit>().onDescriptionChanged(value),
+                  maxLength: 500,
+                );
+              },
+            ),
+          ),
+
+          BlocSelector<
+            AddTaskCubit,
+            AddTaskState,
+            ({List<dynamic> filePathList, List<DocumentResponseModel> taskDocuments})
+          >(
+            selector: (state) => (filePathList: state.selectImageList, taskDocuments: state.taskDocuments),
+            builder: (context, stateData) {
+              final filePathList = stateData.filePathList;
+              return InputFieldDecoration(
+                labelText: localizations.taskDocuments,
+                child:
+                    filePathList.isNotEmpty
+                        ? BuildFileGrid(
+                          onDocumentTap: (filePath) {
+                            context.push('${context.currentPath}/document-view', extra: filePath);
+                          },
+                          onRemoveFile: (index) {
+                            context.read<AddTaskCubit>().removeFile(index);
+                          },
+                          selectImageList: filePathList,
+                          onAddMoreDocuments: () {
+                            if (filePathList.length < 6) {
+                              storagePermission(context, () async {
+                                List<dynamic>? files = await pickFiles(
+                                  context: context,
+                                  allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'pdf'],
+                                  allowMultiple: true,
+                                  maxFilesCount: 6 - filePathList.length,
+                                  maxFileSizeMb: 30,
+                                );
+                                if (context.mounted) {
+                                  context.read<AddTaskCubit>().addToFiles(files);
+                                }
+                              });
+                            } else {
+                              showErrorMessage(context: context, content: context.localizations.fileCountLimit(6));
+                            }
+                          },
+                        )
+                        : CommonTextField(
+                          controller: _documentController,
+                          focusNode: _documentFocusNode,
+                          readOnly: true,
+                          hintText: localizations.uploadDocuments,
+                          suffixIcon: SvgImageFromAsset(
+                            SvgIcons.imageUpload,
+                            color: context.colorScheme.onSurfaceVariant,
+                            height: 20,
+                            width: 20,
+                          ),
+                          onTap: () async {
+                            storagePermission(context, () async {
+                              List<dynamic>? files = await pickFiles(
+                                context: context,
+                                allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
+                                allowMultiple: true,
+                                maxFilesCount: 6,
+                                maxFileSizeMb: 30,
+                              );
+                              if (context.mounted && (files).isNotEmpty) {
+                                context.read<AddTaskCubit>().addToFiles(files);
+                              }
+                            });
+                          },
+                          textInputAction: TextInputAction.done,
+                        ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> pickDate({
+    required BuildContext context,
+    required TextEditingController controller,
+    required void Function(String formattedDate) onChanged,
+    DateTime? minSelectableDate,
+    DateTime? maxSelectableDate,
+  }) async {
+    final today = DateTime.now();
+
+    final defaultLastDate = DateTime(2100, 1, 1);
+
+    final firstDate = minSelectableDate ?? DateTime.now();
+    final lastDate = maxSelectableDate ?? defaultLastDate;
+
+    DateTime initialDate;
+    if (controller.text.isNotEmpty) {
+      try {
+        initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
+      } catch (_) {
+        initialDate = today;
+      }
+    } else {
+      initialDate = firstDate;
+    }
+
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
+
+    final DateTime? dateTime = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+    );
+
+    if (dateTime != null) {
+      final formattedDate = dateTime.dateFormat('yyyy-MM-dd');
+      controller.text = formattedDate;
+
+      if (context.mounted) {
+        onChanged(formattedDate);
+      }
+    }
+  }
+}

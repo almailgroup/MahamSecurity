@@ -76,37 +76,22 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
 
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).leaveBalanceAndHistory),
-      body:
-          showPlaceholders
-              ? SafeArea(
-                child: EmptyStateView<LeaveHistoryBloc>(
-                  onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
-                  placeholder: SafeArea(
-                    minimum: const EdgeInsets.all(Spacing.xLarge),
-                    child: EmptyDataView(
-                      icon: LottieBuilder.asset(LottieFiles.notifications, height: 200, fit: BoxFit.cover),
-                      title: localizations.emptyNotificationsTitle,
-                      description: localizations.emptyNotificationsDescription,
-                    ),
-                  ),
-                ),
-              )
-              : Column(
-                children: [
-                  FillTabBar(
-                    tabs: [Tab(text: localizations.leaveBalance), Tab(text: localizations.leaveHistory)],
-                    controller: _tabController,
-                    onTap: (index) => _tabController.animateTo(index),
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: const [_LeaveBalanceTabView(), _LeaveHistoryTabView()],
-                    ),
-                  ),
-                ],
-              ),
+      body: Column(
+        children: [
+          FillTabBar(
+            tabs: [Tab(text: localizations.leaveBalance), Tab(text: localizations.leaveHistory)],
+            controller: _tabController,
+            onTap: (index) => _tabController.animateTo(index),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              physics: const NeverScrollableScrollPhysics(),
+              children: const [_LeaveBalanceTabView(), _LeaveHistoryTabView()],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -203,8 +188,8 @@ class _LeaveHistoryTabView extends StatelessWidget {
           ),
           onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
           placeholder: EmptyDataView(
-            icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-            title: localizations.noLeaveListFound,
+            icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
+            title: localizations.noLeaveHistoryFound,
           ),
         )
         : RefreshIndicator(

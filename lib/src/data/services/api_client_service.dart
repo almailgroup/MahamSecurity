@@ -13,7 +13,11 @@ import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/leave_approve_request.dart';
+import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
+import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/utils/log.dart';
 
 import 'network/request/request.dart';
@@ -123,7 +127,6 @@ class ApiClientService {
   // region ---------------------------------------- Guard ----------------------------------------
 
   Future<void> addGuard(GuardData request) async {
-    Log.debug('client service logs ${request.toJson().remove('_id')}');
     await _dioClient.post<dynamic>('/gaurd/add-guard', data: request.toJson());
   }
 
@@ -291,6 +294,10 @@ class ApiClientService {
     await _dioClient.put<dynamic>('/scheduling/update-scheduling', data: request.toJson());
   }
 
+  Future<void> cancelSchedule(SchedulingRequest request) async {
+    await _dioClient.patch<dynamic>('/scheduling/cancel-scheduling', queryParameters: request.toJson());
+  }
+
   Future<dynamic> deleteSchedule(SchedulingRequest request) async {
     await _dioClient.delete<dynamic>('/scheduling/delete-scheduling', queryParameters: request.toJson());
   }
@@ -429,9 +436,7 @@ class ApiClientService {
   }
 
   Future<LeaveResponseData> getLeaveDetails({required String leaveId}) async {
-    final response = await _dioClient.get<dynamic>(
-      '/leave/leave-details/$leaveId',
-    );
+    final response = await _dioClient.get<dynamic>('/leave/leave-details/$leaveId');
     return _parseResponseData(
       response,
       (responseData) => LeaveResponseData.fromJson(responseData as Map<String, dynamic>),
@@ -447,6 +452,43 @@ class ApiClientService {
   }
 
   // endregion ---------------------------------------- Leave ----------------------------------------
+
+  // region ---------------------------------------- Task ----------------------------------------
+
+  Future<List<TaskResponseData>> getTaskList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/task/get-task', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, TaskResponseData.fromJson));
+  }
+
+  Future<void> deleteTask(TaskRequest request) async {
+    await _dioClient.delete<dynamic>('/task/delete-task?_id=${request.taskId}');
+  }
+
+  Future<void> addUpdateTask(TaskRequest request) async {
+    await _dioClient.post<dynamic>('/task/task-add-update', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Task ----------------------------------------
+
+  // region ---------------------------------------- Payroll ----------------------------------------
+
+  Future<List<PayrollResponseData>> getCompanyPayrollList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/payroll/payroll-setting/list',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, PayrollResponseData.fromJson));
+  }
+
+  Future<void> addPayroll(PayrollRequest request) async {
+    await _dioClient.post<dynamic>('/payroll/payroll-setting/create', data: request.toJson());
+  }
+
+  Future<void> updatePayroll(PayrollRequest request) async {
+    await _dioClient.put<dynamic>('/payroll/payroll-setting/update', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Payroll ----------------------------------------
 
   // region ---------------------------------------- Common ----------------------------------------
 
@@ -519,6 +561,14 @@ class ApiClientService {
   }
 
   //endregion ---------------------------------------- notes ----------------------------------------
+
+  //region ---------------------------------------- SOS ----------------------------------------
+
+  Future<void> sendSOSAlert(SosAlertRequest request) async {
+    await _dioClient.post<dynamic>('/sos/send-alert', data: request.toJson());
+  }
+
+  //endregion ---------------------------------------- SOS ----------------------------------------
 
   //region ---------------------------------------- availability day ----------------------------------------
 

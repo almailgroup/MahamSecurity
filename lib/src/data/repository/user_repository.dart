@@ -8,6 +8,9 @@ import 'package:mime/mime.dart' as mime;
 import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
+import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/utils/log.dart';
 
 import '../services/network/request/user.dart';
@@ -152,6 +155,83 @@ final class UserRepository extends BaseRepository {
   Future<void> deletePreviousProfilePicture({required String filePath}) async {
     try {
       await _apiClientService.deletePreviousProfilePicture(RemoveProfilePictureRequest(filepath: filePath));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<PayrollResponseData>> getCompanyPayrollList({required int page}) async {
+    try {
+      final responseData = await _apiClientService.getCompanyPayrollList(PaginationRequest(page: page));
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> addPayroll({
+    required String guardId,
+    required int basicWage,
+    required int grossWage,
+    required int netWage,
+    required int hourlyWage,
+    required double overTimeWage,
+    required String accountNumber,
+    required String accountHolderName,
+    required String bankName,
+    required String swiftCode,
+  }) async {
+    try {
+      await _apiClientService.addPayroll(
+        PayrollRequest(
+          guardId: guardId,
+          basicWage: basicWage,
+          grossWage: grossWage,
+          netWage: netWage,
+          hourlyWage: hourlyWage,
+          overTimeWage: overTimeWage,
+          accountNumber: accountNumber,
+          accountHolderName: accountHolderName,
+          bankName: bankName,
+          swiftCode: swiftCode,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updatePayroll({
+    required String payrollSettingId,
+    required String guardId,
+    required int basicWage,
+    required int grossWage,
+    required int netWage,
+    required int hourlyWage,
+    required double overTimeWage,
+    required String accountNumber,
+    required String accountHolderName,
+    required String bankName,
+    required String swiftCode,
+  }) async {
+    try {
+      await _apiClientService.updatePayroll(
+        PayrollRequest(
+          payrollSettingId: payrollSettingId,
+          guardId: guardId,
+          basicWage: basicWage,
+          grossWage: grossWage,
+          netWage: netWage,
+          hourlyWage: hourlyWage,
+          overTimeWage: overTimeWage,
+          accountNumber: accountNumber,
+          accountHolderName: accountHolderName,
+          bankName: bankName,
+          swiftCode: swiftCode,
+        ),
+      );
+      return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

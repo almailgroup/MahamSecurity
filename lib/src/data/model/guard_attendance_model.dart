@@ -96,14 +96,14 @@ class GuardAttendanceData {
 @JsonSerializable()
 class Attendance {
   @JsonKey(name: '_id')
-  String? id;
-  DateTime? checkIn;
-  DateTime? checkOut;
-  bool? autoCheckedOut;
-  bool? manualCheckIn;
-  bool? manualCheckOut;
-  CheckLocation? checkInLocation;
-  CheckLocation? checkOutLocation;
+  final String? id;
+  final DateTime? checkIn;
+  final DateTime? checkOut;
+  final bool? autoCheckedOut;
+  final bool? manualCheckIn;
+  final bool? manualCheckOut;
+  final CheckLocation? checkInLocation;
+  final CheckLocation? checkOutLocation;
 
   Attendance({
     this.id,

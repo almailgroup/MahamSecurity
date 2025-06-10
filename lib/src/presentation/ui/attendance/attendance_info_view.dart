@@ -57,19 +57,21 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
               const Gap(Spacing.small),
             ],
           ),
-          body: Visibility(
-            visible: !(state.isLoading || (state.guardAttendanceInfoData?.attendances?.isEmpty ?? false)),
-            replacement:
-                state.isLoading
-                    ? const Center(child: LoadingIndicator())
-                    : EmptyDataView(
-                      icon: LottieBuilder.asset(LottieFiles.attendance, height: 200, fit: BoxFit.cover),
-                      title: l10n.noAttendanceDataFoundForThisMonth,
-                    ),
-            child: SingleChildScrollView(
-              physics: const NeverScrollableScrollPhysics(),
-              child: AttendanceInfoContain(
-                guardAttendanceInfoData: state.guardAttendanceInfoData ?? GuardAttendanceData(),
+          body: SafeArea(
+            child: Visibility(
+              visible: !(state.isLoading || (state.guardAttendanceInfoData?.attendances?.isEmpty ?? false)),
+              replacement:
+                  state.isLoading
+                      ? const Center(child: LoadingIndicator())
+                      : EmptyDataView(
+                        icon: LottieBuilder.asset(LottieFiles.attendance, height: 200, fit: BoxFit.cover),
+                        title: l10n.noAttendanceDataFoundForThisMonth,
+                      ),
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: AttendanceInfoContain(
+                  guardAttendanceInfoData: state.guardAttendanceInfoData ?? GuardAttendanceData(),
+                ),
               ),
             ),
           ),

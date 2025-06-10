@@ -95,6 +95,21 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                                 itemBuilder:
                                     (context, index) => ScheduleItemView(
                                       data: list[index],
+                                      onTapCancel: () {
+                                        CancelStatus status = CancelStatus.values.firstWhere(
+                                          (e) => e.value == list[index].isCancel,
+                                        );
+                                        onCancelSchedule(
+                                          context,
+                                          status: status,
+                                          onTap: () {
+                                            context.pop();
+                                            context.read<ScheduleListBloc>().add(
+                                              CancelScheduleList(list[index].id.toString()),
+                                            );
+                                          },
+                                        );
+                                      },
                                       onTapDelete: () {
                                         onDeleteSchedule(
                                           context,
@@ -107,6 +122,13 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                                         );
                                       },
                                       onTapEdit: () {
+                                        if (list[index].toDate != null &&
+                                            list[index].toDate!.isBefore(DateTime.now())) {
+                                          return showErrorMessage(
+                                            context: context,
+                                            content: localizations.editScheduleErrorDes,
+                                          );
+                                        }
                                         context
                                             .push(
                                               '${context.currentPath}/assign-guard',

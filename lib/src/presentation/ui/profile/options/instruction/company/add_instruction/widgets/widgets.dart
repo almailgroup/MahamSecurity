@@ -114,7 +114,7 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
                 hintText: localizations.pleaseEnterTitle,
                 inputFieldLabel: localizations.title,
                 onChanged: (value) => context.read<AddInstructionCubit>().onTitleChanged(value),
-                errorText: description.displayError?.getErrorMessage(context),
+                errorText: description.getErrorMessage(context),
               );
             },
           ),
@@ -127,7 +127,7 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
                 hintText: localizations.pleaseEnterDescription,
                 inputFieldLabel: localizations.description,
                 onChanged: (value) => context.read<AddInstructionCubit>().onDescriptionChanged(value),
-                errorText: description.displayError?.getErrorMessage(context),
+                errorText: description.getErrorMessage(context),
                 maxLength: 500,
                 maxLines: 7,
               );

@@ -26,7 +26,7 @@ class GuardShiftData {
   final DateTime? toDate;
   final int? isCancel;
   final int? isDeleted;
-  final List<dynamic>? instructions;
+  final List<InstructionsData>? instructions;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final int? v;
@@ -71,4 +71,17 @@ class Shift {
   factory Shift.fromJson(Map<String, dynamic> json) => _$ShiftFromJson(json);
 
   Map<String, dynamic> toJson() => _$ShiftToJson(this);
+}
+
+@JsonSerializable()
+class InstructionsData {
+  final String? id;
+  final String? title;
+  final String? description;
+
+  InstructionsData({this.id, this.title, this.description});
+
+  factory InstructionsData.fromJson(Map<String, dynamic> json) => _$InstructionsDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$InstructionsDataToJson(this);
 }

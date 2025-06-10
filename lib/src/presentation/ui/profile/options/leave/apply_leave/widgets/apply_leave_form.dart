@@ -131,7 +131,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                       readOnly: true,
                       onTap: _showLeaveTypeDialog,
                       onChanged: (value) => context.read<LeaveCubit>().onLeaveTypeChanged(value),
-                      errorText: leaveInput.displayError?.getErrorMessage(context),
+                      errorText: leaveInput.getErrorMessage(context),
                       suffixIcon: SvgImageFromAsset(SvgIcons.arrowDown, color: context.colorScheme.onSurface),
                     );
                   },
@@ -244,7 +244,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                       hintText: localizations.exNeedToAttendAFamilyFunction,
                       textInputAction: TextInputAction.done,
                       onChanged: (value) => context.read<LeaveCubit>().onNoteChanged(value),
-                      errorText: noteInput.displayError?.getErrorMessage(context),
+                      errorText: noteInput.getErrorMessage(context),
                       maxLines: 5,
                     );
                   },

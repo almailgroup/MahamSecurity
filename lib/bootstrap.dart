@@ -12,6 +12,7 @@ import 'package:security_saas/src/data/repository/instruction_repository.dart';
 import 'package:security_saas/src/data/repository/leave_repository.dart';
 import 'package:security_saas/src/data/repository/setting_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
+import 'package:security_saas/src/data/repository/task_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 
 import 'src/core/core.dart';
@@ -106,6 +107,12 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
             RepositoryProvider(
               create: (context) {
                 return LeaveRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return TaskRepository(apiClientService: dependencyHelper.get());
               },
               dispose: (value) => value.dispose(),
             ),

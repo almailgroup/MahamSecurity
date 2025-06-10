@@ -3908,6 +3908,531 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Are you sure you want to {value} this schedule?`
+  String cancelScheduleDesc(Object value) {
+    return Intl.message(
+      'Are you sure you want to $value this schedule?',
+      name: 'cancelScheduleDesc',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `No`
+  String get noLabel {
+    return Intl.message('No', name: 'noLabel', desc: '', args: []);
+  }
+
+  /// `Yes`
+  String get yesLabel {
+    return Intl.message('Yes', name: 'yesLabel', desc: '', args: []);
+  }
+
+  /// `Activity`
+  String get activity {
+    return Intl.message('Activity', name: 'activity', desc: '', args: []);
+  }
+
+  /// `Leave request raised`
+  String get leaveRequestRaised {
+    return Intl.message(
+      'Leave request raised',
+      name: 'leaveRequestRaised',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave request rejected`
+  String get leaveRequestRejected {
+    return Intl.message(
+      'Leave request rejected',
+      name: 'leaveRequestRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave request cancelled`
+  String get leaveRequestCancelled {
+    return Intl.message(
+      'Leave request cancelled',
+      name: 'leaveRequestCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure you want to delete this task?`
+  String get taskDesc {
+    return Intl.message(
+      'Are you sure you want to delete this task?',
+      name: 'taskDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter task title`
+  String get taskTitleDesc {
+    return Intl.message(
+      'Enter task title',
+      name: 'taskTitleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task Type`
+  String get taskType {
+    return Intl.message('Task Type', name: 'taskType', desc: '', args: []);
+  }
+
+  /// `Please select task type`
+  String get pleaseSelectTaskType {
+    return Intl.message(
+      'Please select task type',
+      name: 'pleaseSelectTaskType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add Task`
+  String get addTask {
+    return Intl.message('Add Task', name: 'addTask', desc: '', args: []);
+  }
+
+  /// `Update Task`
+  String get updateTask {
+    return Intl.message('Update Task', name: 'updateTask', desc: '', args: []);
+  }
+
+  /// `Task List`
+  String get taskList {
+    return Intl.message('Task List', name: 'taskList', desc: '', args: []);
+  }
+
+  /// `No task list found!`
+  String get noTaskListFound {
+    return Intl.message(
+      'No task list found!',
+      name: 'noTaskListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task created successfully`
+  String get taskCreatedSuccessfully {
+    return Intl.message(
+      'Task created successfully',
+      name: 'taskCreatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task updated successfully`
+  String get taskUpdatedSuccessfully {
+    return Intl.message(
+      'Task updated successfully',
+      name: 'taskUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Assigned to: {guardName}`
+  String assignedTo(Object guardName) {
+    return Intl.message(
+      'Assigned to: $guardName',
+      name: 'assignedTo',
+      desc: '',
+      args: [guardName],
+    );
+  }
+
+  /// `Please enter task description`
+  String get pleaseEnterTaskDescription {
+    return Intl.message(
+      'Please enter task description',
+      name: 'pleaseEnterTaskDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task Documents`
+  String get taskDocuments {
+    return Intl.message(
+      'Task Documents',
+      name: 'taskDocuments',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add task using the bottom right button.`
+  String get addTaskDesc {
+    return Intl.message(
+      'Add task using the bottom right button.',
+      name: 'addTaskDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit Task`
+  String get editTask {
+    return Intl.message('Edit Task', name: 'editTask', desc: '', args: []);
+  }
+
+  /// `You can not edit schedule after To date is past date.`
+  String get editScheduleErrorDes {
+    return Intl.message(
+      'You can not edit schedule after To date is past date.',
+      name: 'editScheduleErrorDes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payroll List`
+  String get payrollList {
+    return Intl.message(
+      'Payroll List',
+      name: 'payrollList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Payroll List Found`
+  String get noPayrollListFound {
+    return Intl.message(
+      'No Payroll List Found',
+      name: 'noPayrollListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add payroll using the bottom right button.`
+  String get addPayrollDesc {
+    return Intl.message(
+      'Add payroll using the bottom right button.',
+      name: 'addPayrollDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payroll created successfully`
+  String get payrollCreatedSuccessfully {
+    return Intl.message(
+      'Payroll created successfully',
+      name: 'payrollCreatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payroll updated successfully`
+  String get payrollUpdatedSuccessfully {
+    return Intl.message(
+      'Payroll updated successfully',
+      name: 'payrollUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Basic Wage`
+  String get basicWageTitle {
+    return Intl.message(
+      'Basic Wage',
+      name: 'basicWageTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Gross Wage`
+  String get grossWageTitle {
+    return Intl.message(
+      'Gross Wage',
+      name: 'grossWageTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Net Wage`
+  String get netWageTitle {
+    return Intl.message('Net Wage', name: 'netWageTitle', desc: '', args: []);
+  }
+
+  /// `Hourly Wage`
+  String get hourlyWage {
+    return Intl.message('Hourly Wage', name: 'hourlyWage', desc: '', args: []);
+  }
+
+  /// `Overtime Wage (Hourly Wage Multiplier for overtime, e.g 1.5 means 150%)`
+  String get overTimeWageTitle {
+    return Intl.message(
+      'Overtime Wage (Hourly Wage Multiplier for overtime, e.g 1.5 means 150%)',
+      name: 'overTimeWageTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bank Details`
+  String get bankDetailsTitle {
+    return Intl.message(
+      'Bank Details',
+      name: 'bankDetailsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bank Account Number`
+  String get bankAccountNumber {
+    return Intl.message(
+      'Bank Account Number',
+      name: 'bankAccountNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Account Holder Name`
+  String get bankAccountHolderName {
+    return Intl.message(
+      'Account Holder Name',
+      name: 'bankAccountHolderName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bank Name`
+  String get bankNameTitle {
+    return Intl.message('Bank Name', name: 'bankNameTitle', desc: '', args: []);
+  }
+
+  /// `SWIFT Code`
+  String get swiftCode {
+    return Intl.message('SWIFT Code', name: 'swiftCode', desc: '', args: []);
+  }
+
+  /// `Please enter the basic wage`
+  String get pleaseEnterBasicWage {
+    return Intl.message(
+      'Please enter the basic wage',
+      name: 'pleaseEnterBasicWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the gross wage`
+  String get pleaseEnterGrossWage {
+    return Intl.message(
+      'Please enter the gross wage',
+      name: 'pleaseEnterGrossWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the net wage`
+  String get pleaseEnterNetWage {
+    return Intl.message(
+      'Please enter the net wage',
+      name: 'pleaseEnterNetWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the hourly wage`
+  String get pleaseEnterHourlyWage {
+    return Intl.message(
+      'Please enter the hourly wage',
+      name: 'pleaseEnterHourlyWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the overtime wage`
+  String get pleaseEnterOvertimeWage {
+    return Intl.message(
+      'Please enter the overtime wage',
+      name: 'pleaseEnterOvertimeWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the bank account number`
+  String get pleaseEnterBankAccountNumber {
+    return Intl.message(
+      'Please enter the bank account number',
+      name: 'pleaseEnterBankAccountNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the account holder name`
+  String get pleaseEnterAccountHolderName {
+    return Intl.message(
+      'Please enter the account holder name',
+      name: 'pleaseEnterAccountHolderName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the bank name`
+  String get pleaseEnterBankName {
+    return Intl.message(
+      'Please enter the bank name',
+      name: 'pleaseEnterBankName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter the SWIFT code`
+  String get pleaseEnterSwiftCode {
+    return Intl.message(
+      'Please enter the SWIFT code',
+      name: 'pleaseEnterSwiftCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Module Type: {moduleType}`
+  String moduleType(Object moduleType) {
+    return Intl.message(
+      'Module Type: $moduleType',
+      name: 'moduleType',
+      desc: '',
+      args: [moduleType],
+    );
+  }
+
+  /// `Basic Wage: ₹{basicWage}`
+  String basicWage(Object basicWage) {
+    return Intl.message(
+      'Basic Wage: ₹$basicWage',
+      name: 'basicWage',
+      desc: '',
+      args: [basicWage],
+    );
+  }
+
+  /// `Gross Wage: ₹{grossWage}`
+  String grossWage(Object grossWage) {
+    return Intl.message(
+      'Gross Wage: ₹$grossWage',
+      name: 'grossWage',
+      desc: '',
+      args: [grossWage],
+    );
+  }
+
+  /// `Net Wage: ₹{netWage}`
+  String netWage(Object netWage) {
+    return Intl.message(
+      'Net Wage: ₹$netWage',
+      name: 'netWage',
+      desc: '',
+      args: [netWage],
+    );
+  }
+
+  /// `Overtime Wage: ₹{overTimeWage}`
+  String overTimeWage(Object overTimeWage) {
+    return Intl.message(
+      'Overtime Wage: ₹$overTimeWage',
+      name: 'overTimeWage',
+      desc: '',
+      args: [overTimeWage],
+    );
+  }
+
+  /// `Bank Details`
+  String get bankDetails {
+    return Intl.message(
+      'Bank Details',
+      name: 'bankDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bank Name: {bankName}`
+  String bankName(Object bankName) {
+    return Intl.message(
+      'Bank Name: $bankName',
+      name: 'bankName',
+      desc: '',
+      args: [bankName],
+    );
+  }
+
+  /// `A/C: {accountNumber}`
+  String accountNumber(Object accountNumber) {
+    return Intl.message(
+      'A/C: $accountNumber',
+      name: 'accountNumber',
+      desc: '',
+      args: [accountNumber],
+    );
+  }
+
+  /// `Holder: {accountHolder}`
+  String accountHolder(Object accountHolder) {
+    return Intl.message(
+      'Holder: $accountHolder',
+      name: 'accountHolder',
+      desc: '',
+      args: [accountHolder],
+    );
+  }
+
+  /// `Add Payroll`
+  String get addPayroll {
+    return Intl.message('Add Payroll', name: 'addPayroll', desc: '', args: []);
+  }
+
+  /// `Edit Payroll`
+  String get editPayroll {
+    return Intl.message(
+      'Edit Payroll',
+      name: 'editPayroll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No leave history found!`
+  String get noLeaveHistoryFound {
+    return Intl.message(
+      'No leave history found!',
+      name: 'noLeaveHistoryFound',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

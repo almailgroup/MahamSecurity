@@ -1,6 +1,7 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -62,7 +63,37 @@ class CompanyVisitorItemView extends StatelessWidget {
                               ),
                             VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
                             VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
-                            VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Notes:',
+                                    style: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.outline.applyOpacity(0.5),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: ReadMoreText(
+                                    data.notes ?? '',
+                                    trimMode: TrimMode.Line,
+                                    trimLines: 2,
+                                    trimCollapsedText: AppLocalizations.of(context).readMore,
+                                    trimExpandedText: AppLocalizations.of(context).readLess,
+                                    style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                    lessStyle: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.primary,
+                                    ),
+                                    moreStyle: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                const Gap(Spacing.xSmall),
+                              ],
+                            ),
+                            // VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
                           ],
                         ),
                       ),

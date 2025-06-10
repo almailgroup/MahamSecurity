@@ -33,13 +33,13 @@ class GuardEntryState extends Equatable with FormzMixin {
   final ExtraInput guardType;
   final List<UploadFileResponse> guardDocument;
   final List<DocumentResponseModel> guardDocuments;
+  final List<dynamic> selectImageList;
+  final List<dynamic> removeSelectImageList;
   final Placemark? placeMark;
   final List<CountryModel> countryList;
   final List<StateModel> stateList;
   final List<CityModel> cityList;
-  final List<dynamic> selectImageList;
   final List<GuardType> guardTypeList;
-  final List<dynamic> removeSelectImageList;
   final ProgressStatus<GuardData> status;
   final ProgressStatus<bool> loadingStatus;
 

@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 
@@ -10,6 +11,7 @@ class GuardResponseData {
     this.name,
     this.email,
     this.mobile,
+    this.companyId,
     this.profileImage,
     this.isActive,
     this.address,
@@ -25,6 +27,7 @@ class GuardResponseData {
   final String? name;
   final String? email;
   final String? mobile;
+  final String? companyId;
   final String? moduleType;
   final dynamic profileImage;
   final int? isActive;
@@ -43,6 +46,7 @@ class GuardResponseData {
     String? name,
     String? email,
     String? mobile,
+    String? companyId,
     String? moduleType,
     dynamic profileImage,
     int? isActive,
@@ -57,6 +61,7 @@ class GuardResponseData {
       name: name ?? this.name,
       email: email ?? this.email,
       mobile: mobile ?? this.mobile,
+      companyId: companyId ?? this.companyId,
       moduleType: moduleType ?? this.moduleType,
       profileImage: profileImage ?? this.profileImage,
       isActive: isActive ?? this.isActive,
@@ -69,15 +74,16 @@ class GuardResponseData {
   }
 }
 
-@JsonSerializable()
-class Address {
-  Address({
+@JsonSerializable(includeIfNull: false)
+class Address extends Equatable {
+  const Address({
     required this.fullAddress,
     required this.country,
     required this.state,
     required this.city,
     required this.street,
     required this.zipCode,
+    this.coordinates,
   });
 
   final String? fullAddress;
@@ -86,10 +92,34 @@ class Address {
   final String? city;
   final String? street;
   final String? zipCode;
+  final List<double>? coordinates;
 
   factory Address.fromJson(Map<String, dynamic> json) => _$AddressFromJson(json);
 
   Map<String, dynamic> toJson() => _$AddressToJson(this);
+
+  Address copyWith({
+    String? fullAddress,
+    String? country,
+    String? state,
+    String? city,
+    String? street,
+    String? zipCode,
+    List<double>? coordinates,
+  }) {
+    return Address(
+      fullAddress: fullAddress ?? this.fullAddress,
+      country: country ?? this.country,
+      state: state ?? this.state,
+      city: city ?? this.city,
+      street: street ?? this.street,
+      zipCode: zipCode ?? this.zipCode,
+      coordinates: coordinates ?? this.coordinates,
+    );
+  }
+
+  @override
+  List<Object?> get props => [fullAddress, country, state, city, street, zipCode, coordinates];
 }
 
 @JsonSerializable()

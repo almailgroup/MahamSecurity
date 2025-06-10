@@ -12,6 +12,7 @@ GuardResponseData _$GuardResponseDataFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String?,
       email: json['email'] as String?,
       mobile: json['mobile'] as String?,
+      companyId: json['companyId'] as String?,
       profileImage: json['profileImage'],
       isActive: (json['isActive'] as num?)?.toInt(),
       address: json['address'] == null
@@ -39,6 +40,7 @@ Map<String, dynamic> _$GuardResponseDataToJson(GuardResponseData instance) =>
       'name': instance.name,
       'email': instance.email,
       'mobile': instance.mobile,
+      'companyId': instance.companyId,
       'moduleType': instance.moduleType,
       'profileImage': instance.profileImage,
       'isActive': instance.isActive,
@@ -56,15 +58,19 @@ Address _$AddressFromJson(Map<String, dynamic> json) => Address(
       city: json['city'] as String?,
       street: json['street'] as String?,
       zipCode: json['zipCode'] as String?,
+      coordinates: (json['coordinates'] as List<dynamic>?)
+          ?.map((e) => (e as num).toDouble())
+          .toList(),
     );
 
 Map<String, dynamic> _$AddressToJson(Address instance) => <String, dynamic>{
-      'fullAddress': instance.fullAddress,
-      'country': instance.country,
-      'state': instance.state,
-      'city': instance.city,
-      'street': instance.street,
-      'zipCode': instance.zipCode,
+      if (instance.fullAddress case final value?) 'fullAddress': value,
+      if (instance.country case final value?) 'country': value,
+      if (instance.state case final value?) 'state': value,
+      if (instance.city case final value?) 'city': value,
+      if (instance.street case final value?) 'street': value,
+      if (instance.zipCode case final value?) 'zipCode': value,
+      if (instance.coordinates case final value?) 'coordinates': value,
     };
 
 Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(

@@ -8,6 +8,7 @@ import 'package:security_saas/src/data/services/network/response/leave_response.
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 
 class CompanyLeaveItemView extends StatelessWidget {
@@ -108,10 +109,10 @@ class CompanyLeaveItemView extends StatelessWidget {
                               ],
                             ),
                           ),
+                          StatusContainer(status: data.status ?? LeaveRequestStatus.pending),
                         ],
                       ),
                       const Gap(Spacing.medium),
-
                       /// Rejection Reason (only if rejected)
                       if (data.status == LeaveRequestStatus.rejected &&
                           (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
@@ -136,52 +137,15 @@ class CompanyLeaveItemView extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                          onPressed: onTapReject,
-                          child: Text(
-                            context.localizations.reject,
-                            style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                          ),
-                        ),
+                        child: CommonTileButton(onTap: onTapReject, text: context.localizations.reject,color: colorScheme.error,),
                       ),
                       const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
                       Expanded(
-                        child: TextButton(
-                          style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                          onPressed: onTapApprove,
-                          child: Text(
-                            context.localizations.approve,
-                            style: context.textTheme.bodyMedium?.copyWith(color: AppColors.green),
-                          ),
-                        ),
+                        child:CommonTileButton(onTap: onTapApprove, text: context.localizations.approve,color: AppColors.green,)
                       ),
                     ],
                   ),
                 ],
-                const CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: status?.color.applyOpacity(0.2),
-                          borderRadius: const BorderRadius.only(
-                            bottomLeft: Radius.circular(11),
-                            bottomRight: Radius.circular(11),
-                          ),
-                        ),
-                        height: 35,
-
-                        child: Text(
-                          status?.name ?? '',
-                          style: context.textTheme.bodyMedium?.copyWith(color: status?.color),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -349,4 +313,42 @@ Future<void> onRejectLeave(BuildContext context, {VoidCallback? onTap, required 
       );
     },
   );
+}
+
+
+class StatusContainer extends StatelessWidget {
+  final LeaveRequestStatus status;
+
+  const StatusContainer({required this.status, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color backgroundColor;
+    final Color textColor;
+
+    switch (status) {
+      case LeaveRequestStatus.pending:
+        backgroundColor = context.colorScheme.primary.applyOpacity(0.2);
+        textColor = context.colorScheme.primary;
+        break;
+      case LeaveRequestStatus.approved:
+        backgroundColor = AppColors.green.applyOpacity(0.2);
+        textColor = AppColors.green;
+        break;
+      case LeaveRequestStatus.rejected:
+        backgroundColor = Colors.red.applyOpacity(0.2);
+        textColor = context.colorScheme.error;
+        break;
+      case LeaveRequestStatus.cancelled:
+        backgroundColor = AppColors.orange.applyOpacity(0.2);
+        textColor = AppColors.orange;
+        break;
+    }
+
+    return Container(
+      decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
+      padding: PaddingValue.small,
+      child: Text(status.name.capitalize, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
+    );
+  }
 }

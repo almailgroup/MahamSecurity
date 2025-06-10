@@ -51,11 +51,13 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
             DrawerOptionEnum.site,
             DrawerOptionEnum.guardType,
             DrawerOptionEnum.guard,
+            DrawerOptionEnum.payroll,
             DrawerOptionEnum.attendance,
             DrawerOptionEnum.shifting,
             DrawerOptionEnum.assignGuard,
             DrawerOptionEnum.visitor,
             DrawerOptionEnum.leave,
+            DrawerOptionEnum.task,
             // DrawerOptionEnum.instruction,
             DrawerOptionEnum.logOut,
           ];

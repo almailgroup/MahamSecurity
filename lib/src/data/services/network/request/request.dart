@@ -11,4 +11,5 @@ export 'leave_setting.dart';
 export 'notes.dart';
 export 'scheduling.dart';
 export 'shifting.dart';
+export 'sos_alert.dart';
 export 'user.dart';

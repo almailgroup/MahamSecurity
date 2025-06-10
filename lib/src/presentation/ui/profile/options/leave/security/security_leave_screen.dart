@@ -180,7 +180,7 @@ class _LeaveHistoryView extends StatelessWidget {
           ),
           onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
           placeholder: EmptyDataView(
-            icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+            icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
             title: localizations.noLeaveListFound,
           ),
         )

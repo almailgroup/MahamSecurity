@@ -41,7 +41,6 @@ abstract interface class SvgIcons {
   static const String placeholder = '${_path}placeholder.svg';
   static const String deleteIcn = '${_path}icn_delete.svg';
 
-
   static const String icnCamera = '${_path}icn_camera.svg';
   static const String icnGallery = '${_path}icn_gallery.svg';
   static const String icnSetting = '${_path}icn_setting.svg';
@@ -69,6 +68,7 @@ abstract interface class AppImages {
   static const String intro1 = '${_path}intro_1.png';
   static const String intro2 = '${_path}intro_2.png';
   static const String intro3 = '${_path}intro_3.png';
+  static const String placeholder = '${_path}placeholder.png';
 }
 
 abstract interface class MainNavIcons {
@@ -137,10 +137,12 @@ abstract interface class LottieFiles {
   static const String sos = '${_path}sos.json';
   static const String logout = '${_path}logout.json';
   static const String delete = '${_path}delete.json';
+  static const String cancel = '${_path}cancel.json';
   static const String attendance = '${_path}attendance.json';
 
   static const String noInternet = '${_path}no-internet.json';
   static const String serverError = '${_path}server-error.json';
   static const String somethingWentWrong = '${_path}something-went-wrong.json';
   static const String emptyView = '${_path}empty_view.json';
+  static const String emptyList = '${_path}empty_list.json';
 }

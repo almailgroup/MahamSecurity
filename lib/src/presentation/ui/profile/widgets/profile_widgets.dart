@@ -72,10 +72,14 @@ class BuildFileGrid extends StatelessWidget {
                               height: context.height,
                               width: context.width,
                               placeholder:
-                                  (context, url) =>
-                                      const Center(child: SvgImageFromAsset.square(SvgIcons.placeholder, size: 40)),
+                                  (context, url) => const ImageFromAsset(AppImages.placeholder, fit: BoxFit.contain),
                             )
-                            : Image.file(File(filePath), width: context.width, height: context.height, fit: BoxFit.cover),
+                            : Image.file(
+                              File(filePath),
+                              width: context.width,
+                              height: context.height,
+                              fit: BoxFit.cover,
+                            ),
                   )
                 else
                   PickedPdfView(filePath: filePath),

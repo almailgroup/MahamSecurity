@@ -51,7 +51,6 @@ base class SecurityAttendanceBloc extends BaseBloc<SecurityAttendanceEvent, Secu
       );
       if (result != null) {
         emit(state.copyWith(isLoading: false));
-
         emit(state.copyWith(guardAttendanceList: result));
       }
     } catch (error, stackTrace) {

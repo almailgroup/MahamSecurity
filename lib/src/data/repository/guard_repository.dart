@@ -381,4 +381,13 @@ final class GuardRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
+  Future<bool> sendSOSAlert({required SosAlertRequest request}) async {
+    try {
+      await _apiClientService.sendSOSAlert(request);
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
 }

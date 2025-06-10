@@ -263,6 +263,15 @@ final class CompanyRepository extends BaseRepository {
     }
   }
 
+  Future<bool> cancelSchedule({required String id}) async {
+    try {
+      await _apiClientService.cancelSchedule(SchedulingRequest(schedulingId: id));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
   Future<List<HolidayResponseData>> getHolidayList({int page = 1, int limit = AppConstants.pageSize}) async {
     try {
       final response = await _apiClientService.getHoliday(PaginationRequest(page: page, limit: limit));

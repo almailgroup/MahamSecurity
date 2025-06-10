@@ -13,6 +13,17 @@ final class StartSos extends SosEvent {
 final class SendSos extends SosEvent {
   SendSos();
 }
+
 final class StopSos extends SosEvent {
   StopSos();
+}
+
+final class OnMessageChange extends SosEvent {
+  final String message;
+
+  OnMessageChange(this.message);
+}
+
+final class FetchCurrentLocation extends SosEvent {
+  FetchCurrentLocation();
 }

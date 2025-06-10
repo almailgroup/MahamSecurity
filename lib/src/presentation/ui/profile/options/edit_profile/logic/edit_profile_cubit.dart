@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:country_picker/country_picker.dart';
+import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
@@ -6,7 +8,6 @@ import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/repository/user_repository.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/log.dart';
-
 import 'edit_profile_state.dart';
 
 base class EditProfileCubit extends BaseCubit<EditProfileState> {
@@ -30,6 +31,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
           uiSettings: [
             AndroidUiSettings(
               toolbarTitle: 'Crop Image',
+              statusBarColor: const Color(0xFFF2F4F7),
               // toolbarColor: context.mounted ? context.colorScheme.primary : null,
               // toolbarWidgetColor: context.mounted ? context.colorScheme.onPrimary : null,
               initAspectRatio: CropAspectRatioPreset.original,

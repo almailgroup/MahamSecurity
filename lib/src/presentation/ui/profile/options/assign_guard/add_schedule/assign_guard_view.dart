@@ -121,11 +121,7 @@ class _AssignGuardViewState extends State<_AssignGuardView> {
                   Center(
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
-                      child: BlocBuilder<AssignGuardCubit, AssignGuardState>(
-                        builder: (context, state) {
-                          return Form(child: AssignGuardForm(args: state.args ?? const ScheduleResponseData()));
-                        },
-                      ),
+                      child: Form(child: AssignGuardForm(args: state.args ?? const ScheduleResponseData())),
                     ),
                   ),
                 ],

@@ -50,20 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAiAXzqIwPfCnKdjyAjDVl-2PGvMqiqAPo',
-    appId: '1:708614847736:android:07a911066ca0c8f0aa4f0d',
+    apiKey: 'AIzaSyDaSAu5uIZab_N13CjOOtYtntMbcIO-TJs',
+    appId: '1:708614847736:android:b8b571499a0aea28aa4f0d',
     messagingSenderId: '708614847736',
     projectId: 'security-saas-19052025',
     storageBucket: 'security-saas-19052025.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY',
-    appId: '1:708614847736:ios:0168f2509926f88eaa4f0d',
+    apiKey: 'AIzaSyDyDd93xRseOZ8JgZPnMLHqZ0889TejYxs',
+    appId: '1:708614847736:ios:ee430541058a01c0aa4f0d',
     messagingSenderId: '708614847736',
     projectId: 'security-saas-19052025',
     storageBucket: 'security-saas-19052025.firebasestorage.app',
-    iosBundleId: 'com.securitysaas',
+    iosBundleId: 'com.maham',
   );
 
 }

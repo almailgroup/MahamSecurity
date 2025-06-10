@@ -7,7 +7,7 @@ class CustomAlertDialog extends StatelessWidget {
     super.key,
     this.icon,
     required this.title,
-     this.description,
+    this.description,
     this.action,
     this.descriptionWidget,
     this.descriptionTextAlign,
@@ -31,28 +31,32 @@ class CustomAlertDialog extends StatelessWidget {
           padding: const EdgeInsets.all(Spacing.large),
           child: DefaultTextStyle.merge(
             textAlign: TextAlign.center,
-            child: Column(
-              spacing: Spacing.xLarge,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160), child: icon!),
-                Column(
-                  spacing: Spacing.small,
-                  children: [
-                    DefaultTextStyle.merge(
-                      style: textTheme.headlineSmall,
-                      textAlign: TextAlign.center,
-                      child: Text(title),
-                    ),
-                    if (description != null)
-                      Align(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                spacing: Spacing.xLarge,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160), child: icon!),
+                  Column(
+                    spacing: Spacing.small,
+                    children: [
+                      DefaultTextStyle.merge(
+                        style: textTheme.headlineSmall,
+                        textAlign: TextAlign.center,
+                        child: Text(title),
+                      ),
+                      if (description != null)
+                        Align(
                           alignment: descriptionTextAlign ?? Alignment.center,
-                          child: DefaultTextStyle.merge(textAlign: TextAlign.start, child: Text(description!))),
-                    descriptionWidget ?? Container(),
-                  ],
-                ),
-                action ?? const SizedBox.shrink(),
-              ],
+                          child: DefaultTextStyle.merge(textAlign: TextAlign.start, child: Text(description!)),
+                        ),
+                      descriptionWidget ?? Container(),
+                    ],
+                  ),
+                  action ?? const SizedBox.shrink(),
+                ],
+              ),
             ),
           ),
         ),

@@ -3,9 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
+import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
@@ -452,6 +455,23 @@ class AppRoutes with ChangeNotifier {
                       ),
                     ],
                   ),
+                  GoRoute(
+                    path: 'company-payroll',
+                    builder: (context, state) => const PayrollListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'add-payroll',
+                        builder: (context, state) {
+                          PayrollResponseData? data;
+                          if (state.extra is PayrollResponseData?) {
+                            data = state.extra as PayrollResponseData?;
+                          }
+                          return AddPayrollView(args: data,);
+                        },
+                        routes: [],
+                      ),
+                    ],
+                  ),
 
                   ///mark-or-note screen
                   GoRoute(
@@ -480,7 +500,22 @@ class AppRoutes with ChangeNotifier {
                   ),
 
                   ///shift screen
-                  GoRoute(path: 'shift', builder: (context, state) => const ShiftScreen()),
+                  GoRoute(
+                    path: 'shift',
+                    builder: (context, state) => const ShiftScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'shift-details',
+                        builder: (context, state) {
+                          GuardShiftData? data;
+                          if (state.extra is GuardShiftData?) {
+                            data = state.extra as GuardShiftData?;
+                          }
+                          return ShiftDetailsView(data: data);
+                        },
+                      ),
+                    ],
+                  ),
 
                   ///Create Shifting
                   GoRoute(
@@ -616,6 +651,36 @@ class AppRoutes with ChangeNotifier {
                     path: 'create-guard-type-list-view',
                     builder: (context, state) => const CreateGuardTypeView(),
                   ),
+
+                  ///task
+                  GoRoute(
+                    path: 'task-list',
+                    builder: (context, state) => const TaskListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'add-task',
+                        builder: (context, state) {
+                          TaskResponseData? data;
+                          if (state.extra is TaskResponseData?) {
+                            data = state.extra as TaskResponseData?;
+                          }
+                          return AddTaskView(args: data);
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                        ]
+                      ),
+                    ],
+                  ),
                 ],
               ),
 
@@ -688,6 +753,8 @@ class AppRoutes with ChangeNotifier {
 
               ///leave setting screen
               GoRoute(path: 'leave-setting', builder: (context, state) => const LeaveSettingView()),
+
+              ///leave policy
               GoRoute(
                 path: 'leave-policy',
                 builder: (context, state) => const LeavePolicyView(),
@@ -725,6 +792,18 @@ class AppRoutes with ChangeNotifier {
 
               /// availability setting
               GoRoute(path: 'availability-setting', builder: (context, state) => const AvailabilitySettingView()),
+
+              ///guard shift screen
+              GoRoute(
+                path: 'shift-details',
+                builder: (context, state) {
+                  GuardShiftData? data;
+                  if (state.extra is GuardShiftData?) {
+                    data = state.extra as GuardShiftData?;
+                  }
+                  return ShiftDetailsView(data: data);
+                },
+              ),
             ],
           ),
         ],

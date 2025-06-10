@@ -106,7 +106,43 @@ class VisitorItemView extends StatelessWidget {
                               ),
                             VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
                             VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
-                            VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              mainAxisSize: MainAxisSize.max,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Notes:',
+                                    style: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.outline.applyOpacity(0.5),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: ReadMoreText(
+                                      isExpandable: true,
+                                      data.notes ?? '',
+                                      trimMode: TrimMode.Line,
+                                      trimLines: 2,
+                                      trimCollapsedText: AppLocalizations.of(context).readMore,
+                                      trimExpandedText: AppLocalizations.of(context).readLess,
+                                      style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                      lessStyle: context.textTheme.bodyMedium?.copyWith(
+                                        color: context.colorScheme.primary,
+                                      ),
+                                      moreStyle: context.textTheme.bodyMedium?.copyWith(
+                                        color: context.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const Gap(Spacing.xSmall),
+                              ],
+                            ),
+                            // VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
                           ],
                         ),
                       ),
@@ -229,14 +265,25 @@ class VisitorSiteList extends StatelessWidget {
 
 class VisitorRow extends StatelessWidget {
   final String title;
-  final String subTitle;
-  final bool isReadMore;
+  final String? subTitle;
+  final String? readMoreSubTitle;
 
-  const VisitorRow({super.key, required this.title, required this.subTitle, this.isReadMore = false});
+  // final bool isReadMore;
+  final int? flex;
+
+  const VisitorRow({
+    super.key,
+    required this.title,
+    this.subTitle,
+    // this.isReadMore = false,
+    this.flex,
+    this.readMoreSubTitle,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
@@ -245,22 +292,23 @@ class VisitorRow extends StatelessWidget {
             style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
           ),
         ),
-        if (isReadMore) ...[
-          Expanded(
-            child: ReadMoreText(
-              subTitle,
-              trimMode: TrimMode.Line,
-              trimLines: 2,
-              trimCollapsedText: AppLocalizations.of(context).readMore,
-              trimExpandedText: AppLocalizations.of(context).readLess,
-              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
-              moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
-            ),
-          ),
-        ] else ...[
-          Expanded(child: Text(subTitle)),
-        ],
+        // if (isReadMore) ...[
+        //   Expanded(
+        //     flex: flex ?? 0,
+        //     child: ReadMoreText(
+        //       readMoreSubTitle ?? '',
+        //       trimMode: TrimMode.Line,
+        //       trimLines: 2,
+        //       trimCollapsedText: AppLocalizations.of(context).readMore,
+        //       trimExpandedText: AppLocalizations.of(context).readLess,
+        //       style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        //       lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+        //       moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+        //     ),
+        //   ),
+        // ] else ...[
+        Expanded(flex: flex ?? 0, child: Text(subTitle ?? '')),
+        // ],
       ],
     );
   }

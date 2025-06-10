@@ -265,9 +265,13 @@ class GuardItemShimmer extends StatelessWidget {
                           ),
                           CommonDivider(paddingSize: Spacing.xSmall),
                           TextShimmer(width: 140),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 180),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 160),
+                          Gap(Spacing.xSmall),
                           TextShimmer(width: 100),
+                          Gap(Spacing.xSmall),
                         ],
                       ),
                     ),
@@ -275,17 +279,14 @@ class GuardItemShimmer extends StatelessWidget {
                 ),
               ),
               CommonDivider(paddingSize: Spacing.none),
-              Padding(padding: EdgeInsets.symmetric(vertical: 8), child: TextShimmer(width: 100)),
+              Padding(padding: EdgeInsets.symmetric(vertical: 16), child: TextShimmer(width: 100)),
               CommonDivider(paddingSize: Spacing.none),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: Spacing.medium),
-                child: Row(
-                  children: [
-                    Expanded(child: Center(child: TextShimmer(width: 100))),
-                    SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(child: Center(child: TextShimmer(width: 100))),
-                  ],
-                ),
+              Row(
+                children: [
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                ],
               ),
             ],
           ),

@@ -156,7 +156,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onCheckInDateChanged(value),
                       onEditingComplete: () => _checkOutFocusNode.requestFocus(),
-                      errorText: checkInDate.displayError?.getErrorMessage(context),
+                      errorText: checkInDate.getErrorMessage(context),
                       suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
                       readOnly: true,
                       onTap: () {
@@ -177,7 +177,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onCheckOutDateChanged(value),
                       onEditingComplete: () => _purposeFocusNode.requestFocus(),
-                      errorText: state.checkOutDate.displayError?.getErrorMessage(context),
+                      errorText: state.checkOutDate.getErrorMessage(context),
                       suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
                       readOnly: true,
                       onTap: () {
@@ -227,7 +227,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onVehicleNumberChanged(value),
                       onEditingComplete: () => _notesFocusNode.requestFocus(),
-                      errorText: vehicleNumber.displayError?.getErrorMessage(context),
+                      errorText: vehicleNumber.getErrorMessage(context),
                     );
                   },
                 ),
@@ -244,7 +244,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       hintText: localizations.pleaseEnterNotes,
                       textInputAction: TextInputAction.done,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onNotesChanged(value),
-                      errorText: notes.displayError?.getErrorMessage(context),
+                      errorText: notes.getErrorMessage(context),
                     );
                   },
                 ),

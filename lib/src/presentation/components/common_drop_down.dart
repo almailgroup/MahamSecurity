@@ -153,83 +153,86 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
           builder: (context, isVisible, _) {
             return Visibility(
               visible: (isVisible && (!(widget.isReadOnly ?? false))),
-              child: Material(
-                elevation: 0,
-                color: context.colorScheme.onPrimary,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: widget.dropDownBorderColor ?? Colors.transparent),
-                  borderRadius: ShapeBorderRadius.medium,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight:
-                        _itemList.value.length >= 3
-                            ? 130
-                            : _itemList.value.length == 2
-                            ? 90
-                            : 48,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Spacing.small),
+                child: Material(
+                  elevation: 0,
+                  color: context.colorScheme.onPrimary,
+                  shape: RoundedRectangleBorder(
+                    side: BorderSide(color: widget.dropDownBorderColor ?? Colors.transparent),
+                    borderRadius: ShapeBorderRadius.medium,
                   ),
-                  child: ValueListenableBuilder<Iterable<T>>(
-                    valueListenable: _itemList,
-                    builder: (context, list, __) {
-                      return list.isEmpty
-                          ? Center(child: Text(widget.noDataText ?? AppLocalizations.of(context).noDataFound))
-                          : Scrollbar(
-                            child: TransparentCard(
-                              shape: ShapeBorderRadius.small,
-                              color: widget.dropDownListBackgroundColor ?? context.colorScheme.surfaceContainer,
-                              child: CustomScrollView(
-                                clipBehavior: Clip.hardEdge,
-                                scrollBehavior: ScrollConfiguration.of(context).copyWith(
-                                  scrollbars: true,
-                                  overscroll: false,
-                                  physics:
-                                      list.isEmpty
-                                          ? const NeverScrollableScrollPhysics()
-                                          : const ClampingScrollPhysics(),
-                                  platform: context.theme.platform,
-                                ),
-                                slivers: [
-                                  SliverPadding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      Spacing.normal,
-                                      Spacing.xSmall,
-                                      Spacing.normal,
-                                      0,
-                                    ),
-                                    sliver: SliverList.separated(
-                                      separatorBuilder:
-                                          (context, index) =>
-                                              Divider(color: context.colorScheme.onSurface.applyOpacity(0.08)),
-                                      itemBuilder: (context, index) {
-                                        final item = list.elementAt(index);
-                                        return ListTile(
-                                          dense: true,
-                                          shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
-                                          contentPadding: EdgeInsets.zero,
-                                          tileColor: Colors.transparent,
-                                          visualDensity: VisualDensity.compact,
-                                          title: Text(
-                                            widget.itemModel?.call(item) ?? (item == null ? '' : item.toString()),
-                                            style: context.textTheme.bodyMedium?.copyWith(
-                                              color:
-                                                  item == _selectedItem
-                                                      ? context.colorScheme.primary
-                                                      : context.colorScheme.onSurface,
-                                              fontWeight: item == _selectedItem ? FontWeight.w600 : FontWeight.w500,
-                                            ),
-                                          ),
-                                          onTap: () => _onOptionSelected(list.elementAt(index)),
-                                        );
-                                      },
-                                      itemCount: list.length,
-                                    ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight:
+                          _itemList.value.length >= 3
+                              ? 130
+                              : _itemList.value.length == 2
+                              ? 90
+                              : 48,
+                    ),
+                    child: ValueListenableBuilder<Iterable<T>>(
+                      valueListenable: _itemList,
+                      builder: (context, list, __) {
+                        return list.isEmpty
+                            ? Center(child: Text(widget.noDataText ?? AppLocalizations.of(context).noDataFound))
+                            : Scrollbar(
+                              child: TransparentCard(
+                                shape: ShapeBorderRadius.small,
+                                color: widget.dropDownListBackgroundColor ?? context.colorScheme.surfaceContainer,
+                                child: CustomScrollView(
+                                  clipBehavior: Clip.hardEdge,
+                                  scrollBehavior: ScrollConfiguration.of(context).copyWith(
+                                    scrollbars: true,
+                                    overscroll: false,
+                                    physics:
+                                        list.isEmpty
+                                            ? const NeverScrollableScrollPhysics()
+                                            : const ClampingScrollPhysics(),
+                                    platform: context.theme.platform,
                                   ),
-                                ],
+                                  slivers: [
+                                    SliverPadding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        Spacing.normal,
+                                        Spacing.xSmall,
+                                        Spacing.normal,
+                                        0,
+                                      ),
+                                      sliver: SliverList.separated(
+                                        separatorBuilder:
+                                            (context, index) =>
+                                                Divider(color: context.colorScheme.onSurface.applyOpacity(0.08)),
+                                        itemBuilder: (context, index) {
+                                          final item = list.elementAt(index);
+                                          return ListTile(
+                                            dense: true,
+                                            shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.small),
+                                            contentPadding: EdgeInsets.zero,
+                                            tileColor: Colors.transparent,
+                                            visualDensity: VisualDensity.compact,
+                                            title: Text(
+                                              widget.itemModel?.call(item) ?? (item == null ? '' : item.toString()),
+                                              style: context.textTheme.bodyMedium?.copyWith(
+                                                color:
+                                                    item == _selectedItem
+                                                        ? context.colorScheme.primary
+                                                        : context.colorScheme.onSurface,
+                                                fontWeight: item == _selectedItem ? FontWeight.w600 : FontWeight.w500,
+                                              ),
+                                            ),
+                                            onTap: () => _onOptionSelected(list.elementAt(index)),
+                                          );
+                                        },
+                                        itemCount: list.length,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                    },
+                            );
+                      },
+                    ),
                   ),
                 ),
               ),

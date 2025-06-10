@@ -108,7 +108,7 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
                   ),
               builder: (context, value) {
                 final scheduling = value.scheduling;
-                final schedulingList = value.schedulingList.where((e) => e.isCancel == CancelStatus.no.value).toList();
+                final schedulingList = value.schedulingList.where((e) => e.isCancel == CancelStatus.active.value).toList();
                 return CustomDropDown<ScheduleResponseData>(
                   key: ValueKey(schedulingList),
                   items: schedulingList,

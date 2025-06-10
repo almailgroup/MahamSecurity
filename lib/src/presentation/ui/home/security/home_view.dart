@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
@@ -22,13 +19,13 @@ import 'package:security_saas/src/presentation/ui/home/security/logic/home_state
 import 'package:security_saas/src/presentation/ui/home/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
   void _onStatusChanged(BuildContext context, HomeState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      context.read<HomeBloc>().add(const LogsList());
       context.read<HomeBloc>().add(const CheckInEvent());
     }
   }
@@ -37,7 +34,6 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-
     return BlocProvider(
       create: (context) {
         final homeBloc = HomeBloc(
@@ -70,7 +66,34 @@ class _HomeView extends StatefulWidget {
   State<_HomeView> createState() => _HomeViewState();
 }
 
-class _HomeViewState extends State<_HomeView> {
+bool isFirst = true;
+
+class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    WidgetsFlutterBinding.ensureInitialized();
+    WidgetsBinding.instance.addObserver(this);
+    super.initState();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      isFirst = true;
+    }
+    if (state == AppLifecycleState.resumed && isFirst) {
+      Log.debug('locationPermission called');
+      location(context);
+      isFirst = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
@@ -95,10 +118,7 @@ class _HomeViewState extends State<_HomeView> {
             ),
             child: CircleAvatar(
               radius: 34,
-              child: Text(
-                (userData?.name ?? 'Dev patel').toDefaultProfile(),
-                style: TextStyle(color: colorScheme.onPrimary),
-              ),
+              child: Text((userData?.name ?? '').toDefaultProfile(), style: TextStyle(color: colorScheme.onPrimary)),
             ),
           ),
         ),
@@ -107,7 +127,7 @@ class _HomeViewState extends State<_HomeView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(userData?.name ?? 'Dev patel', style: textTheme.titleSmall),
+            Text(userData?.name ?? '', style: textTheme.titleSmall),
             const Gap(Spacing.xSmall),
             BlocSelector<HomeBloc, HomeState, String>(
               selector: (state) => state.fullAddress,
@@ -137,11 +157,29 @@ class _HomeViewState extends State<_HomeView> {
             onTap: () => context.push('${context.currentPath}/notification-screen'),
             child: const CommonCircularIcon(icon: SvgIcons.icnNotification, iconSize: 26),
           ),
-          const Gap(Spacing.small),
-          GestureDetector(
-            onTap: () => context.push('${context.currentPath}/sos-screen'),
-            child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 32),
-          ),
+          if (userType == UserType.guard) ...[
+            const Gap(Spacing.small),
+            BlocSelector<HomeBloc, HomeState, bool>(
+              selector: (state) => state.isCheckIn,
+              builder: (context, isCheckIn) {
+                return GestureDetector(
+                  onTap: () async {
+                    await locationPermission(context, () {
+                      if (isCheckIn) {
+                        context.push('${context.currentPath}/sos-screen');
+                      } else {
+                        showErrorMessage(
+                          context: context,
+                          content: 'To send an SOS alert, please ensure you have checked in first.',
+                        );
+                      }
+                    });
+                  },
+                  child: CommonCircularIcon(icon: SvgIcons.sos, foregroundColor: colorScheme.error, iconSize: 32),
+                );
+              },
+            ),
+          ],
           const Gap(Spacing.large),
         ],
       ),
@@ -172,7 +210,7 @@ class _HomeViewState extends State<_HomeView> {
                             onTap:
                                 () => context.push(
                                   '${context.currentPath}/attendance-info',
-                                  extra: AttendanceArgs(attendanceId: state.guardAttendanceId),
+                                  extra: AttendanceArgs(attendanceId: state.guardAttendanceList?.first.id),
                                 ),
                             child: SizedBox(
                               height: 25,
@@ -238,18 +276,6 @@ class _HomeViewState extends State<_HomeView> {
                                   isCheckIn: state.isCheckIn,
                                 ),
                               );
-                              // if (state.fullAddress.isNullOrEmpty) {
-                              //   context.read<HomeBloc>().add(const CurrentLocation());
-                              // } else {
-                              //   showCheckInDialog(
-                              //     context,
-                              //     onTap: () {
-                              //       context.pop();
-                              //       context.read<HomeBloc>().add(const CheckInEvent());
-                              //     },
-                              //     isCheckIn: state.isCheckIn,
-                              //   );
-                              // }
                             },
                             style: ElevatedButtonPrimaryStyle(
                               context,
@@ -421,117 +447,6 @@ class _DashboardButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class LiveClock extends StatefulWidget {
-  const LiveClock({super.key});
-
-  @override
-  State<LiveClock> createState() => _LiveClockState();
-}
-
-class _LiveClockState extends State<LiveClock> {
-  late String _currentTime;
-  late Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentTime = _formattedTime();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        _currentTime = _formattedTime();
-      });
-    });
-  }
-
-  String _formattedTime() {
-    return DateFormat('hh:mm:ss a').format(DateTime.now());
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(_currentTime, style: context.theme.textTheme.displaySmall);
-  }
-}
-
-class CheckInTimeDurationView extends StatefulWidget {
-  const CheckInTimeDurationView({super.key});
-
-  @override
-  State<CheckInTimeDurationView> createState() => _CheckInTimeDurationViewState();
-}
-
-class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
-  final ValueNotifier<int> _currentCheckInDurationTime = ValueNotifier<int>(0);
-  Timer? _timer;
-
-  int getDurationFromCheckIn({DateTime? checkInTime}) {
-    DateTime checkOutTime = DateTime.now();
-
-    Duration workDuration = checkInTime != null ? checkOutTime.difference(checkInTime) : Duration.zero;
-    return workDuration.inSeconds;
-  }
-
-  int calculateTotalDurationInSeconds(List<DateTime> logs) {
-    int totalSeconds = 0;
-    final now = DateTime.now();
-
-    for (int i = 0; i < logs.length; i += 2) {
-      final checkIn = logs[i];
-      final checkOut = (i + 1 < logs.length) ? logs[i + 1] : now;
-
-      final duration = checkOut.difference(checkIn).inSeconds;
-      totalSeconds += duration;
-    }
-
-    return totalSeconds;
-  }
-
-  void startCheckInTimer(DateTime? checkInTime) {
-    _timer?.cancel();
-    if (checkInTime != null) {
-      _currentCheckInDurationTime.value = getDurationFromCheckIn(checkInTime: checkInTime);
-      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        _currentCheckInDurationTime.value = getDurationFromCheckIn(checkInTime: checkInTime);
-      });
-    } else {
-      _currentCheckInDurationTime.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocSelector<HomeBloc, HomeState, DateTime?>(
-      selector: (state) => state.checkInTime,
-      builder: (context, checkInTime) {
-        startCheckInTimer(checkInTime);
-        return ValueListenableBuilder<int>(
-          valueListenable: _currentCheckInDurationTime,
-          builder: (context, durationInSeconds, child) {
-            final logsList = context.read<HomeBloc>().state.logsList ?? [];
-            final totalSeconds = calculateTotalDurationInSeconds(logsList);
-            return Text(
-              formatDuration(totalSeconds), // Assuming formatDuration is available
-              style: context.theme.textTheme.titleSmall,
-            );
-          },
-        );
-      },
     );
   }
 }

@@ -2,7 +2,9 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/logic/pagination_list/pagination_list_event.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -95,7 +97,12 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                               VisitorSiteList(
                                 itemCount: list.length,
                                 itemBuilder: (context, index) {
-                                  return GuardShiftItemView(data: list[index]);
+                                  return GuardShiftItemView(
+                                    data: list[index],
+                                    onTapViewInfo: () {
+                                      context.push('${context.currentPath}/shift-details', extra: list[index]);
+                                    },
+                                  );
                                 },
                               ),
 

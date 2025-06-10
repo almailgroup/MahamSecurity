@@ -7,6 +7,7 @@ import 'package:security_saas/src/data/services/network/response/schedule_respon
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 Widget iconTextRow({required IconData icon, required String text, required Color color, required Color textColor}) {
   return Padding(
@@ -49,16 +50,18 @@ class ScheduleItemView extends StatelessWidget {
     required this.data,
     required this.onTapEdit,
     required this.onTapDelete,
+    required this.onTapCancel,
   });
 
   final ScheduleResponseData data;
   final VoidCallback onTapEdit;
   final VoidCallback onTapDelete;
+  final VoidCallback onTapCancel;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
-
+    CancelStatus status = CancelStatus.values.firstWhere((e) => e.value == data.isCancel);
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -94,6 +97,20 @@ class ScheduleItemView extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (status == CancelStatus.cancel) ...[
+                        const Gap(Spacing.small),
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: ShapeBorderRadius.small,
+                            color: colorScheme.error.applyOpacity(0.2),
+                          ),
+                          padding: PaddingValue.xSmall,
+                          child: Text(
+                            status.title,
+                            style: context.textTheme.labelSmall?.copyWith(color: colorScheme.error),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -102,7 +119,7 @@ class ScheduleItemView extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Spacing.normal,vertical: Spacing.xSmall),
+                        padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -125,7 +142,7 @@ class ScheduleItemView extends StatelessWidget {
                     const SizedBox(height: 60, child: VerticalDivider(color: AppColors.dividerColor)),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Spacing.normal,vertical: Spacing.xSmall),
+                        padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -171,6 +188,21 @@ class ScheduleItemView extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapCancel,
+                        child: Text(
+                          status == CancelStatus.cancel
+                              ? AppLocalizations.of(context).active
+                              : AppLocalizations.of(context).cancel,
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: status == CancelStatus.cancel ? StatusColor.of(context).success : colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -204,11 +236,7 @@ class ScheduleItemShimmer extends StatelessWidget {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextShimmer(width: 100),
-                          Gap(Spacing.xSmall),
-                          TextShimmer(width: 80),
-                        ],
+                        children: [TextShimmer(width: 100), Gap(Spacing.xSmall), TextShimmer(width: 80)],
                       ),
                     ),
                   ],
@@ -222,11 +250,7 @@ class ScheduleItemShimmer extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextShimmer(width: 120),
-                          Gap(Spacing.xSmall),
-                          TextShimmer(width: 100),
-                        ],
+                        children: [TextShimmer(width: 120), Gap(Spacing.xSmall), TextShimmer(width: 100)],
                       ),
                     ),
                   ),
@@ -236,11 +260,7 @@ class ScheduleItemShimmer extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextShimmer(width: 100),
-                          Gap(Spacing.xSmall),
-                          TextShimmer(width: 120),
-                        ],
+                        children: [TextShimmer(width: 100), Gap(Spacing.xSmall), TextShimmer(width: 120)],
                       ),
                     ),
                   ),
@@ -249,6 +269,13 @@ class ScheduleItemShimmer extends StatelessWidget {
               CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: TextShimmer(width: 60)),
+                    ),
+                  ),
+                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
@@ -272,6 +299,45 @@ class ScheduleItemShimmer extends StatelessWidget {
   }
 }
 
+Future<void> onCancelSchedule(BuildContext context, {required VoidCallback onTap, required CancelStatus status}) async {
+  final localizations = context.localizations;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        icon: LottieBuilder.asset(
+          status == CancelStatus.cancel ? LottieFiles.success : LottieFiles.cancel,
+          fit: BoxFit.cover,
+        ),
+        title: status == CancelStatus.cancel ? localizations.active : localizations.cancel,
+        description: localizations.cancelScheduleDesc(
+          status == CancelStatus.cancel ? localizations.active : localizations.cancel,
+        ),
+        action: Row(
+          spacing: Spacing.small,
+          children: [
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () {
+                  context.pop();
+                },
+                style: ElevatedButtonSecondaryStyle(context),
+                child: Text(localizations.noLabel),
+              ),
+            ),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButtonPrimaryStyle(context),
+                child: Text(localizations.yesLabel),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
 
 Future<void> onDeleteSchedule(BuildContext context, {required VoidCallback onTap}) async {
   final localizations = context.localizations;

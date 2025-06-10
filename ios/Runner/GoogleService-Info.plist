@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyAnKbHzij1JaG3AVFfeiNkpmKa2aIy44fY</string>
+	<string>AIzaSyDyDd93xRseOZ8JgZPnMLHqZ0889TejYxs</string>
 	<key>GCM_SENDER_ID</key>
 	<string>708614847736</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.securitysaas</string>
+	<string>com.maham</string>
 	<key>PROJECT_ID</key>
 	<string>security-saas-19052025</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:708614847736:ios:0168f2509926f88eaa4f0d</string>
+	<string>1:708614847736:ios:ee430541058a01c0aa4f0d</string>
 </dict>
 </plist>

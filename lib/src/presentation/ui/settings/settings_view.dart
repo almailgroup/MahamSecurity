@@ -42,7 +42,11 @@ class _SettingsView extends StatelessWidget {
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
 
     final appSettingsWidgets = <Widget>[
-      MenuListWidget(icon: SvgIcons.shift, title: localizations.shiftDetails, onTap: () {}),
+      MenuListWidget(
+        icon: SvgIcons.language,
+        title: localizations.language,
+        onTap: () => context.push('${context.currentPath}/language'),
+      ),
       BlocSelector<SettingsBloc, SettingsState, bool>(
         selector: (state) => state.notificationStatus,
         builder: (context, notificationStatus) {
@@ -62,11 +66,6 @@ class _SettingsView extends StatelessWidget {
           );
         },
       ),
-      MenuListWidget(
-        icon: SvgIcons.language,
-        title: localizations.language,
-        onTap: () => context.push('${context.currentPath}/language'),
-      ),
     ];
 
     final helpAndLegalWidgets = <Widget>[
@@ -75,17 +74,38 @@ class _SettingsView extends StatelessWidget {
     ];
 
     final companyWidgets = <Widget>[
-      MenuListWidget(icon: SvgIcons.icnPrivatePolicy, title: localizations.leavePolicy, onTap: () => context.push('${context.currentPath}/'
-          'leave-policy'),),
+      MenuListWidget(
+        icon: SvgIcons.icnPrivatePolicy,
+        title: localizations.leavePolicy,
+        onTap:
+            () => context.push(
+              '${context.currentPath}/'
+              'leave-policy',
+            ),
+      ),
       MenuListWidget(
         icon: SvgIcons.leave,
         title: localizations.leaveSetting,
-        onTap: () => context.push('${context.currentPath}/'
-          'leave-setting'),
+        onTap:
+            () => context.push(
+              '${context.currentPath}/'
+              'leave-setting',
+            ),
       ),
-      MenuListWidget(icon: SvgIcons.icnClock, title: localizations.holidaySetting, onTap: () => context.push('${context.currentPath}/'
-          'holiday-setting'),),
-      MenuListWidget(icon: SvgIcons.calendar, title: localizations.availabilitySetting, onTap: () =>context.push('${context.currentPath}/availability-setting')),
+      MenuListWidget(
+        icon: SvgIcons.icnClock,
+        title: localizations.holidaySetting,
+        onTap:
+            () => context.push(
+              '${context.currentPath}/'
+              'holiday-setting',
+            ),
+      ),
+      MenuListWidget(
+        icon: SvgIcons.calendar,
+        title: localizations.availabilitySetting,
+        onTap: () => context.push('${context.currentPath}/availability-setting'),
+      ),
       BlocSelector<SettingsBloc, SettingsState, bool>(
         selector: (state) => state.notificationStatus,
         builder: (context, notificationStatus) {

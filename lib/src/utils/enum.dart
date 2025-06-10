@@ -49,8 +49,8 @@ enum ActiveStatus {
 }
 
 enum CancelStatus {
-  no(1, 'No'),
-  yes(2, 'Yes');
+  active(1, 'Active'),
+  cancel(2, 'Cancelled');
 
   final int value;
   final String title;
@@ -114,4 +114,14 @@ enum CompanyLeaveDecisionStatus {
   final String name;
 
   const CompanyLeaveDecisionStatus(this.value, this.name);
+}
+
+enum TaskType {
+  accept(1, 'DAILY'),
+  reject(2, 'WEEKLY');
+
+  final int value;
+  final String name;
+
+  const TaskType(this.value, this.name);
 }

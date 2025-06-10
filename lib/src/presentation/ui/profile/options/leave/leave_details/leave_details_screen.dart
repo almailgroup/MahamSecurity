@@ -77,12 +77,6 @@ class _LeaveDetailsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Spacing.small,
               children: [
-                Text(
-                  AppLocalizations.of(
-                    context,
-                  ).leaveRequestedOn('${data.createdAt?.toLocalString('yyyy-MM-dd, hh:mm a')}'),
-                  style: context.textTheme.titleSmall?.copyWith(fontStyle: FontStyle.italic),
-                ),
                 Text(localizations.leaveDetails, style: textTheme.titleMedium),
                 CommonCard(
                   padding: PaddingValue.normal,
@@ -120,6 +114,24 @@ class _LeaveDetailsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                const Gap(Spacing.xSmall),
+                Text(localizations.activity, style: context.textTheme.titleMedium),
+                TimelineTile(
+                  isLast: false,
+                  status: data.status ?? LeaveRequestStatus.pending,
+                  approverName: data.approvedBy?.name,
+                  rejectionReason: data.rejectionReason,
+                  approvedAt: data.approvedAt ?? '',
+                ),
+                TimelineTile(
+                  title: localizations.leaveRequestRaised,
+                  isLast: true,
+                  desc: (data.createdAt ?? DateTime.now()).toLocalString('yyyy-MM-dd, hh:mm a'),
+                  status: data.status ?? LeaveRequestStatus.pending,
+                  approverName: data.approvedBy?.name,
+                  rejectionReason: data.rejectionReason,
+                  approvedAt: data.approvedAt ?? '',
                 ),
               ],
             ),
@@ -222,40 +234,97 @@ class StatusContainer extends StatelessWidget {
   }
 }
 
-class DateBox extends StatelessWidget {
-  const DateBox({super.key, required this.date, required this.colorScheme, required this.textTheme});
+class TimelineTile extends StatelessWidget {
+  final String? title;
+  final String? desc;
+  final bool isLast;
+  final LeaveRequestStatus status;
+  final String? approverName;
+  final String? approvedAt;
+  final String? rejectionReason;
 
-  final DateTime? date;
-  final ColorScheme colorScheme;
-  final TextTheme textTheme;
+  const TimelineTile({
+    super.key,
+    this.title,
+    this.desc,
+    this.isLast = false,
+    required this.status,
+    this.approverName,
+    this.approvedAt,
+    this.rejectionReason,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (date == null) return const SizedBox.shrink();
-    final dayNum = DateFormat.d().format(date!);
-    final weekday = DateFormat.E().format(date!);
-    final monthYear = DateFormat('MMM, yyyy').format(date!);
+    final localizations = context.localizations;
+    late String displayText;
 
-    return Container(
-      width: 70,
-      height: 80,
-      decoration: BoxDecoration(border: Border.all(color: colorScheme.primary), borderRadius: BorderRadius.circular(9)),
-      child: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: colorScheme.primary,
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
+    switch (status) {
+      case LeaveRequestStatus.approved:
+        displayText =
+            '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}';
+
+        break;
+      case LeaveRequestStatus.rejected:
+        displayText = localizations.leaveRequestRejected;
+
+        break;
+      case LeaveRequestStatus.pending:
+        displayText = localizations.pending;
+        break;
+      case LeaveRequestStatus.cancelled:
+        displayText = localizations.leaveRequestCancelled;
+        break;
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 38,
+              width: 38,
+              decoration: BoxDecoration(color: context.colorScheme.primary.applyOpacity(0.4), shape: BoxShape.circle),
+              child: Center(
+                child: Container(
+                  height: 17,
+                  width: 17,
+                  decoration: BoxDecoration(color: context.colorScheme.surface, shape: BoxShape.circle),
+                  child: Center(
+                    child: Container(
+                      height: 8,
+                      width: 8,
+                      decoration: BoxDecoration(color: context.colorScheme.primary, shape: BoxShape.circle),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Center(child: Text(monthYear, style: textTheme.bodySmall?.copyWith(color: colorScheme.onPrimary))),
+            const Gap(Spacing.small),
+            if (!isLast) Container(height: 40, width: 2, color: context.colorScheme.primary),
+          ],
+        ),
+        const Gap(Spacing.medium),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: Spacing.xMedium),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text(title ?? displayText), const Gap(Spacing.xSmall), Text(desc ?? '')],
+            ),
           ),
-          const Gap(Spacing.xSmall),
-          Text(dayNum, style: textTheme.titleLarge),
-          Text(weekday, style: textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant)),
-        ],
-      ),
+        ),
+      ],
     );
   }
+}
+
+class TimelineStep {
+  final String title;
+
+  final bool isActive;
+  final String date;
+
+  TimelineStep(this.title, {this.isActive = false, this.date = ''});
 }

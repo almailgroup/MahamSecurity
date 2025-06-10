@@ -16,10 +16,6 @@ class CurrentLocation extends HomeEvent {
   const CurrentLocation(this.isGuardType);
 }
 
-class LogsList extends HomeEvent {
-  const LogsList();
-}
-
 final class GuardCheckIn extends HomeEvent {
   const GuardCheckIn();
 }

@@ -5,3 +5,9 @@ class DeleteScheduleList extends PaginationListEvent {
 
   final String id;
 }
+
+class CancelScheduleList extends PaginationListEvent {
+  const CancelScheduleList(this.id);
+
+  final String id;
+}

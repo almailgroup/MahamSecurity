@@ -1,16 +1,25 @@
+import 'dart:async';
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.dart';
+import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
+import 'package:security_saas/src/presentation/ui/home/security/logic/home_state.dart';
+import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/permission_delegate.dart';
-
-import '../../../../../utils/log.dart';
 
 class CommonContainer extends StatelessWidget {
   final Widget child;
@@ -222,4 +231,143 @@ Future<void> locationPermission(BuildContext context, VoidCallback onTap) async 
     return;
   }
   if (hasPermission) onTap.call();
+}
+
+class LiveClock extends StatefulWidget {
+  const LiveClock({super.key});
+
+  @override
+  State<LiveClock> createState() => _LiveClockState();
+}
+
+class _LiveClockState extends State<LiveClock> {
+  late String _currentTime;
+  late Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTime = _formattedTime();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _currentTime = _formattedTime();
+      });
+    });
+  }
+
+  String _formattedTime() {
+    return DateFormat('hh:mm:ss a').format(DateTime.now());
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_currentTime, style: context.theme.textTheme.displaySmall);
+  }
+}
+
+class CheckInTimeDurationView extends StatefulWidget {
+  const CheckInTimeDurationView({super.key});
+
+  @override
+  State<CheckInTimeDurationView> createState() => _CheckInTimeDurationViewState();
+}
+
+class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
+  final ValueNotifier<int> _currentCheckInDurationTime = ValueNotifier<int>(0);
+  Timer? _timer;
+  DateTime? _previousCheckInTime;
+
+  void _startLiveTimer(DateTime checkInTime) {
+    _timer?.cancel();
+    _previousCheckInTime = checkInTime;
+
+    // Immediately set the initial value to avoid 1-second delay
+    final now = DateTime.now();
+    final initialDiff = now.difference(checkInTime).inSeconds;
+    _currentCheckInDurationTime.value = initialDiff;
+
+    // Then start periodic updates every second
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final now = DateTime.now();
+      final diff = now.difference(checkInTime).inSeconds;
+      _currentCheckInDurationTime.value = diff;
+    });
+  }
+
+  int _calculateTotalWorkedSeconds(List<GuardAttendanceData> list) {
+    int totalSeconds = 0;
+    for (final data in list) {
+      final attendances = data.attendances ?? [];
+      for (final attendance in attendances) {
+        final checkIn = attendance.checkIn;
+        final checkOut = attendance.checkOut ?? DateTime.now();
+        Log.debug('attendance.checkIn==>${attendance.checkIn}');
+        Log.debug('attendance.checkOut==>${attendance.checkOut}');
+
+        if (checkIn != null) {
+          Log.debug('checkOut.difference(checkIn).inSeconds==>${checkOut.difference(checkIn).inSeconds}');
+          Log.debug('totalSec==>$totalSeconds');
+
+          totalSeconds += checkOut.difference(checkIn).inSeconds;
+        }
+      }
+    }
+    return totalSeconds;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _currentCheckInDurationTime.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<HomeBloc, HomeState>(
+      builder: (context, state) {
+        final isCheckedIn = state.isCheckIn;
+        final checkInTime = state.lastCheckInTime;
+        final attendanceList = state.guardAttendanceList ?? [];
+
+        if (isCheckedIn && checkInTime != null) {
+          if (_previousCheckInTime == null || !_previousCheckInTime!.isAtSameMomentAs(checkInTime)) {
+            _previousCheckInTime = checkInTime;
+            _startLiveTimer(checkInTime);
+          }
+        }
+
+        if (!isCheckedIn) {
+          _timer?.cancel();
+          _currentCheckInDurationTime.value = 0;
+          _previousCheckInTime = null;
+        }
+
+        return ValueListenableBuilder<int>(
+          valueListenable: _currentCheckInDurationTime,
+          builder: (context, liveDurationInSeconds, _) {
+            int totalSeconds = _calculateTotalWorkedSeconds(attendanceList);
+
+            if (isCheckedIn && checkInTime != null) {
+              totalSeconds += liveDurationInSeconds;
+            }
+
+            return Text(formatDuration(totalSeconds), style: context.theme.textTheme.titleSmall);
+          },
+        );
+      },
+    );
+  }
+}
+
+void location(BuildContext context) {
+  final userData = context.read<UserProfileBloc>().state.data;
+  UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+  context.read<HomeBloc>().add(CurrentLocation(userType == UserType.guard));
 }

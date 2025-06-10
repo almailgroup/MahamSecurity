@@ -419,7 +419,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                             onChanged: (value) => context.read<GuardEntryCubit>().onHeightChanged(value),
                             onEditingComplete: () => _weightFocusNode.requestFocus(),
-                            errorText: height.displayError?.getErrorMessage(context),
+                            errorText: height.getErrorMessage(context),
                           );
                         },
                       ),
@@ -445,7 +445,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                             keyboardType: TextInputType.number,
                             onChanged: (value) => context.read<GuardEntryCubit>().onWeightChanged(value),
                             onEditingComplete: () => _joinDateFocusNode.requestFocus(),
-                            errorText: password.displayError?.getErrorMessage(context),
+                            errorText: password.getErrorMessage(context),
                           );
                         },
                       ),
@@ -553,7 +553,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
                       onEditingComplete: () => _addressFocusNode.requestFocus(),
-                      errorText: notes.displayError?.getErrorMessage(context),
+                      errorText: notes.getErrorMessage(context),
                     );
                   },
                 ),

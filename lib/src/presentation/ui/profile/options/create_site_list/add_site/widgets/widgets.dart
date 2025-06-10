@@ -264,7 +264,7 @@ class _AddSiteFormState extends State<AddSiteForm> {
                 hintText: l10n.pleaseEnterAddress,
                 inputFieldLabel: l10n.addressLabel,
                 onChanged: (value) => context.read<AddSiteCubit>().onAddressChanged(value),
-                errorText: description.displayError?.getErrorMessage(context),
+                errorText: description.getErrorMessage(context),
                 // suffixIcon: const SvgImageFromAsset(SvgIcons.icnLocation),
               );
             },

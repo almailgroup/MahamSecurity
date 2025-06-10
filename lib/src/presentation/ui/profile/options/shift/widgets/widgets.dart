@@ -8,9 +8,10 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 
 class GuardShiftItemView extends StatelessWidget {
-  const GuardShiftItemView({super.key, required this.data});
+  const GuardShiftItemView({super.key, required this.data, required this.onTapViewInfo});
 
   final GuardShiftData data;
+  final VoidCallback onTapViewInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -54,50 +55,28 @@ class GuardShiftItemView extends StatelessWidget {
                               subTitle:
                                   '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
                             ),
-                            VisitorRow(title: 'Name: ', subTitle: data.guard?.name ?? ''),
-                            VisitorRow(title: 'Email: ', subTitle: data.guard?.email ?? ''),
-                            VisitorRow(title: 'Mobile: ', subTitle: data.guard?.mobile ?? ''),
-                            // Row(
-                            //   children: [
-                            //     Text(
-                            //       '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
-                            //     ),
-                            //   ],
-                            // ),
+                            VisitorRow(title: 'Name: ', subTitle: data.site?.name ?? ''),
+                            VisitorRow(title: 'Email: ', subTitle: data.site?.email ?? ''),
+                            VisitorRow(title: 'Mobile: ', subTitle: data.site?.mobile ?? ''),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                /// Guard
-                // CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
-                // ExpansionTile(
-                //   minTileHeight: 25,
-                //   title: const Text('Guard'),
-                //   tilePadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                //   childrenPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                //   children: [
-                //     VisitorRow(title: 'Name: ', subTitle: data.guard?.name ?? ''),
-                //     VisitorRow(title: 'Email: ', subTitle: data.guard?.email ?? ''),
-                //     VisitorRow(title: 'Mobile: ', subTitle: data.guard?.mobile ?? ''),
-                //     const Gap(Spacing.small),
-                //   ],
-                // ),
-
-                /// Site
                 CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
-                ExpansionTile(
-                  minTileHeight: 25,
-                  title: const Text('Site'),
-                  tilePadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                  childrenPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
+                Row(
                   children: [
-                    VisitorRow(title: 'Name: ', subTitle: data.site?.name ?? ''),
-                    VisitorRow(title: 'Email: ', subTitle: data.site?.email ?? ''),
-                    VisitorRow(title: 'Mobile: ', subTitle: data.site?.mobile ?? ''),
-                    const Gap(Spacing.small),
+                    Expanded(
+                      child: TextButton(
+                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
+                        onPressed: onTapViewInfo,
+                        child: Text(
+                          'View Info',
+                          style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],

@@ -52,7 +52,7 @@ class _LocationViewState extends State<_LocationView> {
         appBar: const CustomAppBar(title: 'Select Location'),
         body: BlocBuilder<LocationCubit, LocationState>(
           builder: (_, state) {
-            if (state.currentPosition != null) {
+            if (state.latLong != null) {
               return Stack(
                 children: [
                   GoogleMap(
@@ -61,7 +61,7 @@ class _LocationViewState extends State<_LocationView> {
                     zoomControlsEnabled: false,
                     mapType: MapType.normal,
                     initialCameraPosition: CameraPosition(
-                      target: LatLng(state.currentPosition!.latitude, state.currentPosition!.longitude),
+                      target: LatLng(state.latLong!.latitude, state.latLong!.longitude),
                       zoom: 16,
                     ),
                     onTap: cubit.onPickLocation,
