@@ -14,8 +14,12 @@ const siteValidator = (req: Request) =>
         required_error: req.t("validation.name_required"),
         invalid_type_error: req.t("validation.name_string"),
       })
-      .min(1, req.t("validation.name_min"))
-      .max(50, req.t("validation.name_max")),
+      .min(2, req.t("validation.name_min"))
+      .max(50, req.t("validation.name_max"))
+      .regex(/^[a-zA-Z0-9\s_-]+$/, {
+        message: req.t("validation.name_format"),
+      }),
+
     email: z
       .string({ required_error: req.t("validation.email_required") })
       .email(req.t("validation.email_invalid"))
@@ -29,8 +33,11 @@ const siteValidator = (req: Request) =>
         }
       }),
     password: z
-      .string({ required_error: req.t("validation.password_required") })
-      .min(1, req.t("validation.password_required")),
+      .string({
+        required_error: req.t("validation.password_required"),
+      })
+      .min(8, req.t("validation.password_min")) // minimum 8 characters
+      .max(20, req.t("validation.password_max")), // maximum 20 characters
 
     mobile: z
       .string({
@@ -128,6 +135,9 @@ const siteUpdateValidator = (req: Request) =>
         })
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
+        .regex(/^[a-zA-Z0-9\s_-]+$/, {
+          message: req.t("validation.name_format"),
+        })
         .optional(),
 
       email: z.string().email(req.t("validation.invalid_email")).optional(),
@@ -152,8 +162,8 @@ const siteUpdateValidator = (req: Request) =>
         .string({
           invalid_type_error: req.t("validation.city_string"),
         })
-          // .min(2, req.t("validation.city_min"))
-          // .max(50, req.t("validation.city_max"))
+        // .min(2, req.t("validation.city_min"))
+        // .max(50, req.t("validation.city_max"))
         .optional(),
 
       state: z

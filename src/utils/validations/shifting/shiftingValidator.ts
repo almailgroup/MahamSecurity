@@ -9,8 +9,14 @@ const baseShiftingSchema = (req: Request) =>
     shiftName: z
       .string({
         required_error: req.t("validation.shift_name_required"),
+        invalid_type_error: req.t("validation.shift_name_string"),
       })
-      .min(1, req.t("validation.shift_name_required")),
+      .min(2, req.t("validation.shift_name_min_length"))
+      .max(55, req.t("validation.shift_name_max_length"))
+      .regex(/^[a-zA-Z0-9\s_-]+$/, {
+        message: req.t("validation.shift_name_format"),
+      })
+    .transform((val) => val.trim()),
     startTime: z
       .string({ required_error: req.t("validation.start_time_required") })
       .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
