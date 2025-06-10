@@ -112,7 +112,10 @@
     "site": "Site",
     "company": "Company",
     "no_state_found": "No State Found",
-    "no_city_found": "No City Found"
+    "no_city_found": "No City Found",
+    "logo": "Logo",
+    "zipcode": "Zip Code",
+    "enter_zipcode": "Enter zip code"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -527,12 +530,12 @@
     "edit": "Edit",
     "delete": "Delete",
     "view": "View",
-    "status":"Status",
+    "status": "Status",
     "details": "Details",
-    "task_details":"Task Details",
-    "view_task_detail":"View Task Details",
+    "task_details": "Task Details",
+    "view_task_detail": "View Task Details",
     "view_task": "View Task",
-    "notes":"Notes",
+    "notes": "Notes",
     "close": "Close",
     "actions": "Actions",
     "title": "Title",
@@ -614,9 +617,8 @@
     "closed": "Closed",
     "responded": "Responded",
     "write_msg": "Write Message",
-    "enter_subject": "Enter subject", 
+    "enter_subject": "Enter subject",
     "enter_msg": "Enter messages",
     "user_name": "User Name"
-
   }
 }

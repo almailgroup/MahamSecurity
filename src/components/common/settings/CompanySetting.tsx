@@ -119,7 +119,8 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             countryId: companySettingData?.countryId ?? "",
             stateId: companySettingData?.stateId ?? "",
             cityId: companySettingData?.cityId ?? "",
-            logo: companySettingData?.logo ?? ""
+            logo: companySettingData?.logo ?? "",
+            zipcode: companySettingData?.address?.zipCode ?? ""
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -186,7 +187,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     const handleImageChange = async (event: any) => {
         const file: any = event.target.files?.[0];
         console.log(file);
-        
+
         if (file) {
             const allowedExtensions = /(\.svg)$/i;
             const fileName = file?.name;
@@ -367,6 +368,42 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
+                                            <label
+                                                htmlFor="code"
+                                                className="block text-md font-medium mb-2"
+                                            >
+                                                {t("general_module.zipcode")}
+                                            </label>
+                                            <Input
+                                                id="zipcode"
+                                                type="text"
+                                                placeholder={t("general_module.enter_zipcode")}
+                                                // inputMode="numeric"
+                                                pattern="\d*"
+                                                {...getFieldProps("zipcode")}
+                                                onChange={(e) => {
+                                                const value = e.target.value;
+                                                // Only allow integers (no decimal points)
+                                                if (/^\d*$/.test(value)) {
+                                                    setFieldValue("zipcode", value);
+                                                }
+                                            }}
+                                            />
+                                            
+                                            <ErrorMessage
+                                                name="zipcode"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="logo"
+                                                className="block text-md font-medium mb-2"
+                                            >
+                                                {t("general_module.logo")}
+                                            </label>
                                             <input
                                                 type="file"
                                                 id="upload-file"
