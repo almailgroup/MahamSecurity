@@ -783,7 +783,8 @@
     "Payroll_setting_deleted": "Payroll setting deleted successfully",
     "Invalid_payroll_setting_id": "Invalid payroll setting ID",
     "Payroll_setting_not_found": "Payroll setting not found",
-    "Payroll_setting_already_exists": "Payroll setting already exists"
+    "Payroll_setting_already_exists": "Payroll setting already exists",
+    "Invoice_download_failed":"Invoice download failed"
   },
   "note": {
     "title_required": "Title is required.",
