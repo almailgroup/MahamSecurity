@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import PaySlipIcon from "@/components/icons/PaySlipIcon"
+import PayslipPage from "./PaySlipPage"
 
 
 
@@ -30,6 +31,7 @@ type Guard = {
     isActive: boolean
     joinDate: string
     guardType: string
+    guard: string
 }
 
 const PayRollList = ({ t }: { t: (key: string) => string }) => {
@@ -45,6 +47,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
+    const [paySlipData, setPaySlipData] = useState<Guard | null>(null);
 
     const [statusFilter, setStatusFilter] = useState("");
 
@@ -102,6 +105,13 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
     const handleEditData = (data: Guard) => {
         setEditData(data)
         router.push(`edit?id=${data?._id}`);
+    }
+
+    // Handle pay slip
+    const handlePaySlip = (data: Guard) => {
+        console.log(data)
+        setPaySlipData(data)
+        router.push(`payslip?id=${data?.guard}`);
     }
 
     // Handle edit Guard
@@ -292,7 +302,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="default" >
+                                    <Button size="icon-sm" variant="default" onClick={() => handlePaySlip(row.original)}>
                                         <PaySlipIcon className={'size-5'} />
                                     </Button>
                                 </TooltipTrigger>

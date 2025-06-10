@@ -13,6 +13,8 @@ import { getMonthlySummary } from '@/actions/payrollAction';
 import { handleApiError } from '@/lib/validation';
 import Loading from '../loader';
 import { PayslipSkeleton } from './PayslipSkeleton';
+import { toWords } from 'number-to-words';
+import { isEmpty } from 'lodash';
 
 // Types
 interface PayslipData {
@@ -21,6 +23,13 @@ interface PayslipData {
     name: string;
     email: string;
     mobile: string;
+  };
+  company: {
+    name: string;
+    address: string;
+    city: string;
+    state: string;
+    pincode: string;
   };
   payrollSetting: {
     _id: string;
@@ -83,7 +92,7 @@ const getYearsAndMonths = (joinYear: number): { years: number[]; monthsByYear: {
   for (let year = joinYear; year <= currentYear; year++) {
     years.push(year);
     if (year === currentYear) {
-      monthsByYear[year] = monthNames.slice(0, currentMonth + 1);
+      monthsByYear[year] = monthNames.slice(0, currentMonth);
     } else {
       monthsByYear[year] = monthNames;
     }
@@ -119,27 +128,27 @@ const getMonthName = (monthNumber: number): string => {
 
 const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const currentYear = new Date().getFullYear();
-  const { years, monthsByYear } = getYearsAndMonths(currentYear - 1); // Show last year's data too
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
-  
+  const [skeletonLoader, setSkeletonLoader] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
+  const searchParams = useSearchParams() as { get: (key: string) => string | null };
+  const guardId: any = searchParams.get("id");
+
   // Get previous month
   const getPreviousMonth = () => {
     const date = new Date();
     date.setMonth(date.getMonth() - 1);
     return date.toLocaleString('default', { month: 'long' });
   };
-  
+
   const [selectedMonth, setSelectedMonth] = useState<string>(getPreviousMonth());
-  const printRef = useRef<HTMLDivElement>(null);
-  const searchParams = useSearchParams() as { get: (key: string) => string | null };
-  const guardId: any = searchParams.get("id");
 
   const { data: paySlipData, isLoading } = useQuery(
     ['monthlySummary', selectedYear, selectedMonth, guardId],
     async () => {
       const monthNumber = getMonthNumber(selectedMonth);
       if (!monthNumber || !guardId) return null;
-      
+
       const response = await getMonthlySummary({
         month: monthNumber,
         year: selectedYear,
@@ -150,7 +159,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         handleApiError(response);
         return null;
       }
-      
+
       return response?.data;
     },
     {
@@ -158,6 +167,56 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       refetchOnWindowFocus: false,
     }
   );
+
+  // Get years and months based on guard's join date
+  const getYearsAndMonthsFromJoinDate = () => {
+    if (!paySlipData?.guard?.guardDetails?.joinDate) {
+      return { years: [], monthsByYear: {} };
+    }
+
+    const joinDate = new Date(paySlipData.guard.guardDetails.joinDate);
+    const joinYear = joinDate.getFullYear();
+    const joinMonth = joinDate.getMonth();
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    const years: number[] = [];
+    const monthsByYear: { [key: number]: string[] } = {};
+
+    for (let year = joinYear; year <= currentYear; year++) {
+      years.push(year);
+      if (year === joinYear && year === currentYear) {
+        // If join year is current year, show from join month up to previous month
+        monthsByYear[year] = monthNames.slice(joinMonth, currentMonth);
+      } else if (year === joinYear) {
+        // For join year (not current year), show from join month to December
+        monthsByYear[year] = monthNames.slice(joinMonth);
+      } else if (year === currentYear) {
+        // For current year, show from January up to previous month
+        monthsByYear[year] = monthNames.slice(0, currentMonth);
+      } else {
+        // For years in between, show all months
+        monthsByYear[year] = monthNames;
+      }
+    }
+
+    // Remove future years if any
+    const filteredYears = years.filter(year => year <= currentYear);
+    // If the last year is current year and current month is January, remove current year
+    if (filteredYears[filteredYears.length - 1] === currentYear && currentMonth === 0) {
+      filteredYears.pop();
+      delete monthsByYear[currentYear];
+    }
+
+    return { years: filteredYears, monthsByYear };
+  };
+
+  const { years, monthsByYear } = getYearsAndMonthsFromJoinDate();
 
   const handleDownloadPdf = async (): Promise<void> => {
     const element = printRef.current;
@@ -223,7 +282,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         </Listbox>
         {
 
-          skeletonLoader ?
+        !paySlipData?.isSalaryGiven ?
             <Button>Create PaySlip</Button>
             :
             <Button
@@ -264,107 +323,143 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
           <MainLogo className='h-32' />
         </div>
         <div className="flex flex-col w-full">
-          <CardContent className="">
-            <div className="flex-1 rounded-md py-1 dark:border-muted dark:bg-card">
-              <div className="flex items-center justify-center flex-col">
-                <div className="w-full p-4 my-2 rounded dark:bg-background" ref={printRef}>
-                  <div className="flex justify-between">
-                    <div className="w-[40%]">
-                      <h4 className="text-lg font-semibold text-foreground">
-                        PAYSLIP {selectedMonth} {selectedYear}
-                      </h4>
-                      <p className="mt-1 text-gray-600 text-sm dark:text-muted-foreground">Security Guard Portal</p>
+          {/* {!paySlipData?.isSalaryGiven ? */}
+          {skeletonLoader ?
+            <div className="relative">
+              <PayslipSkeleton />
+            </div>
+            :
+            <CardContent className="">
+              <div className="flex-1 rounded-md py-1 dark:border-muted dark:bg-card">
+                <div className="flex items-center justify-center flex-col">
+                  <div className="w-full p-4 my-2 rounded dark:bg-background" ref={printRef}>
+                    <div className="flex justify-between">
+                      <div className="w-[40%]">
+                        <h4 className="text-lg font-semibold text-foreground">
+                          PAYSLIP {getMonthName(paySlipData?.month)} {selectedYear}
+                        </h4>
+                        <p className="mt-1 text-gray-600 text-sm dark:text-muted-foreground">{paySlipData?.company?.companyDetails?.companyName}</p>
+                        {!isEmpty(paySlipData?.company?.companyDetails?.address?.fullAddress) && (
+                          <>
+                            <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
+                              {paySlipData?.company?.companyDetails?.address?.fullAddress}, {paySlipData?.company?.companyDetails?.address?.city}
+                            </p>
+                            <p className="text-gray-500 text-sm mt-1 dark:text-muted-foreground">
+                              {paySlipData?.company?.companyDetails?.address?.state}, {paySlipData?.company?.companyDetails?.address?.country}, {paySlipData?.company?.companyDetails?.address?.zipCode}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                      <MainLogo className='h-10' />
                     </div>
-                    <MainLogo className='h-10'/>
-                  </div>
-                  <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
-                  <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
-                    <div className="grid gap-4 py-2 grid-cols-1 md:grid-cols-4 border-b dark:border-muted">
-                      {[
-                        ['EMP NUMBER: ', paySlipData?.guard?._id],
-                        ['Email:', paySlipData?.guard?.email],
-                        ['Mobile:', paySlipData?.guard?.mobile],
-                        ['Payment Mode:', 'Bank Transfer'],
-                        ['Bank:', paySlipData?.payrollSetting?.bankDetails?.bankName],
-                        ['Bank IFSC:', paySlipData?.payrollSetting?.bankDetails?.swiftCode],
-                        ['Account #:', paySlipData?.payrollSetting?.bankDetails?.accountNumber],
-                        ['Account Holder:', paySlipData?.payrollSetting?.bankDetails?.accountHolderName],
-                      ].map(([label, value], i) => (
-                        <div key={i} className="flex flex-col">
-                          <span className="font-semibold text-foreground">{label}</span>
-                          <span className="text-foreground">{value}</span>
+                    <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
+                    <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
+                      <div className="grid gap-4 py-2 grid-cols-1 md:grid-cols-4 border-b dark:border-muted">
+                        {[
+                          ['EMP NUMBER: ', paySlipData?.guard?._id],
+                          ['Date Joined:', formatDate(paySlipData?.guard?.guardDetails?.joinDate)],
+                          ['Guard Type:', paySlipData?.guard?.guardDetails?.guardType?.title],
+                          ['Email:', paySlipData?.guard?.email],
+                          ['Mobile Number:', paySlipData?.guard?.mobile],
+                          ['Bank:', paySlipData?.payrollSetting?.bankDetails?.bankName],
+                          ['Bank IFSC:', paySlipData?.payrollSetting?.bankDetails?.swiftCode],
+                          ['Account #:', paySlipData?.payrollSetting?.bankDetails?.accountNumber],
+                          ['Account Holder:', paySlipData?.payrollSetting?.bankDetails?.accountHolderName],
+                        ].map(([label, value], i) => (
+                          <div key={i} className="flex flex-col">
+                            <span className="font-semibold text-foreground">{label}</span>
+                            <span className="text-foreground">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="border-t border-slate-400 dark:border-muted">
+                      <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">SALARY DETAILS</h5>
+                      <div className="grid grid-cols-4 gap-4 text-sm border-t border-slate-400 dark:border-muted">
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">Actual Payable Days</p>
+                          <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalPresentDays}</p>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="border-t border-slate-400 dark:border-muted">
-                    <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">SALARY DETAILS</h5>
-                    <div className="grid grid-cols-4 gap-4 text-sm border-t border-slate-400 dark:border-muted">
-                      <div className="mt-2">
-                        <p className="text-sm text-muted-foreground">Total Working Days</p>
-                        <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalWorkingDays}</p>
-                      </div>
-                      <div className="mt-2">
-                        <p className="text-sm text-muted-foreground">Present Days</p>
-                        <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalPresentDays}</p>
-                      </div>
-                      <div className="mt-2">
-                        <p className="text-sm text-muted-foreground">Total Leaves</p>
-                        <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalLeaves}</p>
-                      </div>
-                      <div className="mt-2">
-                        <p className="text-sm text-muted-foreground">Holidays</p>
-                        <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalHolidays}</p>
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">Total Working Days</p>
+                          <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalWorkingDays}</p>
+                        </div>
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">Loss of Pay Days</p>
+                          <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalLeaves}</p>
+                        </div>
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">Holidays</p>
+                          <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalHolidays}</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <h5 className="text-sm font-semibold mt-6 text-foreground">EARNINGS</h5>
-                  <div className="flex flex-col gap-1 text-sm text-foreground w-[40%] ms-auto pe-2">
-                    <div className="flex justify-between">
-                      <span>Basic Wage:</span>
-                      <span>₹{paySlipData?.payrollSetting?.basicWage?.toFixed(2)}</span>
+                    <h5 className="text-sm font-semibold mt-6 text-foreground">EARNINGS</h5>
+                    <div className="flex flex-col gap-1 text-sm text-foreground w-[40%] ms-auto pe-2">
+                      <div className="flex justify-between">
+                        <span>Basic Wage:</span>
+                        <span>₹{paySlipData?.payrollSetting?.basicWage?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Gross Wage:</span>
+                        <span>₹{paySlipData?.payrollSetting?.grossWage?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Net Wage:</span>
+                        <span>₹{paySlipData?.payrollSetting?.netWage?.toFixed(2)}</span>
+                      </div>
+                      {/* <div className="flex justify-between">
+                        <span>Total Wage:</span>
+                        <span>₹{paySlipData?.payrollSummary?.totalWage?.toFixed(2)}</span>
+                      </div> */}
+                      <div className="flex justify-between">
+                        <span>Present Days Wage:</span>
+                        <span>₹{paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Overtime Amount:</span>
+                        <span>₹{paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Bonus:</span>
+                        <span>₹{paySlipData?.bonus?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Unpaid Leave Cut:</span>
+                        <span>₹{paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Tax Amount:</span>
+                        <span>₹{paySlipData?.payrollSummary?.taxAmount?.toFixed(2)}</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Present Days Wage:</span>
-                      <span>₹{paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Overtime Amount:</span>
-                      <span>₹{paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Bonus:</span>
-                      <span>₹{paySlipData?.bonus?.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Unpaid Leave Cut:</span>
-                      <span>₹{paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Tax Amount:</span>
-                      <span>₹{paySlipData?.payrollSummary?.taxAmount?.toFixed(2)}</span>
-                    </div>
-                  </div>
 
-                  <div className="bg-gray-200 my-4 p-2 dark:bg-secondary rounded-sm">
-                    <div className="flex justify-between text-sm font-semibold w-[40%] ms-auto">
-                      <span>Net Salary:</span>
-                      <span>₹{paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
+                    <div className="bg-gray-200 my-4 p-2 dark:bg-secondary rounded-sm">
+                      <div className="flex justify-between text-sm font-semibold w-[40%] ms-auto">
+                        <span>Net Salary:</span>
+                        <span>₹{paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-sm w-[40%] font-semibold  ms-auto">
+                        <span>Salary in Words:</span>
+                        <span className="italic text-sm">
+                          {toWords(Math.floor(paySlipData?.payrollSummary?.netSalary || 0))} Rupees
+                        </span>
+                      </div>
                     </div>
+                    <p className="mb-1 text-sm text-foreground">
+                      <strong>**Note :</strong>{' '}
+                      <span className="italic">
+                        All amounts displayed in this payslip are in <strong>INR</strong>
+                      </span>
+                    </p>
+                    <p className="italic text-[11px] mt-1 text-foreground">
+                      *This is computer generated statement, does not require signature.
+                    </p>
                   </div>
-                  <p className="mb-1 text-sm text-foreground">
-                    <strong>**Note :</strong>{' '}
-                    <span className="italic">
-                      All amounts displayed in this payslip are in <strong>INR</strong>
-                    </span>
-                  </p>
-                  <p className="italic text-[11px] mt-1 text-foreground">
-                    *This is computer generated statement, does not require signature.
-                  </p>
                 </div>
               </div>
-            </div>
-          </CardContent>
+            </CardContent>
+          }
         </div>
       </Card>
     </div>
