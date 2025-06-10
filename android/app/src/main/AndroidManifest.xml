@@ -10,7 +10,7 @@
     <application
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:label="Security Saas"
+        android:label="MAHAM"
         android:enableOnBackInvokedCallback="true">
 
         <provider
