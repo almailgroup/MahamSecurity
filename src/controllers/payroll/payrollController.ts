@@ -1171,9 +1171,13 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       transactionId,
       overtimeMinutes,
       notes,
-      bankDetails,
+      accountNumber,
+      accountHolderName,
+      bankName,
+      swiftCode,
       bonus,
     } = req.body;
+    
     // Check if guard belongs to company
     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
     if (!guard) {
@@ -1284,15 +1288,15 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       releasedBy: req.user._id,
       bankDetails: {
         accountNumber:
-          bankDetails?.accountNumber ||
+          accountNumber ||
           payrollSetting?.bankDetails?.accountNumber,
         accountHolderName:
-          bankDetails?.accountHolderName ||
+          accountHolderName ||
           payrollSetting?.bankDetails?.accountHolderName,
         bankName:
-          bankDetails?.bankName || payrollSetting?.bankDetails?.bankName,
+          bankName || payrollSetting?.bankDetails?.bankName,
         swiftCode:
-          bankDetails?.swiftCode || payrollSetting?.bankDetails?.swiftCode,
+          swiftCode || payrollSetting?.bankDetails?.swiftCode,
       },
       transactionId,
       notes,
