@@ -1445,9 +1445,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const logoPath = result.company.companyDetails.logo
       ? path.join(__dirname, `../../../uploads/${result.company.companyDetails.logo}`)
       : null;
-
-    result.cmpLogo = logoPath ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString('base64')}` : null;
-
+    result.cmpLogo = logoPath && fs.existsSync(logoPath) ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString('base64')}` : null;
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
     const html = ejs.render(template, result);
