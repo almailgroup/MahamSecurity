@@ -13,15 +13,14 @@ const baseRoleSchema = (req: Request) =>
       .string({ required_error: req.t("role.roleName_required") })
       .min(1, req.t("role.roleName_required")),
     permissionIds: z
-      .array(
-        z
-          .string()
-          .refine((id) => mongoose.Types.ObjectId.isValid(id), {
-            message: req.t("role.permissionIds_invalid"),
-          })
+      .array(z.string())
+      .min(1, req.t("role.permissionIds_required"))
+      .refine(
+        (ids) => ids.every(id => mongoose.Types.ObjectId.isValid(id)),
+        req.t("role.permissionIds_invalid")
       )
-      .min(1, req.t("role.permissionIds_required")) // required & must have at least 1
       .optional()
+      .default([])
   });
 
 // 🔹 Create Role Validator
@@ -95,7 +94,7 @@ export const subAdminRoleValidator = (req: Request) =>
       .email(req.t("role.email_invalid"))
       .superRefine(async (email, ctx) => {
         const id = req.body.id;
-        
+
         const query: any = {
           email: { $regex: new RegExp(`^${email}$`, "i") },
           isDeleted: 0,
@@ -123,7 +122,7 @@ export const subAdminRoleValidator = (req: Request) =>
       .superRefine(async (mobile, ctx) => {
         const id = req.body.id;
         const escapedMobile = mobile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        
+
         const query: any = {
           mobile: { $regex: new RegExp(`^${escapedMobile}$`, "i") },
           isDeleted: 0,
@@ -161,9 +160,9 @@ export const subAdminRoleValidator = (req: Request) =>
       .string({ required_error: req.t("role.name_required") })
       .min(2, req.t("role.name_min"))
       .max(50, req.t("role.name_max")),
-  });  
+  });
 
-  export const updatedsubAdminRoleValidator = (req: Request) =>
+export const updatedsubAdminRoleValidator = (req: Request) =>
   z.object({
     id: z
       .string({
@@ -178,7 +177,7 @@ export const subAdminRoleValidator = (req: Request) =>
       .email(req.t("role.email_invalid"))
       .superRefine(async (email, ctx) => {
         const id = req.body.id;
-        
+
         const query: any = {
           email: { $regex: new RegExp(`^${email}$`, "i") },
           isDeleted: 0,
@@ -206,7 +205,7 @@ export const subAdminRoleValidator = (req: Request) =>
       .superRefine(async (mobile, ctx) => {
         const id = req.body.id;
         const escapedMobile = mobile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        
+
         const query: any = {
           mobile: { $regex: new RegExp(`^${escapedMobile}$`, "i") },
           isDeleted: 0,

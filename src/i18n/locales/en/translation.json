@@ -888,7 +888,7 @@
     "roleName_required": "Role name is required!",
     "id_required": "Id is required.",
     "id_invalid":"Id must be a string.",
-    "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
+    "permissionIds_invalid": "Each permission ID must be a valid.",
     "permissionIds_required": "Permission id is required",
     "role_name_already_exists": "A role with this name already exists.",
     "role_add": "Adding new role",
