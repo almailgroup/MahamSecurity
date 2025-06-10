@@ -67,6 +67,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const addGuardSchema = addGuardValidationSchema(t);
+    const [imageError, setImageError] = useState("");
+
 
     // const shouldDisableFields = useMemo(() => {
     //     if (!editData?.fromDate) return false
@@ -291,19 +293,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
     const handleFromDateChange = (date: Date | undefined) => {
-            // Fix: Handle undefined/cleared dates properly
-            const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-            setFieldValue("dateOfBirth", dateString)
-            setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
-        }
+        // Fix: Handle undefined/cleared dates properly
+        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+        setFieldValue("dateOfBirth", dateString)
+        setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
+    }
 
-        
+
     const handleJoinDateChange = (date: Date | undefined) => {
-            // Fix: Handle undefined/cleared dates properly
-            const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
-            setFieldValue("joinDate", dateString)
-            setFieldError("joinDate", "") // Clear error when date is selected or cleared
-        }
+        // Fix: Handle undefined/cleared dates properly
+        const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
+        setFieldValue("joinDate", dateString)
+        setFieldError("joinDate", "") // Clear error when date is selected or cleared
+    }
 
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
@@ -459,7 +461,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 {/* Email */}
                                 <div>
                                     <label htmlFor="email" className="block text-md">{t("guard_module.email")}</label>
-                                    <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
+                                    <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} autoComplete="" value={formik.values.email || ''} />
                                     <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
@@ -602,11 +604,13 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                 {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
                                                 {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                    guardTypeData?.data?.map((pkg: any) => (
-                                                        <SelectItem key={pkg._id} value={pkg._id}>
-                                                            {`${pkg.title}`}
-                                                        </SelectItem>
-                                                    ))
+                                                    guardTypeData?.data
+                                                        .filter((pkg: any) => pkg.isActive == 1) // ✅ Only active guard types
+                                                        .map((pkg: any) => (
+                                                            <SelectItem key={pkg._id} value={pkg._id}>
+                                                                {pkg.title}
+                                                            </SelectItem>
+                                                        ))
                                                 ) : (
                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
                                                         {t("general_module.no_guards_found")}
@@ -800,6 +804,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div className="mt-4">
                                     <label className="block text-sm">Upload Images</label>
                                     <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+                                    <ErrorMessage name="guardDocument" component="span" className="pt-1 text-red-500 text-sm" />
 
                                     <div className="flex flex-wrap mt-2 gap-2">
                                         {formik.values.guardDocument.map((file, idx) => (

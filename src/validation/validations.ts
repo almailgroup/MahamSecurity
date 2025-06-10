@@ -147,6 +147,9 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
       })
         .min(2, { message: t("company_module.name_min") })
         .max(100, { message: t("company_module.name_max") })
+        .regex(/^[a-zA-Z0-9\s]+$/, {
+          message: t("company_module.name_invalid"),
+        })
     ),
 
     email: z.preprocess(
@@ -215,8 +218,12 @@ export const guardTypeValidationSchema = (t: any, isEdit = false) =>
       })
         .min(2, { message: t("guard_type_module.name_min") })
         .max(100, { message: t("guard_type_module.name_max") })
+        .regex(/^[A-Za-z\s]+$/, {
+          message: t("guard_type_module.name_alpha_only")
+        })
     ),
   });
+
 
 export const addGuardValidationSchema = (t: any) =>
   z.object({
@@ -228,7 +235,10 @@ export const addGuardValidationSchema = (t: any) =>
       })
         .trim()
         .min(2, { message: t("guard_module.name_min") })
-        .max(50, { message: t("guard_module.name_max") }),
+        .max(50, { message: t("guard_module.name_max") })
+        .regex(/^[a-zA-Z\s]+$/, {
+          message: t("guard_module.name_invalid"),
+        })
     ),
 
     email: z.preprocess(
@@ -250,17 +260,22 @@ export const addGuardValidationSchema = (t: any) =>
         .max(20, { message: t("guard_module.phone_max") })
     ),
 
-
     password: z.preprocess(
-      (val) => val === "" ? undefined : val,
+      (val) => (val === "" ? undefined : val),
       z.string({
         required_error: t("guard_module.password_required"),
       })
         .trim()
         .min(8, { message: t("guard_module.password_min") })
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-          message: t("guard_module.password_format"),
-        })
+        .max(20, { message: t("guard_module.password_max") })
+    ).refine(
+      (val) => {
+        if (!val || val.length < 8) return true; // ✅ Skip refine if value is empty or too short to meet `.min()` → allow `.min()` error to show
+        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(val);
+      },
+      {
+        message: t("guard_module.password_format"),
+      }
     ),
 
 
@@ -402,17 +417,36 @@ export const addGuardValidationSchema = (t: any) =>
     //   .array(z.number())
     //   .length(2, { message: t("guard_module.coordinates_length") }),
 
-    height: z.string().optional(),
-    weight: z.string().optional(),
-    // guardDocument: z.array(
-    //   z.object({
-    //     name: z.string(),
-    //     size: z.number(),
-    //     type: z.string(),
-    //     path: z.string(),
-    //     thumbnail: z.string().nullable(),
-    //   })
-    // ).optional(),
+    height: z
+      .string()
+      .optional()
+      .refine((val) => {
+        if (!val) return true;
+        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+      }, {
+        message: t("guard_module.height_invalid"),
+      }),
+
+    weight: z
+      .string()
+      .optional()
+      .refine((val) => {
+        if (!val) return true;
+        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+      }, {
+        message: t("guard_module.weight_invalid"),
+      }),
+
+    guardDocument: z.array(
+      z.object({
+        name: z.string(),
+        size: z.number(),
+        type: z.string(),
+        path: z.string(),
+        thumbnail: z.string().nullable(),
+      })
+    ).max(10, { message: t("guard_module.max_10_images") })
+      .optional(),
   });
 
 
@@ -425,7 +459,10 @@ export const updateGuardValidationSchema = (t: any) =>
         required_error: t("guard_module.name_required"),
       })
         .min(2, { message: t("guard_module.name_min") })
-        .max(50, { message: t("guard_module.name_max") }),
+        .max(50, { message: t("guard_module.name_max") })
+        .regex(/^[a-zA-Z\s]+$/, {
+          message: t("guard_module.name_invalid"),
+        })
     ),
 
     email: z.preprocess(
@@ -579,17 +616,27 @@ export const updateGuardValidationSchema = (t: any) =>
     //   .array(z.number())
     //   .length(2, { message: t("guard_module.coordinates_length") }),
 
-    height: z.string().optional(),
-    weight: z.string().optional(),
-    // guardDocument: z.array(
-    //   z.object({
-    //     name: z.string(),
-    //     size: z.number(),
-    //     type: z.string(),
-    //     path: z.string(),
-    //     thumbnail: z.string().nullable(),
-    //   })
-    // ).optional(),
+    height: z
+      .string()
+      .optional()
+      .refine((val) => {
+        if (!val) return true;
+        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+      }, {
+        message: t("guard_module.height_invalid"),
+      }),
+
+    weight: z
+      .string()
+      .optional()
+      .refine((val) => {
+        if (!val) return true;
+        return /^\d{1,3}(\.\d{1,2})?$/.test(val);
+      }, {
+        message: t("guard_module.weight_invalid"),
+      }),
+
+    guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
   });
 
 
@@ -1249,11 +1296,15 @@ export const payRollValidationSchema = (t: any) => {
       required_error: t("payroll.account_number_required"),
     })
       .trim()
-      .min(16, t("payroll.account_number_min"))
-      .max(30, t("payroll.account_number_max"))
+      .min(9, t("payroll.account_number_min"))
+      .max(18, t("payroll.account_number_max"))
+      .regex(/^[0-9]+$/, {
+        message: t("payroll.account_number_numeric"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.account_number_required"),
       }),
+
 
     accountHolderName: z.string({
       required_error: t("payroll.account_holder_name_required"),
@@ -1261,6 +1312,9 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
+      .regex(/^[A-Za-z\s]+$/, {
+        message: t("payroll.account_holder_name_alpha_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.account_holder_name_required"),
       }),
@@ -1271,6 +1325,9 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.bank_name_min"))
       .max(55, t("payroll.bank_name_max"))
+      .regex(/^[A-Za-z\s]+$/, {
+        message: t("payroll.bank_name_alpha_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.bank_name_required"),
       }),
@@ -1279,8 +1336,11 @@ export const payRollValidationSchema = (t: any) => {
       required_error: t("payroll.swift_code_required"),
     })
       .trim()
-      .min(16, t("payroll.swift_code_min"))
-      .max(30, t("payroll.swift_code_max"))
+      .min(8, t("payroll.swift_code_min"))
+      .max(11, t("payroll.swift_code_max"))
+      .regex(/^[A-Za-z0-9]+$/, {
+        message: t("payroll.swift_code_alpha_numeric_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.swift_code_required"),
       }),
