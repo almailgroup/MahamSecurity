@@ -322,19 +322,18 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         },
     )
 
-
     useEffect(() => {
-        if (userData?._id) {
-            joinSupportChat(userData?._id);
+        if (userData?.ticketId) {
+            joinSupportChat(userData?.ticketId);
         }
     }, [userData, connected])
 
-    // Add this useEffect to handle incoming messages
+    // Add this useEffect to handle incoming messages 
     useEffect(() => {
         if (connected && chatClient) {
             const handleNewMessage = (value: any) => {
                 const newMessage = value[0]
-                if (String(newMessage?.ticketId) === String(userData?._id)) {
+                if (String(newMessage?.ticketId) === String(userData?.ticketId)) {
                     // Add new message to state immediately for instant UI update
                     setMessages((prevMessages) => {
                         const messageExists = prevMessages.some((msg) => msg._id === newMessage._id)
@@ -358,7 +357,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 chatClient.off("supportSendMessage", handleNewMessage)
             }
         }
-    }, [connected, chatClient, userData?._id, ticketId, queryClient])
+    }, [connected, chatClient, userData?.ticketId, ticketId, queryClient])
 
     useEffect(() => {
         if (connected && chatClient) {
@@ -415,8 +414,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     };
 
     useEffect(() => {
-        if (userData?._id) {
-            closeTicket(userData?._id);
+        if (userData?.ticketId) {
+            closeTicket(userData?.ticketId);
         }
     }, [userData, connected])
 
