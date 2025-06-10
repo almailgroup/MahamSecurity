@@ -429,7 +429,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 <Select
                     value={values?.stateId}
                     onValueChange={handleStateChange}
-                    // disabled={!countryId || stateFetching}
+                // disabled={!countryId || stateFetching}
                 >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_state")} />
@@ -467,7 +467,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 <Select
                     value={values?.cityId}
                     onValueChange={handleCityChange}
-                    // disabled={!stateId || cityFetching}
+                // disabled={!stateId || cityFetching}
                 >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_city")} />
@@ -850,6 +850,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div className="mt-4">
                                             <label className="block text-sm">Upload Images</label>
                                             <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+                                            <ErrorMessage name="guardDocument" component="span" className="pt-1 text-red-500 text-sm" />
 
                                             <div className="flex flex-wrap mt-2 gap-2">
                                                 {formik.values.guardDocument.map((file: any, idx: any) => (
