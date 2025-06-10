@@ -61,6 +61,7 @@
     "node-cron": "^3.0.3",
     "node-device-detector": "^2.1.6",
     "phone": "^3.1.53",
+    "puppeteer": "^24.10.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.1",
     "speakeasy": "^2.0.0",

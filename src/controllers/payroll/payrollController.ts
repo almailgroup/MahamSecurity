@@ -19,6 +19,10 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
+import puppeteer from "puppeteer";
+import ejs from "ejs";
+import path from "path";
+import fs from "fs";
 
 // Get monthly attendance summary data
 const getMonthlyAttendanceSummaryData = async (
@@ -86,7 +90,7 @@ const getMonthlyAttendanceSummaryData = async (
           {
             $lookup: {
               from: "guards",
-              let: { userId: "$_id" },
+              let: { userId: "_id" },
               pipeline: [
                 {
                   $match: {
@@ -314,7 +318,7 @@ const getMonthlyAttendanceSummaryData = async (
           },
           {
             $lookup: {
-              from : "companies",
+              from: "companies",
               localField: "_id",
               foreignField: "company",
               pipeline: [
@@ -350,10 +354,12 @@ const getMonthlyAttendanceSummaryData = async (
         as: "company",
       },
     },
-    { $unwind: {
-      path: "$company",
-      preserveNullAndEmptyArrays: true
-    } },
+    {
+      $unwind: {
+        path: "$company",
+        preserveNullAndEmptyArrays: true
+      }
+    },
 
     // Get payroll settings
     {
@@ -1013,7 +1019,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     if (salary) {
       // Fetch guard details
       const guardDetails = await findUserByCompany(guardId, companyId, UserType.GUARD);
-      
+
       // Format salary data to match the attendance summary structure
       const formattedResponse = {
         guard: {
@@ -1036,8 +1042,8 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
           totalWorkingDays: salary.totalWorkingDays,
           totalPresentDays: salary.totalPresentDays,
           leaves: salary.leaves,
-          totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) + 
-                      (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
+          totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) +
+            (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
           totalHolidays: salary.totalHolidays,
           totalGrossMinutes: salary.totalGrossMinutes,
           totalEffectiveMinutes: salary.totalEffectiveMinutes,
@@ -1094,6 +1100,9 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     result.isSalaryGiven = false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
+    result.salaryStatus = null;
+    result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
+    result.salaryYear = year;
     result.salaryStatus = null;
     result.bonus = 0;
     result.notes = "";
@@ -1331,8 +1340,149 @@ const getSalaryList = async (req: Request, res: Response) => {
   }
 };
 
+// download salar slip
+const downloadSalaryslip = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const month = parseInt(req.query.month as string);
+    const year = parseInt(req.query.year as string);
+    const guardId = req.query.guardId as string;
+
+    const salary = await Salary.findOne({
+      guard: guardId,
+      company: companyId,
+      month,
+      year,
+      isDeleted: 0,
+    });
+
+    if (salary) {
+      // Fetch guard details
+      const guardDetails = await findUserByCompany(guardId, companyId, UserType.GUARD);
+      // Format salary data to match the attendance summary structure
+      const formattedResponse = {
+        guard: {
+          _id: salary.guard,
+          name: guardDetails?.name || "",
+          email: guardDetails?.email || "",
+          mobile: guardDetails?.mobile || "",
+          countryId: guardDetails?.countryId || "",
+        },
+        payrollSetting: {
+          _id: salary._id,
+          basicWage: salary.basicWage,
+          grossWage: salary.grossWage,
+          netWage: salary.netWage,
+          hourlyWage: salary.hourlyWage,
+          overTimeWage: salary.overTimeWage,
+          bankDetails: salary.bankDetails,
+        },
+        summary: {
+          totalWorkingDays: salary.totalWorkingDays,
+          totalPresentDays: salary.totalPresentDays,
+          leaves: salary.leaves,
+          totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) +
+            (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
+          totalHolidays: salary.totalHolidays,
+          totalGrossMinutes: salary.totalGrossMinutes,
+          totalEffectiveMinutes: salary.totalEffectiveMinutes,
+          overtimeMinutes: salary.overtimeMinutes,
+        },
+        payrollSummary: {
+          totalWage: salary.grossWage,
+          perDayWage: salary.perDayWage,
+          presentDaysWage: salary.presentDaysWage,
+          overTimeAmount: salary.overtimeAmount,
+          unpaidLeaveCut: salary.leaveDeductions,
+          taxAmount: salary.taxAmount,
+          netSalary: salary.finalSalary,
+        },
+        isSalaryGiven: true,
+        salaryReleasedAt: salary.releasedAt,
+        salaryReleasedBy: salary.releasedBy,
+        salaryStatus: salary.status,
+        bonus: salary.bonus || 0,
+        notes: salary.notes || "",
+      };
+
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "attendance.Monthly_summary_fetched_successfully",
+        formattedResponse
+      );
+    }
+
+    const result = await getMonthlyAttendanceSummaryData(
+      companyId,
+      guardId,
+      month,
+      year
+    );
+
+    // Calculate taxes for each guard's salary
+    if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+      const taxAmount = calculateTax(
+        result.payrollSummary.finalPay,
+        result.taxSettings.taxSlabs
+      );
+
+      result.payrollSummary.taxAmount = taxAmount;
+      result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    } else {
+      result.payrollSummary.taxAmount = 0;
+      result.payrollSummary.netSalary = result.payrollSummary?.finalPay || 0;
+    }
+
+    // Add salary status flag
+    result.isSalaryGiven = false;
+    result.salaryReleasedAt = null;
+    result.salaryReleasedBy = null;
+    result.salaryStatus = null;
+    result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
+    result.salaryYear = year;
+    result.salaryStatus = null;
+    result.bonus = 0;
+    result.notes = "";
+    console.log(result);
+    console.log(result.company.companyDetails.address);
+
+    const filePath = path.join(__dirname, "../../views/salary.ejs");
+    const template = fs.readFileSync(filePath, "utf-8");
+    const html = ejs.render(template, result);
+    const browser = await puppeteer.launch({
+      // ignoreDefaultArgs: ['--disable-extensions'],
+      // executablePath: '/usr/bin/chromium-browser',
+      args: ["--no-sandbox"]
+    });
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: "networkidle0" });
+    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await browser.close();
+    const newBuffer = Buffer.from(pdfBuffer);
+    if (newBuffer && (newBuffer instanceof Buffer || typeof newBuffer === "string")) {
+      res.setHeader("Content-Disposition", `attachment; filename="invoice.pdf"`);
+      res.setHeader("Content-Type", "application/pdf");
+      return res.send(newBuffer);
+    } else {
+      throwError("payroll.Invoice_download_failed", StatusCodes.INTERNAL_SERVER_ERROR);
+    }
+
+  } catch (error: any) {
+    console.error("Get salary list error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getMonthlyAttendanceSummary,
   releaseSalaryFromAttendance,
   getSalaryList,
+  downloadSalaryslip
 };
