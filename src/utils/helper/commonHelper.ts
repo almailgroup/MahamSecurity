@@ -1,6 +1,8 @@
 import phone from "phone";
 import { Guard } from "../../models/guardModel";
 import moment from "moment";
+import { UserType } from "../enum";
+import { User } from "../../models/userModel";
 
 export function checkValidPhoneNumber(phoneNum: string) {
   const phoneCheck = phone(phoneNum);
@@ -52,18 +54,25 @@ export const calculateTax = (amount: number, taxSlabs: any[]): number => {
 };
 
 export const generateUniqueNumber = async (
-  prefix: string = "GRD",
+  companyId: string,
 ): Promise<string> => {
-  const lastEntry = await Guard
-    .findOne({ guardNumber: { $regex: `^${prefix}` } }) 
+  const prefix = "GRD"
+  const currentYear = moment().format('YYYY');
+
+  const guard = await User.findOne({companyId: companyId,userType: UserType.GUARD}).sort({createdAt: -1});
+
+  // Find the last guard of this company
+  const lastEntry = await Guard.findOne({user: guard._id})
     .sort({ createdAt: -1 })
     .lean();
-
-  if (!lastEntry || !lastEntry.guardNumber) {
-    return `${prefix}${moment().format('YYMM')}001`;
+    
+  // Filter out result if populate didn't match
+  if (!lastEntry || !lastEntry.user || !lastEntry.guardNumber) {
+    return `${prefix}${currentYear}001`;
   }
 
   const lastNumber = parseInt(lastEntry.guardNumber.slice(-3), 10);
   const newNumber = lastNumber + 1;
-  return `${prefix}${moment().format('YYMM')}${String(newNumber).padStart(3, "0")}`;
+  
+  return `${prefix}${currentYear}${String(newNumber).padStart(3, "0")}`;
 };

@@ -25,7 +25,8 @@ import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 async function createGuard(req: Request, res: Response) {
   try {
     const companyIdFromUser = await getCompanyId(req);
-
+    // get gaurd number
+    const guardNumber = await generateUniqueNumber(companyIdFromUser.toString());
     const {
       name,
       email,
@@ -88,9 +89,6 @@ async function createGuard(req: Request, res: Response) {
           UserDocumentType.ADD_GURD
         )
         : [];
-
-    // get gaurd number
-    const guardNumber = await generateUniqueNumber("GUARD");
 
     // Guard creation payload
     const guardPayload = {
