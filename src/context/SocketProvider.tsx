@@ -31,7 +31,7 @@ const SocketContextProvider = ({ children }: any) => {
     const { adminData, removeAdminData } = authStore();
     const { accessToken } = authStore();
     const { setPermissions, admin, permissions } = permissionProvider();
-    const SocketURL: any = process.env.NEXT_PUBLIC_COMMON_SOCKET_URL;
+    const SocketURL: any = process.env.NEXT_PUBLIC_SOCKET_URL;
     const [connected, setConnected] = useState<boolean>(false);
     const [supportTicketId, setSupportTicketId] = useState<string>("");
     const [chatClient, setChatClient] = useState<any>(null);
@@ -57,7 +57,7 @@ const SocketContextProvider = ({ children }: any) => {
             });
             setChatClient(client);
             client.on("connect", function () {
-                // console.log("socket connected successfully!")
+                console.log("socket connected successfully!!!!!!!!!")
                 setConnected(true);
             });
             client.on("disconnect", function (reason: any) {

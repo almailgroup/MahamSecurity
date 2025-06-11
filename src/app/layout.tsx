@@ -9,7 +9,7 @@ import ClientProvider from "@/react-query";
 import { ToastContainer } from "react-toastify";
 // import MiddlewareProvider from "@/context/MiddlewareProvider";
 import NoSsr from "@/security/NoSsr";
-// import SocketContextProvider from "@/context/SocketProvider";
+import SocketContextProvider from "@/context/SocketProvider";
 
 import { languages } from "@/i18n/settings";
 import { Providers } from "@/providers/CookiesProvider";
@@ -66,9 +66,9 @@ export default async function RootLayout({
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
               <Providers>
                 <MiddlewareProvider>
-                  {/* <SocketContextProvider> */}
+                  <SocketContextProvider>
                   {children}
-                  {/* </SocketContextProvider> */}
+                  </SocketContextProvider>
                 </MiddlewareProvider>
               </Providers>
             </ThemeProvider>

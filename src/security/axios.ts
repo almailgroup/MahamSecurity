@@ -141,6 +141,7 @@ const ADMIN_API_URL = {
   editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
   payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
   monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
+  releaseSalary: path(BASE_URL, "/payroll/release"),
 
   // Task Module
   taskList: path(BASE_URL, "/task/get-task"),
