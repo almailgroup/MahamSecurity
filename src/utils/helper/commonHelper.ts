@@ -1,4 +1,6 @@
 import phone from "phone";
+import { Guard } from "../../models/guardModel";
+import moment from "moment";
 
 export function checkValidPhoneNumber(phoneNum: string) {
   const phoneCheck = phone(phoneNum);
@@ -47,4 +49,21 @@ export const calculateTax = (amount: number, taxSlabs: any[]): number => {
   }
 
   return Math.round(totalTax * 100) / 100; // Round to 2 decimal places
+};
+
+export const generateUniqueNumber = async (
+  prefix: string = "GRD",
+): Promise<string> => {
+  const lastEntry = await Guard
+    .findOne({ guardNumber: { $regex: `^${prefix}` } }) 
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (!lastEntry || !lastEntry.guardNumber) {
+    return `${prefix}${moment().format('YYMM')}001`;
+  }
+
+  const lastNumber = parseInt(lastEntry.guardNumber.slice(-3), 10);
+  const newNumber = lastNumber + 1;
+  return `${prefix}${moment().format('YYMM')}${String(newNumber).padStart(3, "0")}`;
 };

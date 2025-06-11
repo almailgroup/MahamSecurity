@@ -19,6 +19,7 @@ import mongoose, { Types } from "mongoose";
 import { deleteGuardPayload } from "../../utils/interface/guard";
 import { updateDailyAttendanceForGuardStatus } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
+import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -55,7 +56,7 @@ async function createGuard(req: Request, res: Response) {
     const trimmedNote = notes?.trim();
     // User creation payload
     const userPayload = {
-      name:trimmedName,
+      name: trimmedName,
       email,
       mobile,
       userType: UserType.GUARD,
@@ -74,8 +75,6 @@ async function createGuard(req: Request, res: Response) {
         zipCode: zipcode,
       },
     };
-    
-
 
     // Create user
     const user = await User.create(userPayload);
@@ -84,11 +83,14 @@ async function createGuard(req: Request, res: Response) {
     const documentIds =
       guardDocument?.length > 0
         ? await uploadHelper.createDocuments(
-            guardDocument,
-            user._id,
-            UserDocumentType.ADD_GURD
-          )
+          guardDocument,
+          user._id,
+          UserDocumentType.ADD_GURD
+        )
         : [];
+
+    // get gaurd number
+    const guardNumber = await generateUniqueNumber("GUARD");
 
     // Guard creation payload
     const guardPayload = {
@@ -100,7 +102,8 @@ async function createGuard(req: Request, res: Response) {
       // language,
       guardType,
       joinDate,
-      notes:trimmedNote,
+      notes: trimmedNote,
+      guardNumber,
     };
 
     // Create guard
@@ -489,10 +492,10 @@ async function updateGuard(req: Request, res: Response) {
     const newDocs =
       guardDocument?.length > 0
         ? await uploadHelper.createDocuments(
-            guardDocument,
-            guardId,
-            UserDocumentType.ADD_GURD
-          )
+          guardDocument,
+          guardId,
+          UserDocumentType.ADD_GURD
+        )
         : [];
 
     // Handle document removal if removeDocument array is provided
@@ -517,7 +520,7 @@ async function updateGuard(req: Request, res: Response) {
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
-        name:trimmedName,
+        name: trimmedName,
         email,
         mobile,
         ...mergedAddress,
@@ -540,7 +543,7 @@ async function updateGuard(req: Request, res: Response) {
         // language,
         guardType,
         joinDate,
-        notes:trimmedNote,
+        notes: trimmedNote,
       }).filter(
         ([_, value]) => value !== undefined && value !== null && value !== ""
       )

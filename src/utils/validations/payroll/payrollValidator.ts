@@ -52,8 +52,8 @@ const payrollValidator = (req: Request) =>
     swiftCode: z
       .string({ required_error: req.t("validation.swift_code_required") })
       .min(1, req.t("validation.swift_code_required"))
-      .min(16, req.t("validation.swift_code_min"))
-      .max(30, req.t("validation.swift_code_max"))
+      .min(8, req.t("validation.swift_code_min"))
+      .max(16, req.t("validation.swift_code_max"))
       .optional(),
   });
 
