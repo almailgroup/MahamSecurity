@@ -7,6 +7,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
 import { findUserByCompany, getCompanyId, checkSiteActiveSchedules } from "../../utils/helper/userHelper";
+import { Shifting } from "../../models/shiftingModel";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -270,6 +271,18 @@ async function updateSiteStatus(req: Request, res: Response) {
             const existingSchedule = await checkSiteActiveSchedules(siteId);
             if (existingSchedule) {
                 return throwError("site.Cannot_deactivate_site_with_active_schedules", StatusCodes.BAD_REQUEST);
+            }
+
+            // Add this: Check if site has any active shifts assigned
+            const activeShifts = await Shifting.findOne({
+                siteId: siteId,
+                isActive: 1,
+                isDeleted: 0,
+                companyId: companyIdFromUser
+            });
+
+            if (activeShifts) {
+                return throwError("site.Cannot_deactivate_site_with_active_shifts", StatusCodes.BAD_REQUEST);
             }
         }
 

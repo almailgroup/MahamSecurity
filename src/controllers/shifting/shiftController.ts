@@ -85,10 +85,10 @@ async function getAllShifts(req: Request, res: Response) {
       matchStage.siteId = new Types.ObjectId(siteId);
     }
 
-    if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
-      matchStage.shiftName = searchRegex;
-    }
+    // if (search) {
+    //   const searchRegex = { $regex: search, $options: "i" };
+    //   matchStage.shiftName = searchRegex;
+    // }
 
     if (isActive === "1" || isActive === "2") {
       matchStage.isActive = +isActive;
@@ -132,40 +132,51 @@ async function getAllShifts(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
-
-      {
-        $facet: {
-          data: [
-            { $sort: { startTime: 1 } },
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-            {
-              $project: {
-                _id: 1,
-                shiftName: 1,
-                startTime: 1,
-                endTime: 1,
-                description: 1,
-                isActive: 1,
-                createdAt: 1,
-
-                // flattened company info (user + company details merged)
-                // "company._id": 1,
-                // "company.name": 1,
-                // "company.appName": 1,
-                // "company.favicon": 1,
-                // "company.logo": 1,
-                // "company.lightLogo": 1,
-
-                // site info
-                "site._id": 1,
-                "site.name": 1,
-              },
-            },
-          ],
-          totalCount: [{ $count: "count" }],
-        },
-      },
     ];
+    // Apply search filter *after* site lookup
+    if (search) {
+      const searchRegex = { $regex: search, $options: "i" };
+      pipeline.push({
+        $match: {
+          $or: [
+            { shiftName: searchRegex },
+            { "site.name": searchRegex },
+          ],
+        },
+      });
+    }
+    pipeline.push({
+      $facet: {
+        data: [
+          { $sort: { startTime: 1 } },
+          ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+          {
+            $project: {
+              _id: 1,
+              shiftName: 1,
+              startTime: 1,
+              endTime: 1,
+              description: 1,
+              isActive: 1,
+              createdAt: 1,
+
+              // flattened company info (user + company details merged)
+              // "company._id": 1,
+              // "company.name": 1,
+              // "company.appName": 1,
+              // "company.favicon": 1,
+              // "company.logo": 1,
+              // "company.lightLogo": 1,
+
+              // site info
+              "site._id": 1,
+              "site.name": 1,
+            },
+          },
+        ],
+        totalCount: [{ $count: "count" }],
+      },
+    });
 
     const result = await Shifting.aggregate(pipeline);
 

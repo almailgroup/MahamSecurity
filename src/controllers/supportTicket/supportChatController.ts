@@ -384,6 +384,12 @@ async function sendMessage(req: Request, res: Response) {
             msgType: chatData?.msgType,
             createdAt: new Date(),
             name: userFind.name,
+            senderId: chatData?.senderId,
+            userData: {
+                profileImage: userFind?.profileImage || null,
+                name: userFind?.name,
+                userType: userFind?.userType
+            }
         };
         io.to(String(chatData?.ticketId))?.emit("supportSendMessage", { ticketObj });
         return await prepareSuccessResponse(

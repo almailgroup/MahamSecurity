@@ -629,7 +629,8 @@
     "Site_activated_successfully": "Site activated successfully.",
     "Site_deactivated_successfully": "Site deactivated successfully.",
     "Cannot_deactivate_site_with_active_schedules": "Cannot deactivate site with active schedules. Cancel schedules first.",
-    "Cannot_delete_site_with_active_schedules": "Cannot delete site with active schedules. Cancel schedules first."
+    "Cannot_delete_site_with_active_schedules": "Cannot delete site with active schedules. Cancel schedules first.",
+    "Cannot_deactivate_site_with_active_shifts": "Cannot deactivate site with active shifts assigned"
   },
   "package": {
     "Package_title_already_exists": "Package title already exists.",
