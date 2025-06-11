@@ -19,6 +19,7 @@ const modelConstants = {
   InstructionModel: "Instruction",
   VisitorModel: "Visitor",
   PackageModel: "Package",
+  PackageSummaryModel: "PackageSummary",
   ShiftingModel: "Shifting",
   SchedulingModel: "Scheduling",
   DocumentModel: "Document",

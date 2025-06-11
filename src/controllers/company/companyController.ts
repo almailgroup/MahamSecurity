@@ -14,6 +14,7 @@ import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
 import { Package } from "../../models/packageModel";
+import { PackageSummary } from "../../models/packageSummuryModel";
 dotenv.config();
 
 
@@ -53,6 +54,13 @@ export const createCompany = async (req: Request, res: Response) => {
             siteLimit: packageExists.siteLimit,
             expiryDate,
         });
+
+        await PackageSummary.create({
+            company: company._id,
+            package: packageId,
+            amount: packageExists.amount,
+        });
+
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
 
@@ -161,6 +169,16 @@ export const updateCompany = async (req: Request, res: Response) => {
 
             if (expiryDateOnly <= todayDateOnly) {
                 return await prepareErrorResponse(req, res, "error.expiry_date_must_be_future", StatusCodes.BAD_REQUEST);
+            }
+
+            if (company.expiryDate < expiry) {
+                await PackageSummary.create({
+                    company: company._id,
+                    package: packageId,
+                    amount: packageExists.amount,
+                });
+            } else {
+                await PackageSummary.updateOne({ company: company._id }, { $set: { amount: packageExists.amount, package: packageId } });
             }
 
             company.expiryDate = expiryDate;
@@ -295,7 +313,7 @@ export const getCompanySettings = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
         const settings = await Company.findOne({ company: userId, isDeleted: 0 });
-         if (!settings) {
+        if (!settings) {
             // First-time setup: return empty object with success status
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_not_found", {});
         }
