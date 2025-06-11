@@ -1,14 +1,14 @@
 import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, ArrowDownToLine } from 'lucide-react';
+import { ChevronDown, ArrowDownToLine, ArrowLeft } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from 'react-query';
-import { getMonthlySummary, releaseSalary } from '@/actions/payrollAction';
+import { getMonthlySummary, releaseSalary, downloadSalarySlip } from '@/actions/payrollAction';
 import { handleApiError } from '@/lib/validation';
 import Loading from '../loader';
 import { PayslipSkeleton } from './PayslipSkeleton';
@@ -80,30 +80,6 @@ const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 //   notes: string;
 // }
 
-const getYearsAndMonths = (joinYear: number): { years: number[]; monthsByYear: { [key: number]: string[] } } => {
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth();
-
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-
-  const years: number[] = [];
-  const monthsByYear: { [key: number]: string[] } = {};
-
-  for (let year = joinYear; year <= currentYear; year++) {
-    years.push(year);
-    if (year === currentYear) {
-      monthsByYear[year] = monthNames.slice(0, currentMonth);
-    } else {
-      monthsByYear[year] = monthNames;
-    }
-  }
-
-  return { years, monthsByYear };
-};
-
 const getMonthNumber = (monthName: string): number | null => {
   const monthIndex = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -121,22 +97,14 @@ const formatDate = (dateString: string): string => {
   return `${day}-${month}-${year}`;
 };
 
-const getMonthName = (monthNumber: number): string => {
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-  return monthNames[monthNumber - 1] || '-';
-};
-
 const PayslipPage = ({ t }: { t: (key: string) => string }) => {
+  const router = useRouter()
+  const queryClient = useQueryClient();
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
-  const [skeletonLoader, setSkeletonLoader] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams() as { get: (key: string) => string | null };
   const guardId: any = searchParams.get("id");
-  const queryClient = useQueryClient();
   // Get previous month
   const getPreviousMonth = () => {
     const date = new Date();
@@ -217,22 +185,35 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const { years, monthsByYear } = getYearsAndMonthsFromJoinDate();
 
   const handleDownloadPdf = async (): Promise<void> => {
-    const element = printRef.current;
-    if (!element) return;
-
     try {
-      const canvas = await html2canvas(element);
-      const data = canvas.toDataURL('image/png');
+      const monthNumber = getMonthNumber(selectedMonth);
+      if (!monthNumber) {
+        toast.error('Invalid month selected');
+        return;
+      }
 
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgProps = pdf.getImageProperties(data);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
-      pdf.addImage(data, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save('payslip.pdf');
+      const response = await downloadSalarySlip({
+        guardId,
+        month: monthNumber,
+        year: selectedYear
+      });
+      if(!response) {
+        toast.error('Failed to download payslip');
+        return;
+      }
+      const buffer = new Uint8Array(response);
+      const blob = new Blob([buffer], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `payslip-${paySlipData?.guard?.guardDetails?.guardNumber}-${selectedMonth}-${selectedYear}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Error generating PDF:', error);
+      console.error('Error downloading PDF:', error);
+      toast.error('Failed to download payslip');
     }
   };
 
@@ -242,7 +223,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const handleRelease = async (form: any) => {
     setModalLoading(true);
     try {
-     const response = await releaseSalary({
+      const response = await releaseSalary({
         guardId: guardId,
         month: getMonthNumber(selectedMonth),
         year: selectedYear,
@@ -251,9 +232,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       console.log(response)
       setModalOpen(false);
       queryClient.invalidateQueries(['monthlySummary']);
-      if(response?.status === 2){
+      if (response?.status === 2) {
         handleApiError(response);
-      }else{
+      } else {
         toast.success('Salary released successfully');
       }
     } catch (e) {
@@ -318,6 +299,15 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
               <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
             </Button>
         }
+        <Button
+          variant="lightPrimary"
+          size="sm"
+          onClick={() => router.back()}
+          className="flex items-center gap-2"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back
+        </Button>
       </div>
       <Card className='col-span-1 border-solid'>
         <CardContent>
@@ -345,14 +335,14 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       </Card>
       <Card className="col-span-3 relative border-solid">
         <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
-          <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-32' />
-          {/* <MainLogo className='h-32' /> */}
+          {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}/>} 
         </div>
         <div className="flex flex-col w-full">
-          {/* {!paySlipData?.isSalaryGiven ? */}
-          {skeletonLoader ?
+          {!paySlipData?.isSalaryGiven ?
             <div className="relative">
-              <PayslipSkeleton />
+              <PayslipSkeleton paySlipData={paySlipData} />
             </div>
             :
             <CardContent className="">
@@ -376,15 +366,15 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                           </>
                         ) : "N/A"}
                       </div>
-                      <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' />
-
-                      {/* <MainLogo className='h-10' /> */}
+                      {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}/>} 
                     </div>
                     <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
                     <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
                       <div className="grid gap-4 py-2 grid-cols-1 md:grid-cols-4 border-b dark:border-muted">
                         {[
-                          ['EMP NUMBER: ', paySlipData?.guard?.id ?? "N/A"],
+                          ['EMP NUMBER: ', paySlipData?.guard?.guardDetails?.guardNumber ?? "N/A"],
                           ['Date Joined:', formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? "N/A"],
                           ['Job Title:', "Security Guard"],
                           ['Guard Type:', paySlipData?.guard?.guardDetails?.guardType?.title ?? "N/A"],
@@ -492,11 +482,11 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         </div>
       </Card>
       <ReleasePayslipModal
-        t={t}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onSubmit={handleRelease}
         initialData={paySlipData}
+        t={t}
       />
     </div>
   );

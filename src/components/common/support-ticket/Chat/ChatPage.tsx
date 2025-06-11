@@ -24,6 +24,7 @@ import SwiperSupportImagePreviewModal from "../../SwiperImagePreviewModal";
 import { closeTicketApi, sendMessage, supportChatList, ticketDetails, TicketDetailsPayload } from "@/actions/supportTicketAction"
 import { handleApiError } from "@/lib/validation"
 import { authStore } from "@/context/AuthProvider"
+import Loading2 from "../../loader2"
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -128,7 +129,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [mediaFiles, setMediaFiles] = useState<string[]>([]);
     const [isImageLoaded, setIsImageLoaded] = useState(false)
     const [isVideoLoaded, setIsVideoLoaded] = useState(false)
-    const { joinSupportChat, hanldeSendMessage, connected, chatClient, closeTicket } = useContext(SocketContext);
+    const { connected, chatClient } = useContext(SocketContext);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const emojiPickerRef = useRef<HTMLDivElement | null>(null);
@@ -322,17 +323,28 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         },
     )
 
+    // Join support chat
     useEffect(() => {
-        if (userData?.ticketId) {
-            joinSupportChat(userData?.ticketId);
+        if (connected && chatClient && userData?.ticketId) {
+            chatClient.emit("joinSupportChat", { ticketId: userData.ticketId });
         }
-    }, [userData, connected])
+    }, [connected, chatClient, userData?.ticketId]);
+
+    // Leave support chat
+    useEffect(() => {
+        return () => {
+            // Cleanup function - runs when component unmounts or dependencies change
+            if (connected && chatClient && userData?.ticketId) {
+                chatClient.emit("leaveSupportChat", { ticketId: userData.ticketId })
+            }
+        }
+    }, [connected, chatClient, userData?.ticketId])
 
     // Add this useEffect to handle incoming messages 
     useEffect(() => {
         if (connected && chatClient) {
             const handleNewMessage = (value: any) => {
-                const newMessage = value[0]
+                const newMessage = value?.ticketObj
                 if (String(newMessage?.ticketId) === String(userData?.ticketId)) {
                     // Add new message to state immediately for instant UI update
                     setMessages((prevMessages) => {
@@ -413,12 +425,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         }
     };
 
-    useEffect(() => {
-        if (userData?.ticketId) {
-            closeTicket(userData?.ticketId);
-        }
-    }, [userData, connected])
-
 
     const queryKeyMsg = useMemo(() => ["getMessageList", ticketId, page], [ticketId, page]);
     const { isLoading } = useQuery(
@@ -464,6 +470,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             },
             onError: () => {
                 setLoadingMore(false);
+                
                 setHasMore(false);
             }
         }
@@ -530,7 +537,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                 queryClient.invalidateQueries(["getMessageList", ticketId]);
                 setMessage("");
                 setMediaFiles([]);
-                hanldeSendMessage(res.data);
                 scrollToBottom();
             },
             onError: (error: any) => {
@@ -662,450 +668,445 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     return (
         <Card>
-            <CardHeader className="flex-row justify-between items-center border-b p-2 xl:p-4">
-                <div className="flex gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden">
-                        <Avatar className="w-10 h-10 rounded-[14px] mx-auto mb-5">
-                            {userData?.userData?.profileImage && userData?.userData?.profileImage !== "null" ? (
-                                <Image
-                                    src={`${BASE_PATH}/${userData?.userData?.profileImage}`}
-                                    alt="Profile"
-                                    width={112}
-                                    height={112}
-                                    className="object-cover rounded-full"
-                                />
-                            ) : (
-                                <AvatarFallback className="bg-primary text-white">
-                                    {`${userData?.userData?.name?.charAt(0) ?? ""}`.toUpperCase()}
-                                </AvatarFallback>
-                            )}
-                        </Avatar>
-                    </div>
-                    <div className="flex flex-col">
-                        <H6>{userData?.userData?.name ?? "-"}</H6>
-                        <p className="text-primary text-sm">Subject : {userData?.subject ?? "-"}</p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                    {(
-                        admin === 0 ||
-                        (admin === 1 &&
-                            (userData?.senderType === 2
-                                ? permissions?.includes("doctor_support_ticket_status_changes")
-                                : permissions?.includes("patient_support_ticket_status_changes")
-                            )
-                        )
-                    ) && userData?.status !== 0 && (
-                            <Button
-                                size="sm"
-                                onClick={() => handleChangeStatus(userData?.ticketId)}
-                                className="justify-content-end"
-                                variant="danger"
-                            >
-                                Close Ticket
-                            </Button>
-                        )}
-                    <Button size={'sm'} onClick={handleBack}>
-                        <ArrowLeft className="me-1" /> Back
-                    </Button>
-                </div>
-            </CardHeader>
-
-            <CardContent className="p-0 xl:p-0">
-                <ScrollArea className="[&>div>div[style]]:!block" ref={scrollAreaRef} onScroll={handleScroll} type="hover">
-                    <div className="px-4 rounded-lg p-3 xl:p-6 h-[calc(100vh-280px)] xl:h-[calc(100vh-312px)] xxl:h-[calc(100vh-328px)] max-h-full">
-                        {loadingMore && hasMore && (
-                            <div className="sticky top-0 flex justify-center p-4">
-                                <Loader className="border-primary" />
+            {isLoading ?
+                <Loading2 />
+                :
+                <>
+                    <CardHeader className="flex-row justify-between items-center border-b p-2 xl:p-4">
+                        <div className="flex gap-3">
+                            <div className="w-10 h-10 rounded-full overflow-hidden">
+                                <Avatar className="w-10 h-10 rounded-[14px] mx-auto mb-5">
+                                    {userData?.userData?.profileImage && userData?.userData?.profileImage !== "null" ? (
+                                        <Image
+                                            src={`${BASE_PATH}/${userData?.userData?.profileImage}`}
+                                            alt="Profile"
+                                            width={112}
+                                            height={112}
+                                            className="object-cover rounded-full"
+                                        />
+                                    ) : (
+                                        <AvatarFallback className="bg-primary text-white">
+                                            {`${userData?.userData?.name?.charAt(0) ?? ""}`.toUpperCase()}
+                                        </AvatarFallback>
+                                    )}
+                                </Avatar>
                             </div>
-                        )}
-                        <ul className="space-y-4">
-                            {messages
-                                ?.sort(
-                                    (a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-                                )
-                                .map((newMessage: any, index: number) => {
-                                    const messageDate = moment(newMessage.createdAt).startOf("day");
-                                    const today = moment().startOf("day");
-                                    const yesterday = moment().subtract(1, "day").startOf("day");
+                            <div className="flex flex-col">
+                                <H6>{userData?.userData?.name ?? "-"}</H6>
+                                <p className="text-primary text-sm">Subject : {userData?.subject ?? "-"}</p>
+                            </div>
+                        </div>
 
-                                    let dateLabel = "";
-                                    if (messageDate.isSame(today)) {
-                                        dateLabel = "Today";
-                                    } else if (messageDate.isSame(yesterday)) {
-                                        dateLabel = "Yesterday";
-                                    } else {
-                                        dateLabel = messageDate.format("DD MMM YYYY");
-                                    }
+                        <div className="flex items-center gap-3">
+                            {userData?.status === 0 || userData?.userId !== adminData?.id && (
+                                <Button
+                                    size="sm"
+                                    onClick={() => handleChangeStatus(userData?.ticketId)}
+                                    className="justify-content-end"
+                                    variant="danger"
+                                >
+                                    Close Ticket
+                                </Button>
+                            )}
+                            <Button size={'sm'} onClick={handleBack}>
+                                <ArrowLeft className="me-1" /> Back
+                            </Button>
+                        </div>
+                    </CardHeader>
 
-                                    const showDateLabel =
-                                        index === 0 ||
-                                        !moment(messages[index - 1]?.createdAt)
-                                            .startOf("day")
-                                            .isSame(messageDate);
+                    <CardContent className="p-0 xl:p-0">
+                        <ScrollArea className="[&>div>div[style]]:!block" ref={scrollAreaRef} onScroll={handleScroll} type="hover">
+                            <div className="px-4 rounded-lg p-3 xl:p-6 h-[calc(100vh-280px)] xl:h-[calc(100vh-312px)] xxl:h-[calc(100vh-328px)] max-h-full">
+                                {loadingMore && hasMore && (
+                                    <div className="sticky top-0 flex justify-center p-4">
+                                        <Loader className="border-primary" />
+                                    </div>
+                                )}
+                                <ul className="space-y-4">
+                                    {messages
+                                        ?.sort(
+                                            (a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+                                        )
+                                        .map((newMessage: any, index: number) => {
+                                            const messageDate = moment(newMessage.createdAt).startOf("day");
+                                            const today = moment().startOf("day");
+                                            const yesterday = moment().subtract(1, "day").startOf("day");
 
-                                    return (
-                                        <div key={index}>
-                                            {showDateLabel && (
-                                                <div className="text-center text-base font-medium text-primary py-2 relative after:absolute after:top-1/2 after:start-0 after:bg-primary/30 after:h-0.5 after:w-[30%] after:md:w-[40%] after:lg:w-[35%] after:xl:w-[43%] before:absolute before:top-1/2 before:end-0 before:bg-primary/30 before:h-0.5 before:w-[30%] before:md:w-[40%] before:lg:w-[35%] before:xl:w-[43%]">
-                                                    {dateLabel}
-                                                </div>
-                                            )}
-                                            <li>
-                                                {/* <div
-                                                    className={cn(
-                                                        "",
-                                                        newMessage?.userData?.userType === adminData?.userType ? "text-end" : "text-start"
-                                                    )}
-                                                > */}
-                                                <div
-                                                    className={cn(
-                                                        "flex gap-3 items-start",
-                                                        newMessage?.userData?.userType === adminData?.userType ? "flex-row-reverse" : "flex-row"
-                                                    )}
-                                                >
-                                                    {/* Profile Image */}
-                                                    <div className="flex-shrink-0">
-                                                        <Avatar className="w-8 h-8">
-                                                            {newMessage?.userData?.profileImage && newMessage?.userData?.profileImage !== "null" ? (
-                                                                <Image
-                                                                    src={`${BASE_PATH}/${newMessage?.userData?.profileImage}`}
-                                                                    alt="Profile"
-                                                                    width={32}
-                                                                    height={32}
-                                                                    className="object-cover rounded-full"
-                                                                />
-                                                            ) : (
-                                                                <AvatarFallback className="bg-primary text-white text-xs">
-                                                                    {`${newMessage?.userData?.name?.charAt(0) ?? "U"}`.toUpperCase()}
-                                                                </AvatarFallback>
-                                                            )}
-                                                        </Avatar>
-                                                    </div>
+                                            let dateLabel = "";
+                                            if (messageDate.isSame(today)) {
+                                                dateLabel = "Today";
+                                            } else if (messageDate.isSame(yesterday)) {
+                                                dateLabel = "Yesterday";
+                                            } else {
+                                                dateLabel = messageDate.format("DD MMM YYYY");
+                                            }
 
-                                                    <div className={cn(
-                                                        "relative flex-1",
-                                                        newMessage?.userData?.userType === adminData?.userType ? "text-end" : "text-start"
-                                                    )}>
-                                                        {/* ===== MEDIA + TEXT SECTION ===== */}
-                                                        {newMessage?.mediaMessage.length > 0 ? (
-                                                            <div
-                                                                className={cn(
-                                                                    "inline-flex flex-col p-2 rounded-xl",
-                                                                    newMessage?.userData?.userType === adminData?.userType ? "bg-primary text-white" : "bg-primary text-white"
-                                                                )}
-                                                                style={{ maxWidth: "220px" }}
-                                                            >
-                                                                {/* MULTIPLE MEDIA (more than 1) */}
-                                                                {newMessage?.mediaMessage?.length > 1 ? (
+                                            const showDateLabel =
+                                                index === 0 ||
+                                                !moment(messages[index - 1]?.createdAt)
+                                                    .startOf("day")
+                                                    .isSame(messageDate);
 
-                                                                    <>
-                                                                        <div className="grid grid-cols-2 gap-2">
-                                                                            {newMessage?.mediaMessage.slice(0, 4).map((media: any, idx: number) => (
-                                                                                <div
-                                                                                    key={idx}
-                                                                                    className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
-                                                                                >
-                                                                                    {isImage(media) ? (
-
-                                                                                        <Image
-                                                                                            onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
-                                                                                            src={`${BASE_PATH}/${media}`}
-                                                                                            alt="media"
-                                                                                            height={180}
-                                                                                            width={200}
-                                                                                            className="object-cover cursor-pointer"
-                                                                                        />
-                                                                                    ) : isVideo(media) ? (
-                                                                                        <video
-                                                                                            onLoadedData={() => setIsVideoLoaded(true)}
-                                                                                            className="object-cover w-full h-full rounded-md cursor-pointer"
-                                                                                            controls
-                                                                                        >
-                                                                                            <source src={`${BASE_PATH}/${media}`} />
-                                                                                        </video>
-                                                                                    ) : (
-                                                                                        <div
-                                                                                            className="flex items-center justify-center w-full h-full cursor-pointer"
-                                                                                            onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
-                                                                                        >
-                                                                                            <IconPdf className="w-[60%]" />
-                                                                                        </div>
-                                                                                    )}
-
-                                                                                    {/* +More media overlay */}
-                                                                                    {idx === 3 && newMessage?.mediaMessage.length > 4 && (
-                                                                                        <div
-                                                                                            className="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold text-xl cursor-pointer"
-                                                                                            onClick={() => handleMediaClick(newMessage.mediaMessage, 3)}
-                                                                                        >
-                                                                                            +{newMessage.mediaMessage.length - 4}
-                                                                                        </div>
-                                                                                    )}
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
-
-                                                                        {/* TEXT BELOW MULTIPLE MEDIA */}
-                                                                        {newMessage?.message && (
-                                                                            <div className="text-sm mt-2 text-white text-left">
-                                                                                {newMessage.message}
-                                                                            </div>
-                                                                        )}
-                                                                    </>
-                                                                ) : (
-                                                                    /* SINGLE MEDIA + TEXT */
-                                                                    <>
-                                                                        {(() => {
-                                                                            const media = newMessage.mediaMessage[0];
-                                                                            if (!media) return null;
-
-                                                                            return (
-                                                                                <div className="w-full max-w-[200px] rounded-md overflow-hidden mb-2 bg-gray-100">
-                                                                                    {isImage(media) ? (
-                                                                                        <Image
-                                                                                            onClick={() => handleMediaClick(newMessage.mediaMessage, 0)}
-                                                                                            src={`${BASE_PATH}/${media}`}
-                                                                                            alt="media"
-                                                                                            height={180}
-                                                                                            width={200}
-                                                                                            className="object-cover cursor-pointer"
-                                                                                        />
-                                                                                    ) : isVideo(media) ? (
-                                                                                        <video
-                                                                                            className="object-cover w-full rounded-md cursor-pointer"
-                                                                                            controls
-                                                                                            style={{ height: "180px" }}
-                                                                                        >
-                                                                                            <source src={`${BASE_PATH}/${media}`} />
-                                                                                        </video>
-                                                                                    ) : (
-                                                                                        <div
-                                                                                            className="flex items-center justify-center w-full h-[180px] cursor-pointer"
-                                                                                            onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
-                                                                                        >
-                                                                                            <IconPdf className="w-[60%]" />
-                                                                                        </div>
-                                                                                    )}
-                                                                                </div>
-                                                                            );
-                                                                        })()}
-
-                                                                        {/* TEXT BELOW SINGLE MEDIA */}
-                                                                        {newMessage?.message && (
-                                                                            <div className="mt-1 px-1 py-1 text-sm text-white text-left">
-                                                                                {newMessage.message}
-                                                                            </div>
-                                                                        )}
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        ) : (
-                                                            /* ===== ONLY TEXT (NO MEDIA) ===== */
-                                                            newMessage?.message && (
-                                                                <div
-                                                                    className={cn(
-                                                                        "inline-block px-4 py-2 rounded-lg max-w-[60%]",
-                                                                        newMessage?.userData?.userType === adminData?.userType ? "bg-primary text-white" : "bg-primary text-white"
-                                                                    )}
-                                                                >
-                                                                    {newMessage.message}
-                                                                </div>
-                                                            )
-                                                        )}
-
-                                                        {/* ===== SHOW TIME BELOW ALL ===== */}
-                                                        <div className="text-sm text-gray-500 mt-1">
-                                                            {moment(newMessage?.createdAt).format("LT")}
+                                            return (
+                                                <div key={index}>
+                                                    {showDateLabel && (
+                                                        <div className="text-center text-base font-medium text-primary py-2 relative after:absolute after:top-1/2 after:start-0 after:bg-primary/30 after:h-0.5 after:w-[30%] after:md:w-[40%] after:lg:w-[35%] after:xl:w-[43%] before:absolute before:top-1/2 before:end-0 before:bg-primary/30 before:h-0.5 before:w-[30%] before:md:w-[40%] before:lg:w-[35%] before:xl:w-[43%]">
+                                                            {dateLabel}
                                                         </div>
-                                                    </div>
+                                                    )}
+                                                    <li>
+
+                                                        <div
+                                                            className={cn(
+                                                                "flex gap-3 items-start",
+                                                                newMessage?.senderId === adminData?.id ? "flex-row-reverse" : "flex-row"
+                                                            )}
+                                                        >
+                                                            {/* Profile Image */}
+                                                            <div className="flex-shrink-0">
+                                                                <Avatar className="w-8 h-8">
+                                                                    {newMessage?.userData?.profileImage && newMessage?.userData?.profileImage !== "null" ? (
+                                                                        <Image
+                                                                            src={`${BASE_PATH}/${newMessage?.userData?.profileImage}`}
+                                                                            alt="Profile"
+                                                                            width={32}
+                                                                            height={32}
+                                                                            className="object-cover rounded-full"
+                                                                        />
+                                                                    ) : (
+                                                                        <AvatarFallback className="bg-primary text-white text-xs">
+                                                                            {`${newMessage?.userData?.name?.charAt(0) ?? "U"}`.toUpperCase()}
+                                                                        </AvatarFallback>
+                                                                    )}
+                                                                </Avatar>
+                                                            </div>
+
+
+                                                            <div className={cn(
+                                                                "relative flex-1",
+                                                                newMessage?.senderId === adminData?.id ? "text-end" : "text-start"
+                                                            )}>
+                                                                {/* ===== MEDIA + TEXT SECTION ===== */}
+                                                                {newMessage?.mediaMessage.length > 0 ? (
+                                                                    <div
+                                                                        className={cn(
+                                                                            "inline-flex flex-col p-2 rounded-xl",
+                                                                            newMessage?.senderId === adminData?.id ? "bg-primary text-white" : "bg-primary text-white"
+                                                                        )}
+                                                                        style={{ maxWidth: "220px" }}
+                                                                    >
+                                                                        {/* MULTIPLE MEDIA (more than 1) */}
+                                                                        {newMessage?.mediaMessage?.length > 1 ? (
+
+                                                                            <>
+                                                                                <div className="grid grid-cols-2 gap-2">
+                                                                                    {newMessage?.mediaMessage.slice(0, 4).map((media: any, idx: number) => (
+                                                                                        <div
+                                                                                            key={idx}
+                                                                                            className="relative aspect-square w-full rounded-md overflow-hidden bg-gray-100"
+                                                                                        >
+                                                                                            {isImage(media) ? (
+
+                                                                                                <Image
+                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
+                                                                                                    src={`${BASE_PATH}/${media}`}
+                                                                                                    alt="media"
+                                                                                                    height={180}
+                                                                                                    width={200}
+                                                                                                    className="object-cover cursor-pointer"
+                                                                                                />
+                                                                                            ) : isVideo(media) ? (
+                                                                                                <video
+                                                                                                    onLoadedData={() => setIsVideoLoaded(true)}
+                                                                                                    className="object-cover w-full h-full rounded-md cursor-pointer"
+                                                                                                    controls
+                                                                                                >
+                                                                                                    <source src={`${BASE_PATH}/${media}`} />
+                                                                                                </video>
+                                                                                            ) : (
+                                                                                                <div
+                                                                                                    className="flex items-center justify-center w-full h-full cursor-pointer"
+                                                                                                    onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
+                                                                                                >
+                                                                                                    <IconPdf className="w-[60%]" />
+                                                                                                </div>
+                                                                                            )}
+
+                                                                                            {/* +More media overlay */}
+                                                                                            {idx === 3 && newMessage?.mediaMessage.length > 4 && (
+                                                                                                <div
+                                                                                                    className="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold text-xl cursor-pointer"
+                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, 3)}
+                                                                                                >
+                                                                                                    +{newMessage.mediaMessage.length - 4}
+                                                                                                </div>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+
+                                                                                {/* TEXT BELOW MULTIPLE MEDIA */}
+                                                                                {newMessage?.message && (
+                                                                                    <div className="text-sm mt-2 text-white text-left">
+                                                                                        {newMessage.message}
+                                                                                    </div>
+                                                                                )}
+                                                                            </>
+                                                                        ) : (
+                                                                            /* SINGLE MEDIA + TEXT */
+                                                                            <>
+                                                                                {(() => {
+                                                                                    const media = newMessage.mediaMessage[0];
+                                                                                    if (!media) return null;
+
+                                                                                    return (
+                                                                                        <div className="w-full max-w-[200px] rounded-md overflow-hidden mb-2 bg-gray-100">
+                                                                                            {isImage(media) ? (
+                                                                                                <Image
+                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, 0)}
+                                                                                                    src={`${BASE_PATH}/${media}`}
+                                                                                                    alt="media"
+                                                                                                    height={180}
+                                                                                                    width={200}
+                                                                                                    className="object-cover cursor-pointer"
+                                                                                                />
+                                                                                            ) : isVideo(media) ? (
+                                                                                                <video
+                                                                                                    className="object-cover w-full rounded-md cursor-pointer"
+                                                                                                    controls
+                                                                                                    style={{ height: "180px" }}
+                                                                                                >
+                                                                                                    <source src={`${BASE_PATH}/${media}`} />
+                                                                                                </video>
+                                                                                            ) : (
+                                                                                                <div
+                                                                                                    className="flex items-center justify-center w-full h-[180px] cursor-pointer"
+                                                                                                    onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
+                                                                                                >
+                                                                                                    <IconPdf className="w-[60%]" />
+                                                                                                </div>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    );
+                                                                                })()}
+
+                                                                                {/* TEXT BELOW SINGLE MEDIA */}
+                                                                                {newMessage?.message && (
+                                                                                    <div className="mt-1 px-1 py-1 text-sm text-white text-left">
+                                                                                        {newMessage.message}
+                                                                                    </div>
+                                                                                )}
+                                                                            </>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    /* ===== ONLY TEXT (NO MEDIA) ===== */
+                                                                    newMessage?.message && (
+                                                                        <div
+                                                                            className={cn(
+                                                                                "inline-block px-4 py-2 rounded-lg max-w-[60%]",
+                                                                                newMessage?.senderId === adminData?.id ? "bg-primary text-white" : "bg-primary text-white"
+                                                                            )}
+                                                                        >
+                                                                            {newMessage.message}
+                                                                        </div>
+                                                                    )
+                                                                )}
+
+                                                                {/* ===== SHOW TIME BELOW ALL ===== */}
+                                                                <div className="text-sm text-gray-500 mt-1">
+                                                                    {moment(newMessage?.createdAt).format("LT")}
+                                                                </div>
+                                                            </div>
+
+                                                        </div>
+
+                                                    </li>
+
                                                 </div>
-                                            </li>
+                                            );
+                                        })}
+                                </ul>
+                                <div ref={messagesEndRef} />
+                            </div>
+                        </ScrollArea>
+                    </CardContent>
 
-                                        </div>
-                                    );
-                                })}
-                        </ul>
-                        <div ref={messagesEndRef} />
-                    </div>
-                </ScrollArea>
-            </CardContent>
-
-            {userData?.status === 0 ? (
-                <div className="p-4 text-center border-t bg-muted/10">
-                    <p className="text-base font-medium text-secondary-foreground">
-                        This ticket has been closed
-                    </p>
-                </div>
-            ) : (
-                <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
-                    {selectedFiles.length > 0 && (
-                        <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
-                            <div className="grid grid-cols-5 xxl:grid-cols-6 gap-2 p-2 bg-muted/20 rounded-lg">
-                                {selectedFiles.map((file, index) => (
-                                    <div key={index} className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none">
-                                        {file.type === 'image' ? (
-                                            <Image
-                                                src={file.preview || file.url}
-                                                alt={`Preview ${index + 1}`}
-                                                width={250}
-                                                height={250}
-                                                className="w-full h-full object-contain object-center"
-                                            />
-                                        ) : file.type === 'video' ? (
-                                            <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
-                                                {file.thumbnail ? (
+                    {userData?.status === 0 ? (
+                        <div className="p-4 text-center border-t bg-muted/10">
+                            <p className="text-base font-medium text-secondary-foreground">
+                                This ticket has been closed
+                            </p>
+                        </div>
+                    ) : (
+                        <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
+                            {selectedFiles.length > 0 && (
+                                <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
+                                    <div className="grid grid-cols-5 xxl:grid-cols-6 gap-2 p-2 bg-muted/20 rounded-lg">
+                                        {selectedFiles.map((file, index) => (
+                                            <div key={index} className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none">
+                                                {file.type === 'image' ? (
                                                     <Image
-                                                        src={file.thumbnail}
-                                                        alt={`Video thumbnail ${index + 1}`}
+                                                        src={file.preview || file.url}
+                                                        alt={`Preview ${index + 1}`}
                                                         width={250}
                                                         height={250}
                                                         className="w-full h-full object-contain object-center"
                                                     />
+                                                ) : file.type === 'video' ? (
+                                                    <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
+                                                        {file.thumbnail ? (
+                                                            <Image
+                                                                src={file.thumbnail}
+                                                                alt={`Video thumbnail ${index + 1}`}
+                                                                width={250}
+                                                                height={250}
+                                                                className="w-full h-full object-contain object-center"
+                                                            />
+                                                        ) : (
+                                                            <div className="w-full h-full flex items-center justify-center bg-gray-800">
+                                                                <span className="text-white text-xs">Loading...</span>
+                                                            </div>
+                                                        )}
+                                                        {/* Video play icon overlay */}
+                                                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                                            <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center">
+                                                                <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-1" />
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 ) : (
-                                                    <div className="w-full h-full flex items-center justify-center bg-gray-800">
-                                                        <span className="text-white text-xs">Loading...</span>
+                                                    <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
+                                                        <IconPdf className="w-full h-full" />
                                                     </div>
                                                 )}
-                                                {/* Video play icon overlay */}
-                                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                                                    <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center">
-                                                        <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-1" />
-                                                    </div>
-                                                </div>
+                                                {!loading && (
+                                                    <Button
+                                                        size={'icon-xl'}
+                                                        variant={'danger'}
+                                                        className="absolute -top-2 -right-2 h-6 w-6"
+                                                        onClick={() => removeFile(index)}
+                                                    >
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                )}
                                             </div>
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
-                                                <IconPdf className="w-full h-full" />
-                                            </div>
-                                        )}
-                                        {!loading && (
-                                            <Button
-                                                size={'icon-xl'}
-                                                variant={'danger'}
-                                                className="absolute -top-2 -right-2 h-6 w-6"
-                                                onClick={() => removeFile(index)}
-                                            >
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        )}
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                    <input
-                        type="file"
-                        ref={fileInputRef}
-                        className="hidden"
-                        multiple
-                        accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv"
-                        onChange={handleFileSelect}
-                    />
-                    <Button
-                        size={'icon-lg'}
-                        className="min-w-10"
-                        variant={'lightPrimary'}
-                        disabled={loading}
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        <PlusIcon />
-                    </Button>
-
-                    <div className="w-full flex flex-col gap-2">
-                        {/* selected file preview */}
-                        <InputIcon
-                            placeholder="Type Message here.."
-                            groupClassName="w-full"
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                            ref={inputRef}
-                            className="w-full p-0 m-0"
-                            inputClassName="pl-2"
-                            onKeyPress={(e) => {
-                                if (e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    if (message.length > 500) {
-                                        toast.error('Your message is too long! Please keep it under 500 characters.');
-                                        return;
-                                    }
-                                    // Check permissions based on senderType
-                                    const canSendMessage =
-                                        admin === 0 ||
-                                        (admin === 1 &&
-                                            (userData?.senderType === 2
-                                                ? permissions?.includes("doctor_support_ticket_send_message")
-                                                : permissions?.includes("patient_support_ticket_send_message")));
-
-                                    // Send message only if permission is granted
-                                    if (canSendMessage) {
-                                        handleSendMessage();
-                                    }
-                                }
-                            }}
-                        />
-                    </div>
-
-                    <div className="flex gap-2">
-                        <div className="relative">
-                            <Button
-                                size={'icon-lg'}
-                                variant={'lightPrimary'}
-                                disabled={loading}
-                                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                            >
-                                <Smile />
-                            </Button>
-                            {showEmojiPicker && (
-                                <div
-                                    ref={emojiPickerRef}
-                                    className="absolute bottom-full right-0 mb-2"
-                                    style={{ zIndex: 1000 }}
-                                >
-                                    <EmojiPicker
-                                        onEmojiClick={onEmojiClick}
-                                        autoFocusSearch={false}
-                                        width={300}
-                                        height={400}
-                                    />
                                 </div>
                             )}
-                        </div>
-                        {/* Send Messages */}
-                        {(
-                            admin === 0 ||
-                            (admin === 1 &&
-                                (userData?.senderType === 2
-                                    ? permissions?.includes("doctor_support_ticket_send_message")
-                                    : permissions?.includes("patient_support_ticket_send_message")
-                                )
-                            )
-                        ) && (
-                                <Button
-                                    size="icon-lg"
-                                    variant="lightPrimary"
-                                    onClick={handleSendMessage}
-                                    disabled={loading}
-                                >
-                                    {loading ? (
-                                        <Loader className="w-4 h-4 animate-spin" />
-                                    ) : (
-                                        <Send />
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                className="hidden"
+                                multiple
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv"
+                                onChange={handleFileSelect}
+                            />
+                            <Button
+                                size={'icon-lg'}
+                                className="min-w-10"
+                                variant={'lightPrimary'}
+                                disabled={loading}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <PlusIcon />
+                            </Button>
+
+                            <div className="w-full flex flex-col gap-2">
+                                {/* selected file preview */}
+                                <InputIcon
+                                    placeholder="Type Message here.."
+                                    groupClassName="w-full"
+                                    value={message}
+                                    onChange={(e) => setMessage(e.target.value)}
+                                    ref={inputRef}
+                                    className="w-full p-0 m-0"
+                                    inputClassName="pl-2"
+                                    onKeyPress={(e) => {
+                                        if (e.key === "Enter" && !e.shiftKey) {
+                                            e.preventDefault();
+                                            if (message.length > 500) {
+                                                toast.error('Your message is too long! Please keep it under 500 characters.');
+                                                return;
+                                            }
+                                            // Check permissions based on senderType
+                                            const canSendMessage =
+                                                admin === 0 ||
+                                                (admin === 1 &&
+                                                    (userData?.senderType === 2
+                                                        ? permissions?.includes("doctor_support_ticket_send_message")
+                                                        : permissions?.includes("patient_support_ticket_send_message")));
+
+                                            // Send message only if permission is granted
+                                            if (canSendMessage) {
+                                                handleSendMessage();
+                                            }
+                                        }
+                                    }}
+                                />
+                            </div>
+
+                            <div className="flex gap-2">
+                                <div className="relative">
+                                    <Button
+                                        size={'icon-lg'}
+                                        variant={'lightPrimary'}
+                                        disabled={loading}
+                                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                    >
+                                        <Smile />
+                                    </Button>
+                                    {showEmojiPicker && (
+                                        <div
+                                            ref={emojiPickerRef}
+                                            className="absolute bottom-full right-0 mb-2"
+                                            style={{ zIndex: 1000 }}
+                                        >
+                                            <EmojiPicker
+                                                onEmojiClick={onEmojiClick}
+                                                autoFocusSearch={false}
+                                                width={300}
+                                                height={400}
+                                            />
+                                        </div>
                                     )}
-                                </Button>
-                            )}
+                                </div>
+                                {/* Send Messages */}
+                                {(
+                                    admin === 0 ||
+                                    (admin === 1 &&
+                                        (userData?.senderType === 2
+                                            ? permissions?.includes("doctor_support_ticket_send_message")
+                                            : permissions?.includes("patient_support_ticket_send_message")
+                                        )
+                                    )
+                                ) && (
+                                        <Button
+                                            size="icon-lg"
+                                            variant="lightPrimary"
+                                            onClick={handleSendMessage}
+                                            disabled={loading}
+                                        >
+                                            {loading ? (
+                                                <Loader className="w-4 h-4 animate-spin" />
+                                            ) : (
+                                                <Send />
+                                            )}
+                                        </Button>
+                                    )}
 
-                    </div>
-                </CardFooter>
-            )}
+                            </div>
+                        </CardFooter>
+                    )}
 
-            <SwiperSupportImagePreviewModal
-                modalOpen={previewModalOpen}
-                modelClose={handleImageModalClose}
-                mediaItems={mediaItems}
-                initialIndex={initialIndex}
-            />
+                    <SwiperSupportImagePreviewModal
+                        modalOpen={previewModalOpen}
+                        modelClose={handleImageModalClose}
+                        mediaItems={mediaItems}
+                        initialIndex={initialIndex}
+                    />
+                </>}
         </Card>
     )
 }
