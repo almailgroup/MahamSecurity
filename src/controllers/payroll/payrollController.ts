@@ -1343,12 +1343,12 @@ const getSalaryList = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
-    const status = parseInt(req.query.status as string);
+    // const status = parseInt(req.query.status as string);
 
     if (!month || !year || month < 1 || month > 12) {
       return prepareErrorResponse(
         req,
-        res,
+        res,  
         "salary.Invalid_month_or_year",
         StatusCodes.BAD_REQUEST
       );
@@ -1359,16 +1359,12 @@ const getSalaryList = async (req: Request, res: Response) => {
       month,
       year,
       isDeleted: 0,
+      guard: guardId
     };
 
-    if (guardId && mongoose.Types.ObjectId.isValid(guardId)) {
-      query.guard = guardId;
-    }
-
-    if (status) {
-      query.status = status;
-    }
-    console.log(query);
+    // if (status) {
+    //   query.status = status;
+    // }
     const salaries = await Salary.findOne(query)
       .populate("guard", "name email mobile")
       .populate("releasedBy", "name email")
