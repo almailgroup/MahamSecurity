@@ -13,7 +13,7 @@ const holidaySettingRoutesArray: RouteProps[] = [
     method: "post",
     path: "/add-holiday-setting",
     handler: holidaySettingController.upsertHolidaySettings,
-    // validation: validation("holidaySettingValidator"),
+    validation: validation("holidaySettingValidator"),
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
