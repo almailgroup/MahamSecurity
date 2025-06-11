@@ -16,7 +16,7 @@ export const upsertHolidaySettings = async (req: Request, res: Response) => {
     );
 
     if (removeHolidays?.length != 0) {
-      await HolidaySetting.deleteMany({ _id: { $in: removeHolidays } });
+      await HolidaySetting.deleteMany({ _id: { $in: removeHolidays }, isDeleted: 0, user: companyId });
     }
 
     if (upcomingEvents?.length != 0) {
