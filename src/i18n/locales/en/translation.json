@@ -173,7 +173,7 @@
     "package_invalid": "Package is Invalid",
     "expiry_date_invalid": "Expiry Date is Invalid",
     "expiry_date_future": "Expiry Date must be in the future",
-    "name_invalid":"Only letters, numbers, and spaces are allowed."
+    "name_invalid":"Only letters and numbers are allowed."
   },
   "guard_type_module": {
     "guard_type": "Guard Type",
@@ -254,7 +254,7 @@
     "name_required": "Name is required",
     "name_min": "Name must be at least 2 characters long",
     "name_max": "Name must be at most 50 characters long",
-    "name_invalid":"Only letters and spaces are allowed.",
+    "name_invalid":"Only letters are allowed.",
     "email_required": "Email is required",
     "email_invalid": "Email must be a valid email address",
     "password_required": "Password is required",
@@ -519,8 +519,8 @@
     "account_number_min": "Account number must be at least 9 characters",
     "account_number_max": "Account number must not exceed 18 characters",
     "account_number_numeric":"Account number must contain only numbers and letters",
-    "account_holder_name_alpha_only":"Account holder name must contain only letters and spaces",
-    "bank_name_alpha_only":"Bank name must contain only letters, numbers and spaces",
+    "account_holder_name_alpha_only":"Account holder name must contain only letters",
+    "bank_name_alpha_only":"Bank name must contain only letters, numbers",
     "account_holder_name_required": "Account holder name is required",
     "account_holder_name_min": "Account holder name must be at least 2 characters",
     "account_holder_name_max": "Account holder name must not exceed 55 characters",
