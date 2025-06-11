@@ -1380,6 +1380,11 @@ export const payRollValidationSchema = (t: any) => {
 
 export const releaseSalaryValidationSchema = (t: any) => {
   return z.object({
+    overtimeMinutes: z
+      .number({ required_error: t("salary.overtime_minutes_required") })
+      .min(0, t("salary.overtime_minutes_min"))
+      .max(99999, t("salary.overtime_minutes_max")),
+
     // overtimeMinutes: z.number().optional(),
     // bonus: z.number().optional(),
     accountNumber: z.string({
@@ -1397,17 +1402,15 @@ export const releaseSalaryValidationSchema = (t: any) => {
 
 
     accountHolderName: z.string({
-      required_error: t("payroll.account_holder_name_required"),
-    })
+        required_error: t("payroll.account_holder_name_required"),
+      })
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
-      .regex(/^[A-Za-z\s]+$/, {
-        message: t("payroll.account_holder_name_alpha_only"),
-      })
       .refine(val => val !== '', {
         message: t("payroll.account_holder_name_required"),
-      }),
+      })
+      .optional(),
 
     bankName: z.string({
       required_error: t("payroll.bank_name_required"),
