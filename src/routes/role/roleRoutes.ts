@@ -90,5 +90,5 @@ const roleRoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(roleRoutesArray, router, true);
+export default apiRouteHandler(roleRoutesArray, router, false);
 
