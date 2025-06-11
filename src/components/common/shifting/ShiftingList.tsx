@@ -162,7 +162,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                             `This ${data.shiftName} shift has been deleted successfully`,
                             "success"
                         );
-                        return true
+                        refetch()
                     }
                 } catch (error: any) {
                     Swal.fire("Error", error.message || "Failed to delete site", "error")

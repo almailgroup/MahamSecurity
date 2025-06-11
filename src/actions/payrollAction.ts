@@ -178,3 +178,19 @@ export const releaseSalary = async (payload: any) => {
         }));
       }
   };
+
+export const downloadSalarySlip = async (params: { guardId: string; month: number; year: number }) => {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.downloadSalarySlip, { 
+      params,
+      responseType: 'blob' // Important for handling file downloads
+    });
+    return response.data;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+};

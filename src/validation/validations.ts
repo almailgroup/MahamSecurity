@@ -765,6 +765,9 @@ export const siteValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("site.name_min") })
       .max(100, { message: t("site.name_max") })
+      .regex(/^[a-zA-Z0-9\s]+$/, {
+        message: t("site.site_name_no_special_chars"),
+      })
       .refine((val) => val !== "", {
         message: t("site.name_required"),
       }),
@@ -786,16 +789,29 @@ export const siteValidationSchema = (t: any) =>
         message: t("site.mobile_required"),
       }),
 
-    password: z
-      .string()
-      .trim()
-      .min(8, { message: t("site.password_min") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("site.password_format")
+    // password: z
+    //   .string()
+    //   .trim()
+    //   .min(8, { message: t("site.password_min") })
+    //   .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+    //     message: t("site.password_format")
+    //   })
+    //   .refine((val) => val !== "", {
+    //     message: t("site.password_required"),
+    //   }),
+    password: z.preprocess(
+      (val) => (val === "" ? undefined : val),
+      z.string({
+        required_error: t("site.password_required"),
       })
-      .refine((val) => val !== "", {
-        message: t("site.password_required"),
-      }),
+        .trim()
+        .min(8, { message: t("site.password_min") })
+        .max(20, { message: t("site.password_max") })
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
+          message: t("site.password_format"),
+        }),
+    ),
+
 
     address: z
       .string()
@@ -826,6 +842,9 @@ export const siteEditValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("site.name_min") })
       .max(100, { message: t("site.name_max") })
+      .regex(/^[a-zA-Z0-9\s]+$/, {
+        message: t("site.site_name_no_special_chars"),
+      })
       .refine((val) => val !== "", {
         message: t("site.name_required"),
       }),
@@ -879,7 +898,10 @@ export const shiftingAddValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("shifting.shift_name_min") })
       .max(100, { message: t("shifting.shift_name_max") })
-      .refine((val) => val !== "", {
+      .regex(/^[a-zA-Z0-9\s]+$/, {
+        message: t("shifting.shift_name_no_special_chars"),
+      })
+      .refine(val => val.trim() !== "", {
         message: t("shifting.shift_name_required"),
       }),
     startTime: z
@@ -893,7 +915,12 @@ export const shiftingAddValidationSchema = (t: any) =>
       .trim()
       .max(500, { message: t("shifting.description_max") })
       .optional()
-  });
+  })
+    .refine((data) => data.startTime !== data.endTime, {
+      message: t("shifting.start_end_time_not_same"),
+      path: ["endTime"],
+    })
+// });
 
 export const shiftingEditValidationSchema = (t: any) =>
   z.object({
@@ -902,7 +929,10 @@ export const shiftingEditValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("shifting.shift_name_min") })
       .max(100, { message: t("shifting.shift_name_max") })
-      .refine((val) => val !== "", {
+      .regex(/^[a-zA-Z0-9\s]+$/, {
+        message: t("shifting.shift_name_no_special_chars"),
+      })
+      .refine(val => val.trim() !== "", {
         message: t("shifting.shift_name_required"),
       }),
     startTime: z
@@ -1337,7 +1367,7 @@ export const payRollValidationSchema = (t: any) => {
     })
       .trim()
       .min(8, t("payroll.swift_code_min"))
-      .max(11, t("payroll.swift_code_max"))
+      .max(16, t("payroll.swift_code_max"))
       .regex(/^[A-Za-z0-9]+$/, {
         message: t("payroll.swift_code_alpha_numeric_only"),
       })
@@ -1366,18 +1396,21 @@ export const releaseSalaryValidationSchema = (t: any) => {
       }).optional(),
 
 
-    accountHolderName: z.string({
-      required_error: t("payroll.account_holder_name_required"),
-    })
+      accountHolderName: z
+      .string({
+        required_error: t("payroll.account_holder_name_required"),
+      })
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
-      .regex(/^[A-Za-z\s]+$/, {
-        message: t("payroll.account_holder_name_alpha_only"),
-      })
+      // .regex(/^[A-Za-z\s]+$/, {
+      //   message: t("payroll.account_holder_name_alpha_only"),
+      // })
       .refine(val => val !== '', {
         message: t("payroll.account_holder_name_required"),
-      }).optional(),
+      })
+      .optional(),
+    
 
     bankName: z.string({
       required_error: t("payroll.bank_name_required"),
@@ -1385,7 +1418,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.bank_name_min"))
       .max(55, t("payroll.bank_name_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
+      .regex(/^[A-Za-z0-9\s]+$/, {
         message: t("payroll.bank_name_alpha_only"),
       })
       .refine(val => val !== '', {
@@ -1395,8 +1428,8 @@ export const releaseSalaryValidationSchema = (t: any) => {
       required_error: t("payroll.swift_code_required"),
     })
       .trim()
-      .min(16, t("payroll.swift_code_min"))
-      .max(30, t("payroll.swift_code_max"))
+      .min(8, t("payroll.swift_code_min"))
+      .max(16, t("payroll.swift_code_max"))
       .regex(/^[A-Za-z0-9]+$/, {
         message: t("payroll.swift_code_alpha_numeric_only"),
       })
@@ -1498,36 +1531,36 @@ export const taskAddValidationSchema = (t: any) =>
       z.any().refine((file) => {
         // If no file is provided, it's valid (since it's optional)
         if (!file) return true;
-        
+
         // For browser File objects
         if (file instanceof File) {
           return file.size <= 5 * 1024 * 1024; // 5MB in bytes
         }
-        
+
         // For other file representations (e.g., from Node.js)
         if (file.size) {
           return file.size <= 5 * 1024 * 1024;
         }
-        
+
         // If we can't determine size, assume invalid
         return false;
       }, {
         message: t("task.document_size_exceeded", { size: "5MB" })
       })
     )
-    .optional()
-    .refine((files) => {
-      // Optional: Add validation for total size if multiple files are allowed
-      if (!files) return true;
-      const totalSize = files.reduce((sum, file) => {
-        if (file instanceof File) return sum + file.size;
-        if (file.size) return sum + file.size;
-        return sum;
-      }, 0);
-      return totalSize <= 5 * 1024 * 1024;
-    }, {
-      message: t("task.total_documents_size_exceeded", { size: "5MB" })
-    }),
+      .optional()
+      .refine((files) => {
+        // Optional: Add validation for total size if multiple files are allowed
+        if (!files) return true;
+        const totalSize = files.reduce((sum, file) => {
+          if (file instanceof File) return sum + file.size;
+          if (file.size) return sum + file.size;
+          return sum;
+        }, 0);
+        return totalSize <= 5 * 1024 * 1024;
+      }, {
+        message: t("task.total_documents_size_exceeded", { size: "5MB" })
+      }),
   }).refine((data) => {
     if (data.startDate && data.endDate) {
       const startDate = new Date(data.startDate);
