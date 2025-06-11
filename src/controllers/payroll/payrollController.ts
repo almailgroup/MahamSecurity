@@ -137,7 +137,8 @@ const getMonthlyAttendanceSummaryData = async (
                     language: 1,
                     guardType: 1,
                     joinDate: 1,
-                    notes: 1
+                    notes: 1,
+                    guardNumber: 1,
                   }
                 }
               ],
@@ -1107,6 +1108,7 @@ const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails:
         language: guardModelDetails.language,
         guardType: guardModelDetails.guardType,
         joinDate: guardModelDetails.joinDate,
+        guardNumber: guardModelDetails.guardNumber,
         notes: guardModelDetails.notes
       } : null
     },
@@ -1177,7 +1179,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       swiftCode,
       bonus,
     } = req.body;
-    
+
     // Check if guard belongs to company
     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
     if (!guard) {
@@ -1385,6 +1387,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
     const guardId = req.query.guardId as string;
+    let result;
     const salary = await Salary.findOne({
       guard: guardId,
       company: companyId,
@@ -1402,18 +1405,10 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
         Company.findOne({ company: companyId, isDeleted: 0 }),
       ]);
 
-      const formattedResponse = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails);
-
-      return prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "attendance.Monthly_summary_fetched_successfully",
-        formattedResponse
-      );
+      result = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails);
     }
 
-    const result = await getMonthlyAttendanceSummaryData(
+    result = await getMonthlyAttendanceSummaryData(
       companyId,
       guardId,
       month,
@@ -1449,20 +1444,23 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const logoPath = result.company.companyDetails.logo
       ? path.join(__dirname, `../../../uploads/${result.company.companyDetails.logo}`)
       : null;
+
     result.cmpLogo = logoPath && fs.existsSync(logoPath) ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString('base64')}` : null;
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
     const html = ejs.render(template, result);
     const browser = await puppeteer.launch({
       // ignoreDefaultArgs: ['--disable-extensions'],
-      // executablePath: '/usr/bin/chromium-browser',
+      executablePath: '/usr/bin/chromium-browser',
       args: ["--no-sandbox"]
     });
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle0" });
     const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
     await browser.close();
+
     const newBuffer = Buffer.from(pdfBuffer);
+
     if (newBuffer && (newBuffer instanceof Buffer || typeof newBuffer === "string")) {
       res.setHeader("Content-Disposition", `attachment; filename="invoice.pdf"`);
       res.setHeader("Content-Type", "application/pdf");

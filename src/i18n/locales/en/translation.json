@@ -419,8 +419,8 @@
     "bank_name_max": "Bank name cannot exceed 55 characters",
 
     "swift_code_required": "Swift code is required",
-    "swift_code_min": "Swift code must be at least 16 characters",
-    "swift_code_max": "Swift code cannot exceed 30 characters",
+    "swift_code_min": "Swift code must be at least 8 characters",
+    "swift_code_max": "Swift code cannot exceed 16 characters",
 
     "basic_wage_required": "Basic wage is required",
     "basic_wage_must_be_number": "Basic wage must be a number",
