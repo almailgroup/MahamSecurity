@@ -25,7 +25,7 @@ const SiteSupportTicket = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
 
     const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["guard-ticket-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+        useMemo(() => ["site-ticket-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
         async () => {
             const response = await supportTicketList({
                 search: searchText,
