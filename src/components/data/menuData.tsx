@@ -307,6 +307,7 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
         {
           groupLabel: "",
           menus: [
@@ -333,12 +334,6 @@ export function useMenuList(pathname: string): Group[] {
           ]
         },
 
-      ]
-      : []),
-
-
-    ...(adminData?.userType === 3 || adminData?.userType === 4
-      ? [
         {
           groupLabel: "",
           menus: [
@@ -367,11 +362,53 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+
       ]
       : []),
 
     ...(adminData?.userType === 8
       ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "guard/list",
+              label: t("guard_module.guard"),
+              active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
+              icon: <GuardIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "visitor",
+              label: t("visitor.visitor"),
+              active: pathname.includes("visitor"),
+              icon: <VisitorsIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "instruction",
+              label: t("instruction.instruction"),
+              active: pathname.includes("instruction"),
+              icon: <InstructionIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+
+
         {
           groupLabel: "",
           menus: [

@@ -18,6 +18,7 @@ import moment from "moment"
 import { useRouter } from "next/navigation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
+import { authStore } from "@/context/AuthProvider"
 
 
 
@@ -44,6 +45,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
+    const { adminData } = authStore();
 
     const [statusFilter, setStatusFilter] = useState("");
 
@@ -108,7 +110,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
         router.push(`edit?id=${data?._id}`);
     }
 
-     // Handle edit Guard
+    // Handle edit Guard
     const handleViewData = (data: Guard) => {
         setViewData(data)
         router.push(`view?id=${data?._id}`);
@@ -287,27 +289,40 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("guard_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {adminData?.userType !== 8 && (
+                                <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleEditData(row.original)}
+                                            >
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("guard_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightDanger"
+                                                onClick={() => handleDelete(row.original)}
+                                            >
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("guard_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </>
+                            )}
+
                         </div>
                     </TooltipProvider>
                 )
@@ -355,11 +370,14 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => router.push("add")}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("guard_module.add_guard")}
-                    </Button>
+                    adminData?.userType !== 8 ? (
+                        <Button type="button" onClick={() => router.push("add")}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("guard_module.add_guard")}
+                        </Button>
+                    ) : null
                 }
+
 
             />
             {imagePreviewModal && (

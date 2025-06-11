@@ -21,6 +21,7 @@ import { deleteVisitor, listvisitor, visitor, visitorPayload } from "@/actions/v
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Eye } from "lucide-react"
 import VisitorModel from "@/modals/visitorModel"
+import { authStore } from "@/context/AuthProvider"
 
 const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
@@ -34,6 +35,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const router = useRouter()
   const [openModal, setOpenModal] = useState(false)
   const [editData, setEditData] = useState<visitor | null>(null);
+  const { adminData } = authStore();
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList",], []),
@@ -45,7 +47,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       return response?.data
     },
     {
-      enabled: true,
+      enabled: adminData?.userType !== 8,
       refetchOnWindowFocus: false,
     },
   )
@@ -221,16 +223,18 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
                 <p>{t("general_module.view")}</p>
               </TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                  <Trash2 size={20} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{t("general_module.delete")}</p>
-              </TooltipContent>
-            </Tooltip>
+            {adminData?.userType !== 8 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                    <Trash2 size={20} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{t("general_module.delete")}</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </TooltipProvider>
       ),
@@ -257,27 +261,29 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         loadingComponent={<Loading />}
         headerFilters={
           <>
-            <Select
-              value={siteId}
-              onValueChange={(value: string) => {
-                setSiteId(value === "all" ? "" : value)
-                setCurrentPage(1)
-              }}
-            >
-              <SelectTrigger className="input-class text-muted w-[160px]">
-                <SelectValue placeholder={t("shifting.select_site") || "Select Site"} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="all">All</SelectItem>
-                  {siteData?.map((site: any) => (
-                    <SelectItem key={site._id} value={site._id} className="text-sm">
-                      {site.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            {adminData?.userType !== 8 && (
+              <Select
+                value={siteId}
+                onValueChange={(value: string) => {
+                  setSiteId(value === "all" ? "" : value)
+                  setCurrentPage(1)
+                }}
+              >
+                <SelectTrigger className="input-class text-muted w-[160px]">
+                  <SelectValue placeholder={t("shifting.select_site") || "Select Site"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All</SelectItem>
+                    {siteData?.map((site: any) => (
+                      <SelectItem key={site._id} value={site._id} className="text-sm">
+                        {site.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
 
             <Select
               value={guardId}
