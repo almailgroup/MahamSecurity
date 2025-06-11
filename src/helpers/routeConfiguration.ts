@@ -29,7 +29,7 @@ export const routeArray = [
     {
         routeName: "/guard/list",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/guard/add",
@@ -44,7 +44,7 @@ export const routeArray = [
     {
         routeName: "/guard/view",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/site/list",
@@ -69,7 +69,7 @@ export const routeArray = [
     {
         routeName: "/instruction",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/scheduling",
@@ -134,7 +134,7 @@ export const routeArray = [
     {
         routeName: "/visitor",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/attendance",

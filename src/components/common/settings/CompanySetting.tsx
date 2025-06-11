@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
+import { InputIcon } from "@/components/ui/input-icon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const EmailSettings = ({ t }: { t: (key: string) => string }) => {
@@ -226,6 +227,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
         getFieldProps,
         setFieldError,
         setFieldValue,
+        setFieldTouched,
         values
     } = formik;
 
@@ -240,7 +242,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                         </CardHeader>
                         <CardContent>
                             <FormikProvider value={formik}>
-                                <form onSubmit={handleSubmit} className="">
+                                <form onSubmit={handleSubmit} className="space-y-6 px-6 py-4">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
 
                                         <div>
@@ -251,7 +253,6 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 {t("general_module.company_name")}
                                             </label>
                                             <Input
-                                                id="companyName"
                                                 type="text"
                                                 placeholder={t("general_module.enter_company_name")}
                                                 {...getFieldProps("companyName")}
@@ -270,8 +271,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             >
                                                 {t("general_module.address")}
                                             </label>
-                                            <Input
-                                                id="address"
+                                            <InputIcon
                                                 type="text"
                                                 placeholder={t("general_module.enter_address")}
                                                 {...getFieldProps("address")}
@@ -290,6 +290,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 value={values.countryId || ""}
                                                 onValueChange={(value) => {
                                                     setFieldValue("countryId", value)
+                                                    setFieldTouched("countryId", false);
                                                     setFieldValue("country", getCountryName(value)) // Set country name
                                                     setCountryId(value)
                                                     setFieldValue("stateId", "")

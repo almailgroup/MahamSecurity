@@ -22,6 +22,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { authStore } from "@/context/AuthProvider";
 
 
 type Props = {};
@@ -44,6 +45,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
+    const { adminData } = authStore();
 
     const {
         data: instructionData,
@@ -188,6 +190,22 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+    const baseColumns: ColumnDef<guardType>[] = [
+        {
+            accessorKey: "id",
+            header: t("instruction.id"),
+            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+        },
+        {
+            accessorKey: "site.name",
+            header: t("instruction.site"),
+        },
+        {
+            accessorKey: "title",
+            header: t("instruction.title"),
+        },
+    ];
+
 
     const columns: ColumnDef<guardType>[] = [
         {
@@ -203,6 +221,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "title",
             header: t("instruction.title"),
         },
+
         {
             id: "actions",
             header: t("instruction.actions"),
@@ -210,33 +229,71 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("instruction.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {adminData?.userType !== 8 && (
+                                <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("instruction.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("instruction.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("instruction.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </>
+                            )}
                         </div>
                     </TooltipProvider>
                 )
             },
         },
     ]
+
+    const actionsColumn: ColumnDef<guardType> = {
+        id: "actions",
+        header: t("instruction.actions"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                    <Edit size={20} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{t("instruction.edit")}</p>
+                            </TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                    <Trash2 size={20} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{t("instruction.delete")}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                </TooltipProvider>
+            )
+        },
+    };
 
     return (
         <>
@@ -278,10 +335,12 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 //     </Select>
                 // }
                 headerActions={
-                    <Button type="button" onClick={() => setInstructionModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("instruction.add_instruction")}
-                    </Button>
+                    adminData?.userType !== 8 ? (
+                        <Button type="button" onClick={() => setInstructionModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("instruction.add_instruction")}
+                        </Button>
+                    ) : null
                 }
             />
 
