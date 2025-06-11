@@ -1,8 +1,6 @@
 import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, ArrowDownToLine, ArrowLeft } from 'lucide-react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { ChevronDown, ArrowDownToLine, ArrowLeft, Loader } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
@@ -98,6 +96,7 @@ const formatDate = (dateString: string): string => {
 };
 
 const PayslipPage = ({ t }: { t: (key: string) => string }) => {
+  const [downloadFlag, setDownloadFlag] = useState(false);
   const router = useRouter()
   const queryClient = useQueryClient();
   const currentYear = new Date().getFullYear();
@@ -125,7 +124,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         year: selectedYear,
         guardId
       });
-      console.log(response)
       if (response?.status === 2) {
         handleApiError(response);
         return null;
@@ -186,6 +184,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
   const handleDownloadPdf = async (): Promise<void> => {
     try {
+      setDownloadFlag(true);
       const monthNumber = getMonthNumber(selectedMonth);
       if (!monthNumber) {
         toast.error('Invalid month selected');
@@ -197,7 +196,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         month: monthNumber,
         year: selectedYear
       });
-      if(!response) {
+      if (!response) {
         toast.error('Failed to download payslip');
         return;
       }
@@ -212,8 +211,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Error downloading PDF:', error);
       toast.error('Failed to download payslip');
+    } finally {
+      setDownloadFlag(false);
     }
   };
 
@@ -229,7 +229,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         year: selectedYear,
         ...form,
       });
-      console.log(response)
       setModalOpen(false);
       queryClient.invalidateQueries(['monthlySummary']);
       if (response?.status === 2) {
@@ -238,8 +237,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         toast.success('Salary released successfully');
       }
     } catch (e) {
-      console.log(e)
-      // handle error
     } finally {
       setModalLoading(false);
     }
@@ -294,9 +291,18 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
             <Button
               className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
               onClick={handleDownloadPdf}
+              disabled={downloadFlag}
             >
-              {selectedMonth} Pay Slip
-              <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
+              {downloadFlag ?
+                <>
+                  Downloading...
+                  <Loader className="h-4 w-4 ml-2 inline-block" />
+                </> :
+                <>
+                  {selectedMonth} Pay Slip
+                  <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
+                </>
+              }
             </Button>
         }
         <Button
@@ -337,7 +343,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
           {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
             e.currentTarget.style.display = 'none';
-          }}/>} 
+          }} />}
         </div>
         <div className="flex flex-col w-full">
           {!paySlipData?.isSalaryGiven ?
@@ -368,7 +374,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                       </div>
                       {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' onError={(e) => {
                         e.currentTarget.style.display = 'none';
-                      }}/>} 
+                      }} />}
                     </div>
                     <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
                     <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">

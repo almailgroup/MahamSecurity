@@ -183,7 +183,7 @@ export const downloadSalarySlip = async (params: { guardId: string; month: numbe
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.downloadSalarySlip, { 
       params,
-      responseType: 'blob' // Important for handling file downloads
+      responseType: 'arraybuffer'
     });
     return response.data;
   } catch (error: any) {

@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
 import { createZodValidator } from '@/lib/validation';
 import { releaseSalaryValidationSchema } from '@/validation/validations';
+import { Input } from '@/components/ui/input';
 
 interface ReleasePayslipModalProps {
   isOpen: boolean;
@@ -58,6 +59,8 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
     values,
     handleSubmit,
     handleChange,
+    getFieldProps,
+    setFieldValue
   } = formik;
 
   const convertMinutesToHours = (minutes?: number) => {
@@ -84,6 +87,15 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
     </div>
   );
 
+  const limitToTwoDecimalPlaces = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    if (value.includes('.')) {
+      const [integerPart, decimalPart] = value.split('.');
+      if (decimalPart.length > 2) {
+        event.target.value = `${integerPart}.${decimalPart.slice(0, 2)}`;
+      }
+    }
+  };
   return (
     <Dialog open={isOpen} onClose={onClose} className="fixed z-50 inset-0 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen">
@@ -104,66 +116,95 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label>Overtime Minutes</label>
-                    <input
+                    {/* <input
                       type="number"
                       name="overtimeMinutes"
                       value={values.overtimeMinutes}
                       onChange={handleChange}
                       className="w-full border rounded p-2"
                       min={0}
+                    /> */}
+                    <Input
+                      id="overtimeMinutes"
+                      type="number"
+                      placeholder={"Overtime Minutes"}
+                      {...getFieldProps("overtimeMinutes")}
+                      min={0}
+                      onKeyDown={(e) => {
+                        if (['e', 'E', '.', '+', '-'].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
                     />
                     <ErrorMessage name="overtimeMinutes" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Bonus</label>
-                    <input
+                    {/* <input
                       type="number"
                       name="bonus"
                       value={values.bonus}
                       onChange={handleChange}
                       className="w-full border rounded p-2"
                       min={0}
+                    /> */}
+                    <Input
+                      id="bonus"
+                      type="number"
+                      placeholder={"Bonus"}
+                      {...getFieldProps("bonus")}
+                      min={0}
+                      onKeyDown={(e) => {
+                        if (['e', 'E', '+', '-'].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onInput={limitToTwoDecimalPlaces}
                     />
                     <ErrorMessage name="bonus" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Account Number</label>
-                    <input
+                    {/* <input
                       name="accountNumber"
                       value={values.accountNumber}
                       onChange={handleChange}
                       className="w-full border rounded p-2"
-                    />
+                    /> */}
+                    <Input id="accountNumber" type="text" placeholder={"Account Number"} {...getFieldProps("accountNumber")} />
                     <ErrorMessage name="accountNumber" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Account Holder Name</label>
-                    <input
+                    {/* <input
                       name="accountHolderName"
                       value={values.accountHolderName}
                       onChange={handleChange}
                       className="w-full border rounded p-2"
-                    />
+                    /> */}
+                    <Input id="accountHolderName" type="text" placeholder={"Account Holder Name"} {...getFieldProps("accountHolderName")} />
                     <ErrorMessage name="accountHolderName" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Bank Name</label>
-                    <input
+                    {/* <input
                       name="bankName"
                       value={values.bankName}
                       onChange={handleChange}
                       className="w-full border rounded p-2"
-                    />
+                    /> */}
+                    <Input id="bankName" type="text" placeholder={"Bank Name"} {...getFieldProps("bankName")} />
                     <ErrorMessage name="bankName" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Swift Code</label>
-                    <input
+                    {/* <input
                       name="swiftCode"
                       value={values.swiftCode}
                       onChange={handleChange}
                       className="w-full border rounded p-2"
-                    />
+                    /> */}
+                    <Input id="swiftCode" type="text" placeholder={"Swift Code"} {...getFieldProps("swiftCode")} />
                     <ErrorMessage name="swiftCode" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   {/* <div>
