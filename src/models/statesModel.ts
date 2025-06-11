@@ -1,7 +1,8 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
-interface stateModelDoc {
+export interface stateModelDoc {
+  _id?: mongoose.ObjectId;
   name: string;
   countryId: String;
   isActive: number;

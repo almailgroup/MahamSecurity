@@ -18,6 +18,9 @@ import {
   updateDailyAttendanceForCheckOut,
   updateDailyAttendanceMinutesOnDelete,
 } from "../../utils/helper/dailyAttendanceHelper";
+import { Country, countryModelDoc } from "../../models/countriesModel";
+import { State, stateModelDoc } from "../../models/statesModel";
+import { City, cityModelDoc } from "../../models/citiesModel";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -31,9 +34,6 @@ const checkIn = async (req: Request, res: Response) => {
       country,
       street,
       zipcode,
-      countryId,
-      stateId,
-      cityId,
       coordinates,
     } = req.body;
     const userId = req.user._id.toString();
@@ -78,6 +78,9 @@ const checkIn = async (req: Request, res: Response) => {
         StatusCodes.BAD_REQUEST
       );
     }
+    const findCountry = await Country.findOne({ name: { $regex: new RegExp(`^${country}$`, 'i') } });
+    const findState = await State.findOne({ countryId: findCountry?._id, name: { $regex: new RegExp(`^${state}$`, 'i') } });
+    const findCity = await City.findOne({ stateId: findState?._id, name: { $regex: new RegExp(`^${city}$`, 'i') } });
 
     // Create new attendance record
     const attendance = new Attendance({
@@ -95,9 +98,9 @@ const checkIn = async (req: Request, res: Response) => {
           street,
           zipCode: zipcode,
         },
-        countryId: countryId || null,
-        stateId: stateId || null,
-        cityId: cityId || null,
+        countryId: findCountry ? findCountry?._id : null,
+        stateId: findState ? findState?._id : null,
+        cityId: findCity ? findCity?._id : null,
         location: coordinates
           ? {
             type: "Point",
@@ -150,9 +153,6 @@ const checkOut = async (req: Request, res: Response) => {
       country,
       street,
       zipcode,
-      countryId,
-      stateId,
-      cityId,
       coordinates,
     } = req.body;
     const userId = req.user._id.toString();
@@ -186,6 +186,10 @@ const checkOut = async (req: Request, res: Response) => {
       checkOutTime.setDate(checkOutTime.getDate() + 1);
     }
 
+    const findCountry:countryModelDoc = await Country.findOne({ name: { $regex: new RegExp(`^${country}$`, 'i') } });
+    const findState:stateModelDoc = await State.findOne({ countryId: findCountry?._id, name: { $regex: new RegExp(`^${state}$`, 'i') } });
+    const findCity:cityModelDoc = await City.findOne({ stateId: findState?._id, name: { $regex: new RegExp(`^${city}$`, 'i') } });
+
     // Update attendance record with UTC check-out time
     attendance.checkOut = checkOutTime;
     attendance.ipAddress = ipAddress || attendance.ipAddress;
@@ -199,9 +203,9 @@ const checkOut = async (req: Request, res: Response) => {
         street,
         zipCode: zipcode,
       },
-      countryId: countryId || null,
-      stateId: stateId || null,
-      cityId: cityId || null,
+      countryId: findCountry ? findCountry._id : null,
+      stateId: findState ? findState._id : null,
+      cityId: findCity ? findCity._id : null,
       location: coordinates
         ? {
           type: "Point",
@@ -343,7 +347,7 @@ const manualAttendance = async (req: Request, res: Response) => {
         const [hours, minutes] = time.split(":").map(Number);
         // Convert local time to UTC for comparison
         const localTime = moment().set({ hours, minutes }).utc();
-        
+
         const isNextDay =
           localTime.hour() < checkInMoment.hour() ||
           (localTime.hour() === checkInMoment.hour() && localTime.minute() < checkInMoment.minute());
