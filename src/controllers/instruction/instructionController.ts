@@ -36,20 +36,20 @@ export const getInstructions = async (req: Request, res: Response) => {
     const search = (req.query.search as string)?.trim() || "";
     const siteId = req.query.siteId as string;
     const skip = page && limit ? (page - 1) * limit : 0;
-    const query: Record<string, any> = { isDeleted: 0 };
+    const matchStage: Record<string, any> = { isDeleted: 0 };
     if ([UserType.SITES].includes(req.user.userType)) {
-      query.site = userId;
+      matchStage.site = userId;
     } else {
-      query.company = userId;
+      matchStage.company = userId;
     }
 
-    if (siteId) {
-      query.site = siteId;
+    if (siteId && Types.ObjectId.isValid(siteId)) {
+      matchStage.site = new Types.ObjectId(siteId);
     }
 
     // Create aggregation pipeline
-    const pipeline: PipelineStage[] = [
-      { $match: query },
+    const pipeline: any[] = [
+      { $match: matchStage },
       {
         $lookup: {
           from: 'users',
@@ -58,7 +58,7 @@ export const getInstructions = async (req: Request, res: Response) => {
           as: 'siteData'
         }
       },
-      { $unwind: '$siteData' }
+      { $unwind:{path: '$siteData', preserveNullAndEmptyArrays: true} },
     ];
 
     // Add search condition if search term exists
@@ -74,60 +74,33 @@ export const getInstructions = async (req: Request, res: Response) => {
     }
 
     // Add pagination
-    pipeline.push(
-      { $skip: skip },
-      { $limit: limit || 0 },
-      {
-        $project: {
-          _id: 1,
-          title: 1,
-          description: 1,
-          company: 1,
-          site: {
-            _id: '$siteData._id',
-            name: '$siteData.name',
-            email: '$siteData.email',
-            mobile: '$siteData.mobile',
-            address: '$siteData.address',
-            location: '$siteData.location'
+    pipeline.push({
+      $facet: {
+        data: [
+          { $sort: { createdAt: -1 } },
+          ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+          {
+            $project: {
+              _id: 1,
+              title: 1,
+              description: 1,
+              company: 1,
+              "site._id": "$siteData._id",
+              "site.name": "$siteData.name",
+              "site.email": "$siteData.email",
+              "site.mobile": "$siteData.mobile",
+              "site.address": "$siteData.address",
+              "site.location": "$siteData.location"
+            }
           }
-        }
+        ],
+        totalCount: [{ $count: "count" }]
       }
-    );
+    });
 
-    // Get total count with search condition
-    const countPipeline: PipelineStage[] = [
-      { $match: query },
-      {
-        $lookup: {
-          from: 'users',
-          localField: 'site',
-          foreignField: '_id',
-          as: 'siteData'
-        }
-      },
-      { $unwind: '$siteData' }
-    ];
-
-    if (search) {
-      countPipeline.push({
-        $match: {
-          $or: [
-            { title: { $regex: search, $options: 'i' } },
-            { 'siteData.name': { $regex: search, $options: 'i' } }
-          ]
-        }
-      });
-    }
-
-    countPipeline.push({ $count: 'total' });
-
-    const [instructions, totalCount] = await Promise.all([
-      Instruction.aggregate(pipeline),
-      Instruction.aggregate(countPipeline)
-    ]);
-
-    const total = totalCount[0]?.total || 0;
+    const result = await Instruction.aggregate(pipeline);
+    const instructions = result[0]?.data || [];
+    const total = result[0]?.totalCount[0]?.count || 0;
     const meta = { total, page: page || 1, limit: limit || total };
 
     return await preparePaginationResponse(StatusCodes.OK, req, res, instructions, meta);
