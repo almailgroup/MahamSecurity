@@ -335,12 +335,14 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       </Card>
       <Card className="col-span-3 relative border-solid">
         <div className='absolute -rotate-45 top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20'>
-          {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' />} 
+          {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={500} width={500} className='h-32' onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}/>} 
         </div>
         <div className="flex flex-col w-full">
           {!paySlipData?.isSalaryGiven ?
             <div className="relative">
-              <PayslipSkeleton />
+              <PayslipSkeleton paySlipData={paySlipData} />
             </div>
             :
             <CardContent className="">
@@ -364,7 +366,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                           </>
                         ) : "N/A"}
                       </div>
-                      {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' />} 
+                      {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}/>} 
                     </div>
                     <p className="mt-4 mb-1 font-semibold text-base text-foreground">{paySlipData?.guard?.name}</p>
                     <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
