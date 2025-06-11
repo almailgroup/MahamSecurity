@@ -1448,7 +1448,6 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     result.salaryMonth = moment({ month: month - 1 }).format("MMMM").toUpperCase();
     result.salaryYear = year;
     result.salaryStatus = null;
-    result.bonus = 0;
     result.notes = "";
     result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0))
