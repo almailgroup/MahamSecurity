@@ -123,7 +123,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
             logo: companySettingData?.logo ?? "",
             zipcode: companySettingData?.address?.zipCode ?? ""
         },
-        validateOnBlur: false,
+        // validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             if (uploadedImage !== "") {

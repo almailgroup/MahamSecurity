@@ -500,8 +500,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <div className="flex items-start flex-col">
                                                 <label className="text-sm text-gray-500 mb-1">From</label>
                                                 <SingleDatePicker
-                                                    date={moment(fromDate).format("DD-MM-YYYY")}
-                                                    // date={fromDate}
+                                                    date={fromDate ? moment(fromDate).format("DD-MM-YYYY") : ""}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     minDate={moment().startOf("day").toDate()}
@@ -514,11 +513,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <div className="flex items-end flex-col">
                                                 <label className="text-sm text-gray-500 mb-1">To</label>
                                                 <SingleDatePicker
-                                                    date={moment(toDate).format("DD-MM-YYYY")}
-                                                    // date={toDate}
+                                                    date={toDate ? moment(toDate).format("DD-MM-YYYY") : ""}
                                                     onDateChange={handleToDateChange}
                                                     placeholder={t("leave.select_date")}
-                                                    // minDate={fromDate}
                                                     minDate={fromDate ? moment(fromDate, "DD-MM-YYYY").toDate() : moment().startOf("day").toDate()}
                                                 />
                                                 <ErrorMessage name="toDate" component="p" className="text-red-600 text-sm mt-1" />
