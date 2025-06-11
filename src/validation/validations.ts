@@ -948,8 +948,8 @@ export const shiftingEditValidationSchema = (t: any) =>
       .optional()
   });
 
-export const changeCompanySettingValidationSchema = (t: any) => {
-  return z.object({
+export const changeCompanySettingValidationSchema = (t: any) =>
+  z.object({
     companyName: z
       .string()
       .trim()
@@ -982,7 +982,7 @@ export const changeCompanySettingValidationSchema = (t: any) => {
         message: t("company_setting.zipcode_required"),
       }),
   });
-};
+
 
 
 
@@ -1396,7 +1396,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
       }).optional(),
 
 
-      accountHolderName: z
+    accountHolderName: z
       .string({
         required_error: t("payroll.account_holder_name_required"),
       })
@@ -1410,7 +1410,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
         message: t("payroll.account_holder_name_required"),
       })
       .optional(),
-    
+
 
     bankName: z.string({
       required_error: t("payroll.bank_name_required"),
