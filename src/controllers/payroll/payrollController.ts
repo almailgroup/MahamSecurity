@@ -709,7 +709,21 @@ const getMonthlyAttendanceSummaryData = async (
                 ],
               },
               // total holidays calculation
-              totalHolidays: { $size: "$holidays" },
+              // totalHolidays: { $size: "$holidays" },
+              totalHolidays: {
+                $size: {
+                  $filter: {
+                    input: "$dailyAttendances",
+                    as: "attendance",
+                    cond: {
+                      $and: [
+                        { $eq: ["$$attendance.autoAttendanceStatus", 4] },
+                        { $eq: ["$$attendance.isDeleted", 0] },
+                      ],
+                    },
+                  },
+                },
+              },
               // total gross minutes calculation
               totalGrossMinutes: {
                 $sum: "$dailyAttendances.grossMinutes",
@@ -1070,9 +1084,6 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
 
       result.payrollSummary.taxAmount = taxAmount;
       result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-    } else {
-      result.payrollSummary.taxAmount = 0;
-      result.payrollSummary.netSalary = result.payrollSummary?.finalPay || 0;
     }
 
     // Add salary status flag
@@ -1163,6 +1174,7 @@ const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails:
       overTimeAmount: salary.overtimeAmount,
       unpaidLeaveCut: salary.leaveDeductions,
       taxAmount: salary.taxAmount,
+      finalPay: salary.finalSalary,
       netSalary: salary.finalSalary,
     },
     isSalaryGiven: true,
@@ -1426,9 +1438,6 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
 
       result.payrollSummary.taxAmount = taxAmount;
       result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-    } else {
-      result.payrollSummary.taxAmount = 0;
-      result.payrollSummary.netSalary = result.payrollSummary?.finalPay || 0;
     }
 
     // Add salary status flag

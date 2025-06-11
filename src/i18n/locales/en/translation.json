@@ -483,7 +483,19 @@
     "roleId_invalid": "Role Id must be a valid string.",
 
     "permissionIds_invalid": "Each permission ID must be a valid MongoDB ObjectID.",
-    "permissionIds_required": "Permission id is required"
+    "permissionIds_required": "Permission id is required",
+
+    "month_required" : "Month is required",
+    "month_must_be_number" : "Month must be a number",
+    "month_must_be_positive" : "Month must be a positive number",
+    "month_must_be_less_than_12" : "Month must be less than 12",
+    "year_required" : "Year is required",
+    "year_must_be_number" : "Year must be a number",
+    "year_must_be_positive" : "Year must be a positive number",
+
+    "overtime_minutes_required" : "Overtime minutes is required",
+    "overtime_minutes_must_be_number" : "Overtime minutes must be a number",
+    "overtime_minutes_must_be_positive" : "Overtime minutes must be a positive number"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
