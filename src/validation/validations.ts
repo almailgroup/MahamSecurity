@@ -948,8 +948,8 @@ export const shiftingEditValidationSchema = (t: any) =>
       .optional()
   });
 
-export const changeCompanySettingValidationSchema = (t: any) => {
-  return z.object({
+export const changeCompanySettingValidationSchema = (t: any) =>
+  z.object({
     companyName: z
       .string()
       .trim()
@@ -982,7 +982,7 @@ export const changeCompanySettingValidationSchema = (t: any) => {
         message: t("company_setting.zipcode_required"),
       }),
   });
-};
+
 
 
 
