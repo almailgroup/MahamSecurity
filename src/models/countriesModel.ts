@@ -1,7 +1,8 @@
-import { model, Schema } from "mongoose";
+import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
-interface countryModelDoc {
+export interface countryModelDoc {
+  _id?: mongoose.ObjectId;
   code: string;
   name: string;
   phoneCode: number;

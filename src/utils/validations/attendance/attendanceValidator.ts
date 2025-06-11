@@ -51,9 +51,9 @@ const checkInValidator = (req: Request) =>
         message: req.t("validation.zipcode_format"),
       })
       .optional(),
-    countryId: objectIdValidator(req, "countryId", true).optional(),
-    stateId: objectIdValidator(req, "stateId", true).optional(),
-    cityId: objectIdValidator(req, "cityId", true).optional(),
+    // countryId: objectIdValidator(req, "countryId", true).optional(),
+    // stateId: objectIdValidator(req, "stateId", true).optional(),
+    // cityId: objectIdValidator(req, "cityId", true).optional(),
     coordinates: z
       .array(z.number(), {
         invalid_type_error: req.t("validation.coordinates_array_invalid"),
@@ -111,9 +111,9 @@ const checkOutValidator = (req: Request) =>
         message: req.t("validation.zipcode_format"),
       })
       .optional(),
-    countryId: objectIdValidator(req, "countryId", true).optional(),
-    stateId: objectIdValidator(req, "stateId", true).optional(),
-    cityId: objectIdValidator(req, "cityId", true).optional(),
+    // countryId: objectIdValidator(req, "countryId", true).optional(),
+    // stateId: objectIdValidator(req, "stateId", true).optional(),
+    // cityId: objectIdValidator(req, "cityId", true).optional(),
     coordinates: z
       .array(z.number(), {
         invalid_type_error: req.t("validation.coordinates_array_invalid"),
