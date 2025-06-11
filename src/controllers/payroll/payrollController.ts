@@ -1456,9 +1456,10 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const template = fs.readFileSync(filePath, "utf-8");
     const html = ejs.render(template, result);
     const browser = await puppeteer.launch({
-      // ignoreDefaultArgs: ['--disable-extensions'],
-      executablePath: '/usr/bin/chromium-browser',
-      args: ["--no-sandbox"]
+      headless: true, 
+      ignoreDefaultArgs: ['--disable-extensions'],
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      // executablePath: '/usr/bin/chromium-browser',
     });
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle0" });
@@ -1467,8 +1468,9 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
 
     const newBuffer = Buffer.from(pdfBuffer);
 
-    if (newBuffer && (newBuffer instanceof Buffer || typeof newBuffer === "string")) {
-      res.setHeader("Content-Disposition", `attachment; filename="invoice.pdf"`);
+    if (newBuffer && newBuffer instanceof Buffer) {
+      const filename = `payslip-${result.guard?.guardDetails?.guardNumber || 'N/A'}-${new Date().getMonth() + 1}-${new Date().getFullYear()}.pdf`;
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
       res.setHeader("Content-Type", "application/pdf");
       return res.send(newBuffer);
     } else {
