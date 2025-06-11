@@ -16,6 +16,7 @@ import redisClient from "../../utils/helper/redisHelper";
 import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
+import { Salary } from "../../models/salaryModel";
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -54,19 +55,17 @@ async function getProfile(req: Request, res: Response) {
                 const company = await Company.findOne({ company: _id})
                     .select('-isDeleted -__v -updatedAt')
                     .lean();
-                if (company) {
-                    userData.companyDetails = company;
-                }
+                if (company) userData.companyDetails = company;
                 break;
 
             case UserType.GUARD:
                 const guard = await Guard.findOne({ user: _id })
                     .select('-isDeleted -__v -updatedAt')
                     .lean();
-                    
-                if (guard) {
-                    userData.guardDetails = guard;
-                }
+                
+                const lastSalary = await Salary.findOne({guard: _id},"month year").sort({createdAt: -1}).lean();
+                if(lastSalary) userData.lastSalary = lastSalary;
+                if (guard) userData.guardDetails = guard;
                 break;
         }
 
