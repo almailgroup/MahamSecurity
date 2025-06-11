@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBackdrop, DialogTitle } from '@headlessui/react';
 import { X } from 'lucide-react';
@@ -49,6 +49,8 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
       // Fix: Create a copy of values and handle empty strings for dates
       const submitValues = {
         ...values,
+        bonus: values.bonus || 0,
+        overtimeMinutes: values.overtimeMinutes || 0,
       };
 
       onSubmit(submitValues)
@@ -96,6 +98,13 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
       }
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      formik.resetForm();
+    }
+  }, [isOpen])
+
   return (
     <Dialog open={isOpen} onClose={onClose} className="fixed z-50 inset-0 overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen">
@@ -116,14 +125,6 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label>Overtime Minutes</label>
-                    {/* <input
-                      type="number"
-                      name="overtimeMinutes"
-                      value={values.overtimeMinutes}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                      min={0}
-                    /> */}
                     <Input
                       id="overtimeMinutes"
                       type="number"
@@ -140,14 +141,6 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                   </div>
                   <div>
                     <label>Bonus</label>
-                    {/* <input
-                      type="number"
-                      name="bonus"
-                      value={values.bonus}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                      min={0}
-                    /> */}
                     <Input
                       id="bonus"
                       type="number"
@@ -165,67 +158,25 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                   </div>
                   <div>
                     <label>Account Number</label>
-                    {/* <input
-                      name="accountNumber"
-                      value={values.accountNumber}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    /> */}
                     <Input id="accountNumber" type="text" placeholder={"Account Number"} {...getFieldProps("accountNumber")} />
                     <ErrorMessage name="accountNumber" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Account Holder Name</label>
-                    {/* <input
-                      name="accountHolderName"
-                      value={values.accountHolderName}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    /> */}
                     <Input id="accountHolderName" type="text" placeholder={"Account Holder Name"} {...getFieldProps("accountHolderName")} />
                     <ErrorMessage name="accountHolderName" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Bank Name</label>
-                    {/* <input
-                      name="bankName"
-                      value={values.bankName}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    /> */}
                     <Input id="bankName" type="text" placeholder={"Bank Name"} {...getFieldProps("bankName")} />
                     <ErrorMessage name="bankName" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
                     <label>Swift Code</label>
-                    {/* <input
-                      name="swiftCode"
-                      value={values.swiftCode}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    /> */}
                     <Input id="swiftCode" type="text" placeholder={"Swift Code"} {...getFieldProps("swiftCode")} />
                     <ErrorMessage name="swiftCode" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
-                  {/* <div>
-                  <label>Transaction ID</label>
-                  <input
-                    name="transactionId"
-                    value={values.transactionId}
-                    onChange={handleChange}
-                    className="w-full border rounded p-2"
-                  />
-                </div> */}
                 </div>
-                {/* <div className="mt-4">
-                <label>Notes</label>
-                <textarea
-                  name="notes"
-                  value={values.notes}
-                  onChange={handleChange}
-                  className="w-full border rounded p-2"
-                />
-              </div> */}
               </div>
               {/* Summary Section */}
               <div className="mb-2">
