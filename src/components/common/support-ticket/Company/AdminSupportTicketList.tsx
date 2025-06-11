@@ -33,7 +33,7 @@ const AdminSupportTicket = ({ t }: { t: (key: string) => string }) => {
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
-                userType: "3" // for company tickets
+                userType: "3,4" // for company and supervisor tickets
             })
             if (response?.status == 2) {
                 handleApiError(response)
