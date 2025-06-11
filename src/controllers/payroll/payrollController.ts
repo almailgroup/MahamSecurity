@@ -594,78 +594,90 @@ const getMonthlyAttendanceSummaryData = async (
             in: {
               // total working days calculation
               totalWorkingDays: {
-                $let: {
-                  vars: {
-                    daysInMonth: {
-                      $dayOfMonth: new Date(endDate),
-                    },
-                    workingDays: {
-                      $reduce: {
-                        input: {
-                          $range: [0, { $dayOfMonth: new Date(endDate) }],
-                        },
-                        initialValue: 0,
-                        in: {
-                          $add: [
-                            "$$value",
-                            {
-                              $cond: {
-                                if: {
-                                  $and: [
-                                    {
-                                      $in: [
-                                        {
-                                          $subtract: [
-                                            {
-                                              $dayOfWeek: {
-                                                $dateAdd: {
-                                                  startDate: new Date(
-                                                    startDate
-                                                  ),
-                                                  unit: "day",
-                                                  amount: "$$this",
-                                                },
-                                              },
-                                            },
-                                            1,
-                                          ],
-                                        },
-                                        "$availabilitySettings.days",
-                                      ],
-                                    },
-                                    {
-                                      $not: {
-                                        $in: [
-                                          {
-                                            $dateAdd: {
-                                              startDate: new Date(endDate),
-                                              unit: "day",
-                                              amount: "$$this",
-                                            },
-                                          },
-                                          {
-                                            $map: {
-                                              input: "$holidays",
-                                              as: "holiday",
-                                              in: "$$holiday.date",
-                                            },
-                                          },
-                                        ],
-                                      },
-                                    },
-                                  ],
-                                },
-                                then: 1,
-                                else: 0,
-                              },
-                            },
-                          ],
-                        },
-                      },
+                $size: {
+                  $filter: {
+                    input: "$dailyAttendances",
+                    as: "attendance",
+                    cond: {
+                      $and: [
+                        { $ne: ["$$attendance.autoAttendanceStatus", 5] }, // Present days
+                        { $eq: ["$$attendance.isDeleted", 0] },
+                      ],
                     },
                   },
-                  in: "$$workingDays",
                 },
+                // $let: {
+                //   vars: {
+                //     daysInMonth: {
+                //       $dayOfMonth: new Date(endDate),
+                //     },
+                //     workingDays: {
+                //       $reduce: {
+                //         input: {
+                //           $range: [0, { $dayOfMonth: new Date(endDate) }],
+                //         },
+                //         initialValue: 0,
+                //         in: {
+                //           $add: [
+                //             "$$value",
+                //             {
+                //               $cond: {
+                //                 if: {
+                //                   $and: [
+                //                     {
+                //                       $in: [
+                //                         {
+                //                           $subtract: [
+                //                             {
+                //                               $dayOfWeek: {
+                //                                 $dateAdd: {
+                //                                   startDate: new Date(
+                //                                     startDate
+                //                                   ),
+                //                                   unit: "day",
+                //                                   amount: "$$this",
+                //                                 },
+                //                               },
+                //                             },
+                //                             1,
+                //                           ],
+                //                         },
+                //                         "$availabilitySettings.days",
+                //                       ],
+                //                     },
+                //                     {
+                //                       $not: {
+                //                         $in: [
+                //                           {
+                //                             $dateAdd: {
+                //                               startDate: new Date(endDate),
+                //                               unit: "day",
+                //                               amount: "$$this",
+                //                             },
+                //                           },
+                //                           {
+                //                             $map: {
+                //                               input: "$holidays",
+                //                               as: "holiday",
+                //                               in: "$$holiday.date",
+                //                             },
+                //                           },
+                //                         ],
+                //                       },
+                //                     },
+                //                   ],
+                //                 },
+                //                 then: 1,
+                //                 else: 0,
+                //               },
+                //             },
+                //           ],
+                //         },
+                //       },
+                //     },
+                //   },
+                //   in: "$$workingDays",
+                // },
               },
               // total present days calculation
               totalPresentDays: {
@@ -1387,7 +1399,6 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
     const guardId = req.query.guardId as string;
-    let result;
     const salary = await Salary.findOne({
       guard: guardId,
       company: companyId,
@@ -1396,24 +1407,19 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       isDeleted: 0,
     });
 
-    if (salary) {
-      // Fetch guard details
-      const [guardDetails, guardModelDetails, company, companyDetails] = await Promise.all([
-        findUserByCompany(guardId, companyId, UserType.GUARD),
-        Guard.findOne({ user: guardId }).populate('guardType', 'title'),
-        User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
-        Company.findOne({ company: companyId, isDeleted: 0 }),
-      ]);
-
-      result = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails);
+    if(!salary){
+      return throwError("salary.Salary_not_found", StatusCodes.NOT_FOUND);
     }
 
-    result = await getMonthlyAttendanceSummaryData(
-      companyId,
-      guardId,
-      month,
-      year
-    );
+    // Fetch guard details
+    const [guardDetails, guardModelDetails, company, companyDetails] = await Promise.all([
+      findUserByCompany(guardId, companyId, UserType.GUARD),
+      Guard.findOne({ user: guardId }).populate('guardType', 'title'),
+      User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
+      Company.findOne({ company: companyId, isDeleted: 0 }),
+    ]);
+
+    const result = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails) as any;
 
     // Calculate taxes for each guard's salary
     if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
