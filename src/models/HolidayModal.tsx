@@ -57,6 +57,13 @@ const HolidayModal: FC<HolidayModalProps> = ({
         setLeaveTitle("");
     }
 
+    const handleTitleChange = (e) => {
+    const value = e.target.value;
+    // ✅ Remove special characters using regex (allows letters, numbers, spaces)
+    const sanitizedValue = value.replace(/[^a-zA-Z0-9 ]/g, "");
+    setLeaveTitle(sanitizedValue);
+  };
+
     return (
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="sm:max-w-md">
@@ -77,7 +84,8 @@ const HolidayModal: FC<HolidayModalProps> = ({
                         <Input
                             id="leave-title"
                             value={leaveTitle}
-                            onChange={(e) => setLeaveTitle(e.target.value)}
+                            // onChange={(e) => setLeaveTitle(e.target.value)}
+                            onChange={handleTitleChange}
                             placeholder={t("holiday.holiday_title")}
                             className="mt-1 h-11 rounded-lg border-gray-300"
                         />
