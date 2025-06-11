@@ -800,19 +800,16 @@ export const siteValidationSchema = (t: any) =>
     //     message: t("site.password_required"),
     //   }),
     password: z.preprocess(
-     (val) => (val === "" ? undefined : val),
+      (val) => (val === "" ? undefined : val),
       z.string({
         required_error: t("site.password_required"),
       })
         .trim()
-      // .string({
-      //   required_error: t("site.password_required"),
-      // })
-      .min(8, { message: t("site.password_min") }) 
-      .max(20, { message: t("site.password_max") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
-        message: t("site.password_format"),
-      }),
+        .min(8, { message: t("site.password_min") })
+        .max(20, { message: t("site.password_max") })
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
+          message: t("site.password_format"),
+        }),
     ),
 
 
@@ -918,7 +915,12 @@ export const shiftingAddValidationSchema = (t: any) =>
       .trim()
       .max(500, { message: t("shifting.description_max") })
       .optional()
-  });
+  })
+    .refine((data) => data.startTime !== data.endTime, {
+      message: t("shifting.start_end_time_not_same"),
+      path: ["endTime"],
+    })
+// });
 
 export const shiftingEditValidationSchema = (t: any) =>
   z.object({

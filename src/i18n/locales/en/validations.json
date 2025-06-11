@@ -76,6 +76,7 @@
     "shift_name_no_special_chars":"Only letters, numbers and spaces are allowed",
     "start_time_required": "Start time is required",
     "end_time_required": "End time is required",
+    "start_end_time_not_same":"Start time and end time cannot be same.",
     "description_min": "Description must be at least 5 characters",
     "description_max": "Description cannot exceed 500 characters"
   },
