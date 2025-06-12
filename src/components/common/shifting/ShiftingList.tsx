@@ -17,6 +17,7 @@ import ShiftingModal from "@/modals/ShiftingModal"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import { authStore } from "@/context/AuthProvider"
+import { UserType } from "@/actions/clientCommon"
 
 interface Shift {
     _id: string;
@@ -213,7 +214,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
             cell: ({ row }) => {
                 const data: any = row.original;
                 // If userType is 8, make status non-clickable
-                if (adminData?.userType === 8) {
+                if (adminData?.userType === UserType.SITES) {
                     return (
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
                             {data?.isActive === 1 ? "Active" : "Inactive"}
@@ -268,7 +269,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
 
     // Conditionally include actions column based on userType
     const columns: ColumnDef<Shift>[] = useMemo(() => {
-        if (adminData?.userType === 8) {
+        if (adminData?.userType === UserType.SITES) {
             return baseColumns;
         }
         return [...baseColumns, actionsColumn];
@@ -313,7 +314,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                     </Select>
                 }
                 headerActions={
-                    adminData?.userType !== 8 ? (
+                    adminData?.userType !== UserType.SITES ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("shifting.add_shift")}

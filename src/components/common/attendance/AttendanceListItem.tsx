@@ -11,6 +11,8 @@ import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
 import Swal from "sweetalert2"
 import { deleteAttendance } from "@/actions/attendanceAction"
 import { useQueryClient } from "react-query"
+import { UserType } from "@/actions/clientCommon"
+import { authStore } from "@/context/AuthProvider"
 
 
 export interface AttendanceData {
@@ -97,6 +99,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
   const queryClient = useQueryClient();
+  const { adminData } = authStore();
 
   useEffect(() => {
     if (!isPopupOpen) return
@@ -350,7 +353,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                 <p className="text-sm text-gray-700 font-semibold">{attendanceData?.site?.name}</p>
                 <p className="text-sm text-gray-500">{attendanceData?.guard?.name}</p>
               </div>
-              {attendanceData?.schedule &&
+              {attendanceData?.schedule && adminData?.userType !== UserType.SITES &&
                 <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCreateAttendanceData(attendanceData)}>
                   <Plus size={16} />
                 </Button>
@@ -367,9 +370,11 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       <span className="flex items-center gap-1">
                         <ArrowDownLeft className="text-green-400 h-4 w-4" />
                         <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
-                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
-                          <Edit size={16} />
-                        </Button>
+                        {adminData?.userType !== UserType.SITES && (
+                          <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
+                            <Edit size={16} />
+                          </Button>
+                        )}
                       </span>
 
                       <span className="flex items-center gap-1">
@@ -385,19 +390,24 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                             </span>
                           </>
                         )}
-                        <Button
-                          size="icon-sm"
-                          variant="lightPrimary"
-                          onClick={() => handleCheckOutEditData(attendance, attendanceData)}
-                        >
-                          <Edit size={16} />
-                        </Button>
+
+                        {adminData?.userType !== UserType.SITES && (
+                          <Button
+                            size="icon-sm"
+                            variant="lightPrimary"
+                            onClick={() => handleCheckOutEditData(attendance, attendanceData)}
+                          >
+                            <Edit size={16} />
+                          </Button>
+                        )}
                       </span>
                     </div>
                     <div>
-                      <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
-                        <Trash2 size={20} />
-                      </Button>
+                      {adminData?.userType !== UserType.SITES && (
+                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
+                          <Trash2 size={20} />
+                        </Button>
+                      )}
                     </div>
 
                   </li>
