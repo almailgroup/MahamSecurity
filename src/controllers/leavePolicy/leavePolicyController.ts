@@ -49,7 +49,7 @@ export const getLeavePolicy = async (req: Request, res: Response) => {
         }).select("-user -_id -leaveType -createdAt -updatedAt -__v");
 
         if (!leavePolicy) {
-            return throwError("leavePolicy.Leave_policy_not_found", StatusCodes.NOT_FOUND);
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_retrieved", {});
         }
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "leavePolicy.Leave_policy_retrieved", leavePolicy);
