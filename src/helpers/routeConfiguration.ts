@@ -84,12 +84,12 @@ export const routeArray = [
     {
         routeName: "/leave",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/leave/details",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/payroll/list",
