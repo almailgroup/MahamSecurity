@@ -780,8 +780,14 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     if (startDate && endDate) {
       const startDateUTC = moment(startDate as string).startOf('day').utc().toDate();
       const endDateUTC = moment(endDate as string).endOf('day').utc().toDate();
-      query.startDate = { $lte: endDateUTC };
-      query.endDate = { $gte: startDateUTC };
+      query.leaveDate = {
+        $elemMatch: {
+          date: {
+            $gte: startDateUTC,
+            $lte: endDateUTC
+          }
+        }
+      };
     }
 
     const pipeline: any[] = [
@@ -828,40 +834,66 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
         }
       },
       { $unwind: { path: '$approvedBy', preserveNullAndEmptyArrays: true } },
-      { $sort: { createdAt: -1 } },
-      // Filter leaves that overlap with scheduling periods
+      // Join with scheduling and filter by site and guard
+      {
+        $lookup: {
+          from: "schedulings",
+          let: { guardId: "$userId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$isDeleted", 0] },
+                    { $eq: ["$siteId", siteId] },
+                    { $eq: ["$guardId", "$$guardId"] }
+                  ]
+                }
+              }
+            },
+            {
+              $project: {
+                fromDate: 1,
+                toDate: 1
+              }
+            }
+          ],
+          as: "schedules"
+        }
+      },
+      // Filter leaves with any leaveDate inside scheduling range
       {
         $match: {
           $expr: {
-            $let: {
-              vars: {
-                guardSchedules: {
-                  $ifNull: [
-                    { $arrayElemAt: [Object.values(schedulingMap), { $indexOfArray: [Object.keys(schedulingMap), { $toString: "$userId" }] }] },
-                    []
-                  ]
-                }
-              },
-              in: {
-                $gt: [
-                  {
-                    $size: {
-                      $filter: {
-                        input: "$$guardSchedules",
-                        as: "schedule",
-                        cond: {
-                          $and: [
-                            { $lte: ["$startDate", "$$schedule.toDate"] },
-                            { $gte: ["$endDate", "$$schedule.fromDate"] }
-                          ]
+            $gt: [
+              {
+                $size: {
+                  $filter: {
+                    input: {
+                      $map: {
+                        input: "$leaveDate",
+                        as: "ld",
+                        in: {
+                          $filter: {
+                            input: "$schedules",
+                            as: "sch",
+                            cond: {
+                              $and: [
+                                { $lte: ["$$ld.date", "$$sch.toDate"] },
+                                { $gte: ["$$ld.date", "$$sch.fromDate"] }
+                              ]
+                            }
+                          }
                         }
                       }
-                    }
-                  },
-                  0
-                ]
-              }
-            }
+                    },
+                    as: "matchedDates",
+                    cond: { $gt: [{ $size: "$$matchedDates" }, 0] }
+                  }
+                }
+              },
+              0
+            ]
           }
         }
       },
@@ -873,6 +905,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           ]
         } : {}
       },
+      { $sort: { createdAt: -1 } },
       {
         $facet: {
           metadata: [

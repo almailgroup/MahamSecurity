@@ -62,7 +62,7 @@ export const generateUniqueNumber = async (
   const guard = await User.findOne({companyId: companyId,userType: UserType.GUARD}).sort({createdAt: -1});
 
   // Find the last guard of this company
-  const lastEntry = await Guard.findOne({user: guard._id})
+  const lastEntry = await Guard.findOne({user: guard?._id})
     .sort({ createdAt: -1 })
     .lean();
     
