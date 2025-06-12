@@ -63,7 +63,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         .refine(
             (data) => {
                 if (data.startDate && data.endDate) {
-                    return data.endDate > data.startDate;
+                    return data.endDate >= data.startDate;
                 }
                 return true;
             },
