@@ -10,6 +10,7 @@ import "swiper/css/pagination";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { X } from "lucide-react";
+import IconPdf from "../icons/IconPdf";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -23,10 +24,12 @@ export interface CommonModalTypeProps {
 // Helpers to detect file type
 const isImage = (filePath: string) => /\.(jpg|jpeg|png|gif|webp)$/i.test(filePath);
 const isVideo = (filePath: string) => /\.(mp4|webm|ogg)$/i.test(filePath);
+const isPdf = (filePath: string) => /\.(pdf)$/i.test(filePath);
 
 const getFileTypeClass = (filePath: string) => {
   if (isImage(filePath)) return "msg-image";
   if (isVideo(filePath)) return "msg-video";
+  if (isPdf(filePath)) return "msg-pdf";
   return "msg-file max-w-[200px] size-[200px] p-6";
 };
 
@@ -45,6 +48,10 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
 
   const updateIndex = (swiper: any) => {
     setActiveIndex(swiper.realIndex);
+  };
+
+  const handleIconClick = (pdf: any) => {
+    window.open(pdf, "_blank");
   };
 
   return (
@@ -92,8 +99,17 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
                       />
                     )}
 
+                    {isPdf(media) && (
+                      <div className="object-contain max-w-full rounded max-h-[90vh]"
+                        onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
+                      >
+                        <IconPdf className="w-[90%]" />
+                      </div>
+
+                    )}
+
                     {isVideo(media) && (
-                      <video controls autoPlay className="max-w-full rounded max-h-[90vh]">
+                      <video controls className="max-w-full rounded max-h-[90vh]">
                         <source src={`${BASE_PATH}/${media}`} />
                         Your browser does not support the video tag.
                       </video>
