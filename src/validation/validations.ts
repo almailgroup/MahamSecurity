@@ -910,11 +910,11 @@ export const shiftingAddValidationSchema = (t: any) =>
     endTime: z
       .string()
       .nonempty({ message: t("shifting.end_time_required") }),
-    description: z
-      .string()
-      .trim()
-      .max(500, { message: t("shifting.description_max") })
-      .optional()
+    // description: z
+    //   .string()
+    //   .trim()
+    //   .max(500, { message: t("shifting.description_max") })
+    //   .optional()
   })
     .refine((data) => data.startTime !== data.endTime, {
       message: t("shifting.start_end_time_not_same"),
@@ -941,11 +941,11 @@ export const shiftingEditValidationSchema = (t: any) =>
     endTime: z
       .string()
       .nonempty({ message: t("shifting.end_time_required") }),
-    description: z
-      .string()
-      .trim()
-      .max(500, { message: t("shifting.description_max") })
-      .optional()
+    // description: z
+    //   .string()
+    //   .trim()
+    //   .max(500, { message: t("shifting.description_max") })
+    //   .optional()
   });
 
 export const changeCompanySettingValidationSchema = (t: any) =>
