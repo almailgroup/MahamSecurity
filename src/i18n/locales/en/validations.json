@@ -7,6 +7,7 @@
   "change_password": {
     "current_required": "Current password is required.",
     "new_min": "Password must be at least 8 characters long.",
+    "new_max": "Password must be at most 20 characters long",
     "new_format": "New password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters.",
     "confirm_required": "Confirm password is required.",
     "mismatch": "Passwords do not match.",
