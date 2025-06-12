@@ -26,6 +26,7 @@ const AUTH_API_URL = {
 
 const ADMIN_API_URL = {
   // uploadFile: path(BASE_URL, "/upload-file"),
+  dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
 
   // company Module
   companyList: path(BASE_URL, "/company/get-company"),
@@ -67,6 +68,9 @@ const ADMIN_API_URL = {
   updateSiteStatus: path(BASE_URL, "/site/site-status"),
   deleteSite: path(BASE_URL, "/site/delete-site"),
   getSiteDetails: path(BASE_URL, "/site/get-site"),
+
+  // Scheduled Task
+  getScheduledTask: path(BASE_URL, "/task/get-scheduled-task"),
 
   // country state and city list
   countriesList: path(BASE_URL, "/countries/list-countries"),
