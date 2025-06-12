@@ -1,19 +1,19 @@
 "use client"
 
 import { format, parse, isValid } from "date-fns"
-import { Calendar, X } from 'lucide-react'
+import { Calendar } from "lucide-react"
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { DayPicker } from "react-day-picker"
 import "react-day-picker/dist/style.css"
-import classNames from "react-day-picker/style.module.css";
+import classNames from "react-day-picker/style.module.css"
 import moment from "moment"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
 type SingleDatePickerProps = {
-    date: string | undefined  // Changed from Date | undefined to string | undefined
+    date: string | undefined // Changed from Date | undefined to string | undefined
     onDateChange: (date: Date | undefined) => void
     placeholder?: string
     disabled?: boolean
@@ -33,7 +33,7 @@ export function SingleDatePicker({
 }: SingleDatePickerProps) {
     const [inputValue, setInputValue] = useState("")
     const [isCalendarVisible, setIsCalendarVisible] = useState(false)
-    const [isEditingInput, setIsEditingInput] = useState(false)
+    const [isEditingInput, setIsEditingInput] = useState(isCalendarVisible)
     const [calendarMonth, setCalendarMonth] = useState<Date>()
     const calendarRef = useRef<any>(null)
     const inputRef = useRef<any>(null)
@@ -45,7 +45,7 @@ export function SingleDatePicker({
         if (date) {
             // Use the formatted string directly if it matches DD-MM-YYYY format
             if (moment(date, "DD-MM-YYYY", true).isValid()) {
-                setInputValue(date.replace(/-/g, '/')) // Convert DD-MM-YYYY to DD/MM/YYYY for display
+                setInputValue(date.replace(/-/g, "/")) // Convert DD-MM-YYYY to DD/MM/YYYY for display
             } else {
                 // Fallback: try to parse and format
                 const parsedDate = moment(date).toDate()
@@ -60,7 +60,11 @@ export function SingleDatePicker({
 
     // Set default calendar month based on available date range
     useEffect(() => {
-        if (minDate && maxDate) {
+        // Initial setup of calendar month
+        if (dateObject && isValid(dateObject)) {
+            // If there's a selected date, show that month
+            setCalendarMonth(dateObject)
+        } else if (minDate && maxDate) {
             // If current date is within range, use it; otherwise use minDate
             const today = new Date()
             if (today >= minDate && today <= maxDate) {
@@ -70,12 +74,10 @@ export function SingleDatePicker({
             }
         } else if (minDate) {
             setCalendarMonth(minDate)
-        } else if (dateObject) {
-            setCalendarMonth(dateObject)
         } else {
             setCalendarMonth(new Date())
         }
-    }, [minDate, maxDate, dateObject])
+    }, [minDate, maxDate, dateObject]) // Remove isCalendarVisible dependency
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
@@ -123,7 +125,13 @@ export function SingleDatePicker({
 
     const toggleCalendar = () => {
         if (!isEditingInput && !disabled) {
-            setIsCalendarVisible(!isCalendarVisible)
+            const newIsVisible = !isCalendarVisible
+            setIsCalendarVisible(newIsVisible)
+
+            // When opening the calendar, ensure it shows the selected date's month
+            if (newIsVisible && dateObject && isValid(dateObject)) {
+                setCalendarMonth(dateObject)
+            }
         }
     }
 
@@ -213,7 +221,6 @@ export function SingleDatePicker({
                             }}
                             // Use the calculated calendar month
                             defaultMonth={calendarMonth}
-                            month={calendarMonth}
                             onMonthChange={setCalendarMonth}
                             fromDate={minDate}
                             toDate={maxDate}

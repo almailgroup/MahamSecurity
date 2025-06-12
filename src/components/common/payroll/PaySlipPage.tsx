@@ -220,27 +220,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
 
-  const handleRelease = async (form: any) => {
-    setModalLoading(true);
-    try {
-      const response = await releaseSalary({
-        guardId: guardId,
-        month: getMonthNumber(selectedMonth),
-        year: selectedYear,
-        ...form,
-      });
-      setModalOpen(false);
-      queryClient.invalidateQueries(['monthlySummary']);
-      if (response?.status === 2) {
-        handleApiError(response);
-      } else {
-        toast.success('Salary released successfully');
-      }
-    } catch (e) {
-    } finally {
-      setModalLoading(false);
-    }
-  };
+
 
   if (isLoading) {
     return <Loading />;
@@ -261,7 +241,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
               'dark:border-muted'
             )}
           >
-            Year {selectedYear}
+            {t("salary.year")} {selectedYear}
             <ChevronDown className="h-4 w-4" />
           </ListboxButton>
           <ListboxOptions
@@ -286,7 +266,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         </Listbox>
         {
           !paySlipData?.isSalaryGiven ?
-            <Button onClick={() => setModalOpen(true)}>Create PaySlip</Button>
+            <Button onClick={() => setModalOpen(true)}>{t("salary.create_payslip")}</Button>
             :
             <Button
               className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
@@ -295,11 +275,11 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
             >
               {downloadFlag ?
                 <>
-                  Downloading...
+                  {t("general_module.downloading")}
                   <Loader className="h-4 w-4 ml-2 inline-block" />
                 </> :
                 <>
-                  {selectedMonth} Pay Slip
+                  {selectedMonth} {t("salary.pay_slip")}
                   <ArrowDownToLine className="h-4 w-4 ml-2 inline-block" />
                 </>
               }
@@ -312,7 +292,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
           className="flex items-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back
+          {t("general_module.back")}
         </Button>
       </div>
       <Card className='col-span-1 border-solid'>
@@ -358,7 +338,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     <div className="flex justify-between">
                       <div className="w-[40%]">
                         <h4 className="text-lg font-semibold text-foreground">
-                          PAYSLIP {selectedMonth} {selectedYear}
+                          {t("salary.payslip")} {selectedMonth} {selectedYear}
                         </h4>
                         <p className="mt-1 text-gray-600 text-sm dark:text-muted-foreground">{paySlipData?.company?.companyDetails?.companyName}</p>
                         {!isEmpty(paySlipData?.company?.companyDetails?.address?.fullAddress) ? (
@@ -370,7 +350,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                               {paySlipData?.company?.companyDetails?.address?.state}, {paySlipData?.company?.companyDetails?.address?.country}, {paySlipData?.company?.companyDetails?.address?.zipCode}.
                             </p>
                           </>
-                        ) : "N/A"}
+                        ) : t("general_module.na")}
                       </div>
                       {paySlipData?.company?.companyDetails?.logo && <Image src={`${BASE_URL}/${paySlipData?.company?.companyDetails?.logo}`} alt="Preview" height={120} width={120} className='h-10' onError={(e) => {
                         e.currentTarget.style.display = 'none';
@@ -380,16 +360,16 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                     <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
                       <div className="grid gap-4 py-2 grid-cols-1 md:grid-cols-4 border-b dark:border-muted">
                         {[
-                          ['EMP NUMBER: ', paySlipData?.guard?.guardDetails?.guardNumber ?? "N/A"],
-                          ['Date Joined:', formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? "N/A"],
-                          ['Job Title:', "Security Guard"],
-                          ['Guard Type:', paySlipData?.guard?.guardDetails?.guardType?.title ?? "N/A"],
-                          ['Email:', paySlipData?.guard?.email ?? "N/A"],
-                          ['Mobile Number:', paySlipData?.guard?.mobile ?? "N/A"],
-                          ['Account Holder:', paySlipData?.payrollSetting?.bankDetails?.accountHolderName ?? "N/A"],
-                          ['Bank Name:', paySlipData?.payrollSetting?.bankDetails?.bankName ?? "N/A"],
-                          ['Bank Swift Code:', paySlipData?.payrollSetting?.bankDetails?.swiftCode ?? "N/A"],
-                          ['Account No:', paySlipData?.payrollSetting?.bankDetails?.accountNumber ?? "N/A"],
+                          [t("salary.emp_number"), paySlipData?.guard?.guardDetails?.guardNumber ?? t("general_module.na")],
+                          [t("salary.date_joined"), formatDate(paySlipData?.guard?.guardDetails?.joinDate) ?? t("general_module.na")],
+                          [t("salary.job_title"), paySlipData?.guard?.jobTitle ?? t("salary.security_guard")],
+                          [t("salary.guard_type"), paySlipData?.guard?.guardDetails?.guardType?.title ?? t("general_module.na")],
+                          [t("salary.email"), paySlipData?.guard?.email ?? t("general_module.na")],
+                          [t("salary.mobile_number"), paySlipData?.guard?.mobile ?? t("general_module.na")],
+                          [t("salary.account_holder"), paySlipData?.payrollSetting?.bankDetails?.accountHolderName ?? t("general_module.na")],
+                          [t("salary.bank_name1"), paySlipData?.payrollSetting?.bankDetails?.bankName ?? t("general_module.na")],
+                          [t("salary.bank_swift_code"), paySlipData?.payrollSetting?.bankDetails?.swiftCode ?? t("general_module.na")],
+                          [t("salary.account_no"), paySlipData?.payrollSetting?.bankDetails?.accountNumber ?? t("general_module.na")],
                         ].map(([label, value], i) => (
                           <div key={i} className="flex flex-col">
                             <span className="font-semibold text-foreground">{label}</span>
@@ -399,38 +379,38 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                       </div>
                     </div>
                     <div className="border-t border-slate-400 dark:border-muted">
-                      <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">SALARY DETAILS</h5>
+                      <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">{t("salary.salary_details")}</h5>
                       <div className="grid grid-cols-4 gap-4 text-sm border-t border-slate-400 dark:border-muted">
                         <div className="mt-2">
-                          <p className="text-sm text-muted-foreground">Actual Payable Days</p>
+                          <p className="text-sm text-muted-foreground">{t("salary.actual_payable_days")}</p>
                           <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalPresentDays}</p>
                         </div>
                         <div className="mt-2">
-                          <p className="text-sm text-muted-foreground">Total Working Days</p>
+                          <p className="text-sm text-muted-foreground">{t("salary.total_working_days")}</p>
                           <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalWorkingDays}</p>
                         </div>
                         <div className="mt-2">
-                          <p className="text-sm text-muted-foreground">Loss of Pay Days</p>
+                          <p className="text-sm text-muted-foreground">{t("salary.loss_of_pay_days")}</p>
                           <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalLeaves}</p>
                         </div>
                         <div className="mt-2">
-                          <p className="text-sm text-muted-foreground">Holidays</p>
+                          <p className="text-sm text-muted-foreground">{t("salary.holidays")}</p>
                           <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalHolidays}</p>
                         </div>
                       </div>
                     </div>
-                    <h5 className="text-sm font-semibold mt-6 text-foreground">EARNINGS</h5>
+                    <h5 className="text-sm font-semibold mt-6 text-foreground">{t("salary.earnings")}</h5>
                     <div className="flex flex-col gap-1 text-sm text-foreground w-[40%] ms-auto pe-2">
                       <div className="flex justify-between">
-                        <span>Basic Wage:</span>
+                        <span>{t("salary.basic_wage")}:</span>
                         <span>${paySlipData?.payrollSetting?.basicWage?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Gross Wage:</span>
+                        <span>{t("salary.gross_wage")}:</span>
                         <span>${paySlipData?.payrollSetting?.grossWage?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Net Wage:</span>
+                        <span>{t("salary.net_wage")}:</span>
                         <span>${paySlipData?.payrollSetting?.netWage?.toFixed(2)}</span>
                       </div>
                       {/* <div className="flex justify-between">
@@ -438,19 +418,19 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                         <span>${paySlipData?.payrollSummary?.totalWage?.toFixed(2)}</span>
                       </div> */}
                       <div className="flex justify-between">
-                        <span>Present Days Wage:</span>
+                        <span>{t("salary.present_days_wage")}:</span>
                         <span>${paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Overtime Amount:</span>
+                        <span>{t("salary.overtime_amount")}:</span>
                         <span>${paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Bonus:</span>
+                        <span>{t("salary.bonus")}:</span>
                         <span>${paySlipData?.bonus?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Unpaid Leave Cut:</span>
+                        <span>{t("salary.unpaid_leave_cut")}:</span>
                         <span>${paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
                       </div>
                       {/* <div className="flex justify-between">
@@ -461,24 +441,24 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
 
                     <div className="bg-gray-200 my-4 p-2 dark:bg-secondary rounded-sm">
                       <div className="flex justify-between text-sm font-semibold w-[40%] ms-auto">
-                        <span>Net Salary:</span>
+                        <span>{t("salary.payable_salary")}:</span>
                         <span>${paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between text-sm w-[40%] font-semibold  ms-auto">
-                        <span>Salary in Words:</span>
+                        <span>{t("salary.salary_in_words")}:</span>
                         <span className="italic text-sm">
                           {toWords(Math.floor(paySlipData?.payrollSummary?.netSalary || 0))}
                         </span>
                       </div>
                     </div>
                     <p className="mb-1 text-sm text-foreground">
-                      <strong>**Note :</strong>{' '}
+                      <strong>{t("salary.note")} :</strong>{' '}
                       <span className="italic">
-                        All amounts displayed in this payslip are in <strong>USD ($)</strong>
+                        {t("salary.all_amounts_displayed_in_this_payslip_are_in")} <strong>{t("salary.usd")} ($)</strong>
                       </span>
                     </p>
                     <p className="italic text-[11px] mt-1 text-foreground">
-                      *This is computer generated statement, does not require signature.
+                      {t("salary.this_is_computer_generated_statement_does_not_require_signature")}
                     </p>
                   </div>
                 </div>
@@ -490,8 +470,9 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
       <ReleasePayslipModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSubmit={handleRelease}
         initialData={paySlipData}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
         t={t}
       />
     </div>

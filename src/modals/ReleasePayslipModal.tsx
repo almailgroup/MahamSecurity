@@ -1,25 +1,39 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBackdrop, DialogTitle } from '@headlessui/react';
-import { X } from 'lucide-react';
+import { Loader, X } from 'lucide-react';
 import { useFormik, FormikProvider, ErrorMessage } from "formik"
-import { createZodValidator } from '@/lib/validation';
+import { createZodValidator, handleApiError } from '@/lib/validation';
 import { releaseSalaryValidationSchema } from '@/validation/validations';
 import { Input } from '@/components/ui/input';
+import { releaseSalary } from '@/actions/payrollAction';
+import { useMutation, useQueryClient } from 'react-query';
+import { toast } from 'react-toastify';
 
 interface ReleasePayslipModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => void;
   initialData: any;
+  selectedMonth: string;
+  selectedYear: number;
   t: (key: string) => string
 }
+
+const getMonthNumber = (monthName: string): number | null => {
+  const monthIndex = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ].indexOf(monthName);
+
+  return monthIndex !== -1 ? monthIndex + 1 : null;
+};
 
 const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
   isOpen,
   onClose,
-  onSubmit,
   initialData,
+  selectedMonth,
+  selectedYear,
   t,
 }) => {
   const releaseSalaryValidation = releaseSalaryValidationSchema(t);
@@ -44,16 +58,18 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
     validateOnBlur: false,
     validate: createZodValidator(releaseSalaryValidation),
     onSubmit: async (values) => {
-      console.log("Form values:", values);
-
-      // Fix: Create a copy of values and handle empty strings for dates
-      const submitValues = {
-        ...values,
-        bonus: values.bonus || 0,
-        overtimeMinutes: values.overtimeMinutes || 0,
-      };
-
-      onSubmit(submitValues)
+      setBtnLoading(true);
+      try {
+        // Fix: Create a copy of values and handle empty strings for dates
+        const submitValues = {
+          ...values,
+          bonus: values.bonus || 0,
+          overtimeMinutes: values.overtimeMinutes || 0,
+        };
+        await releaseSalaryApi(submitValues)
+      } catch (error) {
+        setBtnLoading(false)
+      }
     },
   })
 
@@ -62,8 +78,41 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
     handleSubmit,
     handleChange,
     getFieldProps,
-    setFieldValue
+    setFieldValue,
+    setFieldError
   } = formik;
+
+  const [btnLoading, setBtnLoading] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { mutateAsync: releaseSalaryApi } = useMutation(
+    async (data: any) => {
+      const response = await releaseSalary({
+        guardId: initialData?.guard?._id,
+        month: getMonthNumber(selectedMonth),
+        year: selectedYear,
+        ...data,
+      });
+      return response
+    },
+    {
+      onSuccess: async (data: any) => {
+        const errorStatus = data?.status
+        if (errorStatus == 2) {
+          handleApiError(data?.error, setFieldError)
+        } else {
+          toast.success(data.message)
+          onClose();
+          queryClient.invalidateQueries(['monthlySummary']);
+        }
+        setBtnLoading(false)
+      },
+      onError: (error) => {
+        setBtnLoading(false)
+      },
+    },
+  )
+
 
   const convertMinutesToHours = (minutes?: number) => {
     if (!minutes || minutes <= 0) return '0 min';
@@ -111,7 +160,7 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
         <DialogBackdrop className="fixed inset-0 bg-black opacity-30" />
         <div className="relative bg-white rounded-lg shadow-xl p-6 w-full max-w-4xl z-10">
           <div className="flex flex-col space-y-1.5 text-center sm:text-left px-2 py-2 border-b border-border relative">
-            <DialogTitle className="text-xl font-bold mb-2">Release Salary</DialogTitle>
+            <DialogTitle className="text-xl font-bold mb-2">{t("salary.release_salary")}</DialogTitle>
             {/* <p className="text-sm text-gray-500">Review and update the salary details before releasing.</p> */}
             <Button onClick={onClose} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
               <X className="h-3 w-3" />
@@ -121,14 +170,14 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-4 px-1 py-3">
               {/* Editable Section */}
               <div className="mb-2">
-                <h3 className="font-semibold text-base mb-2 text-gray-700">Update & Release Salary</h3>
+                <h3 className="font-semibold text-base mb-2 text-gray-700">{t("salary.update_release_salary")}</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label>Overtime Minutes</label>
+                    <label>{t("salary.overtime_minutes")}</label>
                     <Input
                       id="overtimeMinutes"
                       type="number"
-                      placeholder={"Overtime Minutes"}
+                      placeholder={t("salary.overtime_minutes")}
                       {...getFieldProps("overtimeMinutes")}
                       min={0}
                       onKeyDown={(e) => {
@@ -136,15 +185,21 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                           e.preventDefault();
                         }
                       }}
+                      onInput={(e) => {
+                        const value = e.currentTarget.value;
+                        if (value.length > 5) {
+                          e.currentTarget.value = value.slice(0, 5);
+                        }
+                      }}
                     />
                     <ErrorMessage name="overtimeMinutes" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
-                    <label>Bonus</label>
+                    <label>{t("salary.bonus")}</label>
                     <Input
                       id="bonus"
                       type="number"
-                      placeholder={"Bonus"}
+                      placeholder={t("salary.bonus")}
                       {...getFieldProps("bonus")}
                       min={0}
                       onKeyDown={(e) => {
@@ -157,60 +212,62 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                     <ErrorMessage name="bonus" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
-                    <label>Account Number</label>
-                    <Input id="accountNumber" type="text" placeholder={"Account Number"} {...getFieldProps("accountNumber")} />
+                    <label>{t("salary.account_number")}</label>
+                    <Input id="accountNumber" type="text" placeholder={t("salary.account_number")} {...getFieldProps("accountNumber")} />
                     <ErrorMessage name="accountNumber" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
-                    <label>Account Holder Name</label>
-                    <Input id="accountHolderName" type="text" placeholder={"Account Holder Name"} {...getFieldProps("accountHolderName")} />
+                    <label>{t("salary.account_holder_name")}</label>
+                    <Input id="accountHolderName" type="text" placeholder={t("salary.account_holder_name")} {...getFieldProps("accountHolderName")} />
                     <ErrorMessage name="accountHolderName" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
-                    <label>Bank Name</label>
-                    <Input id="bankName" type="text" placeholder={"Bank Name"} {...getFieldProps("bankName")} />
+                    <label>{t("salary.bank_name")}</label>
+                    <Input id="bankName" type="text" placeholder={t("salary.bank_name")} {...getFieldProps("bankName")} />
                     <ErrorMessage name="bankName" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                   <div>
-                    <label>Swift Code</label>
-                    <Input id="swiftCode" type="text" placeholder={"Swift Code"} {...getFieldProps("swiftCode")} />
+                    <label>{t("salary.swift_code")}</label>   
+                    <Input id="swiftCode" type="text" placeholder={t("salary.swift_code")} {...getFieldProps("swiftCode")} />
                     <ErrorMessage name="swiftCode" component="p" className="text-red-600 text-sm mt-1" />
                   </div>
                 </div>
               </div>
               {/* Summary Section */}
               <div className="mb-2">
-                <h3 className="font-semibold text-base mb-2 text-gray-700">Summary</h3>
+                <h3 className="font-semibold text-base mb-2 text-gray-700">{t("salary.summary")}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  <DisabledField label="Total Gross Hours" value={convertMinutesToHours(initialData?.summary?.totalGrossMinutes)} />
-                  <DisabledField label="Total Effective Hours" value={convertMinutesToHours(initialData?.summary?.totalEffectiveMinutes)} />
-                  <DisabledField label="Overtime Hours" value={convertMinutesToHours(values.overtimeMinutes)} />
-                  <DisabledField label="Total Working Days" value={initialData?.summary?.totalWorkingDays} />
-                  <DisabledField label="Total Present Days" value={initialData?.summary?.totalPresentDays} />
-                  <DisabledField label="Total Leaves" value={initialData?.summary?.totalLeaves} />
-                  <DisabledField label="Total Holidays" value={initialData?.summary?.totalHolidays} />
+                  <DisabledField label={t("salary.total_gross_hours")} value={convertMinutesToHours(initialData?.summary?.totalGrossMinutes)} />
+                  <DisabledField label={t("salary.total_effective_hours")} value={convertMinutesToHours(initialData?.summary?.totalEffectiveMinutes)} />
+                  <DisabledField label={t("salary.overtime_hours")} value={convertMinutesToHours(values.overtimeMinutes)} />
+                  <DisabledField label={t("salary.total_working_days")} value={initialData?.summary?.totalWorkingDays} />
+                  <DisabledField label={t("salary.total_present_days")} value={initialData?.summary?.totalPresentDays} />
+                  <DisabledField label={t("salary.total_leaves")} value={initialData?.summary?.totalLeaves} />
+                  <DisabledField label={t("salary.total_holidays")} value={initialData?.summary?.totalHolidays} />
                 </div>
               </div>
               {/* Earnings Section */}
               <div className="mb-2">
-                <h3 className="font-semibold text-base mb-2 text-gray-700">Earnings</h3>
+                <h3 className="font-semibold text-base mb-2 text-gray-700">{t("salary.earnings")}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  <DisabledField label="Present Days Wage" value={presentDaysWage} />
-                  <DisabledField label="Overtime Wage" value={overTimeWage} />
-                  <DisabledField label="Hourly Wage" value={initialData?.payrollSetting?.hourlyWage} />
-                  <DisabledField label="Overtime Amount" value={overtimeAmount.toFixed(2)} />
-                  <DisabledField label="Unpaid Leave Cut" value={unpaidLeaveCut} />
+                  <DisabledField label={t("salary.present_days_wage")} value={presentDaysWage} />
+                  <DisabledField label={t("salary.overtime_wage")} value={overTimeWage} />
+                  <DisabledField label={t("salary.hourly_wage")} value={initialData?.payrollSetting?.hourlyWage} />
+                  <DisabledField label={t("salary.overtime_amount")} value={overtimeAmount.toFixed(2)} />
+                  <DisabledField label={t("salary.unpaid_leave_cut")} value={unpaidLeaveCut} />
                   {/* <DisabledField label="Tax Amount" value={taxAmount} /> */}
-                  <DisabledField label="Bonus" value={values.bonus} />
-                  <DisabledField label="Basic Wage" value={initialData?.payrollSetting?.basicWage} />
-                  <DisabledField label="Gross Wage" value={initialData?.payrollSetting?.grossWage} />
-                  <DisabledField label="Net Wage" value={initialData?.payrollSetting?.netWage} />
-                  <DisabledField label="Net Salary" value={netSalary.toFixed(2)} highlight />
+                  <DisabledField label={t("salary.bonus")} value={values.bonus ? values.bonus : 0} />
+                  <DisabledField label={t("salary.basic_wage")} value={initialData?.payrollSetting?.basicWage} />
+                  <DisabledField label={t("salary.gross_wage")} value={initialData?.payrollSetting?.grossWage} />
+                  <DisabledField label={t("salary.net_wage")} value={initialData?.payrollSetting?.netWage} />
+                  <DisabledField label={t("salary.net_salary")} value={netSalary.toFixed(2)} highlight />
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-4">
                 <Button type="button" onClick={onClose} variant="secondary">Cancel</Button>
-                <Button type="submit">Release Salary</Button>
+                <Button disabled={btnLoading} type="submit">
+                  {btnLoading ? <Loader /> : t("salary.release_salary")}
+                </Button>
               </div>
             </form>
           </FormikProvider>
