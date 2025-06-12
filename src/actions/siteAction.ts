@@ -17,7 +17,7 @@ interface sitesListPayload {
     page?: number;
     limit?: number;
     search?: string
-    isActive?: string;
+    isActive?: number;
 }
 
 export async function sitesList(params: sitesListPayload) {
@@ -128,6 +128,26 @@ export async function editSite(payload: editSitePayload) {
 export async function getOneSite(id: string) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}`);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+interface getScheduledTaskPayload {
+    page?: number;
+    limit?: number;
+    isActive?: number;
+}
+
+export async function getScheduledTask(params: getScheduledTaskPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getScheduledTask, { params: params, });
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

@@ -579,7 +579,13 @@
     "end_date_cannot_be_past": "End date cannot be in the past",
     "end_date_must_be_after_start_date": "End date must be after start date",
     "document_size_exceeded": "Each document must be smaller than {size}",
-    "total_documents_size_exceeded": "Documents size must be smaller than 5MB"
+    "total_documents_size_exceeded": "Documents size must be smaller than 5MB",
+    "task_title": "Task Title",
+    "task_description": "Task Description",
+    "task_start_date": "Task Start Date",
+    "task_end_date": "Task End Date",
+    "task_status": "Task Status",
+    "task_actions": "Task Actions"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -710,5 +716,32 @@
       "bank_name1": "Bank Name :",
       "payable_salary": "Payable Salary",
       "security_guard": "Security Guard"
+    },
+    "dashboard": {
+      "total_companies": "Total Companies",
+      "new_companies_today": "New Companies Today",
+      "total_sites": "Total Sites",
+      "today_sites": "Today's Sites",
+      "total_visitors": "Total Visitors",
+      "today_visitors": "Today's Visitors",
+      "total_tasks": "Total Tasks",
+      "today_tasks": "Today's Tasks",
+      "new_tasks_today": "New Tasks Today",
+      "total_guards": "Total Guards",
+      "today_guards": "Today's Guards",
+      "new_guards_today": "New Guards Today",
+      "total_shifts": "Total Shifts",
+      "today_shifts": "Today's Shifts",
+      "new_shifts_today": "New Shifts Today",
+      "new_sites_today": "New Sites Today",
+      "total_payments": "Total Payments",
+      "today_payments": "Today's Payments",
+      "new_payments_today": "New Payments Today",
+      "total_orders": "Total Orders",
+      "today_orders": "Today's Orders",
+      "new_orders_today": "New Orders Today",
+      "total_users": "Total Users",
+      "today": "Today",
+      "new_visitors_today": "New Visitors Today"
     }
 }

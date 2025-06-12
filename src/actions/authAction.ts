@@ -699,3 +699,17 @@ export async function citiesList(id: any) {
     }
 }
 
+// Dashboard
+export const dashboardCards = async () => {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardCards);
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+};
