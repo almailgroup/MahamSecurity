@@ -22,6 +22,7 @@ import uploadHelper from "../../utils/helper/uploadHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
+import countriesController from "../common/countriesController";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -57,6 +58,11 @@ async function createGuard(req: Request, res: Response) {
     const hashedPassword = bcryptPassword(password);
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
+
+    if(countryId) await countriesController.getCountryById(countryId);
+    if(stateId) await countriesController.getStateById(stateId);
+    if(cityId) await countriesController.getCityById(cityId);
+
     // User creation payload
     const userPayload = {
       name: trimmedName,
@@ -529,6 +535,10 @@ async function updateGuard(req: Request, res: Response) {
     const mergedAddress = Object.keys(addressFields).length
       ? { address: { ...(guard.address || {}), ...addressFields } }
       : {};
+
+    if(countryId) await countriesController.getCountryById(countryId);
+    if(stateId) await countriesController.getStateById(stateId);
+    if(cityId) await countriesController.getCityById(cityId);
 
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
