@@ -14,12 +14,14 @@ import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import SchedulingModal from "@/modals/SchedulingModal"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload } from "@/actions/schedulingAction"
+import { cancelScheduling, deleteScheduling, schedulingListApi, SchedulingPayload, siteSchedulingList } from "@/actions/schedulingAction"
 import moment from "moment"
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
 import SchedulingViewModal from "@/modals/SchedulingViewModal"
+import { UserType } from "@/actions/clientCommon"
+import { authStore } from "@/context/AuthProvider"
 
 const SchedulingList = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -36,6 +38,7 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [openViewModal, setViewOpenModal] = useState(false)
     const [viewData, setViewData] = useState<SchedulingPayload | null>(null);
+    const { adminData } = authStore();
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList",], []),
@@ -47,7 +50,7 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
             return response?.data
         },
         {
-            enabled: true,
+            enabled: adminData?.userType !== UserType.SITES,
             refetchOnWindowFocus: false,
         },
     )
@@ -84,7 +87,32 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
             return response.data
         },
         {
-            enabled: true,
+            enabled: adminData?.userType !== UserType.SITES,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: listSchedulingData } = useQuery(
+        useMemo(() => ["site-scheduling-list", currentPage, limit, searchText, endDate], [currentPage, limit, searchText, endDate]),
+        async () => {
+            const response = await siteSchedulingList({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                // isCancel: filterOption,
+                // siteId: siteId,
+                // guardId: guardId,
+                fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+            })
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: adminData?.userType === UserType.SITES,
             refetchOnWindowFocus: false,
         }
     );
@@ -263,6 +291,14 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                 const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null
                 const canChangeStatus = toDate && toDate > today
 
+                if (adminData?.userType === UserType.SITES) {
+                    return (
+                        <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isCancel === 1 ? "Active" : "Cancelled"}
+                        </Badge>
+                    );
+                }
+
                 return (
                     <div>
                         {canChangeStatus ? (
@@ -304,29 +340,33 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                            {canEdit && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
+                            {adminData?.userType !== UserType.SITES && (
+                                <>
+                                    {canEdit && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </>
+                            )}
                         </div>
                     </TooltipProvider>
                 )
@@ -338,7 +378,8 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
         <>
             <DataTable
                 columns={columns}
-                data={listData || []}
+                // data={listData || []}
+                data={adminData?.userType === UserType.SITES ? listSchedulingData || [] : listData || []}
                 searchKey="guard.name site.name shift.shiftName"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
@@ -373,49 +414,53 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                             </SelectContent>
                         </Select>
 
-                        <Select
-                            value={siteId}
-                            onValueChange={(value: string) => {
-                                setSiteId(value === "all" ? "" : value);
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder={t("shifting.select_site")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">All</SelectItem>{" "}
-                                    {siteData?.map((site: any) => (
-                                        <SelectItem key={site._id} value={site._id} className="text-sm">
-                                            {site.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        {adminData?.userType !== UserType.SITES && (
+                            <>
+                                <Select
+                                    value={siteId}
+                                    onValueChange={(value: string) => {
+                                        setSiteId(value === "all" ? "" : value);
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                        <SelectValue placeholder={t("shifting.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectItem value="all">All</SelectItem>{" "}
+                                            {siteData?.map((site: any) => (
+                                                <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                    {site.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
 
-                        <Select
-                            value={guardId}
-                            onValueChange={(value: string) => {
-                                setGuardId(value === "all" ? "" : value);
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder={t("scheduling.select_guard")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">All</SelectItem>{" "}
-                                    {guardData?.map((guard: any) => (
-                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                            {guard.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                                <Select
+                                    value={guardId}
+                                    onValueChange={(value: string) => {
+                                        setGuardId(value === "all" ? "" : value);
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                        <SelectValue placeholder={t("scheduling.select_guard")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectItem value="all">All</SelectItem>{" "}
+                                            {guardData?.map((guard: any) => (
+                                                <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                    {guard.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </>
+                        )}
 
                         <DatePickerRange
                             noMaxDate={true}
@@ -427,10 +472,12 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                     </>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setOpenModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("scheduling.add_scheduling")}
-                    </Button>
+                    adminData?.userType !== UserType.SITES ? (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("scheduling.add_scheduling")}
+                        </Button>
+                    ) : null
                 }
             />
 

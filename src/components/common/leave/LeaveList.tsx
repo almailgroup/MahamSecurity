@@ -57,7 +57,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             return response.data
         },
         {
-            enabled: true,
+            enabled: adminData?.userType !== UserType.SITES,
             refetchOnWindowFocus: false,
         }
     );

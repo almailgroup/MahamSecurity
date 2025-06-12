@@ -450,6 +450,19 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
+              href: "scheduling",
+              label: t("scheduling.scheduling"),
+              active: pathname.includes("scheduling"),
+              icon: <SchedulingIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
               href: "",
               label: t("general_module.support_ticket"),
               active: pathname.includes("support-ticket/company") || pathname.includes("support-ticket/guards") || pathname.includes("support-ticket/chat"),

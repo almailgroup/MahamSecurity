@@ -98,6 +98,7 @@ const ADMIN_API_URL = {
   editScheduling: path(BASE_URL, "/scheduling/update-scheduling"),
   cancelScheduling: path(BASE_URL, "/scheduling/cancel-scheduling"),
   deleteScheduling: path(BASE_URL, "/scheduling/delete-scheduling"),
+  siteSchedulingList: path(BASE_URL, "/scheduling/assigned-schedules"),
 
   // instruction Module
   instructionList: path(BASE_URL, "/instruction/get-instruction"),

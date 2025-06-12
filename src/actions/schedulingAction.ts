@@ -78,6 +78,34 @@ export async function schedulingListApi(params: SchedulingListPayload) {
     }
 }
 
+
+interface SiteSchedulingListPayload {
+    page?: number;
+    limit?: number;
+    search?: string
+    isCancel?: string;
+    fromDate?: Date | string;
+    toDate?: Date | string;
+    shiftId?: string;
+    guardId?: string;
+    siteId?: string;
+}
+
+export async function siteSchedulingList(params: SiteSchedulingListPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.siteSchedulingList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
+
 export async function cancelScheduling(id: string) {
     try {
         const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.cancelScheduling}?schedulingId=${id}`);

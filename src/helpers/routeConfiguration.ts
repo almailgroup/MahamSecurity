@@ -74,7 +74,7 @@ export const routeArray = [
     {
         routeName: "/scheduling",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/leave-policy",
