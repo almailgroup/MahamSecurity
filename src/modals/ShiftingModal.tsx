@@ -183,7 +183,7 @@ const ShiftingModal: FC<Props> = ({
             shiftName: editData?.shiftName ?? "",
             startTime: editData?.startTime ?? "",
             endTime: editData?.endTime ?? "",
-            description: editData?.description ?? "",
+            // description: editData?.description ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -363,7 +363,7 @@ const ShiftingModal: FC<Props> = ({
                                             />
                                         </div>
 
-                                        <label htmlFor="description" className="block text-sm font-medium">
+                                        {/* <label htmlFor="description" className="block text-sm font-medium">
                                             {t("shifting.description")}
                                         </label>
                                         <div>
@@ -379,7 +379,7 @@ const ShiftingModal: FC<Props> = ({
                                                 component="span"
                                                 className="pt-1 text-red-600 text-sm"
                                             />
-                                        </div>
+                                        </div> */}
 
                                         <div className="border-t border-border pt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">

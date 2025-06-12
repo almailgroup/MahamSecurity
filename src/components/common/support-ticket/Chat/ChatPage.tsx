@@ -34,6 +34,17 @@ interface SendMessagePayload {
     msgType: number;
 }
 
+export enum UserType {
+    ADMIN = 1,
+    SUB_ADMIN = 2,
+    COMPANY = 3,
+    SUPERVISOR = 4,
+    GUARD = 5,
+    PATROLLING = 6,
+    MAINTENANCE = 7,
+    SITES = 8,
+}
+
 interface Message {
     _id: string;
     ticketId: string;
@@ -470,7 +481,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             },
             onError: () => {
                 setLoadingMore(false);
-                
+
                 setHasMore(false);
             }
         }
@@ -698,7 +709,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {userData?.status === 0 || userData?.userId !== adminData?.id && (
+                            {userData?.status === 0 || userData?.userId !== adminData?.id && userData?.userType !== 4 && (
                                 <Button
                                     size="sm"
                                     onClick={() => handleChangeStatus(userData?.ticketId)}
@@ -747,6 +758,14 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                     .startOf("day")
                                                     .isSame(messageDate);
 
+                                            // const isUser = newMessage?.userData?.userType === adminData?.userType
+
+                                            const isUser = newMessage?.userData?.userType === adminData?.userType ||
+                                                (newMessage?.userData?.userType === UserType.SUB_ADMIN && adminData?.userType === UserType.ADMIN) ||
+                                                (newMessage?.userData?.userType === UserType.ADMIN && adminData?.userType === UserType.SUB_ADMIN) ||
+                                                (newMessage?.userData?.userType === UserType.COMPANY && adminData?.userType === UserType.SUPERVISOR) ||
+                                                (newMessage?.userData?.userType === UserType.SUPERVISOR && adminData?.userType === UserType.COMPANY)
+
                                             return (
                                                 <div key={index}>
                                                     {showDateLabel && (
@@ -759,7 +778,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         <div
                                                             className={cn(
                                                                 "flex gap-3 items-start",
-                                                                newMessage?.senderId === adminData?.id ? "flex-row-reverse" : "flex-row"
+                                                                isUser ? "flex-row-reverse" : "flex-row"
                                                             )}
                                                         >
                                                             {/* Profile Image */}
@@ -784,14 +803,14 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                                             <div className={cn(
                                                                 "relative flex-1",
-                                                                newMessage?.senderId === adminData?.id ? "text-end" : "text-start"
+                                                                isUser ? "text-end" : "text-start"
                                                             )}>
                                                                 {/* ===== MEDIA + TEXT SECTION ===== */}
                                                                 {newMessage?.mediaMessage.length > 0 ? (
                                                                     <div
                                                                         className={cn(
                                                                             "inline-flex flex-col p-2 rounded-xl",
-                                                                            newMessage?.senderId === adminData?.id ? "bg-primary text-white" : "bg-primary text-white"
+                                                                            isUser ? "bg-primary text-white" : "bg-primary text-white"
                                                                         )}
                                                                         style={{ maxWidth: "220px" }}
                                                                     >
@@ -905,7 +924,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                         <div
                                                                             className={cn(
                                                                                 "inline-block px-4 py-2 rounded-lg max-w-[60%]",
-                                                                                newMessage?.senderId === adminData?.id ? "bg-primary text-white" : "bg-primary text-white"
+                                                                                isUser ? "bg-primary text-white" : "bg-primary text-white"
                                                                             )}
                                                                         >
                                                                             {newMessage.message}
