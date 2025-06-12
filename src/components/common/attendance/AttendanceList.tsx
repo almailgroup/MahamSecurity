@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
+import { authStore } from "@/context/AuthProvider"
+import { UserType } from "@/actions/clientCommon"
 
 // All months in descending order (Dec to Jan)
 const allMonthList = [
@@ -49,6 +51,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
   const [total, setTotal] = useState(0)
   const [siteId, setSiteId] = useState<string>("")
   const [guardId, setGuardId] = useState<string>("")
+  const { adminData } = authStore();
 
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
@@ -113,7 +116,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
       return response?.data
     },
     {
-      enabled: true,
+      enabled: adminData?.userType !== UserType.SITES,
       refetchOnWindowFocus: false,
     },
   )

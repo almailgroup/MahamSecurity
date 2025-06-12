@@ -385,6 +385,32 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
+              href: "attendance",
+              label: t("attendance.attendance"),
+              active: pathname.includes("attendance"),
+              icon: <AttendanceIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "leave",
+              label: t("leave.leave"),
+              active: pathname.includes("/leave") && !pathname.includes("/leave-policy") && !pathname.includes("/leave-setting"),
+              icon: <DashboardIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
               href: "visitor",
               label: t("visitor.visitor"),
               active: pathname.includes("visitor"),

@@ -117,22 +117,34 @@ export const getChangePasswordSchema = (t: any) => {
     currentPassword: z
       .string()
       .nonempty({ message: t("change_password.current_required") }),
-    newPassword: z
-      .string()
-      .nonempty({ message: t("change_password.new_password_required") })
-      .min(8, { message: t("change_password.new_min") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("change_password.new_format"),
-      }),
+    newPassword: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("change_password.new_password_required"),
+      })
+        // z.string()
+        .min(1, { message: t("change_password.new_password_required") })
+        .min(8, { message: t("change_password.new_min") })
+        .max(20, { message: t("change_password.new_max") })
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+          message: t("change_password.new_format"),
+        }),
+    ),
     confirmPassword: z
       .string()
       .nonempty({ message: t("change_password.confirm_required") }),
   })
-    .refine((data) => data.newPassword === data.confirmPassword, {
-      message: t("change_password.mismatch"),
-      path: ["confirmPassword"],
-    })
-    .refine((data) => data.newPassword !== data.currentPassword, {
+    .refine(
+      (data) =>
+        // Only check mismatch *if* confirmPassword is not empty
+        !data.confirmPassword || data.newPassword === data.confirmPassword,
+      {
+        message: t("change_password.mismatch"),
+        path: ["confirmPassword"],
+      }
+    )
+    .refine(
+      (data) => data.newPassword !== data.currentPassword, {
       message: t("change_password.same_as_old"),
       path: ["newPassword"],
     });
