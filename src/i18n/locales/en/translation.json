@@ -592,7 +592,11 @@
     "click_calendar": "Click on calendar to add dates",
     "add_holiday": "Add Holiday",
     "holiday_title": "Holiday Title",
-    "past_day_error": "Cannot add past dates. You can only remove them if already selected"
+    "past_day_error": "Cannot add past dates. You can only remove them if already selected",
+    "already_selected": "This date is already selected",
+    "confirm_remove_title":"Confirm Remove",
+    "confirm_remove_message":"Are you sure you want to remove this holiday?",
+    "holiday_removed":"Holiday removed successfully"
   },
   "availability": {
     "weekly_schedule": "Weekly Schedule",
@@ -606,7 +610,8 @@
     "cancel": "Cancel",
     "add_leave": "Add Leave",
     "save_changes": "Save Changes",
-    "save_availability": "Save Availability"
+    "save_availability": "Save Availability",
+    "confirm":"Confirm"
   },
   "role": {
     "role_list": "Role List",

@@ -9,6 +9,7 @@ import moment from "moment";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import Loading2 from "../../loader2";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import H3 from "@/components/ui/h3";
@@ -52,6 +53,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             }
             const updatedDates = selectedDates.filter((d) => d.date !== dateKey)
             setSelectedDates(updatedDates)
+            handleDeleteHoliday(existingDate);
         } else {
             if (dayKeyFormate <= today) {
                 toast.error(t("holiday.past_day_error"));
@@ -62,6 +64,33 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         }
     }
 
+    const handleDeleteHoliday = async (holiday: SelectedDate) => {
+        const confirmed = await Swal.fire({
+            title: t("holiday.confirm_remove_title"),
+            text: t("holiday.confirm_remove_message"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("button.confirm"),
+            cancelButtonText: t("button.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    if (holiday._id) {
+                        setSelecteRemoveDate([...selecteRemoveDate, holiday._id]);
+                    }
+                    const updatedDates = selectedDates.filter((d) => d.date !== holiday.date);
+                    setSelectedDates(updatedDates);
+                    return true;
+                } catch (error: any) {
+                    Swal.showValidationMessage(`Request failed: ${error.message}`);
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+    };
     const handleSubmitLeave = (title: string) => {
         if (selectedDay && title.trim()) {
             const dateKey = `${currentYear}-${currentMonth}-${selectedDay}`
