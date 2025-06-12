@@ -268,13 +268,17 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             </CardHeader>
                             <CardContent>
                                 <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">User Name:</p>
-                                        <p className="text-sm">{leaveData?.userId?.name || '-'}</p>
+                                    <div className="border border-border p-4 rounded-lg bg-background">
+                                        <div className="flex items-start">
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">User Name:&nbsp;</span>
+                                            <span className="text-sm">{leaveData?.userId?.name || '-'}</span>
+                                        </div>
                                     </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">User Email:</p>
-                                        <p className="text-sm">{leaveData?.userId?.email || '-'}</p>
+                                    <div className="border border-border p-4 rounded-lg bg-background">
+                                        <div className="flex items-start">
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">User Email:&nbsp;</span>
+                                            <span className="text-sm">{leaveData?.userId?.email || '-'}</span>
+                                        </div>
                                     </div>
                                 </div>
                             </CardContent>
@@ -290,31 +294,38 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             </CardHeader>
                             <CardContent>
                                 <div className="grid xl:grid-cols-4 lg:grid-cols-2 sm:grid-cols-2 grid-cols-1 gap-4 mb-4">
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Leave Status:</p>
-                                        <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
-                                            {getLeaveStatusLabel(leaveData?.status)}
-                                        </Badge>
+                                    <div className="border border-border p-4 rounded-lg bg-background">
+                                        <div className="flex items-start">
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Leave Status:&nbsp;</span>
+                                            <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
+                                                {getLeaveStatusLabel(leaveData?.status)}
+                                            </Badge>
+                                        </div>
                                     </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Leave Type:</p>
-                                        <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
-                                            {getLeaveTypeLabel(leaveData?.leaveType)}
-                                        </Badge>
+                                    <div className="border border-border p-4 rounded-lg bg-background">
+                                        <div className="flex items-start">
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Leave Type:&nbsp;</span>
+                                            <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
+                                                {getLeaveTypeLabel(leaveData?.leaveType)}
+                                            </Badge>
+                                        </div>
                                     </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Total Days:</p>
-                                        <p className="text-sm text-green-700">
-                                            {leaveData?.totalDays || 0} day{leaveData?.totalDays !== 1 ? "s" : ""}
-                                        </p>
+                                    <div className="border border-border p-4 rounded-lg bg-background">
+                                        <div className="flex items-start">
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Total Days:&nbsp;</span>
+                                            <span className="text-sm text-green-700">
+                                                {leaveData?.totalDays || 0} day{leaveData?.totalDays !== 1 ? "s" : ""}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                        <p className="text-primary text-sm whitespace-nowrap min-w-[100px]">Applied On:</p>
-                                        <p className="text-sm">
-                                            {leaveData?.createdAt ? moment(leaveData.createdAt).format("DD MMM YYYY") : "-"}
-                                        </p>
+                                    <div className="border border-border p-4 rounded-lg bg-background">
+                                        <div className="flex items-start">
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Applied On:&nbsp;</span>
+                                            <span className="text-sm">
+                                                {leaveData?.createdAt ? moment(leaveData.createdAt).format("DD MMM YYYY") : "-"}
+                                            </span>
+                                        </div>
                                     </div>
-
                                 </div>
                                 <div className="m-3"> <h2>Leave Date</h2></div>
 
@@ -382,23 +393,27 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                 </CardHeader>
                                 <CardContent>
                                     <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
-                                        <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                            <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">
-                                                {leaveData.status === LeaveStatus.APPROVED ? 'Approved By:' : 'Rejected By:'}
-                                            </p>
-                                            <p className="text-sm">{leaveData?.approvedBy?.name || '-'}</p>
+                                        <div className="border border-border p-4 rounded-lg bg-background">
+                                            <div className="flex items-start">
+                                                <span className="text-primary text-sm font-medium whitespace-nowrap">
+                                                    {leaveData.status === LeaveStatus.APPROVED ? 'Approved By:' : 'Rejected By:'}&nbsp;
+                                                </span>
+                                                <span className="text-sm">{leaveData?.approvedBy?.name || '-'}</span>
+                                            </div>
                                         </div>
-                                        <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
-                                            <p className="text-primary text-sm whitespace-nowrap min-w-[120px]">
-                                                {leaveData.status === LeaveStatus.APPROVED ? 'Approved On:' : 'Rejected On:'}
-                                            </p>
-                                            <p className="text-sm">{leaveData?.approvedAt ? moment(leaveData.approvedAt).format('DD MMM YYYY, hh:mm A') : '-'}</p>
+                                        <div className="border border-border p-4 rounded-lg bg-background">
+                                            <div className="flex items-start">
+                                                <span className="text-primary text-sm font-medium whitespace-nowrap">
+                                                    {leaveData.status === LeaveStatus.APPROVED ? 'Approved On:' : 'Rejected On:'}&nbsp;
+                                                </span>
+                                                <span className="text-sm">{leaveData?.approvedAt ? moment(leaveData.approvedAt).format('DD MMM YYYY, hh:mm A') : '-'}</span>
+                                            </div>
                                         </div>
                                     </div>
                                     {leaveData?.rejectionReason && (
                                         <div className="mt-4">
-                                            <p className="text-primary text-sm mb-3 mt-5">Rejection Reason:</p>
-                                            <div className="flex items-start gap-3 border border-border p-4 rounded-lg bg-background">
+                                            <p className="text-primary text-sm mb-3 mt-5 font-medium">Rejection Reason:</p>
+                                            <div className="border border-border p-4 rounded-lg bg-background">
                                                 <p className="text-sm">{leaveData.rejectionReason}</p>
                                             </div>
                                         </div>
