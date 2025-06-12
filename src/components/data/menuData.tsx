@@ -102,7 +102,7 @@ export function useMenuList(pathname: string): Group[] {
                 {
                   href: "/role/list",
                   label: t("role.role_list"),
-                  active: pathname.includes("role/list"),
+                  active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
                 },
 
               ],
@@ -325,7 +325,7 @@ export function useMenuList(pathname: string): Group[] {
                 {
                   href: "/role/list",
                   label: t("role.role_list"),
-                  active: pathname.includes("role/list"),
+                  active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
                 },
 
 
