@@ -66,8 +66,8 @@ async function createGuard(req: Request, res: Response) {
       password: hashedPassword,
       companyId: companyIdFromUser,
       countryId,
-      stateId : stateId || null,
-      cityId : cityId || null,
+      stateId: stateId || null,
+      cityId: cityId || null,
       location: { coordinates },
       address: {
         fullAddress: address,
@@ -160,15 +160,17 @@ async function getAllGuards(req: Request, res: Response) {
       ];
     }
 
-    if(userType === UserType.SITES){
+    if (userType === UserType.SITES) {
       const activeSchedules = await Scheduling.find({
         siteId: userId,
         isDeleted: 0,
         isCancel: 1,
-    }).lean();
-    const guardIds = activeSchedules.map((schedule) => schedule.guardId);
-    // guard
-    matchStage._id = { $in: guardIds };
+      }).lean();
+      const guardIds = [
+        ...new Set(activeSchedules.map(s => s.guardId.toString()))
+      ].map(idStr => new mongoose.Types.ObjectId(idStr));
+
+      matchStage._id = { $in: guardIds };
     }
     const pipeline: any = [
       { $match: matchStage },
@@ -536,8 +538,8 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        stateId : stateId || null,
-        cityId : cityId || null,
+        stateId: stateId || null,
+        cityId: cityId || null,
         location: { coordinates },
       }).filter(
         ([_, value]) => value !== undefined && value !== null && value !== ""
