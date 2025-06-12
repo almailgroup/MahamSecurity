@@ -57,9 +57,9 @@ const HolidayModal: FC<HolidayModalProps> = ({
         setLeaveTitle("");
     }
 
-    const handleTitleChange = (e) => {
+    const handleTitleChange = (e:any) => {
     const value = e.target.value;
-    // ✅ Remove special characters using regex (allows letters, numbers, spaces)
+    // Remove special characters using regex (allows letters, numbers, spaces)
     const sanitizedValue = value.replace(/[^a-zA-Z0-9 ]/g, "");
     setLeaveTitle(sanitizedValue);
   };
