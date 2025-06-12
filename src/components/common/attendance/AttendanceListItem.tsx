@@ -345,7 +345,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         {isPopupOpen && (
           <div
             ref={popupRef}
-            className="absolute right-4 top-full mt-1 w-64 bg-white shadow-lg rounded-lg p-2.5 z-10 border"
+            className="absolute right-4 top-full mt-1 w-80 bg-white shadow-lg rounded-lg p-2.5 z-10 border"
           >
 
             <div className="bg-gray-100 p-2 rounded-t-lg flex justify-between items-center">
@@ -369,7 +369,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1">
                         <ArrowDownLeft className="text-green-400 h-4 w-4" />
-                        <span className="text-sm">{moment(attendance.checkIn).format("hh:mm A")}</span>
+                        <span className="text-sm">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>
+                        
                         {adminData?.userType !== UserType.SITES && (
                           <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
                             <Edit size={16} />
@@ -386,7 +387,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                         ) : (
                           <>
                             <span className="text-sm">
-                              {attendance.checkOut ? moment(attendance.checkOut).format("hh:mm A") : "--"}
+                              {attendance.checkOut ? moment(attendance.checkOut).format("DD/MM/YYYY hh:mm A") : "--"}
                             </span>
                           </>
                         )}
@@ -405,7 +406,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     <div>
                       {adminData?.userType !== UserType.SITES && (
                         <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
-                          <Trash2 size={20} />
+                          <Trash2 size={16} />
                         </Button>
                       )}
                     </div>
