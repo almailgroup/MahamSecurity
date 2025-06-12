@@ -45,29 +45,29 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
 };
 
 export const verifyUserFromToken = async (token: string) => {
-    if (!token) return throwError("Access token missing", StatusCodes.UNAUTHORIZED);
+    if (!token) return throwError("auth.access_token_missing1", StatusCodes.UNAUTHORIZED);
 
     let decodedToken: any;
     try {
         decodedToken = verifyJwtToken(token);
     } catch (err: any) {
-        return throwError("Invalid token", StatusCodes.UNAUTHORIZED);
+        return throwError("auth.invalid_token", StatusCodes.UNAUTHORIZED);
     }
 
     const userId = decodedToken.id;
-    if (!userId) return throwError("Invalid token payload", StatusCodes.UNAUTHORIZED);
+    if (!userId) return throwError("auth.invalid_token_payload", StatusCodes.UNAUTHORIZED);
 
     // Check token exists in Redis
     const tokenExists = await checkTokenInRedis(token, userId);
-    if (!tokenExists) return throwError("Token expired or invalidated", StatusCodes.UNAUTHORIZED);
+    if (!tokenExists) return throwError("auth.token_expired_or_invalidated", StatusCodes.UNAUTHORIZED);
 
     // Fetch user
     const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 }).select(
         "_id name mobile email userType isActive"
     );
-    if (!user) return throwError(AppString.not_found("User"), StatusCodes.NOT_FOUND);
+    if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
     if (user.isActive !== 1)
-        return throwError("Your account is inactive", StatusCodes.FORBIDDEN);
+        return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
 
 
     // Check package if user type requires it
@@ -79,7 +79,7 @@ export const verifyUserFromToken = async (token: string) => {
 
 export function getAccessToken(req: Request): string {
     const authHeader = req.get("Authorization");
-    if (!authHeader) throwError(AppString.token_not_found, StatusCodes.UNAUTHORIZED);
+    if (!authHeader) throwError("auth.token_not_found", StatusCodes.UNAUTHORIZED);
     const token = authHeader.split(" ")[1];
     return token;
 }
@@ -100,7 +100,7 @@ export function verifyJwtToken(token: string): { id: string } {
     try {
         const decoded = verify(token, ENV.JWT_ACCESS_SECRET) as { id: string };
         if (!decoded || !decoded.id)
-            return throwError(AppString.token_expired, StatusCodes.UNPROCESSABLE_ENTITY);
+            return throwError("auth.token_expired", StatusCodes.UNPROCESSABLE_ENTITY);
         return decoded;
     } catch (error: any) {
         return throwError(error.message, error?.statusCode);

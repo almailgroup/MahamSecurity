@@ -64,7 +64,7 @@ const applyLeave = async (req: Request, res: Response) => {
       isDeleted: 0,
     }).select("date");
 
-    const holidayDatesSet = new Set(holidays.map(holiday => moment(holiday.date).startOf('day').utc().toDate()));
+    const holidayDatesSet = new Set(holidays.map(holiday => moment(holiday.date).startOf('day').utc().format('YYYY-MM-DD')));
 
     // Fetch availability for the guard
     const availabilitySetting = await AvailabilitySetting.findOne({
@@ -76,13 +76,13 @@ const applyLeave = async (req: Request, res: Response) => {
     // Validate leaveDate entries
     const dateSet = new Set();
     for (const entry of utcLeaveDate) {
-      const entryDateStr = entry.date;
+      const entryDateStr = moment(entry.date).startOf('day').utc().format('YYYY-MM-DD');
 
       if (dateSet.has(entryDateStr)) {
         return prepareErrorResponse(
           req,
           res,
-          req.t("leave.Duplicate_leave_date", { date: entryDateStr }),
+          req.t("leave.Duplicate_leave_date", { date: entry.date }),
           StatusCodes.BAD_REQUEST
         );
       }
@@ -92,17 +92,17 @@ const applyLeave = async (req: Request, res: Response) => {
         return prepareErrorResponse(
           req,
           res,
-          req.t("leave.Cannot_apply_on_holiday", { date: entryDateStr }),
+          req.t("leave.Cannot_apply_on_holiday", { date: entry.date }),
           StatusCodes.BAD_REQUEST
         );
       }
 
-      const dayOfWeek = entryDateStr.getDay();
+      const dayOfWeek = entry.date.getDay();
       if (!availableDays.includes(dayOfWeek)) {
         return prepareErrorResponse(
           req,
           res,
-          req.t("leave.Cannot_apply_on_unavailable_day", { date: entryDateStr }),
+          req.t("leave.Cannot_apply_on_unavailable_day", { date: entry.date }),
           StatusCodes.BAD_REQUEST
         );
       }

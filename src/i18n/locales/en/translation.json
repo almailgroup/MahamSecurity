@@ -25,14 +25,19 @@
     "invalid_type": "Invalid type",
     "invalid_verify_type": "Invalid verification type",
 
-    "password_updated": "Password updated successfully."
+    "password_updated": "Password updated successfully.",
+
+    "access_denied": "Access denied. Required roles: [${allowed}], but your role is: ${currentRole}",
+    "token_expired_or_invalidated": "Token expired or invalidated",
+    "access_token_missing": "Access token missing.",
+    "invalid_token_payload": "Invalid token payload."
   },
   "user": {
     "created_successfully": "User created successfully.",
     "invalid_user_id": "Invalid user id.",
     "user_not_found": "User not found.",
-    "inactive_account": "Your account is inactive",
-    "profile_updated": "Profile updated successfully."
+    "profile_updated": "Profile updated successfully.",
+    "inactive_account": "Your account is inactive"
   },
   "common": {
     "mobile": "mobile",
