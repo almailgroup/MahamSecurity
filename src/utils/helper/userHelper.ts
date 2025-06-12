@@ -391,6 +391,7 @@ export async function someCheckHolidayTitleExists(
 
 export async function validateUniqueTitle({
   title,
+  site,
   userId,
   _id,
 }: {
@@ -403,6 +404,7 @@ export async function validateUniqueTitle({
   const query: any = {
     _id: { $ne: new mongoose.Types.ObjectId(_id) },
     title: titleRegex,
+    site,
     company: typeof userId === "string" ? userId : userId.toString(),
     isDeleted: 0,
   };
