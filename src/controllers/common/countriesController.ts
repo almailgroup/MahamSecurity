@@ -41,8 +41,29 @@ async function listCities(req: Request, res: Response) {
   return await prepareSuccessResponse(StatusCodes.OK,req,res,"common.Cities_retrieved", cities);
 }
 
+async function getCountryById(countryId: string) {
+  const country = await Country.findById(countryId);
+  if (!country) { return throwError("common.Country_not_found", StatusCodes.NOT_FOUND) }
+  return country;
+}
+
+async function getStateById(stateId: string) {
+  const state = await State.findById(stateId);
+  if (!state) { return throwError("common.State_not_found", StatusCodes.NOT_FOUND) }
+  return state;
+}
+
+async function getCityById(cityId: string) {
+  const city = await City.findById(cityId);
+  if (!city) { return throwError("common.City_not_found", StatusCodes.NOT_FOUND) }
+  return city;
+}
+
 export default {
   listCountries,
   listStates,
-  listCities
+  listCities,
+  getCountryById,
+  getStateById,
+  getCityById
 };

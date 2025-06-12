@@ -247,7 +247,7 @@ export const getDashboard = async (req: Request, res: Response) => {
       req,
       res,
       successMessage,
-      { data: dashboardData }
+      dashboardData
     );
   } catch (error: any) {
     return prepareErrorResponse(

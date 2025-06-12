@@ -20,6 +20,9 @@ import { deleteGuardPayload } from "../../utils/interface/guard";
 import { updateDailyAttendanceForGuardStatus } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
+import { Scheduling } from "../../models/schedulingModel";
+import { UserPayload } from "../../utils/interface/user";
+import countriesController from "../common/countriesController";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -55,6 +58,11 @@ async function createGuard(req: Request, res: Response) {
     const hashedPassword = bcryptPassword(password);
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
+
+    if(countryId) await countriesController.getCountryById(countryId);
+    if(stateId) await countriesController.getStateById(stateId);
+    if(cityId) await countriesController.getCityById(cityId);
+
     // User creation payload
     const userPayload = {
       name: trimmedName,
@@ -64,8 +72,8 @@ async function createGuard(req: Request, res: Response) {
       password: hashedPassword,
       companyId: companyIdFromUser,
       countryId,
-      stateId,
-      cityId,
+      stateId: stateId || null,
+      cityId: cityId || null,
       location: { coordinates },
       address: {
         fullAddress: address,
@@ -126,6 +134,7 @@ async function createGuard(req: Request, res: Response) {
 // Company wise Get all guard
 async function getAllGuards(req: Request, res: Response) {
   try {
+    const { _id: userId, userType } = req.user as UserPayload;
     const companyId = await getCompanyId(req);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -157,6 +166,18 @@ async function getAllGuards(req: Request, res: Response) {
       ];
     }
 
+    if (userType === UserType.SITES) {
+      const activeSchedules = await Scheduling.find({
+        siteId: userId,
+        isDeleted: 0,
+        isCancel: 1,
+      }).lean();
+      const guardIds = [
+        ...new Set(activeSchedules.map(s => s.guardId.toString()))
+      ].map(idStr => new mongoose.Types.ObjectId(idStr));
+
+      matchStage._id = { $in: guardIds };
+    }
     const pipeline: any = [
       { $match: matchStage },
 
@@ -515,6 +536,10 @@ async function updateGuard(req: Request, res: Response) {
       ? { address: { ...(guard.address || {}), ...addressFields } }
       : {};
 
+    if(countryId) await countriesController.getCountryById(countryId);
+    if(stateId) await countriesController.getStateById(stateId);
+    if(cityId) await countriesController.getCityById(cityId);
+
     // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
@@ -523,8 +548,8 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        stateId,
-        cityId,
+        stateId: stateId || null,
+        cityId: cityId || null,
         location: { coordinates },
       }).filter(
         ([_, value]) => value !== undefined && value !== null && value !== ""
