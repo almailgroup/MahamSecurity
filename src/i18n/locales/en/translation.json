@@ -116,7 +116,8 @@
     "logo": "Logo",
     "zipcode": "Zip Code",
     "enter_zipcode": "Enter zip code",
-    "na": "N/A"
+    "na": "N/A",
+    "downloading": "Downloading"
   },
   "authenticator": {
     "title": "Google Authenticator",

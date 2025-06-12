@@ -105,7 +105,7 @@ const RoleList = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleDelete = async (data: RolePayload) => {
-        await Swal.fire({
+        const confirmed = await Swal.fire({
             title: "Are you sure?",
             text: `You want to delete this role?`,
             icon: "warning",
@@ -135,7 +135,10 @@ const RoleList = ({ t }: { t: (key: string) => string }) => {
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        })
+        });
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
     }
 
     // Define table columns

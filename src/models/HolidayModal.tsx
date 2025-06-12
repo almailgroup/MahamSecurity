@@ -74,7 +74,7 @@ const HolidayModal: FC<HolidayModalProps> = ({
                     <div>
                         <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("holiday.selected_dates")}</Label>
                         <div className="mt-1 text-lg font-semibold text-gray-900 dark:text-white/90">
-                            {selectedDay && `${MONTHS[currentMonth]} ${selectedDay}, ${currentYear}`}
+                            {selectedDay && `${MONTHS[currentMonth - 1]} ${selectedDay}, ${currentYear}`}
                         </div>
                     </div>
                     <div>

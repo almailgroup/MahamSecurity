@@ -16,6 +16,7 @@ import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/sh
 import ShiftingModal from "@/modals/ShiftingModal"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
+import { authStore } from "@/context/AuthProvider"
 
 interface Shift {
     _id: string;
@@ -50,6 +51,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
     const [editData, setEditData] = useState<ShiftingData | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
+    const { adminData } = authStore();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["shift-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
@@ -174,7 +176,8 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Define table columns
-    const columns: ColumnDef<Shift>[] = [
+    // Define base columns
+    const baseColumns: ColumnDef<Shift>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
@@ -209,6 +212,14 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                // If userType is 8, make status non-clickable
+                if (adminData?.userType === 8) {
+                    return (
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    );
+                }
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -218,40 +229,50 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+    ];
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
+    // Actions column
+    const actionsColumn: ColumnDef<Shift> = {
+        id: "actions",
+        header: t("general_module.action"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                    <Edit size={20} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{t("general_module.edit")}</p>
+                            </TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                    <Trash2 size={20} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{t("general_module.delete")}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                </TooltipProvider>
+            )
         },
-    ]
+    };
+
+    // Conditionally include actions column based on userType
+    const columns: ColumnDef<Shift>[] = useMemo(() => {
+        if (adminData?.userType === 8) {
+            return baseColumns;
+        }
+        return [...baseColumns, actionsColumn];
+    }, [adminData?.userType, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -292,10 +313,12 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setOpenModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("shifting.add_shift")}
-                    </Button>
+                    adminData?.userType !== 8 ? (
+                        <Button type="button" onClick={() => setOpenModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("shifting.add_shift")}
+                        </Button>
+                    ) : null
                 }
             />
 

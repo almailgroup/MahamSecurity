@@ -910,11 +910,11 @@ export const shiftingAddValidationSchema = (t: any) =>
     endTime: z
       .string()
       .nonempty({ message: t("shifting.end_time_required") }),
-    description: z
-      .string()
-      .trim()
-      .max(500, { message: t("shifting.description_max") })
-      .optional()
+    // description: z
+    //   .string()
+    //   .trim()
+    //   .max(500, { message: t("shifting.description_max") })
+    //   .optional()
   })
     .refine((data) => data.startTime !== data.endTime, {
       message: t("shifting.start_end_time_not_same"),
@@ -941,11 +941,11 @@ export const shiftingEditValidationSchema = (t: any) =>
     endTime: z
       .string()
       .nonempty({ message: t("shifting.end_time_required") }),
-    description: z
-      .string()
-      .trim()
-      .max(500, { message: t("shifting.description_max") })
-      .optional()
+    // description: z
+    //   .string()
+    //   .trim()
+    //   .max(500, { message: t("shifting.description_max") })
+    //   .optional()
   });
 
 export const changeCompanySettingValidationSchema = (t: any) =>
@@ -1342,9 +1342,9 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
-      .regex(/^[A-Za-z\s]+$/, {
-        message: t("payroll.account_holder_name_alpha_only"),
-      })
+      // .regex(/^[A-Za-z\s]+$/, {
+      //   message: t("payroll.account_holder_name_alpha_only"),
+      // })
       .refine(val => val !== '', {
         message: t("payroll.account_holder_name_required"),
       }),
@@ -1355,7 +1355,7 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.bank_name_min"))
       .max(55, t("payroll.bank_name_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
+      .regex(/^[A-Za-z0-9\s]+$/, {
         message: t("payroll.bank_name_alpha_only"),
       })
       .refine(val => val !== '', {
@@ -1402,8 +1402,8 @@ export const releaseSalaryValidationSchema = (t: any) => {
 
 
     accountHolderName: z.string({
-        required_error: t("payroll.account_holder_name_required"),
-      })
+      required_error: t("payroll.account_holder_name_required"),
+    })
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
@@ -1418,7 +1418,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.bank_name_min"))
       .max(55, t("payroll.bank_name_max"))
-      .regex(/^[A-Za-z0-9]+$/, {
+      .regex(/^[A-Za-z0-9\s]+$/, {
         message: t("payroll.bank_name_alpha_only"),
       })
       .refine(val => val !== '', {
