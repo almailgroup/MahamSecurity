@@ -23,6 +23,7 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { authStore } from "@/context/AuthProvider";
+import { UserType } from "@/actions/clientCommon";
 
 
 type Props = {};
@@ -229,7 +230,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            {adminData?.userType !== 8 && (
+                            {adminData?.userType !== UserType.SITES && (
                                 <>
                                     <Tooltip>
                                         <TooltipTrigger asChild>
@@ -335,7 +336,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 //     </Select>
                 // }
                 headerActions={
-                    adminData?.userType !== 8 ? (
+                    adminData?.userType !== UserType.SITES ? (
                         <Button type="button" onClick={() => setInstructionModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("instruction.add_instruction")}

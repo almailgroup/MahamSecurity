@@ -836,6 +836,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                                 />
                                                                                             ) : isVideo(media) ? (
                                                                                                 <video
+                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
                                                                                                     onLoadedData={() => setIsVideoLoaded(true)}
                                                                                                     className="object-cover w-full h-full rounded-md cursor-pointer"
                                                                                                     controls
@@ -845,6 +846,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                             ) : (
                                                                                                 <div
                                                                                                     className="flex items-center justify-center w-full h-full cursor-pointer"
+                                                                                                    // onClick={() => handleMediaClick(newMessage.mediaMessage, idx)}
                                                                                                     onClick={() => handleIconClick(`${BASE_PATH}/${media}`)}
                                                                                                 >
                                                                                                     <IconPdf className="w-[60%]" />
@@ -891,9 +893,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                                 />
                                                                                             ) : isVideo(media) ? (
                                                                                                 <video
+                                                                                                    onClick={() => handleMediaClick(newMessage.mediaMessage, 0)}
                                                                                                     className="object-cover w-full rounded-md cursor-pointer"
                                                                                                     controls
-                                                                                                    style={{ height: "180px" }}
+                                                                                                    style={{ height: "180px", width: "200px" }}
                                                                                                 >
                                                                                                     <source src={`${BASE_PATH}/${media}`} />
                                                                                                 </video>

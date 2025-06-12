@@ -30,6 +30,13 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
 
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext))
+    const isPDF = (filename: string) =>
+        [".pdf"].some((ext) => filename?.toLowerCase().endsWith(ext))
+
+    const isVideo = (filename: string) =>
+        [".mp4", ".mov", ".avi", ".mkv", ".webm"].some((ext) =>
+            filename?.toLowerCase().endsWith(ext),
+        )
 
     const formik = useFormik({
         enableReinitialize: true,
@@ -58,10 +65,25 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                     }
                 }
 
+                let msgType = 1 // Default to text
+                if (uploadedFilePaths.length > 0) {
+                    // Check the first file to determine the message type
+                    const firstFile = uploadedFilePaths[0]
+                    if (firstFile) {
+                        if (isImage(firstFile)) {
+                            msgType = 2
+                        } else if (isVideo(firstFile)) {
+                            msgType = 3
+                        } else if (isPDF(firstFile)) {
+                            msgType = 4
+                        }
+                    }
+                }
+
                 // Create the final payload
                 const payload: CreateTicketPayload = {
                     subject: values.subject,
-                    msgType: values.msgType,
+                    msgType: msgType,
                     message: values.message,
                     mediaMessage: uploadedFilePaths, // Send as array of strings
                 }

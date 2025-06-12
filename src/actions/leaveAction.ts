@@ -63,6 +63,29 @@ export async function leaveList(params: leaveListPayload) {
     }
 }
 
+export interface siteLeaveListPayload {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    startDate?: Date | string;
+    endDate?: Date | string;
+}
+
+export async function siteLeaveList(params: siteLeaveListPayload) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.siteLeaveList, { params: params, });
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
+
 export interface approveRejectLeavePayload {
     leaveId: string;
     rejectionReason?: string;
@@ -117,7 +140,7 @@ export interface ApplyLeavePayload {
     reason: string;
     leaveDate: LeaveDate[];
     attachments?: Attachment[];
-    removeAttachments?: string[]; 
+    removeAttachments?: string[];
 }
 
 export async function applyLeave(payload: ApplyLeavePayload) {

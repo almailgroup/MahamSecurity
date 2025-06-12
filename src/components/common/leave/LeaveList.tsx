@@ -17,8 +17,10 @@ import moment from "moment"
 import LeaveRejectModal from "@/modals/LeaveRejectModal"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
-import { approveRejectLeave, leaveList, LeavePayload } from "@/actions/leaveAction"
+import { approveRejectLeave, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction"
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
+import { UserType } from "@/actions/clientCommon"
+import { authStore } from "@/context/AuthProvider"
 
 const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -34,6 +36,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
+    const { adminData } = authStore();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, endDate], [currentPage, limit, searchText, filterOption, endDate]),
@@ -55,6 +58,31 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
         },
         {
             enabled: true,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+
+    const { data: listSiteData } = useQuery(
+        useMemo(() => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate], [currentPage, limit, searchText, filterOption, endDate]),
+        async () => {
+            const response = await siteLeaveList({
+                search: searchText,
+                page: currentPage,
+                limit: limit,
+                status: filterOption,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+            })
+
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            setTotal(response.meta.total)
+            return response.data
+        },
+        {
+            enabled: adminData?.userType === UserType.SITES,
             refetchOnWindowFocus: false,
         }
     );
@@ -149,7 +177,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "userId.name",
             header: t("leave.user_name"),
         },
-        
+
         {
             accessorKey: "leaveType",
             header: t("leave.leave_type"),
@@ -216,7 +244,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                            {String(row?.original?.status) === "1" && (
+                            {String(row?.original?.status) === "1" && adminData?.userType !== UserType.SITES && (
                                 <>
                                     <Tooltip>
                                         <TooltipTrigger asChild>
@@ -264,7 +292,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
         <>
             <DataTable
                 columns={columns}
-                data={listData || []}
+                data={adminData?.userType === UserType.SITES ? listSiteData || [] : listData || []}
                 searchKey="guard.name site.name shift.shiftName"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
@@ -308,7 +336,9 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                             setStartDate={setStartDate}
                             setEndDate={setEndDate}
                         />
-                        <Button onClick={() => setOpenLeaveModal(true)}>Apply Leave</Button>
+                        {adminData?.userType !== UserType.SITES && (
+                            <Button onClick={() => setOpenLeaveModal(true)}>Apply Leave</Button>
+                        )}
                     </>
                 }
             />

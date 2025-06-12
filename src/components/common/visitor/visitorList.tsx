@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Eye } from "lucide-react"
 import VisitorModel from "@/modals/visitorModel"
 import { authStore } from "@/context/AuthProvider"
+import { UserType } from "@/actions/clientCommon"
 
 const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
@@ -47,7 +48,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       return response?.data
     },
     {
-      enabled: adminData?.userType !== 8,
+      enabled: adminData?.userType !== UserType.SITES,
       refetchOnWindowFocus: false,
     },
   )
@@ -223,7 +224,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
                 <p>{t("general_module.view")}</p>
               </TooltipContent>
             </Tooltip>
-            {adminData?.userType !== 8 && (
+            {adminData?.userType !== UserType.SITES && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
@@ -261,7 +262,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         loadingComponent={<Loading />}
         headerFilters={
           <>
-            {adminData?.userType !== 8 && (
+            {adminData?.userType !== UserType.SITES && (
               <Select
                 value={siteId}
                 onValueChange={(value: string) => {
