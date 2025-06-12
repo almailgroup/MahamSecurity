@@ -263,6 +263,13 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             header: t("guard_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                if (adminData?.userType === 8) {
+                    return (
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                        </Badge>
+                    );
+                }
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
