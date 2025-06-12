@@ -72,6 +72,7 @@ const updateRoleValidator = (req: Request) =>
       if (data.roleName) {
         const exists = await Role.findOne({
           roleName: data.roleName.trim(),
+          userId: userId,
           _id: { $ne: data.roleId }, // Exclude current role
           isDeleted: 0,
         });

@@ -132,9 +132,16 @@ async function listOfTicket(req: Request, res: Response) {
         const limit = parseInt(req.query.limit as string);
         const filterUserType = req.query.userType as string;
         const status = req.query.status as string;
+        const search = req.query.search as string;
         const skip = (page - 1) * limit;
         const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
-
+        if (search) {
+            searchQuery.$or = [
+                { subject: { $regex: search, $options: "i" } },
+                { message: { $regex: search, $options: "i" } },
+                { "userData.name": { $regex: search, $options: "i" } },
+            ];
+        }
         if (filterUserType) {
             const userTypeArray = filterUserType?.split(",");
             searchQuery.userType = { $in: userTypeArray?.map((type) => +type) };
@@ -142,6 +149,7 @@ async function listOfTicket(req: Request, res: Response) {
         if (status) {
             searchQuery.status = { $in: [+status] };
         }
+
         if (Object.keys(searchQuery).length === 0) {
             return preparePaginationResponse(
                 StatusCodes.OK,
@@ -170,9 +178,6 @@ async function listOfTicket(req: Request, res: Response) {
                 $sort: { statusOrder: 1, createdAt: -1 },
             },
             {
-                $match: searchQuery,
-            },
-            {
                 $lookup: {
                     from: "users",
                     localField: "userId",
@@ -195,6 +200,9 @@ async function listOfTicket(req: Request, res: Response) {
                     path: "$userData",
                     preserveNullAndEmptyArrays: true,
                 },
+            },
+            {
+                $match: searchQuery,
             },
             {
                 $project: {

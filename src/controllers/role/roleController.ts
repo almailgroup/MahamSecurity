@@ -193,7 +193,7 @@ async function getRoleDetail(req: Request, res: Response) {
 async function editRole(req: Request, res: Response) {
   try {
     const { roleId, roleName, permissionIds } = req.body;
-    const { expectedPermissionType } = await getUserId(req);
+    const { userId, expectedPermissionType } = await getUserId(req);
 
     // validate permissionIds
     if (permissionIds && permissionIds.length > 0) {
@@ -210,7 +210,7 @@ async function editRole(req: Request, res: Response) {
       }
     }
     const updatedRole = await Role.findOneAndUpdate(
-      { _id: roleId, isDeleted: 0 },
+      { _id: roleId, isDeleted: 0, userId },
       { roleName, permissionIds },
       { new: true }
     ).select("roleName permissionIds");

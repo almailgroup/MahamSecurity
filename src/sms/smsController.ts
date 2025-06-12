@@ -1,5 +1,4 @@
 import { ENV } from "../utils/config/envConfig";
-import { throwError } from "../utils/common";
 import { AppString } from "../utils/common/AppString";
 
 // const accountSid = ENV.TWILIO_ACCOUNT_SID;
