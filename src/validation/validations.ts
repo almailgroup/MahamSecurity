@@ -81,10 +81,35 @@ export const resetPasswordSchema = (t: any) => {
 export const getAccountSchema = (t: any) => z.object({
   name: z
     .string()
-    .nonempty({ message: t("account.name_required") })
-    .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") })
+    .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") }) 
     .min(2, { message: t("account.name_min") })
-    .max(50, { message: t("account.name_max") }),
+    .max(50, { message: t("account.name_max") })
+     .refine((val) => val !== "", {
+      message: t("account.name_required"),
+    }),
+  email: z
+    .string()
+    .nonempty({ message: t("account.email_required") })
+    .email({ message: t("account.email_invalid") }),
+  mobile: z
+    .string()
+    .nonempty({ message: t("account.mobile_required") })
+    .min(8, { message: t("account.mobile_min") })
+    .max(16, { message: t("account.mobile_max") }),
+});
+
+export const getSiteAccountSchema = (t: any) => z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, { message: t("site.name_min") })
+    .max(100, { message: t("site.name_max") })
+    .regex(/^[a-zA-Z0-9\s]+$/, {
+      message: t("site.site_name_no_special_chars"),
+    })
+    .refine((val) => val !== "", {
+      message: t("site.name_required"),
+    }),
   email: z
     .string()
     .nonempty({ message: t("account.email_required") })

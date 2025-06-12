@@ -12,12 +12,13 @@ import PhoneInput from "@/components/ui/phone-input";
 import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import permissionProvider from "@/context/PermissionProvider";
-import { getAccountSchema } from "@/validation/validations";
+import { getAccountSchema, getSiteAccountSchema } from "@/validation/validations";
 import NewMobileModal from "@/modals/NewMobileModal";
 import VerifyOtpModal from "@/modals/VerifyOtpModal";
 import NewEmailModal from "@/modals/NewEmailModal";
 import Image from "next/image";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { UserType } from "@/actions/clientCommon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type AccountSettingProps = {
@@ -39,7 +40,9 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const [mobileChangeLoading, setMobileChangeLoading] = useState(false);
 
     const { adminData } = authStore();
-    const schema = getAccountSchema(t);
+    const generalSchema = getAccountSchema(t);
+    const siteSchema = getSiteAccountSchema(t);
+    const schema = adminData?.userType === UserType.SITES ? siteSchema : generalSchema
 
     const { data: profileData, isFetching: profileLoading } = useQuery(
         useMemo(() => ["adminProfile"], []),
@@ -305,30 +308,54 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 </div>
                             </div>
 
-                            <div>
-                                <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                    {t("general_module.name")}
-                                </Label>
-                                <div className="relative">
-                                    <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
-                                    <Input
-                                        type="text"
-                                        placeholder={t("general_module.enter_name")}
-                                        className="pl-10"
-                                        {...getFieldProps("name")}
-                                        onChange={(e: any) => {
-                                            let value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
-                                            value = value.trimStart();
-                                            setFieldValue("name", value);
-                                        }}
+                            {adminData?.userType !== UserType.SITES && (
+                                <div>
+                                    <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                        {t("general_module.name")}
+                                    </Label>
+                                    <div className="relative">
+                                        <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                        <Input
+                                            type="text"
+                                            placeholder={t("general_module.enter_name")}
+                                            className="pl-10"
+                                            {...getFieldProps("name")}
+                                            onChange={(e: any) => {
+                                                let value = e.target.value.replace(/[^a-zA-Z\s]/g, "");
+                                                value = value.trimStart();
+                                                setFieldValue("name", value);
+                                            }}
+                                        />
+                                    </div>
+                                    <ErrorMessage
+                                        name="name"
+                                        component="span"
+                                        className="pt-1 text-red-600 text-sm"
                                     />
                                 </div>
-                                <ErrorMessage
-                                    name="name"
-                                    component="span"
-                                    className="pt-1 text-red-600 text-sm"
-                                />
-                            </div>
+                            )}
+
+                            {adminData?.userType === UserType.SITES && (
+                                <div>
+                                    <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                        {t("site.site_name")}
+                                    </Label>
+                                    <div className="relative">
+                                        <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
+                                        <Input
+                                            type="text"
+                                            placeholder={t("site.enter_site_name")}
+                                            className="pl-10"
+                                            {...getFieldProps("name")}
+                                        />
+                                    </div>
+                                    <ErrorMessage
+                                        name="name"
+                                        component="span"
+                                        className="pt-1 text-red-600 text-sm"
+                                    />
+                                </div>
+                            )}
 
                             <div>
                                 <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
