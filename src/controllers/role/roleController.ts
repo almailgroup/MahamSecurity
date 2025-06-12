@@ -113,7 +113,7 @@ async function listRole(req: Request, res: Response) {
     }
 
     const roleList = await Role.find(query)
-      .select("_id roleName permissionIds status")
+      .select("_id roleName status")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
