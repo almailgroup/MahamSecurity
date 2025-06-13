@@ -109,7 +109,6 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
 
     // Handle pay slip
     const handlePaySlip = (data: Guard) => {
-        console.log(data)
         setPaySlipData(data)
         router.push(`payslip?id=${data?.guard}`);
     }
