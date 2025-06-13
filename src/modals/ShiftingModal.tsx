@@ -175,6 +175,7 @@ const ShiftingModal: FC<Props> = ({
         }
     );
 
+
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -320,7 +321,7 @@ const ShiftingModal: FC<Props> = ({
                                             />
                                         </div>
 
-                                        <div>
+                                        {/* <div>
                                             <Input
                                                 id="name"
                                                 type="text"
@@ -328,6 +329,33 @@ const ShiftingModal: FC<Props> = ({
                                                 labelText={t("shifting.shift_name")}
                                                 {...getFieldProps("shiftName")}
                                             />
+                                            <ErrorMessage
+                                                name="shiftName"
+                                                component="span"
+                                                className="pt-1 text-red-600 text-sm"
+                                            />
+                                        </div> */}
+
+                                        <div>
+                                            <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                                {t("shifting.shift_name")}
+                                            </label>
+
+                                            <Select
+                                                value={getFieldProps("shiftName").value}
+                                                onValueChange={(value) => { setFieldValue("shiftName", value) }}
+                                            >
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                    <SelectValue placeholder={t("shifting.select_shift_name")} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value="Morning">Morning</SelectItem>
+                                                        <SelectItem value="Afternoon">Afternoon</SelectItem>
+                                                        <SelectItem value="Night">Night</SelectItem>
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
                                             <ErrorMessage
                                                 name="shiftName"
                                                 component="span"
