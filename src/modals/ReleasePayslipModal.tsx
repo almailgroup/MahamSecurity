@@ -123,7 +123,7 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
 
   // Live Net Salary calculation
   const hourlyWage = initialData?.payrollSetting?.hourlyWage || 0;
-  const overtimeAmount = ((values.overtimeMinutes || 0) * hourlyWage * overTimeWage) / 60;
+  const overtimeAmount = ((values.overtimeMinutes || 0) * hourlyWage * overTimeWage) / 60 || 0;
   const netSalary = presentDaysWage + overtimeAmount + Number(values.bonus || 0) - unpaidLeaveCut - taxAmount;
 
   // Helper to show disabled fields
@@ -178,8 +178,13 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                       id="overtimeMinutes"
                       type="number"
                       placeholder={t("salary.overtime_minutes")}
-                      {...getFieldProps("overtimeMinutes")}
-                      min={0}
+                      // {...getFieldProps("overtimeMinutes")}
+                      // min={0}
+                      value={values.overtimeMinutes || ''}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setFieldValue('overtimeMinutes', value === '' ? 0 : Number(value));
+                      }}
                       onKeyDown={(e) => {
                         if (['e', 'E', '.', '+', '-'].includes(e.key)) {
                           e.preventDefault();
