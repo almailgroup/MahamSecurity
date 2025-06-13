@@ -84,8 +84,8 @@ export const getDashboard = async (req: Request, res: Response) => {
           todaySites,
         },
         guard: {
-          totalGuard: totalGuards,
-          todayGuard: todayGuards,
+          totalGuards: totalGuards,
+          todayGuards: todayGuards,
         },
         // visitors: {
         //   totalVisitors,
@@ -110,7 +110,7 @@ export const getDashboard = async (req: Request, res: Response) => {
         isDeleted: 0,
         createdAt: { $gte: todayStart, $lte: todayEnd },
       });
-
+      
       // Total Guards and today Guards for company
       const totalGuards = await User.countDocuments({
         userType: UserType.GUARD,
@@ -129,7 +129,7 @@ export const getDashboard = async (req: Request, res: Response) => {
           totalSites,
           todaySites,
         },
-        guards: {
+        guard: {
           totalGuards,
           todayGuards,
         },
@@ -147,13 +147,13 @@ export const getDashboard = async (req: Request, res: Response) => {
         .filter(s => s.guardId)
         .map(s => s.guardId))];
 
-      const totalGuard = await User.countDocuments({
+      const totalGuards = await User.countDocuments({
         _id: { $in: guardIds },
         userType: UserType.GUARD,
         isDeleted: 0,
       });
 
-      const todayGuard = await User.countDocuments({
+      const todayGuards = await User.countDocuments({
         _id: { $in: guardIds },
         userType: UserType.GUARD,
         isDeleted: 0,
@@ -214,10 +214,10 @@ export const getDashboard = async (req: Request, res: Response) => {
 
       dashboardData = {
         guard: {
-          totalGuard,
-          todayGuard,
+          totalGuards,
+          todayGuards,
         },
-        visitors: {
+        visitor: {
           totalVisitors,
           todayVisitors,
         },
