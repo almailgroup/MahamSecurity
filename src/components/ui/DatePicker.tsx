@@ -40,7 +40,7 @@ const DatePickerRage = ({
     <Col className={`w-1/3 ${className}`}>
         <ReactDatePicker
           monthsShown={monthShow ?? 1}
-          className="w-full bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white  text-sm"
+          className="w-90 bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white  text-sm"
           selected={startDate}
           onChange={onChange}
           startDate={startDate}

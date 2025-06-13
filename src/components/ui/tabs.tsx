@@ -29,7 +29,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center whitespace-nowrap rounded-sm px-3 text-gray-400 py-1.5 bg-card dark:bg-secondary hover:bg-primary/20 hover:text-primary text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-primary/50 data-[state=active]:text-white data-[state=active]:shadow-sm",
+      "inline-flex items-center whitespace-nowrap rounded-sm px-3 text-gray-400 py-1.5 bg-card dark:bg-secondary hover:bg-primary/20 hover:text-primary text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-primary/90 data-[state=active]:text-white data-[state=active]:shadow-sm",
       className
     )}
     {...props}
@@ -37,7 +37,7 @@ const TabsTrigger = React.forwardRef<
 ))
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName
 
-const TabsContent = React.forwardRef<
+const TabsContent = React.forwardRef< 
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
 >(({ className, ...props }, ref) => (
