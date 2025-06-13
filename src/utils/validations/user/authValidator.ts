@@ -12,6 +12,17 @@ const loginValidator = (req: Request) =>
       password: z
         .string({ required_error: req.t("validation.password_required") })
         .min(1, req.t("validation.password_required")),
+      // password: z
+      // .string({
+      //   required_error: req.t("validation.password_required"),
+      //   invalid_type_error: req.t("validation.password_string"),
+      // })
+      // .min(6, req.t("validation.password_min"))
+      // .max(20, req.t("validation.password_max"))
+      // .regex(
+      //   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+      //   req.t("validation.password_complexity")
+      // ),
       mobile: z.string().optional(),
       email: z.string().email(req.t("validation.invalid_email")).optional(),
     })
@@ -163,13 +174,24 @@ export const resendOtpValidator = (req: Request) =>
 const resetPasswordValidator = (req: Request) =>
   z
     .object({
+      // password: z
+      //   .string({ required_error: req.t("validation.password_required") })
+      //   .min(8, req.t("validation.password_min"))
+      //   .regex(/[A-Z]/, req.t("validation.password_uppercase"))
+      //   .regex(/[a-z]/, req.t("validation.password_lowercase"))
+      //   .regex(/\d/, req.t("validation.password_number"))
+      //   .regex(/[!@#$%^&*(),.?":{}|<>]/, req.t("validation.password_special")),
       password: z
-        .string({ required_error: req.t("validation.password_required") })
-        .min(8, req.t("validation.password_min"))
-        .regex(/[A-Z]/, req.t("validation.password_uppercase"))
-        .regex(/[a-z]/, req.t("validation.password_lowercase"))
-        .regex(/\d/, req.t("validation.password_number"))
-        .regex(/[!@#$%^&*(),.?":{}|<>]/, req.t("validation.password_special")),
+      .string({
+        required_error: req.t("validation.password_required"),
+        invalid_type_error: req.t("validation.password_string"),
+      })
+      .min(6, req.t("validation.password_min"))
+      .max(20, req.t("validation.password_max"))
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+        req.t("validation.password_complexity")
+      ),
       token: z.string({ required_error: req.t("validation.token_required") }),
       confirmPassword: z.string({
         required_error: req.t("validation.confirm_password_required"),
@@ -194,13 +216,24 @@ const changePasswordValidator = (req: Request) =>
     .object({
       currentPassword: z.string({ required_error: req.t("validation.current_password_required") }),
       newPassword: z
-        .string({ required_error: req.t("validation.new_password_required") })
-        .min(8, req.t("validation.password_min"))
-        .max(50, req.t("validation.password_max"))
-        .regex(/[A-Z]/, req.t("validation.password_uppercase"))
-        .regex(/[a-z]/, req.t("validation.password_lowercase"))
-        .regex(/\d/, req.t("validation.password_number"))
-        .regex(/[!@#$%^&*(),.?":{}|<>]/, req.t("validation.password_special")),
+      .string({
+        required_error: req.t("validation.password_required"),
+        invalid_type_error: req.t("validation.password_string"),
+      })
+      .min(6, req.t("validation.password_min"))
+      .max(20, req.t("validation.password_max"))
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+        req.t("validation.password_complexity")
+      ),
+      // newPassword: z
+      //   .string({ required_error: req.t("validation.new_password_required") })
+      //   .min(8, req.t("validation.password_min"))
+      //   .max(50, req.t("validation.password_max"))
+      //   .regex(/[A-Z]/, req.t("validation.password_uppercase"))
+      //   .regex(/[a-z]/, req.t("validation.password_lowercase"))
+      //   .regex(/\d/, req.t("validation.password_number"))
+      //   .regex(/[!@#$%^&*(),.?":{}|<>]/, req.t("validation.password_special")),
       confirmPassword: z.string({
         required_error: req.t("validation.confirm_password_required"),
       }),

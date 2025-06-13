@@ -73,7 +73,8 @@ const guardValidator = (req: Request) =>
         invalid_type_error: req.t("validation.name_string"),
       })
       .min(2, req.t("validation.name_min"))
-      .max(50, req.t("validation.name_max")),
+      .max(50, req.t("validation.name_max"))
+      .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
 
     email: z
       .string({ required_error: req.t("validation.email_required") })
@@ -113,8 +114,16 @@ const guardValidator = (req: Request) =>
       }),
 
     password: z
-      .string({ required_error: req.t("validation.password_required") })
-      .min(1, req.t("validation.password_required")),
+      .string({
+        required_error: req.t("validation.password_required"),
+        invalid_type_error: req.t("validation.password_string"),
+      })
+      .min(6, req.t("validation.password_min"))
+      .max(20, req.t("validation.password_max"))
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+        req.t("validation.password_complexity")
+      ),
 
     gender: z.enum(["male", "female", "other"], {
       required_error: req.t("validation.gender_required"),
@@ -142,8 +151,15 @@ const guardValidator = (req: Request) =>
       // })
       .transform((val) => new Date(val)),
 
-    height: z.string().optional(),
-    weight: z.string().optional(),
+    height: z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
+      .optional(),
+
+    weight: z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
+      .optional(),
     // guardDocument: z
     //   .array(
     //     z.object({
@@ -284,6 +300,7 @@ const guardupdateValidator = (req: Request) =>
         })
         .min(2, req.t("validation.name_min"))
         .max(50, req.t("validation.name_max"))
+        .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters"))
         .optional(),
 
       email: z.string().email(req.t("validation.invalid_email")).optional(),
@@ -312,8 +329,15 @@ const guardupdateValidator = (req: Request) =>
         .transform((val) => new Date(val))
         .optional(),
 
-      height: z.string().optional(),
-      weight: z.string().optional(),
+        height: z
+        .string()
+        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.height_format"))
+        .optional(),
+  
+      weight: z
+        .string()
+        .regex(/^\d{1,3}(\.\d{1,2})?$/, req.t("validation.weight_format"))
+        .optional(),
 
       guardType: objectIdValidator(req, "guardType", true).optional(),
 

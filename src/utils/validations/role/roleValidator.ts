@@ -147,19 +147,32 @@ export const subAdminRoleValidator = (req: Request) =>
           });
         }
       }),
+    // password: z
+    //   .string()
+    //   .min(8, req.t("role.password_min"))
+    //   .max(128, req.t("role.password_max"))
+    //   .optional()
+    //   .superRefine((password, ctx) => {
+    //     if (!req.body.id && !password) {
+    //       ctx.addIssue({
+    //         code: z.ZodIssueCode.custom,
+    //         message: req.t("role.password_required"),
+    //       });
+    //     }
+    //   }),
+
     password: z
-      .string()
-      .min(8, req.t("role.password_min"))
-      .max(128, req.t("role.password_max"))
-      .optional()
-      .superRefine((password, ctx) => {
-        if (!req.body.id && !password) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("role.password_required"),
-          });
-        }
-      }),
+    .string({
+      required_error: req.t("validation.password_required"),
+      invalid_type_error: req.t("validation.password_string"),
+    })
+    .min(6, req.t("validation.password_min"))
+    .max(20, req.t("validation.password_max"))
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+      req.t("validation.password_complexity")
+    ).optional(),
+    
     name: z
       .string({ required_error: req.t("role.name_required") })
       .min(2, req.t("role.name_min"))
