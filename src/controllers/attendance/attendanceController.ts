@@ -14,6 +14,7 @@ import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
 import moment from "moment";
 import {
+  calculateDailyAttendanceHours,
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
   updateDailyAttendanceMinutesOnDelete,
@@ -21,6 +22,7 @@ import {
 import { Country, countryModelDoc } from "../../models/countriesModel";
 import { State, stateModelDoc } from "../../models/statesModel";
 import { City, cityModelDoc } from "../../models/citiesModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 
 // Check in guard
 const checkIn = async (req: Request, res: Response) => {
@@ -186,9 +188,9 @@ const checkOut = async (req: Request, res: Response) => {
       checkOutTime.setDate(checkOutTime.getDate() + 1);
     }
 
-    const findCountry:countryModelDoc = await Country.findOne({ name: { $regex: new RegExp(`^${country}$`, 'i') } });
-    const findState:stateModelDoc = await State.findOne({ countryId: findCountry?._id, name: { $regex: new RegExp(`^${state}$`, 'i') } });
-    const findCity:cityModelDoc = await City.findOne({ stateId: findState?._id, name: { $regex: new RegExp(`^${city}$`, 'i') } });
+    const findCountry: countryModelDoc = await Country.findOne({ name: { $regex: new RegExp(`^${country}$`, 'i') } });
+    const findState: stateModelDoc = await State.findOne({ countryId: findCountry?._id, name: { $regex: new RegExp(`^${state}$`, 'i') } });
+    const findCity: cityModelDoc = await City.findOne({ stateId: findState?._id, name: { $regex: new RegExp(`^${city}$`, 'i') } });
 
     // Update attendance record with UTC check-out time
     attendance.checkOut = checkOutTime;
@@ -303,6 +305,7 @@ const manualAttendance = async (req: Request, res: Response) => {
       const checkInTime = time
         ? parseDateTime(baseDate, time)
         : moment().utc().toDate();
+
       // If there's a check-out time, verify check-in is before check-out
       if (attendance.checkOut && checkInTime >= attendance.checkOut) {
         return prepareErrorResponse(
@@ -318,6 +321,27 @@ const manualAttendance = async (req: Request, res: Response) => {
       attendance.manualCheckIn = true;
       attendance.manualCheckInBy = userId;
       attendance.autoCheckedOut = false;
+
+      const dailyAttendance = await DailyAttendance.findOne({
+        guardId: attendance.userId,
+        companyId: companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+      });
+
+      if (dailyAttendance) {
+        if (attendance.checkOut) {
+          const data = await calculateDailyAttendanceHours(dailyAttendance, attendance.checkIn, attendance.checkOut, attendance._id);
+          if (!data) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "attendance.Total_attendance_duration_cannot_exceed_24_hours",
+              StatusCodes.BAD_REQUEST
+            );
+          }
+        }
+      }
 
       await attendance.save();
 
@@ -345,12 +369,12 @@ const manualAttendance = async (req: Request, res: Response) => {
 
       if (time) {
         const [hours, minutes] = time.split(":").map(Number);
-        // Convert local time to UTC for comparison
-        const localTime = moment().set({ hours, minutes }).utc();
+
+        // Use baseDate (same date as check-in or provided date)
+        const localTime = moment(baseDate).set({ hour: hours, minute: minutes, second: 0, millisecond: 0 });
 
         const isNextDay =
-          localTime.hour() < checkInMoment.hour() ||
-          (localTime.hour() === checkInMoment.hour() && localTime.minute() < checkInMoment.minute());
+          localTime.isSameOrBefore(moment(attendance.checkIn));
 
         if (isNextDay) {
           checkOutTime = moment(checkOutTime).add(1, "day").toDate();
@@ -371,6 +395,26 @@ const manualAttendance = async (req: Request, res: Response) => {
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.manualCheckOut = true;
       attendance.manualCheckOutBy = userId;
+
+      const dailyAttendance = await DailyAttendance.findOne({
+        guardId: attendance.userId,
+        companyId: companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+      });
+      if (dailyAttendance) {
+        if (attendance.checkOut) {
+          const data = await calculateDailyAttendanceHours(dailyAttendance, attendance.checkIn, attendance.checkOut, attendance._id);
+          if (!data) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "attendance.Total_attendance_duration_cannot_exceed_24_hours",
+              StatusCodes.BAD_REQUEST
+            );
+          }
+        }
+      }
 
       await attendance.save();
 
@@ -540,6 +584,24 @@ const createManualAttendance = async (req: Request, res: Response) => {
     // Convert to start and end of day for scheduling check
     const startOfDay = moment(date).startOf("day").utc().toDate();
     const endOfDay = moment(date).endOf("day").utc().toDate();
+
+    const dailyAttendance = await DailyAttendance.findOne({
+      guardId: guardId,
+      companyId: companyId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+    });
+    if (dailyAttendance) {
+      const data = await calculateDailyAttendanceHours(dailyAttendance, checkInDateTime, checkOutDateTime, null);
+      if (!data) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Total_attendance_duration_cannot_exceed_24_hours",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
 
     const scheduling = await Scheduling.findOne({
       _id: schedulingId,

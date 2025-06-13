@@ -7,6 +7,7 @@ import {
 import moment from "moment";
 import { Scheduling } from "../../models/schedulingModel";
 import mongoose from "mongoose";
+import { Attendance } from "../../models/attendanceModel";
 
 export const updateDailyAttendanceForLeave = async (
     guardId: string | mongoose.Types.ObjectId,
@@ -85,7 +86,7 @@ export const updateDailyAttendanceForSchedule = async (
                     : DailyAttendanceStatus.SCHEDULED,
                 type: DailyAttendanceType.MANUAL,
                 scheduleId: scheduleId,
-                autoAttendanceStatus : DailyAttendanceStatus.SCHEDULED,
+                autoAttendanceStatus: DailyAttendanceStatus.SCHEDULED,
             },
         }
     );
@@ -167,6 +168,50 @@ export const updateDailyAttendanceForCheckIn = async (
     }
 };
 
+// Calculate minutes between two dates
+export const calculateMinutes = (startDate: Date, endDate: Date): number => {
+    if (!startDate || !endDate) return 0;
+    const diffInMs = endDate.getTime() - startDate.getTime();
+    return Math.round(diffInMs / (1000 * 60)); // Convert to minutes
+};
+
+export const calculateDailyAttendanceHours = async (dailyAttendance: any, checkInDateTime: Date, checkOutDateTime: Date, attendanceId: string | mongoose.ObjectId | any) => {
+    try {
+        // Calculate effective minutes from attendances
+        if (dailyAttendance.attendanceIds && dailyAttendance.attendanceIds.length > 0) {
+            const attendances = await Attendance.find({
+                _id: { 
+                    $in: dailyAttendance.attendanceIds,
+                    $ne: attendanceId
+                },
+                isDeleted: 0,
+            });
+            const existingMinutes =  calculateMinutes(checkInDateTime, checkOutDateTime);
+            console.log("existingMinutes", existingMinutes);
+            let totalEffectiveMinutes = existingMinutes || 0;
+            for (const attendance of attendances) {
+                if (attendance.checkIn && attendance.checkOut) {
+                    const minutes = calculateMinutes(attendance.checkIn, attendance.checkOut);
+                    totalEffectiveMinutes += minutes;
+                    console.log("Minutes for attendance:", minutes);
+                }
+            }
+            console.log("totalEffectiveMinutes", totalEffectiveMinutes);
+            // Check if total minutes exceed 24 hours (1440 minutes)
+            if (totalEffectiveMinutes > 1440) {
+                return false;
+                // return throwError("Total attendance duration cannot exceed 24 hours", StatusCodes.BAD_REQUEST)
+            }
+
+            const effectiveMinutes = Math.max(0, totalEffectiveMinutes);
+            console.log("Total effective minutes:", effectiveMinutes);
+            return true;
+        }
+    } catch (error) {
+        console.error('Error calculating minutes:', error);
+    }
+}
+
 export const updateDailyAttendanceForCheckOut = async (
     attendanceId: string | mongoose.ObjectId | any,
     startOfDay: Date,
@@ -239,8 +284,8 @@ export const updateDailyAttendanceMinutesOnDelete = async (
                         .map(Number);
                     const [endHour, endMinute] = shift.endTime.split(":").map(Number);
 
-                    const startTime = moment(startOfDay).set({hour: startHour, minute: startMinute, second: 0, millisecond: 0}).utc().toDate();
-                    const endTime = moment(startOfDay).set({hour: endHour, minute: endMinute, second: 0, millisecond: 0}).utc().toDate();
+                    const startTime = moment(startOfDay).set({ hour: startHour, minute: startMinute, second: 0, millisecond: 0 }).utc().toDate();
+                    const endTime = moment(startOfDay).set({ hour: endHour, minute: endMinute, second: 0, millisecond: 0 }).utc().toDate();
 
                     // If end time is before start time, it means the shift goes to next day
                     if (endTime < startTime) {
