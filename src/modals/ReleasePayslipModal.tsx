@@ -179,7 +179,7 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                       type="number"
                       placeholder={t("salary.overtime_minutes")}
                       // {...getFieldProps("overtimeMinutes")}
-                      // min={0}
+                      min={0}
                       value={values.overtimeMinutes || ''}
                       onChange={(e) => {
                         const value = e.target.value;
