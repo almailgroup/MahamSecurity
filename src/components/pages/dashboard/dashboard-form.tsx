@@ -10,15 +10,18 @@ import {
 } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
-import { dashboardCards } from "@/actions/authAction";
+import { dashboardCards, packageRevenue } from "@/actions/authAction";
 import { authStore } from "@/context/AuthProvider";
 import CompanyTable from "@/components/common/dashboard/companyTable";
 import Loading from "@/components/common/loader"
 import SiteTable from "@/components/common/dashboard/siteTable";
 import TaskTable from "@/components/common/dashboard/taskTable";
+import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
+import moment from "moment";
 
 const DashboardPage = ({ t }: { t: (key: string) => string }) => {
   const [loading, setLoading] = useState(false);
+  const [packageRevenueYear, setPackageRevenueYear] = useState(moment().year().toString());
   const { adminData } = authStore();
   const userType = adminData?.userType;
 
@@ -36,6 +39,19 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
     }
   );
 
+  const { data: packageRevenueData } = useQuery(
+    useMemo(() => ["packageRevenue", packageRevenueYear], [packageRevenueYear]),
+    async () => {
+      setLoading(true);
+      const response = await packageRevenue({ year: packageRevenueYear });
+      setLoading(false);
+      return response?.data;
+    },
+    {
+      enabled: true,
+      refetchOnWindowFocus: false,
+    }
+  ); 
   const renderDashboardCards = () => {
     switch (userType) {
       case 1:
@@ -177,20 +193,18 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}
       </div>
+      <div className="mb-6">
+        {userType === 1 || userType === 2 ? (
+          <AreaChartCompo
+            rightGraph={packageRevenueData}
+            selectedYear={packageRevenueYear}
+            onYearChange={(year) => setPackageRevenueYear(year)}
+          />
+        ) : null}
+      </div>
       <div>
         {userType === 1 || userType === 2 ? <CompanyTable t={t} /> : userType === 3 || userType === 4 ? <SiteTable t={t} /> : <TaskTable t={t} />}
       </div>
-      {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 2xl:gap-6 mb-6">
-        <BarChart />
-      </div> */}
-      {/* <div className="grid grid-cols-1 lg:grid-cols-7 xxl:grid-cols-3 gap-y-4 lg:gap-4 2xl:gap-6 mb-6">
-        <OrdersTable  
-          className="lg:col-span-4 xxl:col-span-2"
-        />
-        <TransactionsHistory
-          className="col-span-3 xxl:col-span-1"
-        />
-      </div> */}
     </ContentLayout>
   );
 };
