@@ -69,7 +69,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_companies_today")}
-              href={"company/list"}
             />
             <ProjectInfoCard
               className={"!border-s-primary"}
@@ -83,7 +82,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_sites_today")}
-              href={"site/list"}
             />
             <ProjectInfoCard
               className={"!border-s-primary"}
@@ -97,7 +95,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_guards_today")}
-              href={"guard/list"}
             />
           </>
         );
@@ -117,7 +114,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_sites_today")}
-              href={"site/list"}
             />
             <ProjectInfoCard
               className={"!border-s-primary"}
@@ -131,7 +127,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_guards_today")}
-              href={"guard/list"}
             />
           </>
         );
@@ -150,7 +145,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_guards_today")}
-              href={"guard/list"}
             />
             <ProjectInfoCard
               className={"!border-s-primary"}
@@ -164,7 +158,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_visitors_today")}
-              href={"visitor/list"}
             />
             <ProjectInfoCard
               className={"!border-s-primary"}
@@ -178,7 +171,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               )}`}
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_tasks_today")}
-              href={"task/list"}
             />
           </>
         );

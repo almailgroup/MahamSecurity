@@ -1,5 +1,5 @@
 import React from 'react';
-import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,7 +24,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
     const years = Array.from({ length: 50 }, (_, i) =>
         (moment().year() - i).toString()
     );
-    
+
     return (
         <Card className={cn("w-full", className)}>
             <CardHeader className="space-y-0">
@@ -67,34 +67,24 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             tickFormatter={(value) => value.slice(0, 3)}
                             interval={0}
                         />
+                        <YAxis
+                            tickLine={false}
+                            axisLine={false}
+                            tickMargin={5}
+                            tickFormatter={(value) => `$${value}`}
+                        />
                         <ChartTooltip
                             cursor={false}
-                            content={<ChartTooltipContent indicator="dot" />}
+                            content={<ChartTooltipContent indicator="dot" valueFormatter={(value) => `$${value}`} />}
                         />
                         <Area
-                            dataKey="packageAmount"
+                            dataKey="amount"
                             type="monotone"
                             fill="#FBBF24" // Amber (Pending)
                             fillOpacity={0.4}
                             stroke="#D97706" // Darker Amber for contrast
                             stackId="a"
                         />
-                        {/* <Area
-                            dataKey="completeConsultation"
-                            type="monotone"
-                            fill="#10B981" // Emerald Green (Complete)
-                            fillOpacity={0.4}
-                            stroke="#047857" // Darker Green for contrast
-                            stackId="a"
-                        />
-                        <Area
-                            dataKey="cancelledConsultation"
-                            type="monotone"
-                            fill="#EF4444" // Rose Red (Cancelled)
-                            fillOpacity={0.4}
-                            stroke="#B91C1C" // Darker Red for contrast
-                            stackId="a"
-                        /> */}
                     </AreaChart>
                 </ChartContainer>
             </CardContent>
