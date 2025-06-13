@@ -33,6 +33,12 @@ const packageRoutesArray: RouteProps[] = [
         handler: packageController.deletePackage,
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
+    {
+        method: "get",
+        path: "/package-revenue-graph",
+        handler: packageController.getPackageRevenueGraph,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+    }
 ]
 
 

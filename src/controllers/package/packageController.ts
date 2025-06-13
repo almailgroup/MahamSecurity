@@ -4,6 +4,7 @@ import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handle
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
+import { PackageSummary } from "../../models/packageSummuryModel";
 
 
 
@@ -135,11 +136,52 @@ export const deletePackage = async (req: Request, res: Response) => {
     }
 }
 
-
+export const getPackageRevenueGraph = async (req: Request, res: Response) => {
+    try {
+      const now = new Date();
+      const year = req.query.year ? parseInt(req.query.year as string) : now.getFullYear();
+      const monthsAgo = 11;
+      const monthlyData: any[] = [];
+      for (let i = 0; i <= monthsAgo; i++) {
+        const targetYear = year;
+        const targetMonth = i;
+        const startOfMonth = new Date(targetYear, targetMonth, 1);
+        const endOfMonth = new Date(targetYear, targetMonth + 1, 0);
+        const monthlyData1 = await PackageSummary.aggregate([
+          {
+            $match: {
+              createdAt: { $gte: startOfMonth, $lte: endOfMonth },
+            }
+          },
+          {
+            $group: {
+              _id: null,
+              totalAmount: { $sum: "$amount" }
+            }
+          }
+        ]);
+  
+        monthlyData.push({
+          month: startOfMonth.toLocaleString("default", { month: "long" }),
+          packageAmount: monthlyData1.length > 0 ? monthlyData1[0].totalAmount : 0
+        });
+      }
+      return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_revenue_graph",monthlyData);
+    } catch (error: any) {
+      console.error("Error generating package revenue graph:", error);
+      return await prepareErrorResponse(
+        req,
+        res,
+        error?.message || "error.internal_server_error",
+        error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  };
 
 export default {
     createPackage,
     getPackage,
     updatePackage,
-    deletePackage
+    deletePackage,
+    getPackageRevenueGraph
 }

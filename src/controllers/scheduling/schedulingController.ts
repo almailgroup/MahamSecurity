@@ -510,7 +510,7 @@ async function validateRunningSchedulingUpdate(
 // Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId, shiftId, guardId, fromDate, toDate, instructions } =
+    const { schedulingId,siteId, shiftId, guardId, fromDate, toDate, instructions } =
       req.body;
     const companyId: any = await getCompanyId(req);
 
@@ -536,7 +536,7 @@ async function updateScheduling(req: Request, res: Response) {
       );
 
     // Validate instructions if provided
-    await validateInstructions(instructions, scheduling.siteId);
+    await validateInstructions(instructions, siteId);
 
     // Convert dates to UTC if provided
     const utcFromDate = fromDate ? moment(fromDate).startOf('day').utc().toDate() : undefined;
@@ -581,7 +581,7 @@ async function updateScheduling(req: Request, res: Response) {
     await validateSchedulingData(companyId, {
       shiftId: shiftId,
       guardId: finalGuardId,
-      siteId: "",
+      siteId: siteId,
       fromDate: finalFromDate,
     });
 
@@ -603,6 +603,7 @@ async function updateScheduling(req: Request, res: Response) {
     // Proceed with update if no conflict
     if (shiftId) scheduling.shiftId = shiftId;
     if (guardId) scheduling.guardId = guardId;
+    if (siteId) scheduling.siteId = siteId;
     if (utcFromDate) scheduling.fromDate = utcFromDate;
     if (utcToDate) scheduling.toDate = utcToDate;
     if (instructions) scheduling.instructions = instructions;

@@ -663,7 +663,8 @@
     "Invalid_package_id": "Invalid package id.",
     "Package_add_updated": "Package add successfully.",
     "Guard_limit_exceeded": "You have reached the maximum number of guards allowed in your package.",
-    "Site_limit_exceeded": "You have reached the maximum number of sites allowed in your package."
+    "Site_limit_exceeded": "You have reached the maximum number of sites allowed in your package.",
+    "Package_revenue_graph": "Package revenue graph fetched successfully."
   },
   "visitor": {
     "Visitor_created": "Visitor created successfully.",
