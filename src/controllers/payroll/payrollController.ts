@@ -739,21 +739,21 @@ const getMonthlyAttendanceSummaryData = async (
                     input: "$dailyAttendances",
                     as: "attendance",
                     in: {
-                      $cond: {
-                        if: {
-                          $gt: [
-                            "$$attendance.effectiveMinutes",
-                            "$$attendance.grossMinutes",
-                          ],
-                        },
-                        then: {
+                      // $cond: {
+                        // if: {
+                        //   $gt: [
+                        //     "$$attendance.effectiveMinutes",
+                        //     "$$attendance.grossMinutes",
+                        //   ],
+                        // },
+                        // then: {
                           $subtract: [
                             "$$attendance.effectiveMinutes",
                             "$$attendance.grossMinutes",
                           ],
-                        },
-                        else: 0,
-                      },
+                        // },
+                        // else: 0,
+                      // },
                     },
                   },
                 },
