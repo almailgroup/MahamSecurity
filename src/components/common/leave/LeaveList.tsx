@@ -166,6 +166,17 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+    const userNameColumn =
+        adminData?.userType !== UserType.SITES
+            ? {
+                accessorKey: "userId.name",
+                header: t("leave.user_name"),
+            }
+            : {
+                accessorKey: "user.name",
+                header: t("leave.user_name"),
+            };
+
     // Define table columns
     const columns: ColumnDef<LeavePayload>[] = [
         {
@@ -173,11 +184,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             header: t("general_module.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
-        {
-            accessorKey: "userId.name",
-            header: t("leave.user_name"),
-        },
-
+        userNameColumn,
         {
             accessorKey: "leaveType",
             header: t("leave.leave_type"),
