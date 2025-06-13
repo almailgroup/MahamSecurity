@@ -446,25 +446,31 @@ const getLeaveList = async (req: Request, res: Response) => {
       });
     }
 
-    // Sort, skip and limit
-    aggregationPipeline.push(
-      { $sort: { createdAt: -1 } },
-      { $skip: skip },
-    );
+    // Use $facet to get both total count and paginated data
+    aggregationPipeline.push({
+      $facet: {
+        metadata: [
+          { $count: "total" }
+        ],
+        data: [
+          { $sort: { createdAt: -1 } },
+          { $skip: skip },
+          { $limit: limit }
+        ]
+      }
+    });
 
-    // Get data with aggregation
-    const leaves = await Leave.aggregate(aggregationPipeline);
+    // Execute aggregation
+    const [result] = await Leave.aggregate(aggregationPipeline);
 
-    // Count total documents for pagination (separate query)
-    const totalLeaves = await Leave.countDocuments(matchFilter);
-
+    const total = result?.metadata?.[0]?.total || 0;
     const meta = {
-      total: totalLeaves,
-      page: page || 1,
-      limit: limit || totalLeaves,
+      total,
+      page,
+      limit
     };
 
-    return preparePaginationResponse(StatusCodes.OK, req, res, leaves, meta);
+    return preparePaginationResponse(StatusCodes.OK, req, res, result?.data || [], meta);
   } catch (error: any) {
     return prepareErrorResponse(
       req,
