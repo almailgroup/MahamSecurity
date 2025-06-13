@@ -133,6 +133,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         </div>
     );
 
+    // Check if guard documents exist and have items
+    const hasGuardDocuments = guardData?.guardDocuments && Array.isArray(guardData.guardDocuments) && guardData.guardDocuments.length > 0;
+
     return (
         <>
             {isGuardDetailLoading ? (
@@ -320,116 +323,118 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 </div>
                                             </div>
 
-                                            {/* Guard Documents/Images Section */}
-                                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-4">
-                                                    <h2 className="text-xl font-semibold text-white flex items-center gap-2">
-                                                        Guard Documents & Images
-                                                    </h2>
-                                                </div>
-                                                <div className="p-6">
-                                                    <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-2">
-                                                        {guardData.guardDocuments.map((file: any, idx: number) => {
-                                                            const fileUrl = `${BASE_URL}/${file.fileUrl}`;
-                                                            const isImage = /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.fileUrl);
-                                                            const isPdfOrDoc = /\.(pdf|doc|docx)$/i.test(file.fileUrl);
+                                            {/* Guard Documents/Images Section - Only show if documents exist */}
+                                            {hasGuardDocuments && (
+                                                <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+                                                    <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-4">
+                                                        <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                                                            Guard Documents & Images
+                                                        </h2>
+                                                    </div>
+                                                    <div className="p-6">
+                                                        <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-2">
+                                                            {guardData.guardDocuments.map((file: any, idx: number) => {
+                                                                const fileUrl = `${BASE_URL}/${file.fileUrl}`;
+                                                                const isImage = /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(file.fileUrl);
+                                                                const isPdfOrDoc = /\.(pdf|doc|docx)$/i.test(file.fileUrl);
 
-                                                            const handleClick = () => {
-                                                                if (isImage) {
-                                                                    handleClickImage(fileUrl);
-                                                                } else if (isPdfOrDoc) {
-                                                                    window.open(fileUrl, '_blank');
-                                                                }
-                                                            };
+                                                                const handleClick = () => {
+                                                                    if (isImage) {
+                                                                        handleClickImage(fileUrl);
+                                                                    } else if (isPdfOrDoc) {
+                                                                        window.open(fileUrl, '_blank');
+                                                                    }
+                                                                };
 
-                                                            return (
-                                                                <div key={idx} className="group relative cursor-pointer">
-                                                                    <div
-                                                                        className="aspect-square bg-gray-50 rounded-xl border-2 border-gray-300 hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
-                                                                        onClick={handleClick}
-                                                                    >
-                                                                        {isImage ? (
-                                                                            <img
-                                                                                src={fileUrl}
-                                                                                alt={`Guard document ${idx + 1}`}
-                                                                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                                                onError={(e) => {
-                                                                                    e.currentTarget.src =
-                                                                                        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
-                                                                                }}
-                                                                            />
-                                                                        ) : (
-                                                                            <div className="flex flex-col items-center justify-center text-gray-400 px-3 text-center select-none">
-                                                                                <div className="mb-1">
-                                                                                    {isPdfOrDoc ? (
-                                                                                        <svg
-                                                                                            xmlns="http://www.w3.org/2000/svg"
-                                                                                            className="h-10 w-10 text-indigo-400"
-                                                                                            fill="none"
-                                                                                            viewBox="0 0 24 24"
-                                                                                            stroke="currentColor"
-                                                                                        >
-                                                                                            <path
-                                                                                                strokeLinecap="round"
-                                                                                                strokeLinejoin="round"
-                                                                                                strokeWidth={2}
-                                                                                                d="M12 4v16m8-8H4"
-                                                                                            />
-                                                                                        </svg>
-                                                                                    ) : (
-                                                                                        <svg
-                                                                                            xmlns="http://www.w3.org/2000/svg"
-                                                                                            className="h-10 w-10 text-gray-300"
-                                                                                            fill="none"
-                                                                                            viewBox="0 0 24 24"
-                                                                                            stroke="currentColor"
-                                                                                        >
-                                                                                            <path
-                                                                                                strokeLinecap="round"
-                                                                                                strokeLinejoin="round"
-                                                                                                strokeWidth={2}
-                                                                                                d="M10 14l2-2m0 0l2-2m-2 2v6m8-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2v-6z"
-                                                                                            />
-                                                                                        </svg>
-                                                                                    )}
+                                                                return (
+                                                                    <div key={idx} className="group relative cursor-pointer">
+                                                                        <div
+                                                                            className="aspect-square bg-gray-50 rounded-xl border-2 border-gray-300 hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                                                            onClick={handleClick}
+                                                                        >
+                                                                            {isImage ? (
+                                                                                <img
+                                                                                    src={fileUrl}
+                                                                                    alt={`Guard document ${idx + 1}`}
+                                                                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                                    onError={(e) => {
+                                                                                        e.currentTarget.src =
+                                                                                            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
+                                                                                    }}
+                                                                                />
+                                                                            ) : (
+                                                                                <div className="flex flex-col items-center justify-center text-gray-400 px-3 text-center select-none">
+                                                                                    <div className="mb-1">
+                                                                                        {isPdfOrDoc ? (
+                                                                                            <svg
+                                                                                                xmlns="http://www.w3.org/2000/svg"
+                                                                                                className="h-10 w-10 text-indigo-400"
+                                                                                                fill="none"
+                                                                                                viewBox="0 0 24 24"
+                                                                                                stroke="currentColor"
+                                                                                            >
+                                                                                                <path
+                                                                                                    strokeLinecap="round"
+                                                                                                    strokeLinejoin="round"
+                                                                                                    strokeWidth={2}
+                                                                                                    d="M12 4v16m8-8H4"
+                                                                                                />
+                                                                                            </svg>
+                                                                                        ) : (
+                                                                                            <svg
+                                                                                                xmlns="http://www.w3.org/2000/svg"
+                                                                                                className="h-10 w-10 text-gray-300"
+                                                                                                fill="none"
+                                                                                                viewBox="0 0 24 24"
+                                                                                                stroke="currentColor"
+                                                                                            >
+                                                                                                <path
+                                                                                                    strokeLinecap="round"
+                                                                                                    strokeLinejoin="round"
+                                                                                                    strokeWidth={2}
+                                                                                                    d="M10 14l2-2m0 0l2-2m-2 2v6m8-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2v-6z"
+                                                                                                />
+                                                                                            </svg>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    <span className="text-sm font-medium">
+                                                                                        {isPdfOrDoc ? 'Click to view document' : 'Unsupported file'}
+                                                                                    </span>
                                                                                 </div>
-                                                                                <span className="text-sm font-medium">
-                                                                                    {isPdfOrDoc ? 'Click to view document' : 'Unsupported file'}
-                                                                                </span>
-                                                                            </div>
-                                                                        )}
+                                                                            )}
 
-                                                                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
-                                                                            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                                                <div className="bg-white rounded-full p-2 shadow-lg">
-                                                                                    <svg
-                                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                                        className="h-5 w-5 text-gray-600"
-                                                                                        fill="none"
-                                                                                        viewBox="0 0 24 24"
-                                                                                        stroke="currentColor"
-                                                                                    >
-                                                                                        <path
-                                                                                            strokeLinecap="round"
-                                                                                            strokeLinejoin="round"
-                                                                                            strokeWidth={2}
-                                                                                            d="M15 10l4.553-2.276A2 2 0 0122 9.618v4.764a2 2 0 01-2.447 1.894L15 14M4 6h16M4 18h7"
-                                                                                        />
-                                                                                    </svg>
+                                                                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                                                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                                                    <div className="bg-white rounded-full p-2 shadow-lg">
+                                                                                        <svg
+                                                                                            xmlns="http://www.w3.org/2000/svg"
+                                                                                            className="h-5 w-5 text-gray-600"
+                                                                                            fill="none"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            stroke="currentColor"
+                                                                                        >
+                                                                                            <path
+                                                                                                strokeLinecap="round"
+                                                                                                strokeLinejoin="round"
+                                                                                                strokeWidth={2}
+                                                                                                d="M15 10l4.553-2.276A2 2 0 0122 9.618v4.764a2 2 0 01-2.447 1.894L15 14M4 6h16M4 18h7"
+                                                                                            />
+                                                                                        </svg>
+                                                                                    </div>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
-                                                                    </div>
 
-                                                                    <p className="mt-2 text-center text-xs text-gray-500 font-semibold select-none">
-                                                                        Document {idx + 1}
-                                                                    </p>
-                                                                </div>
-                                                            );
-                                                        })}
+                                                                        <p className="mt-2 text-center text-xs text-gray-500 font-semibold select-none">
+                                                                            Document {idx + 1}
+                                                                        </p>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
