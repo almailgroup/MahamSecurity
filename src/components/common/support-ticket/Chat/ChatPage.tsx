@@ -709,7 +709,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {userData?.status === 0 || userData?.userId !== adminData?.id && userData?.userType !== 4 && (
+                            {userData?.status === 0 || userData?.userId !== adminData?.id && userData?.userType !== UserType.SUPERVISOR && !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD) && (
                                 <Button
                                     size="sm"
                                     onClick={() => handleChangeStatus(userData?.ticketId)}
@@ -954,173 +954,178 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </ScrollArea>
                     </CardContent>
 
-                    {userData?.status === 0 ? (
-                        <div className="p-4 text-center border-t bg-muted/10">
-                            <p className="text-base font-medium text-secondary-foreground">
-                                This ticket has been closed
-                            </p>
-                        </div>
-                    ) : (
-                        <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
-                            {selectedFiles.length > 0 && (
-                                <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
-                                    <div className="grid grid-cols-5 xxl:grid-cols-6 gap-2 p-2 bg-muted/20 rounded-lg">
-                                        {selectedFiles.map((file, index) => (
-                                            <div key={index} className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none">
-                                                {file.type === 'image' ? (
-                                                    <Image
-                                                        src={file.preview || file.url}
-                                                        alt={`Preview ${index + 1}`}
-                                                        width={250}
-                                                        height={250}
-                                                        className="w-full h-full object-contain object-center"
-                                                    />
-                                                ) : file.type === 'video' ? (
-                                                    <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
-                                                        {file.thumbnail ? (
+                    {!(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD) && (
+                        <>
+                            {userData?.status === 0 ? (
+                                <div className="p-4 text-center border-t bg-muted/10">
+                                    <p className="text-base font-medium text-secondary-foreground">
+                                        This ticket has been closed
+                                    </p>
+                                </div>
+                            ) : (
+                                <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
+                                    {selectedFiles.length > 0 && (
+                                        <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">
+                                            <div className="grid grid-cols-5 xxl:grid-cols-6 gap-2 p-2 bg-muted/20 rounded-lg">
+                                                {selectedFiles.map((file, index) => (
+                                                    <div key={index} className="relative file-preview p-1 bg-card border border-border rounded-md aspect-[8/5] select-none">
+                                                        {file.type === 'image' ? (
                                                             <Image
-                                                                src={file.thumbnail}
-                                                                alt={`Video thumbnail ${index + 1}`}
+                                                                src={file.preview || file.url}
+                                                                alt={`Preview ${index + 1}`}
                                                                 width={250}
                                                                 height={250}
                                                                 className="w-full h-full object-contain object-center"
                                                             />
+                                                        ) : file.type === 'video' ? (
+                                                            <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
+                                                                {file.thumbnail ? (
+                                                                    <Image
+                                                                        src={file.thumbnail}
+                                                                        alt={`Video thumbnail ${index + 1}`}
+                                                                        width={250}
+                                                                        height={250}
+                                                                        className="w-full h-full object-contain object-center"
+                                                                    />
+                                                                ) : (
+                                                                    <div className="w-full h-full flex items-center justify-center bg-gray-800">
+                                                                        <span className="text-white text-xs">Loading...</span>
+                                                                    </div>
+                                                                )}
+                                                                {/* Video play icon overlay */}
+                                                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                                                    <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center">
+                                                                        <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-1" />
+                                                                    </div>
+                                                                </div>
+                                                            </div>
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center bg-gray-800">
-                                                                <span className="text-white text-xs">Loading...</span>
+                                                            <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
+                                                                <IconPdf className="w-full h-full" />
                                                             </div>
                                                         )}
-                                                        {/* Video play icon overlay */}
-                                                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                                                            <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center">
-                                                                <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-1" />
-                                                            </div>
-                                                        </div>
+                                                        {!loading && (
+                                                            <Button
+                                                                size={'icon-xl'}
+                                                                variant={'danger'}
+                                                                className="absolute -top-2 -right-2 h-6 w-6"
+                                                                onClick={() => removeFile(index)}
+                                                            >
+                                                                <X className="h-4 w-4" />
+                                                            </Button>
+                                                        )}
                                                     </div>
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
-                                                        <IconPdf className="w-full h-full" />
-                                                    </div>
-                                                )}
-                                                {!loading && (
-                                                    <Button
-                                                        size={'icon-xl'}
-                                                        variant={'danger'}
-                                                        className="absolute -top-2 -right-2 h-6 w-6"
-                                                        onClick={() => removeFile(index)}
-                                                    >
-                                                        <X className="h-4 w-4" />
-                                                    </Button>
-                                                )}
+                                                ))}
                                             </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                className="hidden"
-                                multiple
-                                accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv"
-                                onChange={handleFileSelect}
-                            />
-                            <Button
-                                size={'icon-lg'}
-                                className="min-w-10"
-                                variant={'lightPrimary'}
-                                disabled={loading}
-                                onClick={() => fileInputRef.current?.click()}
-                            >
-                                <PlusIcon />
-                            </Button>
-
-                            <div className="w-full flex flex-col gap-2">
-                                {/* selected file preview */}
-                                <InputIcon
-                                    placeholder="Type Message here.."
-                                    groupClassName="w-full"
-                                    value={message}
-                                    onChange={(e) => setMessage(e.target.value)}
-                                    ref={inputRef}
-                                    className="w-full p-0 m-0"
-                                    inputClassName="pl-2"
-                                    onKeyPress={(e) => {
-                                        if (e.key === "Enter" && !e.shiftKey) {
-                                            e.preventDefault();
-                                            if (message.length > 500) {
-                                                toast.error('Your message is too long! Please keep it under 500 characters.');
-                                                return;
-                                            }
-                                            // Check permissions based on senderType
-                                            const canSendMessage =
-                                                admin === 0 ||
-                                                (admin === 1 &&
-                                                    (userData?.senderType === 2
-                                                        ? permissions?.includes("doctor_support_ticket_send_message")
-                                                        : permissions?.includes("patient_support_ticket_send_message")));
-
-                                            // Send message only if permission is granted
-                                            if (canSendMessage) {
-                                                handleSendMessage();
-                                            }
-                                        }
-                                    }}
-                                />
-                            </div>
-
-                            <div className="flex gap-2">
-                                <div className="relative">
-                                    <Button
-                                        size={'icon-lg'}
-                                        variant={'lightPrimary'}
-                                        disabled={loading}
-                                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                    >
-                                        <Smile />
-                                    </Button>
-                                    {showEmojiPicker && (
-                                        <div
-                                            ref={emojiPickerRef}
-                                            className="absolute bottom-full right-0 mb-2"
-                                            style={{ zIndex: 1000 }}
-                                        >
-                                            <EmojiPicker
-                                                onEmojiClick={onEmojiClick}
-                                                autoFocusSearch={false}
-                                                width={300}
-                                                height={400}
-                                            />
                                         </div>
                                     )}
-                                </div>
-                                {/* Send Messages */}
-                                {(
-                                    admin === 0 ||
-                                    (admin === 1 &&
-                                        (userData?.senderType === 2
-                                            ? permissions?.includes("doctor_support_ticket_send_message")
-                                            : permissions?.includes("patient_support_ticket_send_message")
-                                        )
-                                    )
-                                ) && (
-                                        <Button
-                                            size="icon-lg"
-                                            variant="lightPrimary"
-                                            onClick={handleSendMessage}
-                                            disabled={loading}
-                                        >
-                                            {loading ? (
-                                                <Loader className="w-4 h-4 animate-spin" />
-                                            ) : (
-                                                <Send />
-                                            )}
-                                        </Button>
-                                    )}
+                                    <input
+                                        type="file"
+                                        ref={fileInputRef}
+                                        className="hidden"
+                                        multiple
+                                        accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv"
+                                        onChange={handleFileSelect}
+                                    />
+                                    <Button
+                                        size={'icon-lg'}
+                                        className="min-w-10"
+                                        variant={'lightPrimary'}
+                                        disabled={loading}
+                                        onClick={() => fileInputRef.current?.click()}
+                                    >
+                                        <PlusIcon />
+                                    </Button>
 
-                            </div>
-                        </CardFooter>
+                                    <div className="w-full flex flex-col gap-2">
+                                        {/* selected file preview */}
+                                        <InputIcon
+                                            placeholder="Type Message here.."
+                                            groupClassName="w-full"
+                                            value={message}
+                                            onChange={(e) => setMessage(e.target.value)}
+                                            ref={inputRef}
+                                            className="w-full p-0 m-0"
+                                            inputClassName="pl-2"
+                                            onKeyPress={(e) => {
+                                                if (e.key === "Enter" && !e.shiftKey) {
+                                                    e.preventDefault();
+                                                    if (message.length > 500) {
+                                                        toast.error('Your message is too long! Please keep it under 500 characters.');
+                                                        return;
+                                                    }
+                                                    // Check permissions based on senderType
+                                                    const canSendMessage =
+                                                        admin === 0 ||
+                                                        (admin === 1 &&
+                                                            (userData?.senderType === 2
+                                                                ? permissions?.includes("doctor_support_ticket_send_message")
+                                                                : permissions?.includes("patient_support_ticket_send_message")));
+
+                                                    // Send message only if permission is granted
+                                                    if (canSendMessage) {
+                                                        handleSendMessage();
+                                                    }
+                                                }
+                                            }}
+                                        />
+                                    </div>
+
+                                    <div className="flex gap-2">
+                                        <div className="relative">
+                                            <Button
+                                                size={'icon-lg'}
+                                                variant={'lightPrimary'}
+                                                disabled={loading}
+                                                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                            >
+                                                <Smile />
+                                            </Button>
+                                            {showEmojiPicker && (
+                                                <div
+                                                    ref={emojiPickerRef}
+                                                    className="absolute bottom-full right-0 mb-2"
+                                                    style={{ zIndex: 1000 }}
+                                                >
+                                                    <EmojiPicker
+                                                        onEmojiClick={onEmojiClick}
+                                                        autoFocusSearch={false}
+                                                        width={300}
+                                                        height={400}
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                        {/* Send Messages */}
+                                        {(
+                                            admin === 0 ||
+                                            (admin === 1 &&
+                                                (userData?.senderType === 2
+                                                    ? permissions?.includes("doctor_support_ticket_send_message")
+                                                    : permissions?.includes("patient_support_ticket_send_message")
+                                                )
+                                            )
+                                        ) && (
+                                                <Button
+                                                    size="icon-lg"
+                                                    variant="lightPrimary"
+                                                    onClick={handleSendMessage}
+                                                    disabled={loading}
+                                                >
+                                                    {loading ? (
+                                                        <Loader className="w-4 h-4 animate-spin" />
+                                                    ) : (
+                                                        <Send />
+                                                    )}
+                                                </Button>
+                                            )}
+
+                                    </div>
+                                </CardFooter>
+                            )}
+                        </>
                     )}
+
 
                     <SwiperSupportImagePreviewModal
                         modalOpen={previewModalOpen}
