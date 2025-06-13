@@ -163,7 +163,7 @@ export const getPackageRevenueGraph = async (req: Request, res: Response) => {
   
         monthlyData.push({
           month: startOfMonth.toLocaleString("default", { month: "long" }),
-          packageAmount: monthlyData1.length > 0 ? monthlyData1[0].totalAmount : 0
+          amount: monthlyData1.length > 0 ? monthlyData1[0].totalAmount : 0
         });
       }
       return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_revenue_graph",monthlyData);
