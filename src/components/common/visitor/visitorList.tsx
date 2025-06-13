@@ -307,14 +307,15 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
                 </SelectGroup>
               </SelectContent>
             </Select>
-
-            <DatePickerRange
-              noMaxDate={true}
-              startDate={startDate}
-              endDate={endDate}
-              setStartDate={setStartDate}
-              setEndDate={setEndDate}
-            />
+            <div>
+              <DatePickerRange
+                noMaxDate={true}
+                startDate={startDate}
+                endDate={endDate}
+                setStartDate={setStartDate}
+                setEndDate={setEndDate}
+              />
+            </div>
           </>
         }
       />

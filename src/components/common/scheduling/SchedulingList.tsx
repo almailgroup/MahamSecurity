@@ -462,13 +462,15 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                             </>
                         )}
 
-                        <DatePickerRange
-                            noMaxDate={true}
-                            startDate={startDate}
-                            endDate={endDate}
-                            setStartDate={setStartDate}
-                            setEndDate={setEndDate}
-                        />
+                        <div>
+                            <DatePickerRange
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={setStartDate}
+                                setEndDate={setEndDate}
+                            />
+                        </div>
                     </>
                 }
                 headerActions={
