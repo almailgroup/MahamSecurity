@@ -87,42 +87,6 @@ const CompanyTable = ({ t }: { t: (key: string) => string }) => {
         setImagePreviewModal(false)
     }
 
-    const handleChangeStatus = async (data: UpdateCompanyStatusPayload) => {
-        const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"} ${data?.name} ?`,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    const newStatus = data.isActive === 1 ? 2 : 1;
-                    const response = await updateCompanyStatusApi(data);
-                    if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
-                        return false;
-                    } else {
-                        Swal.fire(
-                            "Success",
-                            `${data?.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
-                            "success"
-                        );
-                        refetch();
-                    }
-                } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete company", "error")
-                    return false
-                }
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        });
-    };
-
-
     // Handle delete company
     const handleDelete = async (data: DeleteCompanyPayload) => {
         const confirmed = await Swal.fire({
@@ -205,11 +169,9 @@ const CompanyTable = ({ t }: { t: (key: string) => string }) => {
             cell: ({ row }) => {
                 const data: any = row.original;
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive == 1 ? "Active" : "Inactive"}
-                        </Badge>
-                    </button>
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive == 1 ? "Active" : "Inactive"}
+                    </Badge>
                 );
             },
         },

@@ -167,11 +167,9 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
             cell: ({ row }) => {
                 const data: any = row.original;
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? "Active" : "Inactive"}
-                        </Badge>
-                    </button>
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? "Active" : "Inactive"}
+                    </Badge>
                 );
             },
         },

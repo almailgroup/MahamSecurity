@@ -205,8 +205,13 @@ const ReleasePayslipModal: React.FC<ReleasePayslipModalProps> = ({
                       id="bonus"
                       type="number"
                       placeholder={t("salary.bonus")}
-                      {...getFieldProps("bonus")}
+                      // {...getFieldProps("bonus")}
+                      value={values.bonus || ''}
                       min={0}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setFieldValue('bonus', value === '' ? 0 : Number(value));
+                      }}
                       onKeyDown={(e) => {
                         if (['e', 'E', '+', '-'].includes(e.key)) {
                           e.preventDefault();

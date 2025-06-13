@@ -1491,8 +1491,7 @@ export const releaseSalaryValidationSchema = (t: any) => {
       .min(0, t("salary.overtime_minutes_min"))
       .max(99999, t("salary.overtime_minutes_max")),
 
-    // overtimeMinutes: z.number().optional(),
-    // bonus: z.number().optional(),
+    bonus: z.number().optional(),
     accountNumber: z.string({
       required_error: t("payroll.account_number_required"),
     })
