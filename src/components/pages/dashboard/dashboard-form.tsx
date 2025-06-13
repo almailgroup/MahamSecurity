@@ -13,7 +13,6 @@ import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue } from "@/actions/authAction";
 import { authStore } from "@/context/AuthProvider";
 import CompanyTable from "@/components/common/dashboard/companyTable";
-import Loading from "@/components/common/loader"
 import SiteTable from "@/components/common/dashboard/siteTable";
 import TaskTable from "@/components/common/dashboard/taskTable";
 import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
@@ -92,8 +91,8 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={cardData?.guard?.totalGuard ?? 0}
-              badgeCount={`${cardData?.guard?.todayGuard ?? 0} ${t(
+              count={cardData?.guard?.totalGuards ?? 0}
+              badgeCount={`${cardData?.guard?.todayGuards ?? 0} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -126,8 +125,8 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={cardData?.guard?.totalGuard ?? 0}
-              badgeCount={`${cardData?.guard?.todayGuard ?? 0} ${t(
+              count={cardData?.guard?.totalGuards ?? 0}
+              badgeCount={`${cardData?.guard?.todayGuards ?? 0} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -145,8 +144,8 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
               iconClassName={"bg-primary/20 text-primary"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={cardData?.guard?.totalGuard ?? 0}
-              badgeCount={`${cardData?.guard?.todayGuard ?? 0} ${t(
+              count={cardData?.guard?.totalGuards ?? 0}
+              badgeCount={`${cardData?.guard?.todayGuards ?? 0} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -203,7 +202,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
         ) : null}
       </div>
       <div>
-        {userType === 1 || userType === 2 ? <CompanyTable t={t} /> : userType === 3 || userType === 4 ? <SiteTable t={t} /> : <TaskTable t={t} />}
+        {userType === 1 || userType === 2 ? <CompanyTable t={t} /> : userType === 3 || userType === 4 ? <SiteTable t={t} /> : userType === 8 ? <TaskTable t={t} /> : null}
       </div>
     </ContentLayout>
   );
