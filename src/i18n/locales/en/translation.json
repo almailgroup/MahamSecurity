@@ -347,7 +347,8 @@
     "select_end_time": "Select end time",
     "description": "Description",
     "enter_description": "Enter description",
-    "shift_time": "Shift Time"
+    "shift_time": "Shift Time",
+    "select_shift_name": "Select Shift Name"
   },
   "scheduling": {
     "scheduling": "Scheduling",
