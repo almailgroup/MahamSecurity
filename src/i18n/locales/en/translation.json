@@ -300,7 +300,9 @@
     "height_invalid":"Height must be up to 3 digits with 2 decimals",
     "weight_invalid":"Weight must be up to 3 digits with 2 decimals",
     "height_required": "Height is required",
-    "weight_required": "Weight is required"
+    "weight_required": "Weight is required",
+    "document_size_exceeded": "Each document must be smaller than {size}",
+    "total_documents_size_exceeded": "Documents size must be smaller than 5MB"
   },
   "site": {
     "sites": "Sites",
