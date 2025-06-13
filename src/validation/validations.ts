@@ -81,10 +81,10 @@ export const resetPasswordSchema = (t: any) => {
 export const getAccountSchema = (t: any) => z.object({
   name: z
     .string()
-    .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") }) 
+    .regex(/^[A-Za-z\s]+$/, { message: t("account.name_only_letters") })
     .min(2, { message: t("account.name_min") })
     .max(50, { message: t("account.name_max") })
-     .refine((val) => val !== "", {
+    .refine((val) => val !== "", {
       message: t("account.name_required"),
     }),
   email: z
@@ -473,17 +473,51 @@ export const addGuardValidationSchema = (t: any) =>
       }, {
         message: t("guard_module.weight_invalid"),
       }),
-
     guardDocument: z.array(
-      z.object({
-        name: z.string(),
-        size: z.number(),
-        type: z.string(),
-        path: z.string(),
-        thumbnail: z.string().nullable(),
+      z.any().refine((file) => {
+        // If no file is provided, it's valid (since it's optional)
+        if (!file) return true;
+
+        // For browser File objects
+        if (file instanceof File) {
+          return file.size <= 5 * 1024 * 1024; // 5MB in bytes
+        }
+
+        // For other file representations (e.g., from Node.js)
+        if (file.size) {
+          return file.size <= 5 * 1024 * 1024;
+        }
+
+        // If we can't determine size, assume invalid
+        return false;
+      }, {
+        message: t("guard_module.document_size_exceeded", { size: "5MB" })
       })
     ).max(10, { message: t("guard_module.max_10_images") })
-      .optional(),
+      .optional()
+      .refine((files) => {
+        // Optional: Add validation for total size if multiple files are allowed
+        if (!files) return true;
+        const totalSize = files.reduce((sum, file) => {
+          if (file instanceof File) return sum + file.size;
+          if (file.size) return sum + file.size;
+          return sum;
+        }, 0);
+        return totalSize <= 5 * 1024 * 1024;
+      }, {
+        message: t("guard_module.total_documents_size_exceeded", { size: "5MB" })
+      }),
+
+    // guardDocument: z.array(
+    //   z.object({
+    //     name: z.string(),
+    //     size: z.number(),
+    //     type: z.string(),
+    //     path: z.string(),
+    //     thumbnail: z.string().nullable(),
+    //   })
+    // ).max(10, { message: t("guard_module.max_10_images") })
+    //   .optional(),
   });
 
 
@@ -673,7 +707,42 @@ export const updateGuardValidationSchema = (t: any) =>
         message: t("guard_module.weight_invalid"),
       }),
 
-    guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
+      guardDocument: z.array(
+      z.any().refine((file) => {
+        // If no file is provided, it's valid (since it's optional)
+        if (!file) return true;
+
+        // For browser File objects
+        if (file instanceof File) {
+          return file.size <= 5 * 1024 * 1024; // 5MB in bytes
+        }
+
+        // For other file representations (e.g., from Node.js)
+        if (file.size) {
+          return file.size <= 5 * 1024 * 1024;
+        }
+
+        // If we can't determine size, assume invalid
+        return false;
+      }, {
+        message: t("guard_module.document_size_exceeded", { size: "5MB" })
+      })
+    ).max(10, { message: t("guard_module.max_10_images") })
+      .optional()
+      .refine((files) => {
+        // Optional: Add validation for total size if multiple files are allowed
+        if (!files) return true;
+        const totalSize = files.reduce((sum, file) => {
+          if (file instanceof File) return sum + file.size;
+          if (file.size) return sum + file.size;
+          return sum;
+        }, 0);
+        return totalSize <= 5 * 1024 * 1024;
+      }, {
+        message: t("guard_module.total_documents_size_exceeded", { size: "5MB" })
+      }),
+
+    // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
   });
 
 
