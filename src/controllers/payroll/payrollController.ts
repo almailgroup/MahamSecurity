@@ -590,6 +590,14 @@ const getMonthlyAttendanceSummaryData = async (
                   },
                 },
               },
+              // total gross minutes calculation
+              totalGrossMinutes: {
+                $sum: "$dailyAttendances.grossMinutes",
+              },
+              // total effective minutes calculation
+              totalEffectiveMinutes: {
+                $sum: "$dailyAttendances.effectiveMinutes",
+              },
             },
             in: {
               // total working days calculation
@@ -725,37 +733,25 @@ const getMonthlyAttendanceSummaryData = async (
                 },
               },
               // total gross minutes calculation
-              totalGrossMinutes: {
-                $sum: "$dailyAttendances.grossMinutes",
-              },
+              totalGrossMinutes: "$$totalGrossMinutes",
               // total effective minutes calculation
-              totalEffectiveMinutes: {
-                $sum: "$dailyAttendances.effectiveMinutes",
-              },
+              totalEffectiveMinutes: "$$totalEffectiveMinutes",
               // total overtime minutes calculation
               overtimeMinutes: {
-                $sum: {
-                  $map: {
-                    input: "$dailyAttendances",
-                    as: "attendance",
-                    in: {
-                      // $cond: {
-                        // if: {
-                        //   $gt: [
-                        //     "$$attendance.effectiveMinutes",
-                        //     "$$attendance.grossMinutes",
-                        //   ],
-                        // },
-                        // then: {
-                          $subtract: [
-                            "$$attendance.effectiveMinutes",
-                            "$$attendance.grossMinutes",
-                          ],
-                        // },
-                        // else: 0,
-                      // },
-                    },
+                $cond: {
+                  if: {
+                    $gt: [
+                      "$$totalEffectiveMinutes",
+                      "$$totalGrossMinutes",
+                    ],
                   },
+                  then: {
+                    $subtract: [
+                      "$$totalEffectiveMinutes",
+                      "$$totalGrossMinutes",
+                    ],
+                  },
+                  else: 0,
                 },
               },
 
@@ -1360,7 +1356,7 @@ const getSalaryList = async (req: Request, res: Response) => {
     if (!month || !year || month < 1 || month > 12) {
       return prepareErrorResponse(
         req,
-        res,  
+        res,
         "salary.Invalid_month_or_year",
         StatusCodes.BAD_REQUEST
       );
@@ -1415,7 +1411,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       isDeleted: 0,
     });
 
-    if(!salary){
+    if (!salary) {
       return throwError("salary.Salary_not_found", StatusCodes.NOT_FOUND);
     }
 
@@ -1460,7 +1456,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const template = fs.readFileSync(filePath, "utf-8");
     const html = ejs.render(template, result);
     const browser = await puppeteer.launch({
-      headless: true, 
+      headless: true,
       ignoreDefaultArgs: ['--disable-extensions'],
       args: ["--no-sandbox", "--disable-setuid-sandbox"],
       // executablePath: '/usr/bin/chromium-browser',
