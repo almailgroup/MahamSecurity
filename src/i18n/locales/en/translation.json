@@ -379,7 +379,14 @@
     "instructions": "Instructions",
     "select_instruction": "Select Instruction",
     "instruction_required": "Instruction is required",
-    "scheduling_id_required": "Scheduling ID is required"
+    "scheduling_id_required": "Scheduling ID is required",
+    "cancelled": "Cancelled",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this scheduling?",
+    "statusSuccess": "This scheduling has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this scheduling?",
+    "deleteSuccess": "This scheduling has been deleted successfully"
   },
   "instruction": {
     "instruction_list": "Instruction List",
@@ -769,7 +776,7 @@
     "cancel": "Cancel",
     "active": "active",
     "inactive": "inactive",
-    "activated": "aactivatedktiviert",
+    "activated": "activated",
     "inactivated": "inactivated",
     "success": "Success",
     "actived": "Active",
@@ -780,6 +787,9 @@
     "previous": "Previous",
     "next": "Next",
     "rows_per_page": "Rows per page :",
-    "error": "Error"
+    "error": "Error",
+    "select_date_range": "Select Date Range",
+    "cancell": "cancel",
+    "cancelled": "Cancelled"
   }
 }
