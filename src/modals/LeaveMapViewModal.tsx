@@ -64,6 +64,7 @@ interface LocationEntry {
 const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, date, onClose }) => {
     const [selectedLocation, setSelectedLocation] = useState<LocationEntry | null>(null)
     const [allLocations, setAllLocations] = useState<LocationEntry[]>([])
+    
     // Process all locations from attendances
     useEffect(() => {
         const locations: LocationEntry[] = []
@@ -121,24 +122,15 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
         setSelectedLocation(location)
     }
 
-    // Calculate map center and bounds
-    const getMapBounds = () => {
-        if (allLocations.length === 0) return null
+    // Generate Google Maps embed URL
+    const getGoogleMapsUrl = (location: LocationEntry) => {
+        const lat = location.coordinates[1]
+        const lng = location.coordinates[0]
+        const zoom = 16
         
-        const lats = allLocations.map(loc => loc.coordinates[1])
-        const lngs = allLocations.map(loc => loc.coordinates[0])
-        
-        return {
-            minLat: Math.min(...lats),
-            maxLat: Math.max(...lats),
-            minLng: Math.min(...lngs),
-            maxLng: Math.max(...lngs),
-            centerLat: (Math.min(...lats) + Math.max(...lats)) / 2,
-            centerLng: (Math.min(...lngs) + Math.max(...lngs)) / 2
-        }
+        // Using Google Maps embed URL format that doesn't require API key
+        return `https://maps.google.com/maps?width=100%&height=100%&hl=en&q=${lat},${lng}&t=&z=${zoom}&ie=UTF8&iwloc=B&output=embed`
     }
-
-    const bounds = getMapBounds()
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
@@ -192,17 +184,19 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
 
                     {/* Map container */}
                     <div className="flex-1 bg-gray-100 relative overflow-hidden">
-                        {selectedLocation && bounds ? (
+                        {selectedLocation ? (
                             <div className="w-full h-full relative">
-                                {/* OpenStreetMap iframe */}
+                                {/* Google Maps iframe */}
                                 <iframe
-                                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${bounds.minLng},${bounds.minLat},${bounds.maxLng},${bounds.maxLat}&layer=mapnik&marker=${selectedLocation.coordinates[1]},${selectedLocation.coordinates[0]}`}
+                                    src={getGoogleMapsUrl(selectedLocation)}
                                     width="100%"
                                     height="100%"
                                     frameBorder="0"
                                     style={{ border: 0 }}
                                     allowFullScreen
-                                    title="Location Map"
+                                    loading="lazy"
+                                    referrerPolicy="no-referrer-when-downgrade"
+                                    title="Google Maps Location"
                                 />
                                 
                                 {/* Location info overlay */}
@@ -221,6 +215,18 @@ const MapViewModal: React.FC<MapViewModalProps> = ({ attendances, guardName, dat
                                     <div className="mt-2 text-xs text-gray-500">
                                         Coordinates: {selectedLocation.coordinates[1].toFixed(6)}, {selectedLocation.coordinates[0].toFixed(6)}
                                     </div>
+                                </div>
+
+                                {/* View in Google Maps link */}
+                                <div className="absolute bottom-4 right-4">
+                                    <a
+                                        href={`https://www.google.com/maps?q=${selectedLocation.coordinates[1]},${selectedLocation.coordinates[0]}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-medium shadow-lg transition-colors"
+                                    >
+                                        View in Google Maps
+                                    </a>
                                 </div>
                             </div>
                         ) : (
