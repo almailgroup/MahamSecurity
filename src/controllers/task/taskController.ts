@@ -9,7 +9,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { findSupervisorsByCompany, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { NotificationType, UserType } from "../../utils/enum";
 import moment from "moment";
@@ -743,8 +743,9 @@ export const updateTask = async (req: Request, res: Response) => {
             task.status = status;
 
             const companyId = task?.guardId?.companyId?.toString();
+            const taskTitle = task?.taskId?.title;
             const taskMongoId = task?._id?.toString();
-
+            // send to company
             if (companyId) {
                 await sendNotification({
                     notificationType: NotificationType.TASK_STATUS_UPDATE,
@@ -753,9 +754,29 @@ export const updateTask = async (req: Request, res: Response) => {
                     taskMongoId,
                     userType: UserType.COMPANY,
                     senderType: UserType.GUARD,
+                    taskStatus: status,
+                    taskTitle
                 });
             }
 
+            // send notification to supervisor
+            const supervisors = await findSupervisorsByCompany(companyId)
+
+            if (supervisors.length > 0) {
+                for (const supervisor of supervisors) {
+                    await sendNotification({
+                        notificationType: NotificationType.TASK_STATUS_UPDATE,
+                        recipientId: supervisor?._id.toString(),
+                        senderId: userId?.toString(),
+                        taskMongoId: taskMongoId,
+                        userType: UserType.SUPERVISOR,
+                        senderType: UserType.GUARD,
+                        taskStatus: status,
+                        taskTitle
+                    });
+                }
+            }
+            // send to sites
             const activeSchedules = await Scheduling.findOne({
                 guardId: userId,
                 isDeleted: 0,
@@ -776,6 +797,8 @@ export const updateTask = async (req: Request, res: Response) => {
                     taskMongoId,
                     userType: UserType.SITES,
                     senderType: UserType.GUARD,
+                    taskStatus: status,
+                    taskTitle
                 });
             }
         } else if (type === 2) {

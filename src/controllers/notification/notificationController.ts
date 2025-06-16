@@ -8,9 +8,10 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { createNotification, emitNotificationCount } from "../../utils/helper/notificationHelper";
+import { createAndSubscribeNotification, createNotification, deleteAndUnsubscribeNotifcation, emitNotificationCount } from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
+import { User } from "../../models/userModel";
 
 // Send notification
 export const sendNotification = async (data: any) => {
@@ -24,10 +25,28 @@ export const sendNotification = async (data: any) => {
     message,
     address,
     location,
+    taskStatus,
+    taskTitle,
+    guardName
   } = data;
+
+  let title = "";
+  let body = "";
 
   switch (Number(notificationType)) {
     case NotificationType.TASK_STATUS_UPDATE: {
+        const statusText =
+          taskStatus === 1
+            ? "Pending"
+            : taskStatus === 2
+              ? "In Progress"
+              : taskStatus === 3
+                ? "Completed"
+                : "Canceled";
+  
+        title = "Task Status Updated";
+        body = `Task ${taskTitle} status has been updated to ${statusText}`;
+      
       await createNotification({
         userId: recipientId,
         senderId,
@@ -36,11 +55,14 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         userType,
         senderType,
+        taskStatus
       });
       break;
     }
 
     case NotificationType.TASK_SCHEDULED: {
+      title = "New Task Assigned";
+      body = userType === UserType.GUARD ? `You have been assigned a new task: ${taskTitle}` : `A new task ${taskTitle} has been assigned to guard ${guardName}`
       await createNotification({
         userId: recipientId,
         senderId,
@@ -49,11 +71,15 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.TASK_SCHEDULED,
         userType,
         senderType,
+        taskStatus
       });
       break;
     }
 
     case NotificationType.SOS_NOTIFICATION: {
+      title = "SOS Alert!";
+      body = message || "A guard has raised an SOS alert.";
+
       await createNotification({
         userId: recipientId,
         senderId,
@@ -62,15 +88,21 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.SOS_NOTIFICATION,
         userType,
         senderType,
+        taskStatus,
         address,
-        location
+        location,
       });
       break;
     }
-
+    
     default:
       console.warn("Unknown notification type:", notificationType);
       break;
+  }
+
+  // Send Firebase push notification
+  if (title && body) {
+    // await firebaseNotification(title, body, { notificationType, taskId: taskMongoId }, deviceToken);
   }
 };
 
@@ -327,6 +359,30 @@ async function deleteAllNotification(req: Request, res: Response) {
   }
 }
 
+async function addPushToken(req: Request, res: Response) {
+  try {
+    let userId = req.user._id;
+    let { pushToken, notification } = req.body;
+    await User.updateOne({ _id: userId }, { $set: { notification } })
+    await deleteAndUnsubscribeNotifcation(userId);
+    await createAndSubscribeNotification(userId, pushToken);
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "pushToken.add_push_token_success"
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+
+}
+
 export default {
   sendNotification,
   notificationList,
@@ -334,4 +390,5 @@ export default {
   readAllNotification,
   deleteNotification,
   deleteAllNotification,
+  addPushToken
 };

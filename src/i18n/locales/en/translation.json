@@ -981,5 +981,9 @@
     "COMPANY_Data_fetched_successfully":"Company Dashboard data fetched successfully",
     "SITE_Data_fetched_successfully":"Site Dashboard data fetched successfully",
     "Dashboard_Data_fetched_successfully":"Dashboard data fetched successfully"
+  },
+  "pushToken" : {
+    "add_push_token_success" : "Push token added successfully.",
+    "pushToken_required" : "Push token is required."
   }
 }
