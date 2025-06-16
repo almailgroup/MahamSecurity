@@ -27,6 +27,7 @@ import supportTicketRoutes from "./supportTicket/supportTicketRoutes";
 import permissionRoutes from "./permission/permissionRoutes";
 import roleRoutes from "./role/roleRoutes";
 import dashboardRouter from "./dashboard/dashboardRouter";
+import notificationRoutes from "./notification/notificationRoutes";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -58,5 +59,6 @@ router.use('/task', taskRouter)
 router.use('/permission', permissionRoutes)
 router.use('/role',roleRoutes)
 router.use('/dashboard', dashboardRouter)
+router.use('/notification', notificationRoutes)
 
 export default router;

@@ -1,9 +1,13 @@
 import { Task } from "../models/taskModel";
 import { ScheduledTask } from "../models/scheduledTaskModel";
-import { TaskType } from "../utils/enum";
+import { TaskType, UserType } from "../utils/enum";
 import mongoose from "mongoose";
 import cron from "node-cron";
 import moment from "moment";
+import { sendTaskAssignedToGuardNotification, sendTaskAssignedToSiteNotification } from "../utils/helper/notificationHelper";
+import { Scheduling } from "../models/schedulingModel";
+import { TaskStatus } from "../utils/enum";
+import { User } from "../models/userModel";
 
 // Function to check if a scheduled task already exists for the period
 async function scheduledTaskExists(
@@ -32,10 +36,53 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
         startDate,
         endDate,
         type: task.type,
-        isCompleted: false,
+        status: TaskStatus.PENDING,
         isDeleted: 0,
     });
-    return await newScheduledTask.save();
+
+    const savedTask = await newScheduledTask.save();
+
+    // Get guard's details and company ID
+    const guard = await User.findById(task.guardId).select('companyId name');
+    if (!guard) return savedTask;
+
+    // Send notification to guard
+    await sendTaskAssignedToGuardNotification({
+        recipientId: task.guardId.toString(),
+        senderId: guard.companyId.toString(), // Company is the sender
+        taskTitle: task.title,
+        taskMongoId: savedTask?._id?.toString(),
+        userType: UserType.GUARD,
+        senderType: UserType.COMPANY,
+    });
+
+    // Check for active schedules and notify site
+    const activeSchedules = await Scheduling.find({
+        guardId: task.guardId,
+        isDeleted: 0,
+        isCancel: 1,
+        $or: [
+            {
+                fromDate: { $lte: startDate },
+                toDate: { $gte: startDate },
+            },
+        ],
+    }).lean();
+    if (activeSchedules.length > 0) {
+        for (const schedule of activeSchedules) {
+            await sendTaskAssignedToSiteNotification({
+                recipientId: schedule.siteId.toString(),
+                senderId: guard.companyId.toString(), // Company is the sender
+                taskTitle: task.title,
+                taskMongoId: savedTask?._id?.toString(),
+                guardName: guard.name,
+                userType: UserType.SITES,
+                senderType: UserType.COMPANY,
+            });
+        }
+    }
+
+    return savedTask;
 }
 
 // Function to process daily tasks

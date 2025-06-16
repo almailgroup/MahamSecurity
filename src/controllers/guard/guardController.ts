@@ -59,9 +59,9 @@ async function createGuard(req: Request, res: Response) {
     const trimmedName = name?.trim();
     const trimmedNote = notes?.trim();
 
-    if(countryId) await countriesController.getCountryById(countryId);
-    if(stateId) await countriesController.getStateById(stateId);
-    if(cityId) await countriesController.getCityById(cityId);
+    if (countryId) await countriesController.getCountryById(countryId);
+    if (stateId) await countriesController.getStateById(countryId, stateId);
+    if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
     // User creation payload
     const userPayload = {
@@ -536,9 +536,9 @@ async function updateGuard(req: Request, res: Response) {
       ? { address: { ...(guard.address || {}), ...addressFields } }
       : {};
 
-    if(countryId) await countriesController.getCountryById(countryId);
-    if(stateId) await countriesController.getStateById(stateId);
-    if(cityId) await countriesController.getCityById(cityId);
+    if (countryId) await countriesController.getCountryById(countryId);
+    if (stateId) await countriesController.getStateById(countryId || guard.countryId, stateId);
+    if (cityId) await countriesController.getCityById(countryId || guard.countryId, stateId || guard.stateId, cityId);
 
     // Separate data for User model
     const userUpdateData = Object.fromEntries(

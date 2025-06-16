@@ -75,6 +75,8 @@ export enum SupportTicketStatus {
 
 export enum NotificationType {
   SOS_NOTIFICATION = 1,
+  TASK_STATUS_UPDATE = 2,
+  TASK_ASSIGNED = 3,
 }
 
 export enum TaskType {

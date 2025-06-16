@@ -16,7 +16,7 @@ import moment from "moment";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
-import { createDocumentRegistry } from "typescript";
+import { sendTaskStatusNotification } from "../../utils/helper/notificationHelper";
 
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
@@ -198,7 +198,7 @@ export const getTask = async (req: Request, res: Response) => {
         const type = req.query.type as string;
         const startDate = req.query.startDate as string;
         const endDate = req.query.endDate as string;
-        const sortOrder = req.query.sortOrder === "asc" ? 1 : -1; 
+        const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
         const companyId: any = await getCompanyId(req);
 
         const matchStage: any = {
@@ -724,61 +724,95 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 // Update task status
 export const updateTask = async (req: Request, res: Response) => {
     try {
-        const { _id: userId } = req.user as UserPayload;
-        const { taskId, type, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
-
-        const task = await ScheduledTask.findOne({
-            _id: taskId,
-            isDeleted: 0,
-            guardId: userId,
-        });
-        if (!task) {
-            return prepareErrorResponse(
-                req,
-                res,
-                "task.Task_Not_found",
-                StatusCodes.NOT_FOUND
-            );
+      const { _id: userId } = req.user as UserPayload;
+      const { taskId, type, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
+  
+      const task: any = await ScheduledTask.findOne({
+        _id: taskId,
+        isDeleted: 0,
+        guardId: userId,
+      })
+        .populate({ path: 'guardId', select: 'companyId' })
+        .populate({ path: 'taskId' });
+  
+      if (!task) {
+        return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
+      }
+  
+      if (type === 1) {
+        task.status = status;
+  
+        const companyId = task?.guardId?.companyId?.toString();
+        const taskTitle = task?.taskId?.title;
+        const taskMongoId = task?._id?.toString();
+  
+        if (companyId) {
+          await sendTaskStatusNotification({
+            recipientId: companyId,
+            senderId: userId?.toString(),
+            taskTitle,
+            taskMongoId,
+            status,
+            userType: UserType.COMPANY,
+          });
         }
-
-        if (type === 1) {
-            task.status = status;
-        } else if (type === 2) {
-            task.note = note;
-            
-            // Remove documents if provided
-            if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
-                await uploadHelper.removeDocuments(scheduleremoveDocument, userId.toString(), UserDocumentType.SCHEDULED_TASK);
-            }
-
-            // Handle document upload if present
-            if (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) {
-                await uploadHelper.createDocuments(
-                    scheduleDocument,
-                    userId,
-                    UserDocumentType.SCHEDULED_TASK,
-                    taskId
-                );
-            }
+  
+        const activeSchedules = await Scheduling.findOne({
+          guardId: userId,
+          isDeleted: 0,
+          isCancel: 1,
+          $or: [
+            {
+              fromDate: { $lte: task.startDate },
+              toDate: { $gte: task.startDate },
+            },
+          ],
+        }).lean();
+  
+        if (activeSchedules) {
+          await sendTaskStatusNotification({
+            recipientId: activeSchedules.siteId.toString(),
+            senderId: userId?.toString(),
+            taskTitle,
+            taskMongoId,
+            status,
+            userType: UserType.SITES,
+          });
         }
-
-        await task.save();
-        
-        return prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "task.Task_Status_Updated"
-        );
+      } else if (type === 2) {
+        task.note = note;
+  
+        if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
+          await uploadHelper.removeDocuments(
+            scheduleremoveDocument,
+            userId.toString(),
+            UserDocumentType.SCHEDULED_TASK
+          );
+        }
+  
+        if (Array.isArray(scheduleDocument) && scheduleDocument.length > 0) {
+          await uploadHelper.createDocuments(
+            scheduleDocument,
+            userId,
+            UserDocumentType.SCHEDULED_TASK,
+            taskId
+          );
+        }
+      }
+  
+      await task.save();
+  
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Status_Updated");
     } catch (error: any) {
-        return prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+      return prepareErrorResponse(
+        req,
+        res,
+        error?.message || "error.internal_server_error",
+        error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+      );
     }
-};
+  };
+  
 
 // Delete task
 export const deletetask = async (req: Request, res: Response) => {

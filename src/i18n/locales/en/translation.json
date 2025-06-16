@@ -827,7 +827,13 @@
   "notification": {
     "Sender_guard_not_found": "Sender guard not found or does not belong to any company.",
     "No_recipients_found": "No recipients found for the notification.",
-    "Notifications_created": "Notifications have been successfully created"
+    "Notifications_created": "Notifications have been successfully created",
+    "Invalid_notification_id":"Invalid notification id.",
+    "notification_not_found":"Notification not found.",
+    "read_notification_success":"Notification read successfully.",
+    "read_all_notification_success":"All notifications read successfully.",
+    "delete_notification_success":"Notification deleted successfully.",
+    "delete_all_notification_success":"All notifications deleted successfully."
   },
   "salary": {
     "Invalid_month_or_year": "Invalid month or year.",

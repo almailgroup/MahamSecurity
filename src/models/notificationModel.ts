@@ -1,12 +1,15 @@
 import mongoose, { Schema, Document, model } from 'mongoose';
 import AppStatic from '../utils/common/AppStatic';
-import { NotificationType } from '../utils/enum';
+import { NotificationType, UserType } from '../utils/enum';
 
 export interface INotification {
   userId: String;
   senderId: String;
+  title: String;
   message?: String,
   notificationType: number;
+  userType: number,
+  senderType: number,
   location?: {
     type?: string;
     coordinates: [number, number];
@@ -19,6 +22,7 @@ export interface INotification {
     street: string;
     zipCode: string;
   };
+  taskId?: string | mongoose.ObjectId;
   isRead?: Boolean;
 }
 
@@ -32,12 +36,27 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel
     },
+    title: {
+      type: String
+    },
     message: {
       type: String
+    },
+    taskId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.scheduledTaskModel
     },
     notificationType: {
       type: Number,
       enum: NotificationType,
+    },
+    userType: {
+      type: Number,
+      enum: UserType
+    }, 
+    senderType: {
+      type: Number,
+      enum: UserType
     },
     location: {
       type: {
