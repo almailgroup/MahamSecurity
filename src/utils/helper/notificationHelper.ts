@@ -103,7 +103,7 @@ export async function getUnreadNotificationCount(userId: string) {
 
 export async function emitNotificationCount(userId: string) {
     let count: any = await getUnreadNotificationCount(userId);
-    const userClients = userMap.get((userId).toString());
+    const userClients = userMap.get((new mongoose.Types.ObjectId(userId)).toString());
     if (userClients) {
         userClients.forEach((data: any) => {
             const socketClientID = data?.client_id;

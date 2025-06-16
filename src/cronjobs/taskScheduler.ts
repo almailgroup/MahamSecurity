@@ -49,7 +49,7 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
     // Send notification to guard
     await sendTaskAssignedToGuardNotification({
         recipientId: task.guardId.toString(),
-        senderId: guard.companyId.toString(), // Company is the sender
+        senderId: guard?.companyId?.toString(), // Company is the sender
         taskTitle: task.title,
         taskMongoId: savedTask?._id?.toString(),
         userType: UserType.GUARD,
@@ -72,10 +72,10 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
         for (const schedule of activeSchedules) {
             await sendTaskAssignedToSiteNotification({
                 recipientId: schedule.siteId.toString(),
-                senderId: guard.companyId.toString(), // Company is the sender
+                senderId: guard?.companyId?.toString(), // Company is the sender
                 taskTitle: task.title,
                 taskMongoId: savedTask?._id?.toString(),
-                guardName: guard.name,
+                guardName: guard?.name,
                 userType: UserType.SITES,
                 senderType: UserType.COMPANY,
             });
