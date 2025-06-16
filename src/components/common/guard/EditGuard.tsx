@@ -481,6 +481,45 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [formik.values.cityId, citiesData, handleCityChange, t],
     )
 
+      useEffect(() => {
+            if (guardData) {
+                const site = guardData
+    
+                // Set form values based on API response structure
+                setFieldValue("name", site.name || "")
+                setFieldValue("email", site.email || "")
+                setFieldValue("mobile", site.mobile || "")
+    
+                // Handle address data structure
+                const address = site.address || {}
+                setFieldValue("address", address.fullAddress || "")
+                // setFieldValue("street", address.street || "")
+                setFieldValue("city", address.city || "")
+                setFieldValue("state", address.state || "")
+                setFieldValue("country", address.country || "")
+                // setFieldValue("zipcode", address.zipCode || "")
+    
+                // Set dropdown IDs
+                if (site.countryId) {
+                    setFieldValue("countryId", site.countryId)
+                    setCountryId(site.countryId)
+                }
+                if (guardData.stateId) {
+                    setFieldValue("stateId", guardData.stateId)
+                    setStateId(guardData.stateId)
+                }
+                if (guardData.cityId) {
+                    setFieldValue("cityId", guardData.cityId)
+                }
+    
+                // Enable location field if address exists
+                if (address.fullAddress) {
+                    setLocationFiledDisable(false)
+                }
+    
+                setIsDataLoaded(true)
+            }
+        }, [guardData])
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
     //         setAllLocationData(data)
