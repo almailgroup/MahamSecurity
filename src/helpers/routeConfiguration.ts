@@ -171,6 +171,11 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
+    {
+        routeName: "/notification",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
     // for company
     {
         routeName: "/support-ticket/admin",
