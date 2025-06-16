@@ -34,4 +34,4 @@ const payrollRoutes = [
 ];
 
 const router = Router();
-export default apiRouteHandler(payrollRoutes, router, true);
+export default apiRouteHandler(payrollRoutes, router, false);
