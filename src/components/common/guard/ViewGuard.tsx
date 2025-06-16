@@ -120,14 +120,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         value: string | undefined;
         className?: string;
     }) => (
-        <div className={`bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-200 ${className}`}>
+        <div className={`bg-white dark:bg-secondary rounded-xl p-6 shadow-sm border border-gray-100 dark:border-gray-500 hover:shadow-md transition-all duration-200 ${className}`}>
             <div className="flex items-center gap-3 mb-3">
                 {Icon && <Icon className="w-5 h-5 text-blue-600" />}
-                <label className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                     {label}
                 </label>
             </div>
-            <p className="text-gray-900 font-medium text-lg leading-relaxed">
+            <p className="font-medium text-lg leading-relaxed">
                 {value || <span className="text-gray-400 italic">Not specified</span>}
             </p>
         </div>
@@ -153,22 +153,22 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         <div className="dialog-body">
                             <div className="space-y-4 px-6 py-4">
                                 {/* Two fields per row */}
-                                <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-6">
+                                <div className="min-h-screen bg-background dark:bg-secondary/80 p-6 rounded-xl">
                                     <div className="max-w-6xl mx-auto">
                                         {/* Header */}
                                         <div className="text-center mb-8">
                                             <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
                                                 <Users className="w-8 h-8 text-white" />
                                             </div>
-                                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Guard Profile</h1>
-                                            <p className="text-gray-600">Comprehensive guard information and details</p>
+                                            <h1 className="text-3xl font-bold mb-2">Guard Profile</h1>
+                                            <p className="text-gray-500">Comprehensive guard information and details</p>
                                         </div>
 
                                         {/* Main Content */}
                                         <div className="grid gap-6">
                                             {/* Personal Information Section */}
-                                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4">
+                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                <div className="bg-gradient-to-r from-blue-600/80 to-blue-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <User className="w-5 h-5" />
                                                         Personal Information
@@ -211,8 +211,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
 
                                             {/* Physical Details Section */}
-                                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4">
+                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                <div className="bg-gradient-to-r from-green-600/80 to-green-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <Ruler className="w-5 h-5" />
                                                         Physical Details
@@ -235,8 +235,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
 
                                             {/* Professional Information Section */}
-                                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-4">
+                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                <div className="bg-gradient-to-r from-purple-600/80 to-purple-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <Users className="w-5 h-5" />
                                                         Professional Information
@@ -253,8 +253,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
 
                                             {/* Location Information Section */}
-                                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-orange-600 to-orange-700 px-6 py-4">
+                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                <div className="bg-gradient-to-r from-orange-600/80 to-orange-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <MapPin className="w-5 h-5" />
                                                         Location Information
@@ -303,20 +303,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
 
                                             {/* Additional Notes Section */}
-                                            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                <div className="bg-gradient-to-r from-gray-600 to-gray-700 px-6 py-4">
+                                            <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                <div className="bg-gradient-to-r from-gray-600/80 to-gray-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <FileText className="w-5 h-5" />
                                                         Additional Notes
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
-                                                    <div className="bg-gray-50 rounded-xl p-6 border border-gray-100">
-                                                        <label className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
+                                                    <div className="bg-gray-50 dark:bg-secondary rounded-xl p-6 border border-gray-100 dark:border-gray-500">
+                                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3 flex items-center gap-2">
                                                             <FileText className="w-4 h-4" />
                                                             {t("guard_module.notes")}
                                                         </label>
-                                                        <p className="text-gray-900 leading-relaxed text-base">
+                                                        <p className="leading-relaxed text-base">
                                                             {guardData?.guard?.notes || <span className="text-gray-400 italic">No additional notes provided</span>}
                                                         </p>
                                                     </div>
@@ -325,8 +325,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                             {/* Guard Documents/Images Section - Only show if documents exist */}
                                             {hasGuardDocuments && (
-                                                <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-                                                    <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-4">
+                                                <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                                    <div className="bg-gradient-to-r from-indigo-600/80 to-indigo-700/20 px-6 py-4">
                                                         <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                             Guard Documents & Images
                                                         </h2>

@@ -2,6 +2,7 @@ import { ModeSwitch } from "@/components/common/moodSwitch";
 import UserMenu from "@/components/layout/userMenu";
 import SheetMenu from "@/components/layout/SheetMenu";
 import { SwitchLanguage } from "../common/SwitchLanguage";
+import { NotificationDropdown } from "../common/NotificationDropdown";
 
 interface NavbarProps {
   title: string;
@@ -16,6 +17,7 @@ export function Navbar({ title }: NavbarProps) {
           <h1 className="font-bold">{title}</h1>
         </div>
         <div className="flex flex-1 items-center space-x-2 justify-end">
+          <NotificationDropdown />
           <SwitchLanguage />
           <ModeSwitch />
           <UserMenu />

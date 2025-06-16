@@ -106,8 +106,34 @@ input[type="number"]::-webkit-outer-spin-button {
   content: "";
 }
 
+/* .theme-scrollbar {
+  scrollbar-width: thin;
+} */
+
 .theme-scrollbar {
   scrollbar-width: thin;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* For webkit browsers */
+.theme-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.theme-scrollbar::-webkit-scrollbar-track {
+  background: #001a33;
+}
+
+.theme-scrollbar::-webkit-scrollbar-thumb {
+  background: #000d1a;
+  border-radius: 3px;
+}
+
+.theme-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #555;
 }
 
 .select_icon_color {
