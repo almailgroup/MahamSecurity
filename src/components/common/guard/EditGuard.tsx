@@ -284,8 +284,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     })
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
-    console.log("guardData",guardData);
-    
+    console.log("guardData", guardData);
+
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
             return await editGuardApi(data)
@@ -392,10 +392,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.country")}</label>
-                <Select
-                    value={guardData?.countryId || undefined}
-                    onValueChange={handleCountryChange}
-                >
+                <Select value={formik.values.countryId} onValueChange={handleCountryChange} >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_country")} />
                     </SelectTrigger>
@@ -413,7 +410,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [formik.values.countryId, countriesData, handleCountryChange, t],
     )
 
-    
     const handleStateChange = useCallback(
         (value: string) => {
             formik.setFieldValue("stateId", value)
@@ -429,11 +425,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                <Select
-                    value={guardData?.stateId || undefined}
-                    onValueChange={handleStateChange}
-                // disabled={!countryId || stateFetching}
-                >
+                <Select value={formik.values.stateId} onValueChange={handleStateChange} >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_state")} />
                     </SelectTrigger>
@@ -467,11 +459,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                <Select
-                    value={guardData?.cityId}
-                    onValueChange={handleCityChange}
-                // disabled={!stateId || cityFetching}
-                >
+                <Select value={formik.values.cityId} onValueChange={handleCityChange} >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_city")} />
                     </SelectTrigger>
