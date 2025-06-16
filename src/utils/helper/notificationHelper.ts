@@ -6,7 +6,7 @@ import { userMap } from "../../socket/socketProvider";
 import { io } from "../../server";
 import notification from "../firebase/firebaseConfig";
 
-export async function sendNotification(
+export async function firebaseNotification(
     title: string,
     body: string,
     data: any,

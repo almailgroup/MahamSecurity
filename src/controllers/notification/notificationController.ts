@@ -8,7 +8,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { createAndSubscribeNotification, createNotification, deleteAndUnsubscribeNotifcation, emitNotificationCount } from "../../utils/helper/notificationHelper";
+import { createAndSubscribeNotification, createNotification, deleteAndUnsubscribeNotifcation, emitNotificationCount, firebaseNotification } from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { User } from "../../models/userModel";
@@ -32,22 +32,23 @@ export const sendNotification = async (data: any) => {
 
   let title = "";
   let body = "";
+  let notification;
 
   switch (Number(notificationType)) {
     case NotificationType.TASK_STATUS_UPDATE: {
-        const statusText =
-          taskStatus === 1
-            ? "Pending"
-            : taskStatus === 2
-              ? "In Progress"
-              : taskStatus === 3
-                ? "Completed"
-                : "Canceled";
-  
-        title = "Task Status Updated";
-        body = `Task ${taskTitle} status has been updated to ${statusText}`;
-      
-      await createNotification({
+      const statusText =
+        taskStatus === 1
+          ? "Pending"
+          : taskStatus === 2
+            ? "In Progress"
+            : taskStatus === 3
+              ? "Completed"
+              : "Canceled";
+
+      title = "Task Status Updated";
+      body = `Task ${taskTitle} status has been updated to ${statusText}`;
+
+      notification = await createNotification({
         userId: recipientId,
         senderId,
         message: "Task Status Updated",
@@ -63,7 +64,7 @@ export const sendNotification = async (data: any) => {
     case NotificationType.TASK_SCHEDULED: {
       title = "New Task Assigned";
       body = userType === UserType.GUARD ? `You have been assigned a new task: ${taskTitle}` : `A new task ${taskTitle} has been assigned to guard ${guardName}`
-      await createNotification({
+      notification = await createNotification({
         userId: recipientId,
         senderId,
         message: "New Task Assignment",
@@ -80,7 +81,7 @@ export const sendNotification = async (data: any) => {
       title = "SOS Alert!";
       body = message || "A guard has raised an SOS alert.";
 
-      await createNotification({
+      notification = await createNotification({
         userId: recipientId,
         senderId,
         message,
@@ -94,7 +95,7 @@ export const sendNotification = async (data: any) => {
       });
       break;
     }
-    
+
     default:
       console.warn("Unknown notification type:", notificationType);
       break;
@@ -102,7 +103,7 @@ export const sendNotification = async (data: any) => {
 
   // Send Firebase push notification
   if (title && body) {
-    // await firebaseNotification(title, body, { notificationType, taskId: taskMongoId }, deviceToken);
+    await firebaseNotification(title, body, notification, recipientId);
   }
 };
 
