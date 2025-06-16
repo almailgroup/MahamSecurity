@@ -17,7 +17,7 @@ function socketConnectionHandler(io: Server) {
                     if (!mongoose.Types.ObjectId.isValid(decodedToken._id)) {
                         return throwError("AppString.token_miss_match")
                     } else {
-                        socket.data.userId = decodedToken._id; // Attach userId to the socket instance
+                        socket.data.userId = decodedToken._id.toString(); // Attach userId to the socket instance
                         return next();
                     }
                 } else {
