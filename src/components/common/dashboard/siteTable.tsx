@@ -35,7 +35,7 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
                 search: searchText,
                 page: currentPage,
                 limit: limit,
-                isActive: 1,
+                isActive: "1",
             })
             if (response?.status == 2) {
                 handleApiError(response)
