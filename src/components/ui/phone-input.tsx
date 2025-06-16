@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { FC } from 'react';
 import { PhoneInput as PhoneInputMain } from 'react-international-phone';
 import 'react-international-phone/style.css';
@@ -15,6 +16,7 @@ interface PhoneInputProps {
         onChange?: (val: string) => void;
         onBlur?: () => void;
     };
+    className?:string;
 }
 
 const PhoneInput: FC<PhoneInputProps> = ({
@@ -24,7 +26,8 @@ const PhoneInput: FC<PhoneInputProps> = ({
     disabled = false,
     setIsoCode,
     onBlur,
-    field
+    field,
+    className
 }) => {
     const handleChange = (val: string, { country }: { country: any }) => {
         setIsoCode?.(country.iso2.toUpperCase());
@@ -56,7 +59,7 @@ const PhoneInput: FC<PhoneInputProps> = ({
             countrySelectorStyleProps={{
                 buttonClassName: "!border-0 !border-e !pe-1 !border-border !bg-background absolute !top-1/2 tranform -translate-y-1/2 !start-2 w-[50px] !h-auto !z-10",
                 dropdownStyleProps: {
-                    className: "!bg-card !border !border-border !outlined-none p-2 !w-[327px] sm:!w-[400px] rounded-[4px] overflow-hidden",
+                    className: cn('!bg-card !border !border-border !outlined-none p-2 !w-[327px] sm:!w-[400px] rounded-[4px] overflow-hidden',className),
                     listItemClassName: "!flex !items-center gap-3 text-dark dark:!text-white bg-background hover:!bg-card",
                     listItemCountryNameClassName: "text-dark dark:!text-white !flex-grow !text-xs !font-500",
                     listItemDialCodeClassName: "text-dark dark:!text-white"

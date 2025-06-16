@@ -35,8 +35,10 @@ export function SingleDatePicker({
     const [isCalendarVisible, setIsCalendarVisible] = useState(false)
     const [isEditingInput, setIsEditingInput] = useState(isCalendarVisible)
     const [calendarMonth, setCalendarMonth] = useState<Date>()
+    const [calendarPosition, setCalendarPosition] = useState<'bottom' | 'top'>('bottom')
     const calendarRef = useRef<any>(null)
     const inputRef = useRef<any>(null)
+    const calendarContainerRef = useRef<HTMLDivElement>(null)
 
     // Convert formatted string to Date object for internal use
     const dateObject = date ? moment(date, "DD-MM-YYYY").toDate() : undefined
@@ -78,6 +80,37 @@ export function SingleDatePicker({
             setCalendarMonth(new Date())
         }
     }, [minDate, maxDate, dateObject]) // Remove isCalendarVisible dependency
+
+    // Calculate optimal calendar position
+    const calculateCalendarPosition = () => {
+        if (!inputRef.current) return
+
+        const inputRect = inputRef.current.getBoundingClientRect()
+        const viewportHeight = window.innerHeight
+        const calendarHeight = 320 // Approximate height of the calendar
+        const spaceBelow = viewportHeight - inputRect.bottom
+        const spaceAbove = inputRect.top
+
+        // If there's not enough space below but enough space above, position at top
+        if (spaceBelow < calendarHeight && spaceAbove > calendarHeight) {
+            setCalendarPosition('top')
+        } else {
+            setCalendarPosition('bottom')
+        }
+    }
+
+    // Recalculate position when calendar opens
+    useEffect(() => {
+        if (isCalendarVisible) {
+            calculateCalendarPosition()
+
+            // Also recalculate on window resize
+            const handleResize = () => calculateCalendarPosition()
+            window.addEventListener('resize', handleResize)
+
+            return () => window.removeEventListener('resize', handleResize)
+        }
+    }, [isCalendarVisible])
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
@@ -175,9 +208,20 @@ export function SingleDatePicker({
         }
     }, [])
 
+    // Dynamic classes for calendar positioning
+    const getCalendarClasses = () => {
+        const baseClasses = "absolute z-50 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700"
+
+        if (calendarPosition === 'top') {
+            return `${baseClasses} bottom-full mb-2`
+        } else {
+            return `${baseClasses} top-full mt-2`
+        }
+    }
+
     return (
         <div className="date-picker-container" ref={calendarRef}>
-            <div className="relative w-full">
+            <div className="relative w-full" ref={calendarContainerRef}>
                 <Input
                     type="text"
                     value={inputValue}
@@ -203,55 +247,55 @@ export function SingleDatePicker({
                 >
                     <Calendar size={20} />
                 </button>
-            </div>
 
-            {isCalendarVisible && !disabled && (
-                <div className="absolute z-50 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700">
-                    <div className="p-4">
-                        <DayPicker
-                            mode="single"
-                            selected={dateObject}
-                            onSelect={(newDate) => {
-                                if (newDate) {
-                                    // Fix: Ensure we preserve the exact date without timezone issues
-                                    const correctedDate = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
-                                    onDateChange(correctedDate)
-                                    setIsCalendarVisible(false)
-                                }
-                            }}
-                            // Use the calculated calendar month
-                            defaultMonth={calendarMonth}
-                            onMonthChange={setCalendarMonth}
-                            fromDate={minDate}
-                            toDate={maxDate}
-                            showOutsideDays={false}
-                            disabled={getDisabledDates()}
-                            styles={{
-                                root: { width: "100%" },
-                            }}
-                            modifiersClassNames={{
-                                selected: "bg-teal-500 text-white hover:bg-teal-600",
-                                today: "bg-purple-300",
-                            }}
-                            classNames={classNames}
-                            weekStartsOn={1} // Start week on Monday
-                            footer={
-                                <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={handleClearDate}
-                                        className="text-primary border-gray-300 hover:border-gray-400"
-                                    >
-                                        Clear
-                                    </Button>
-                                </div>
-                            }
-                        />
+                {isCalendarVisible && !disabled && (
+                    <div className={getCalendarClasses()}>
+                        <div className="p-4">
+                            <DayPicker
+                                mode="single"
+                                selected={dateObject}
+                                onSelect={(newDate) => {
+                                    if (newDate) {
+                                        // Fix: Ensure we preserve the exact date without timezone issues
+                                        const correctedDate = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
+                                        onDateChange(correctedDate)
+                                        setIsCalendarVisible(false)
+                                    }
+                                }}
+                                // Use the calculated calendar month
+                                defaultMonth={calendarMonth}
+                                onMonthChange={setCalendarMonth}
+                                fromDate={minDate}
+                                toDate={maxDate}
+                                showOutsideDays={false}
+                                disabled={getDisabledDates()}
+                                styles={{
+                                    root: { width: "100%" },
+                                }}
+                                modifiersClassNames={{
+                                    selected: "bg-teal-500 text-white hover:bg-teal-600",
+                                    today: "bg-purple-300",
+                                }}
+                                classNames={classNames}
+                                weekStartsOn={1} // Start week on Monday
+                                footer={
+                                    (<div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={handleClearDate}
+                                            className="text-primary border-gray-300 hover:border-gray-400"
+                                        >
+                                            Clear
+                                        </Button>
+                                    </div>
+                                    )}
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
+            </div>
         </div>
     )
 }

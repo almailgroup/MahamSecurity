@@ -58,7 +58,7 @@ const TR = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-dashed border-border transition-colors data-[state=selected]:bg-primary/20 hover:bg-primary/10",
+      "border-b border-dashed border-border dark:border-primary/20 transition-colors data-[state=selected]:bg-primary/20 hover:bg-primary/10",
       className
     )}
     {...props}

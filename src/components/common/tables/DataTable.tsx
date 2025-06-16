@@ -255,7 +255,7 @@ export function DataTable<TData, TValue>({
                             <Table>
                                 <THead>
                                     {table.getHeaderGroups().map((headerGroup) => (
-                                        <TR key={headerGroup.id}>
+                                        <TR key={headerGroup.id} className="dark:border-primary/50">
                                             {headerGroup.headers.map((header) => (
                                                 <TH key={header.id}>
                                                     {header.isPlaceholder

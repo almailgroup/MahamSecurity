@@ -298,7 +298,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
         <CardContent className="p-0">
           {/* Filter Section */}
           <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
-            <div className="flex items-center justify-between sm:flex-row flex-col-reverse gap-2">
+            <div className="flex items-start justify-between xxl:flex-row flex-col-reverse gap-2">
               <div className="flex items-center gap-2">
                 <Select
                   value={guardId}
@@ -347,7 +347,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                 )}
               </div>
 
-              <div className="flex items-end gap-2">
+              <div className="md:flex items-end gap-2">
                 {/* Create Attendance */}
                 {/* <Button
                   size="sm"
@@ -371,7 +371,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                 )}
 
                 {/* Month Buttons */}
-                <div className="flex items-center gap-1 overflow-auto hidden-scrollbar">
+                <div className="flex items-center gap-1 flex-wrap">
                   {monthList.map((month) => (
                     <Button
                       size="sm"
@@ -393,7 +393,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                 <Listbox value={selectYear} onChange={setSelectYear}>
                   <ListboxButton
                     className={clsx(
-                      "relative block rounded-lg bg-white/5 border border-border text-left text-sm/6 w-[150px] p-2 py-1.5 flex-shrink-0",
+                      "relative block rounded-lg max-md:w-full max-md:mt-2 bg-white/5 border border-border text-left text-sm/6 w-[100px] p-2 py-1.5 flex-shrink-0 h-9",
                       "focus:outline-none",
                     )}
                   >
