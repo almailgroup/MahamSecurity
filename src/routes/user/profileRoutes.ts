@@ -5,6 +5,8 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import profileController from "../../controllers/user/profileController";
 import { validation } from "../../utils/validations/validateRequest";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { use } from "i18next";
 
 const profileRoutesArray: RouteProps[] = [
     {
@@ -32,6 +34,11 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.changeCredential,
         validation: validation("changeCredentialValidator"),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+    },
+    {
+        method: 'delete',
+        path: '/remove-file',
+        handler: uploadHelper.removeFile,
     },
 ];
 
