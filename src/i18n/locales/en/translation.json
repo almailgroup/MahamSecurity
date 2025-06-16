@@ -463,7 +463,13 @@
     "approveConfirmTitle": "Are you sure?",
     "approveConfirmText": "You want to approve this leave?",
     "approveSuccess": "This leave has been approved successfully",
-    "failedToApprove": "Failed to approve leave"
+    "failedToApprove": "Failed to approve leave",
+    "from": "From",
+    "to": "To",
+    "days":"days"
+    
+    
+    
   },
   "visitor": {
     "visitor": "Visitor",

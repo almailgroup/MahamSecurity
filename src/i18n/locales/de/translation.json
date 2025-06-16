@@ -405,7 +405,10 @@
     "approveConfirmTitle": "Bist du sicher?",
     "approveConfirmText": "Möchten Sie diesen Urlaub genehmigen?",
     "approveSuccess": "Dieser Urlaub wurde erfolgreich genehmigt",
-    "failedToApprove": "Urlaub konnte nicht genehmigt werden"
+    "failedToApprove": "Urlaub konnte nicht genehmigt werden",
+    "from": "Von",
+    "to": "Bis",
+    "days": "Tage"
   },
   "common": {
     "failedToUpdate": "Aktualisierung des Status fehlgeschlagen",

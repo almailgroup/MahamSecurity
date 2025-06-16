@@ -451,7 +451,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                             as="h3"
                             className="text-base rounded-t-xl font-medium text-dark bg-forground px-4 py-2 flex justify-between border-b border-primary/50"
                         >
-                            <p className="text-xl text-primary font-semibold py-1 px-1">{editData ? "Edit Leave" : "Apply Leave"}</p>
+                            <p className="text-xl text-primary font-semibold py-1 px-1">{editData ? t("leave.edit_leave") : t("leave.apply_leave")}</p>
                             <Button
                                 onClick={handleClose}
                                 variant={"outline"}
@@ -498,7 +498,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                                         <div className="w-full flex items-center justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4 border rounded-lg p-2 mb-2.5">
                                             <div className="flex items-start flex-col">
-                                                <label className="text-sm text-gray-500 mb-1">From</label>
+                                                <label className="text-sm text-gray-500 mb-1">{t("leave.from")}</label>
                                                 <SingleDatePicker
                                                     date={fromDate ? moment(fromDate).format("DD-MM-YYYY") : ""}
                                                     onDateChange={handleFromDateChange}
@@ -508,10 +508,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                             </div>
                                             <p className="bg-[#EAECF0] dark:bg-primary/60 text-xs py-1 px-1.5 rounded-md inline-block flex-shrink-0">
-                                                {daysDifference} days
+                                                {daysDifference} {t("leave.days")}
                                             </p>
                                             <div className="flex items-end flex-col">
-                                                <label className="text-sm text-gray-500 mb-1">To</label>
+                                                <label className="text-sm text-gray-500 mb-1">{t("leave.to")}</label>
                                                 <SingleDatePicker
                                                     date={toDate ? moment(toDate).format("DD-MM-YYYY") : ""}
                                                     onDateChange={handleToDateChange}
