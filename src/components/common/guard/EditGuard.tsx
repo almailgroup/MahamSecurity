@@ -393,7 +393,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.country")}</label>
                 <Select
-                    value={values?.countryId || guardData?.countryId || ""}
+                    value={guardData?.countryId || undefined}
                     onValueChange={handleCountryChange}
                 >
                     <SelectTrigger className="input-class h-10 text-md">
@@ -413,6 +413,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [formik.values.countryId, countriesData, handleCountryChange, t],
     )
 
+    
     const handleStateChange = useCallback(
         (value: string) => {
             formik.setFieldValue("stateId", value)
@@ -429,7 +430,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.state")}</label>
                 <Select
-                    value={values?.stateId || guardData?.stateId || undefined}
+                    value={guardData?.stateId || undefined}
                     onValueChange={handleStateChange}
                 // disabled={!countryId || stateFetching}
                 >
@@ -467,7 +468,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.city")}</label>
                 <Select
-                    value={values?.cityId || guardData?.cityId || undefined }
+                    value={guardData?.cityId}
                     onValueChange={handleCityChange}
                 // disabled={!stateId || cityFetching}
                 >
