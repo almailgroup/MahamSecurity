@@ -712,39 +712,40 @@ export const updateGuardValidationSchema = (t: any) =>
         message: t("guard_module.weight_invalid"),
       }),
 
-      guardDocument: z
-  .array(z.any()
-    .refine((file) => {
-      if (!file) return true;
 
-      // ✅ Already uploaded file → skip size validation
-      if (file.path || file._id) return true;
+    guardDocument: z
+      .array(
+        z.any().refine((file) => {
+          if (!file) return true;
 
-      // ✅ New file (File object) → check size
-      if (file instanceof File) return file.size <= 5 * 1024 * 1024;
+          // If file has a size (newly uploaded), validate its size
+          if (typeof file.size !== "undefined" && file.size !== null) {
+            return file.size <= 5 * 1024 * 1024; // 5MB limit
+          }
 
-      // ❗ Unknown type → invalid
-      return false;
-    }, {
-      message: t("guard_module.document_size_exceeded", { size: "5MB" }),
-    })
-  )
-  .max(10, { message: t("guard_module.max_10_images") })
-  .optional()
-  .refine((files) => {
-    if (!files || files.length === 0) return true;
+          // If file.size is undefined/null, assume it's an existing file — skip validation
+          return true;
+        }, {
+          message: t("guard_module.document_size_exceeded", { size: "5MB" }),
+        })
+      )
+      .max(10, { message: t("guard_module.max_10_images") })
+      .optional()
+      .refine((files) => {
+        if (!files) return true;
 
-    // ✅ Only sum sizes of new files (skip already uploaded)
-    const totalSize = files.reduce((sum, file) => {
-      if (file instanceof File) return sum + file.size;
-      return sum; // Skip already uploaded files
-    }, 0);
+        // Calculate total size **only for files that have a size defined**
+        const totalSize = files.reduce((sum, file) => {
+          if (typeof file.size !== "undefined" && file.size !== null) {
+            return sum + file.size;
+          }
+          return sum;
+        }, 0);
 
-    return totalSize <= 5 * 1024 * 1024;
-  }, {
-    message: t("guard_module.total_documents_size_exceeded", { size: "5MB" }),
-  }),
-
+        return totalSize <= 5 * 1024 * 1024; // Total size limit (optional as per your use-case)
+      }, {
+        message: t("guard_module.total_documents_size_exceeded", { size: "5MB" }),
+      }),
 
     // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
   });
