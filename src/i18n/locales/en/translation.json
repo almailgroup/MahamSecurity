@@ -458,7 +458,12 @@
     "leave_type_title": "Select type of leave you want to apply",
     "no_available_leave": "No available leave",
     "enter_reasons": "Reason for Leave",
-    "select_date": "Select date"
+    "select_date": "Select date",
+    "apply_leave": "Apply Leave",
+    "approveConfirmTitle": "Are you sure?",
+    "approveConfirmText": "You want to approve this leave?",
+    "approveSuccess": "This leave has been approved successfully",
+    "failedToApprove": "Failed to approve leave"
   },
   "visitor": {
     "visitor": "Visitor",
