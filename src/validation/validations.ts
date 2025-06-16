@@ -64,10 +64,15 @@ export const resetPasswordSchema = (t: any) => {
       .string()
       .trim()
       .min(1, { message: t("auth.password_required") })
-      .min(8, { message: t("change_password.new_min") })
+      .min(6, { message: t("change_password.new_min") })
+      .max(20, { message: t("change_password.new_max") })
       .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
         message: t("change_password.password_format"),
+      })
+      .refine((val) => val !== "", {
+        message: t("auth.password_required"),
       }),
+
     confirmPassword: z
       .string()
       .min(1, { message: t("change_password.confirm_required") })
@@ -149,7 +154,7 @@ export const getChangePasswordSchema = (t: any) => {
       })
         // z.string()
         .min(1, { message: t("change_password.new_password_required") })
-        .min(8, { message: t("change_password.new_min") })
+        .min(6, { message: t("change_password.new_min") })
         .max(20, { message: t("change_password.new_max") })
         .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
           message: t("change_password.new_format"),
