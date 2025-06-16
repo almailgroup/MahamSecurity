@@ -209,8 +209,8 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
         : z.string({
           required_error: t("company_module.password_required"),
         })
-          .min(8, { message: t("company_module.password_min") })
-          .max(200, { message: t("company_module.password_max") })
+          .min(6, { message: t("company_module.password_min") })
+          .max(20, { message: t("company_module.password_max") })
     ),
 
     mobile: z.preprocess(
@@ -308,7 +308,7 @@ export const addGuardValidationSchema = (t: any) =>
         required_error: t("guard_module.password_required"),
       })
         .trim()
-        .min(8, { message: t("guard_module.password_min") })
+        .min(6, { message: t("guard_module.password_min") })
         .max(20, { message: t("guard_module.password_max") })
     ).refine(
       (val) => {
@@ -712,40 +712,39 @@ export const updateGuardValidationSchema = (t: any) =>
         message: t("guard_module.weight_invalid"),
       }),
 
-      guardDocument: z.array(
-      z.any().refine((file) => {
-        // If no file is provided, it's valid (since it's optional)
-        if (!file) return true;
+      guardDocument: z
+  .array(z.any()
+    .refine((file) => {
+      if (!file) return true;
 
-        // For browser File objects
-        if (file instanceof File) {
-          return file.size <= 5 * 1024 * 1024; // 5MB in bytes
-        }
+      // ✅ Already uploaded file → skip size validation
+      if (file.path || file._id) return true;
 
-        // For other file representations (e.g., from Node.js)
-        if (file.size) {
-          return file.size <= 5 * 1024 * 1024;
-        }
+      // ✅ New file (File object) → check size
+      if (file instanceof File) return file.size <= 5 * 1024 * 1024;
 
-        // If we can't determine size, assume invalid
-        return false;
-      }, {
-        message: t("guard_module.document_size_exceeded", { size: "5MB" })
-      })
-    ).max(10, { message: t("guard_module.max_10_images") })
-      .optional()
-      .refine((files) => {
-        // Optional: Add validation for total size if multiple files are allowed
-        if (!files) return true;
-        const totalSize = files.reduce((sum, file) => {
-          if (file instanceof File) return sum + file.size;
-          if (file.size) return sum + file.size;
-          return sum;
-        }, 0);
-        return totalSize <= 5 * 1024 * 1024;
-      }, {
-        message: t("guard_module.total_documents_size_exceeded", { size: "5MB" })
-      }),
+      // ❗ Unknown type → invalid
+      return false;
+    }, {
+      message: t("guard_module.document_size_exceeded", { size: "5MB" }),
+    })
+  )
+  .max(10, { message: t("guard_module.max_10_images") })
+  .optional()
+  .refine((files) => {
+    if (!files || files.length === 0) return true;
+
+    // ✅ Only sum sizes of new files (skip already uploaded)
+    const totalSize = files.reduce((sum, file) => {
+      if (file instanceof File) return sum + file.size;
+      return sum; // Skip already uploaded files
+    }, 0);
+
+    return totalSize <= 5 * 1024 * 1024;
+  }, {
+    message: t("guard_module.total_documents_size_exceeded", { size: "5MB" }),
+  }),
+
 
     // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
   });
