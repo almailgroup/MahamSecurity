@@ -43,7 +43,7 @@ interface ShiftingData {
     description?: string;
 }
 
-const ShiftList = ({ t }: { t: (key: string) => string }) => {
+const ShiftList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -103,34 +103,36 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
         setEditData(null)
     }
 
-    // update status
     const handleChangeStatus = async (data: Shift) => {
+        const action = data.isActive === 1 ? t("common.inactive") : t("common.active");
+        const status = data.isActive === 1 ? t("common.inactivated") : t("common.activated");
+
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive === 1 ? "inactive" : "active"} this shift?`,
+            title: t("shifting.statusConfirmTitle"),
+            text: t("shifting.statusConfirmText", { action }),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await updateShiftingStatus(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
                         Swal.fire(
-                            "Success",
-                            `This shift has been ${data.isActive === 1 ? "inactivated" : "activated"} successfully`,
+                            t("common.success"),
+                            t("shifting.statusSuccess", { status }),
                             "success"
                         );
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
                     return false;
                 }
             },
@@ -143,38 +145,42 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleDelete = async (data: Shift) => {
-        await Swal.fire({
-            title: "Are you sure?",
-            text: `You want to delete this shift?`,
+        const confirmed = await Swal.fire({
+            title: t("shifting.deleteConfirmTitle"),
+            text: t("shifting.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteShifting(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete shifting", "error");
-                        return false
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
+                        return false;
                     } else {
                         Swal.fire(
-                            "Success",
-                            `This ${data.shiftName} shift has been deleted successfully`,
+                            t("common.success"),
+                            t("shifting.deleteSuccess", { shiftName: data.shiftName }),
                             "success"
                         );
-                        refetch()
+                        refetch();
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete site", "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        })
-    }
+        });
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
 
     // Define table columns
     // Define base columns
@@ -217,14 +223,14 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                 if (adminData?.userType === UserType.SITES) {
                     return (
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
                     );
                 }
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? "Active" : "Inactive"}
+                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
                     </button>
                 );
@@ -281,7 +287,7 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={listData || []}
                 searchKey="shiftName site.name"
-                searchPlaceholder={t("general_module.search")}
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
@@ -302,13 +308,13 @@ const ShiftList = ({ t }: { t: (key: string) => string }) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
+                            <SelectValue placeholder={t("common.select_status")} />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
-                                <SelectItem value=" ">All</SelectItem>
-                                <SelectItem value="1">Active</SelectItem>
-                                <SelectItem value="2">Inactive</SelectItem>
+                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
                             </SelectGroup>
                         </SelectContent>
                     </Select>

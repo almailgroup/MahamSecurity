@@ -22,6 +22,8 @@ import PaginationCard from "../PaginationCard"
 import { Button } from "@/components/ui/button"
 import { Search, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useParams } from "next/navigation"
+import { useTranslation } from "@/i18n/client"
 
 interface DataTableProps<TData, TValue> {
     title?: string
@@ -74,6 +76,10 @@ export function DataTable<TData, TValue>({
     const [rowSelection, setRowSelection] = useState({})
     const [searchValue, setSearchValue] = useState("")
     const [internalPageSize, setInternalPageSize] = useState(limit)
+
+    const params = useParams() as { lng: string };
+    const { lng } = params;
+    const { t } = useTranslation(lng, "validations")
 
     const isServerPagination = !!onPageChange
     const filteredColumns = showCheckbox ? columns : columns.filter((column) => column.id !== "select")
@@ -291,7 +297,7 @@ export function DataTable<TData, TValue>({
                     {showPagination && data.length > 0 && (
                         <div className="flex items-center justify-between px-4 py-2">
                             <div className="flex w-full gap-5 items-center">
-                                <span className="text-sm text-gray-600">Rows per page :</span>
+                                <span className="text-sm text-gray-600">{t("common.rows_per_page")}</span>
                                 <Select
                                     value={String(internalPageSize)}
                                     onValueChange={handlePageSizeChange}

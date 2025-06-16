@@ -65,11 +65,11 @@ export default async function RootLayout({
           <ClientProvider>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
               <Providers>
-                <MiddlewareProvider>
+                {/* <MiddlewareProvider> */}
                   <SocketContextProvider>
                   {children}
                   </SocketContextProvider>
-                </MiddlewareProvider>
+                {/* </MiddlewareProvider> */}
               </Providers>
             </ThemeProvider>
           </ClientProvider>
