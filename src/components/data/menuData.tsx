@@ -74,7 +74,9 @@ export function useMenuList(pathname: string): Group[] {
         }
       ]
     },
-    ...(adminData?.userType === 1 || adminData?.userType === 2
+
+    // For admin and subadmin
+    ...(adminData?.userType === UserType.ADMIN || adminData?.userType === UserType.SUB_ADMIN
       ? [
         {
           groupLabel: "",
@@ -130,7 +132,8 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
 
-    ...(adminData?.userType === 3 || adminData?.userType === 4
+    // For company and supervisor
+    ...(adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR
       ? [
         {
           groupLabel: "",
@@ -370,7 +373,9 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminData?.userType === 8
+
+    // For sites
+    ...(adminData?.userType === UserType.SITES
       ? [
         {
           groupLabel: "",
@@ -489,10 +494,6 @@ export function useMenuList(pathname: string): Group[] {
 
       ]
       : []),
-
-
-
-
 
 
   ];

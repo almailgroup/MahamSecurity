@@ -107,8 +107,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         },
         {
             onSuccess: async (data: any) => {
-                console.log(data, "aaaaaaaaa");
-                
                 const errorStatus = data?.status
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError)

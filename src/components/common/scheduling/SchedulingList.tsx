@@ -23,7 +23,7 @@ import SchedulingViewModal from "@/modals/SchedulingViewModal"
 import { UserType } from "@/actions/clientCommon"
 import { authStore } from "@/context/AuthProvider"
 
-const SchedulingList = ({ t }: { t: (key: string) => string }) => {
+const SchedulingList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -157,32 +157,35 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
 
     // update status
     const handleChangeStatus = async (data: SchedulingPayload) => {
+        const action = data.isCancel === 1 ? t("common.cancell") : t("common.active");
+        const status = data.isCancel === 1 ? t("common.cancelled") : t("common.activated");
+
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isCancel === 1 ? "cancelled" : "active"} this scheduling?`,
+            title: t("scheduling.statusConfirmTitle"),
+            text: t("scheduling.statusConfirmText", { action }),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await cancelScheduling(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), response.error?.error || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
                         Swal.fire(
-                            "Success",
-                            `This scheduling has been ${data.isCancel === 1 ? "cancelled" : "activated"} successfully`,
+                            t("common.success"),
+                            t("scheduling.statusSuccess", { status }),
                             "success"
                         );
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
                     return false;
                 }
             },
@@ -194,43 +197,43 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
-    // Handle delete 
     const handleDelete = async (data: SchedulingPayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `You want to delete this scheduling?`,
+            title: t("scheduling.deleteConfirmTitle"),
+            text: t("scheduling.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteScheduling(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete scheduling", "error");
-                        return false
+                        Swal.fire(t("common.error"), response.error?.error || t("common.failedToDelete"), "error");
+                        return false;
                     } else {
                         Swal.fire(
-                            "Success",
-                            `This scheduling has been deleted successfully`,
+                            t("common.success"),
+                            t("scheduling.deleteSuccess"),
                             "success"
                         );
-                        return true
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete site", "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        })
+        });
+
         if (confirmed.isConfirmed) {
             refetch();
         }
-    }
+    };
 
     // Define table columns
     const columns: ColumnDef<SchedulingPayload>[] = [
@@ -294,7 +297,7 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                 if (adminData?.userType === UserType.SITES) {
                     return (
                         <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isCancel === 1 ? "Active" : "Cancelled"}
+                            {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
                         </Badge>
                     );
                 }
@@ -304,12 +307,12 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                         {canChangeStatus ? (
                             <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                                 <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
-                                    {data?.isCancel === 1 ? "Active" : "Cancelled"}
+                                    {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
                                 </Badge>
                             </button>
                         ) : (
                             <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
-                                {data?.isCancel === 1 ? "Active" : "Cancelled"}
+                                {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
                             </Badge>
                         )}
                     </div>
@@ -403,13 +406,13 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                             }}
                         >
                             <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder="Select Status" />
+                                <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="1">Active</SelectItem>
-                                    <SelectItem value="2">Cancelled</SelectItem>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("scheduling.cancelled")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -428,7 +431,7 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectGroup>
-                                            <SelectItem value="all">All</SelectItem>{" "}
+                                            <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
                                             {siteData?.map((site: any) => (
                                                 <SelectItem key={site._id} value={site._id} className="text-sm">
                                                     {site.name}
@@ -450,7 +453,7 @@ const SchedulingList = ({ t }: { t: (key: string) => string }) => {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectGroup>
-                                            <SelectItem value="all">All</SelectItem>{" "}
+                                            <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
                                             {guardData?.map((guard: any) => (
                                                 <SelectItem key={guard._id} value={guard._id} className="text-sm">
                                                     {guard.name}
