@@ -130,32 +130,32 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want approve this leave?`,
+            title: t("leave.approveConfirmTitle"),
+            text: t("leave.approveConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
-                        return false
+                        Swal.fire(t("common.error"), response.error?.error || t("leave.failedToApprove"), "error");
+                        return false;
                     } else {
                         Swal.fire(
-                            "Success",
-                            `This leave has been approved successfully`,
+                            t("common.success"),
+                            t("leave.approveSuccess"),
                             "success"
                         );
-                        return true
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to approve leave", "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("leave.failedToApprove"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -165,6 +165,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
             refetch();
         }
     };
+
 
     const userNameColumn =
         adminData?.userType !== UserType.SITES
@@ -323,15 +324,15 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                             }}
                         >
                             <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder="Select Status" />
+                                <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="1">Pending</SelectItem>
-                                    <SelectItem value="2">Approved</SelectItem>
-                                    <SelectItem value="3">Rejected</SelectItem>
-                                    <SelectItem value="4">Cancelled</SelectItem>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                                    <SelectItem value="2">{t("leave.approved")}</SelectItem>
+                                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                                    <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -345,7 +346,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                             />
                         </div>
                         {adminData?.userType !== UserType.SITES && (
-                            <Button onClick={() => setOpenLeaveModal(true)}>Apply Leave</Button>
+                            <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                         )}
                     </>
                 }

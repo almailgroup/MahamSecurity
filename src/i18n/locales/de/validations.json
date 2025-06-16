@@ -1,77 +1,153 @@
 {
     "auth": {
-        "email_or_mobile_required": "E-Mail-Adresse oder Handynummer ist erforderlich",
-        "invalid_email_or_mobile": "Muss eine gültige E-Mail-Adresse oder eine 8- bis 16-stellige Handynummer sein",
-        "password_required": "Passwort ist erforderlich"
+        "email_or_mobile_required": "E-Mail oder Handynummer ist erforderlich.",
+        "invalid_email_or_mobile": "Gültige E-Mail oder 8–16‑stellige Handynummer erforderlich.",
+        "password_required": "Passwort ist erforderlich."
     },
     "change_password": {
         "current_required": "Aktuelles Passwort ist erforderlich.",
-        "new_min": "Das Passwort muss mindestens 8 Zeichen lang sein.",
-        "new_format": "Das neue Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Ziffer enthalten und mindestens 8 Zeichen lang sein.",
-        "confirm_required": "Bestätigung des Passworts ist erforderlich.",
-        "mismatch": "Die Passwörter stimmen nicht überein.",
-        "same_as_old": "Das neue Passwort muss sich vom aktuellen Passwort unterscheiden.",
+        "new_min": "Passwort muss mindestens 6 Zeichen lang sein.",
+        "new_max": "Passwort darf maximal 20 Zeichen lang sein.",
+        "new_format": "Neues Passwort muss Groß‑, Kleinbuchstaben und Zahl enthalten und mind. 8 Zeichen lang sein.",
+        "confirm_required": "Passwortbestätigung ist erforderlich.",
+        "mismatch": "Passwörter stimmen nicht überein.",
+        "same_as_old": "Neues Passwort muss sich vom aktuellen unterscheiden.",
         "new_password_required": "Neues Passwort ist erforderlich.",
-        "password_format": "Das Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben, eine Ziffer enthalten und mindestens 8 Zeichen lang sein."
+        "password_format": "Passwort muss Groß‑, Kleinbuchstaben und Zahl enthalten und mind. 8 Zeichen lang sein."
     },
     "account": {
         "name_required": "Name ist erforderlich.",
-        "name_only_letters": "Der Name darf nur Buchstaben enthalten.",
-        "name_min": "Der Name muss mindestens 2 Zeichen lang sein.",
-        "name_max": "Der Name darf höchstens 50 Zeichen lang sein.",
+        "name_only_letters": "Name darf nur Buchstaben enthalten.",
+        "name_min": "Name muss mindestens 2 Zeichen lang sein.",
+        "name_max": "Name darf maximal 50 Zeichen lang sein.",
         "email_required": "E-Mail ist erforderlich.",
-        "email_invalid": "E-Mail muss eine gültige E-Mail-Adresse sein.",
+        "email_invalid": "Gültige E-Mail-Adresse erforderlich.",
         "mobile_required": "Handynummer ist erforderlich.",
-        "mobile_min": "Die Handynummer muss mindestens 8 Ziffern enthalten.",
-        "mobile_max": "Die Handynummer darf höchstens 16 Ziffern enthalten.",
+        "mobile_min": "Handynummer muss mindestens 8 Stellen haben.",
+        "mobile_max": "Handynummer darf maximal 16 Stellen haben.",
         "otp_required": "OTP ist erforderlich."
     },
     "site": {
-        "name_required": "Standortname ist erforderlich",
-        "name_min": "Der Standortname muss mindestens 2 Zeichen lang sein",
-        "name_max": "Der Standortname darf höchstens 100 Zeichen lang sein",
-        "email_required": "E-Mail ist erforderlich",
-        "email_invalid": "Bitte eine gültige E-Mail-Adresse eingeben",
-        "mobile_required": "Mobilnummer ist erforderlich",
-        "mobile_min": "Die Mobilnummer muss mindestens 8 Ziffern lang sein",
-        "mobile_max": "Die Mobilnummer darf höchstens 16 Ziffern lang sein",
-        "password_required": "Passwort ist erforderlich",
-        "password_min": "Das Passwort muss mindestens 8 Zeichen lang sein",
-        "password_format": "Das Passwort muss Großbuchstaben, Kleinbuchstaben und eine Zahl enthalten",
-        "address_required": "Adresse ist erforderlich",
-        "address_min": "Die Adresse muss mindestens 5 Zeichen lang sein",
-        "country_required": "Länderauswahl ist erforderlich",
-        "state_required": "Bundeslandauswahl ist erforderlich",
-        "city_required": "Stadtauswahl ist erforderlich"
+        "name_required": "Standortname ist erforderlich.",
+        "name_min": "Standortname muss mindestens 2 Zeichen lang sein.",
+        "name_max": "Standortname darf maximal 100 Zeichen lang sein.",
+        "site_name_no_special_chars": "Standortname darf nur Buchstaben und Zahlen enthalten.",
+        "email_required": "E-Mail ist erforderlich.",
+        "email_invalid": "Gültige E-Mail-Adresse eingeben.",
+        "mobile_required": "Handynummer ist erforderlich.",
+        "mobile_min": "Handynummer muss mindestens 8 Stellen haben.",
+        "mobile_max": "Handynummer darf maximal 16 Stellen haben.",
+        "password_required": "Passwort ist erforderlich.",
+        "password_min": "Passwort muss mindestens 6 Zeichen lang sein.",
+        "password_format": "Passwort muss Groß‑, Kleinbuchstaben und Zahl enthalten.",
+        "password_max": "Passwort darf maximal 20 Zeichen lang sein.",
+        "address_required": "Adresse ist erforderlich.",
+        "address_min": "Adresse muss mindestens 2 Zeichen lang sein.",
+        "address_max_length": "Adresse darf maximal 255 Zeichen lang sein.",
+        "country_required": "Land ist erforderlich.",
+        "state_required": "Bundesland ist erforderlich.",
+        "city_required": "Stadt ist erforderlich."
     },
     "email_setting": {
         "senderName_required": "Absendername ist erforderlich.",
-        "senderName_max_length": "Der Absendername darf 100 Zeichen nicht überschreiten.",
+        "senderName_max_length": "Absendername darf maximal 100 Zeichen lang sein.",
         "senderEmail_required": "Absender-E-Mail ist erforderlich.",
-        "senderEmail_invalid": "Absender-E-Mail ist ungültig.",
-        "smtpDriver_required": "SMTP-Treiber ist erforderlich.",
-        "smtpDriver_max_length": "SMTP-Treiber darf 20 Zeichen nicht überschreiten.",
-        "smtpHost_required": "SMTP-Host ist erforderlich.",
-        "smtpHost_max_length": "SMTP-Host darf 255 Zeichen nicht überschreiten.",
-        "smtpHost_invalid": "Ungültiges SMTP-Host-Format. Z. B. smtp.gmail.com oder mail.example.com",
-        "smtpUsername_required": "SMTP-Benutzername ist erforderlich.",
-        "smtpUsername_max_length": "SMTP-Benutzername darf 255 Zeichen nicht überschreiten.",
-        "smtpPassword_required": "SMTP-Passwort ist erforderlich.",
-        "smtpPassword_max_length": "SMTP-Passwort darf 128 Zeichen nicht überschreiten.",
-        "smtpEncryption_required": "SMTP-Verschlüsselung ist erforderlich.",
-        "smtpEncryption_invalid": "Ungültige SMTP-Verschlüsselung. Z. B. 'tls' für Gmail, 'ssl' für sichere Verbindungen oder 'none' für unverschlüsselt",
-        "smtpPort_required": "SMTP-Port ist erforderlich.",
-        "smtpPort_must_be_number": "SMTP-Port muss eine Zahl sein.",
-        "smtpPort_max_value": "SMTP-Port darf höchstens 65535 sein.",
-        "smtpPort_common_ports": "Ungültige Portnummer. Z. B. 587 für TLS, 465 für SSL, 25 für Standard-SMTP oder 2525 als Alternative"
+        "senderEmail_invalid": "Gültige Absender-E-Mail ist erforderlich.",
+        "smtpDriver_required": "SMTP‑Treiber ist erforderlich.",
+        "smtpDriver_max_length": "SMTP‑Treiber darf maximal 20 Zeichen lang sein.",
+        "smtpHost_required": "SMTP‑Host ist erforderlich.",
+        "smtpHost_max_length": "SMTP‑Host darf maximal 255 Zeichen lang sein.",
+        "smtpHost_invalid": "Ungültiges SMTP‑Host-Format (z. B. smtp.gmail.com).",
+        "smtpUsername_required": "SMTP‑Benutzername ist erforderlich.",
+        "smtpUsername_max_length": "SMTP‑Benutzername darf maximal 255 Zeichen lang sein.",
+        "smtpPassword_required": "SMTP‑Passwort ist erforderlich.",
+        "smtpPassword_max_length": "SMTP‑Passwort darf maximal 128 Zeichen lang sein.",
+        "smtpEncryption_required": "SMTP‑Verschlüsselung ist erforderlich.",
+        "smtpEncryption_invalid": "Ungültige SMTP‑Verschlüsselung (tls, ssl oder none).",
+        "smtpPort_required": "SMTP‑Port ist erforderlich.",
+        "smtpPort_must_be_number": "SMTP‑Port muss eine Zahl sein.",
+        "smtpPort_max_value": "SMTP‑Port darf maximal 65535 sein.",
+        "smtpPort_common_ports": "Ungültiger Port (587 für TLS, 465 für SSL, 25 Standard, 2525 alternativ)."
     },
     "shifting": {
-        "site_required": "Standort ist erforderlich",
-        "shift_name_required": "Schichtname ist erforderlich",
-        "shift_name_min": "Schichtname muss mindestens 2 Zeichen lang sein",
-        "shift_name_max": "Schichtname darf 100 Zeichen nicht überschreiten",
-        "start_time_required": "Startzeit ist erforderlich",
-        "end_time_required": "Endzeit ist erforderlich",
-        "description_max": "Beschreibung darf 500 Zeichen nicht überschreiten"
+        "site_required": "Standort ist erforderlich.",
+        "shift_name_required": "Schichtname ist erforderlich.",
+        "shift_name_min": "Schichtname muss mindestens 2 Zeichen lang sein.",
+        "shift_name_max": "Schichtname darf maximal 100 Zeichen lang sein.",
+        "shift_name_no_special_chars": "Nur Buchstaben und Zahlen sind erlaubt.",
+        "start_time_required": "Startzeit ist erforderlich.",
+        "end_time_required": "Endzeit ist erforderlich.",
+        "start_end_time_not_same": "Start- und Endzeit dürfen nicht gleich sein.",
+        "description_min": "Beschreibung muss mindestens 5 Zeichen lang sein.",
+        "description_max": "Beschreibung darf maximal 500 Zeichen lang sein."
+    },
+    "company_setting": {
+        "company_name_required": "Firmenname ist erforderlich.",
+        "company_name_min_length": "Firmenname muss mindestens 2 Zeichen lang sein.",
+        "company_name_max_length": "Firmenname darf maximal 100 Zeichen lang sein.",
+        "zipcode_required": "Postleitzahl ist erforderlich.",
+        "zipcode_min": "Postleitzahl muss mindestens 4 Stellen haben.",
+        "zipcode_max": "Postleitzahl darf maximal 10 Stellen haben."
+    },
+    "scheduling": {
+        "site_required": "Standort ist erforderlich.",
+        "shift_required": "Schicht ist erforderlich.",
+        "guard_required": "Wache ist erforderlich.",
+        "from_date_required": "Startdatum ist erforderlich.",
+        "to_date_required": "Enddatum ist erforderlich."
+    },
+    "leavesetting": {
+        "annualpaidleave_required": "Bezahlter Jahresurlaub ist erforderlich.",
+        "annualpaidleave_min": "Bezahlter Jahresurlaub muss mindestens 1 Tag sein.",
+        "annualpaidleave_max": "Bezahlter Jahresurlaub darf maximal 365 Tage sein.",
+        "annualpaidleave_number_required": "Bezahlter Jahresurlaub muss eine Zahl sein.",
+        "annualcompoffsleave_required": "Ausgleichstag-Urlaub ist erforderlich.",
+        "annualcompoffsleave_min": "Ausgleichstag-Urlaub muss mindestens 1 Tag sein.",
+        "annualcompoffsleave_max": "Ausgleichstag-Urlaub darf maximal 365 Tage sein.",
+        "annualcompoffsleave_number_required": "Ausgleichstag-Urlaub muss eine Zahl sein.",
+        "annualfloaterleave_required": "Gleitzeit-Urlaub ist erforderlich.",
+        "annualfloaterleave_min": "Gleitzeit-Urlaub muss mindestens 1 Tag sein.",
+        "annualfloaterleave_max": "Gleitzeit-Urlaub darf maximal 365 Tage sein.",
+        "annualfloaterleave_number_required": "Gleitzeit-Urlaub muss eine Zahl sein."
+    },
+    "leave": {
+        "rejectionReason_required": "Begründung ist erforderlich.",
+        "rejectionReason_min": "Begründung muss mindestens 5 Zeichen lang sein.",
+        "rejectionReason_max": "Begründung darf maximal 500 Zeichen lang sein.",
+        "leave_type_required": "Urlaubsart ist erforderlich.",
+        "date_required": "Datum ist erforderlich."
+    },
+    "attendance": {
+        "attendanceId_required": "Anwesenheits-ID ist erforderlich.",
+        "time_required": "Zeit ist erforderlich.",
+        "schedulingId_required": "Planung ist erforderlich.",
+        "guardId_required": "Wache ist erforderlich.",
+        "checkInTime_required": "Check‑in‑Zeit ist erforderlich.",
+        "checkOutTime_required": "Check‑out‑Zeit ist erforderlich.",
+        "date_required": "Datum ist erforderlich."
+    },
+    "role": {
+        "name": {
+            "min": "Rollenname muss mindestens 2 Zeichen lang sein.",
+            "max": "Rollenname darf maximal 50 Zeichen lang sein.",
+            "required": "Rollenname ist erforderlich."
+        },
+        "permissions": {
+            "required": "Mindestens eine Berechtigung muss ausgewählt werden."
+        }
+    },
+    "ticket": {
+        "subject_min": "Betreff muss mindestens 2 Zeichen lang sein.",
+        "subject_max": "Betreff darf maximal 100 Zeichen lang sein.",
+        "subject_required": "Betreff ist erforderlich.",
+        "msg_min": "Nachricht muss mindestens 5 Zeichen lang sein.",
+        "msg_max": "Nachricht darf maximal 500 Zeichen lang sein.",
+        "msg_required": "Nachricht ist erforderlich."
+    },
+    "subadmin": {
+        "name_min": "Name muss mindestens 2 Zeichen lang sein.",
+        "name_max": "Name darf maximal 50 Zeichen lang sein.",
+        "name_required": "Name ist erforderlich.",
+        "role_required": "Rolle ist erforderlich."
     }
 }
