@@ -204,8 +204,8 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
         : z.string({
           required_error: t("company_module.password_required"),
         })
-          .min(8, { message: t("company_module.password_min") })
-          .max(200, { message: t("company_module.password_max") })
+          .min(6, { message: t("company_module.password_min") })
+          .max(20, { message: t("company_module.password_max") })
     ),
 
     mobile: z.preprocess(
@@ -303,7 +303,7 @@ export const addGuardValidationSchema = (t: any) =>
         required_error: t("guard_module.password_required"),
       })
         .trim()
-        .min(8, { message: t("guard_module.password_min") })
+        .min(6, { message: t("guard_module.password_min") })
         .max(20, { message: t("guard_module.password_max") })
     ).refine(
       (val) => {
@@ -911,7 +911,7 @@ export const siteValidationSchema = (t: any) =>
         required_error: t("site.password_required"),
       })
         .trim()
-        .min(8, { message: t("site.password_min") })
+        .min(6, { message: t("site.password_min") })
         .max(20, { message: t("site.password_max") })
         .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
           message: t("site.password_format"),
