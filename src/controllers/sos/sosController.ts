@@ -1,13 +1,10 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { sos } from "../../models/sosModel";
-import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { NotificationType, UserType } from "../../utils/enum";
-import { Types } from "mongoose";
-import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
-import notificationController from "../notification/notificationController";
+import { sendNotification } from "../notification/notificationController";
 
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
@@ -95,11 +92,11 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
     if (recipientIds && recipientIds.length !== 0) {
       await Promise.all(
         recipientIds.map(async (recipient) =>
-          await notificationController.sendNotification({
-            userId: recipient,
+          await sendNotification({
+            notificationType: NotificationType.SOS_NOTIFICATION,
+            recipientId: recipient,
             senderId,
             message,
-            notificationType: NotificationType.SOS_NOTIFICATION,
             address: {
               fullAddress: address,
               country,

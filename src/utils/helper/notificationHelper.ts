@@ -52,33 +52,31 @@ export async function deleteAndUnsubscribeNotifcation(userId: any) {
 interface CreateNotificationParams {
     userId: string | mongoose.ObjectId;
     senderId: string | mongoose.ObjectId;
-    type: NotificationType;
-    title: string;
     message: string;
     taskId?: string | mongoose.ObjectId;
     notificationType: NotificationType;
     userType: UserType;
     senderType: UserType;
+    address?: object;
+    location?: object
 }
 
 // Create notification
-async function createNotification({
+export async function createNotification({
     userId,
     senderId,
-    type,
-    title,
     message,
     taskId,
     notificationType,
     userType,
-    senderType
+    senderType,
+    address,
+    location,
 }: CreateNotificationParams): Promise<INotification> {
     try {
         const notification = new Notification({
             userId,
             senderId,
-            type,
-            title,
             message,
             taskId,
             notificationType,
@@ -86,9 +84,12 @@ async function createNotification({
             isDeleted: 0,
             userType,
             senderType,
+            ...(address && { address }),
+            ...(location && { location }),
         });
 
         await notification.save();
+        await emitNotificationCount(userId.toString());
         return notification;
     } catch (error) {
         console.error("Error creating notification:", error);
@@ -117,104 +118,3 @@ export async function emitNotificationCount(userId: string) {
         });
     }
 }
-
-export const sendTaskStatusNotification = async ({
-    recipientId,
-    senderId,
-    taskTitle,
-    taskMongoId,
-    status,
-    userType,
-}: {
-    recipientId: string;
-    senderId: string;
-    taskTitle: string;
-    taskMongoId: string;
-    status: number;
-    userType: UserType;
-}) => {
-    const statusText =
-        status === 1
-            ? "Pending"
-            : status === 2
-                ? "In Progress"
-                : status === 3
-                    ? "Completed"
-                    : "Canceled";
-
-    await createNotification({
-        userId: recipientId,
-        senderId,
-        type: NotificationType.TASK_STATUS_UPDATE,
-        title: "Task Status Updated",
-        message: `Task ${taskTitle} status has been updated to ${statusText}`,
-        taskId: taskMongoId,
-        notificationType: NotificationType.TASK_STATUS_UPDATE,
-        userType,
-        senderType: UserType.GUARD,
-    });
-
-    await emitNotificationCount(recipientId);
-};
-
-export const sendTaskAssignedToGuardNotification = async ({
-    recipientId,
-    senderId,
-    taskTitle,
-    taskMongoId,
-    userType,
-    senderType
-}: {
-    recipientId: string;
-    senderId: string;
-    taskTitle: string;
-    taskMongoId: string;
-    userType: UserType;
-    senderType: UserType;
-}) => {
-    await createNotification({
-        userId: recipientId,
-        senderId,
-        type: NotificationType.TASK_ASSIGNED,
-        title: "New Task Assignment",
-        message: `You have been assigned a new task: ${taskTitle}`,
-        taskId: taskMongoId,
-        notificationType: NotificationType.TASK_ASSIGNED,
-        userType,
-        senderType,
-    });
-
-    await emitNotificationCount(recipientId);
-};
-
-export const sendTaskAssignedToSiteNotification = async ({
-    recipientId,
-    senderId,
-    taskTitle,
-    taskMongoId,
-    guardName,
-    userType,
-    senderType
-}: {
-    recipientId: string;
-    senderId: string;
-    taskTitle: string;
-    taskMongoId: string;
-    guardName: string;
-    userType: UserType;
-    senderType: UserType;
-}) => {
-    await createNotification({
-        userId: recipientId,
-        senderId,
-        type: NotificationType.TASK_ASSIGNED,
-        title: "New Task Assigned",
-        message: `A new task ${taskTitle} has been assigned to guard ${guardName}`,
-        taskId: taskMongoId,
-        notificationType: NotificationType.TASK_ASSIGNED,
-        userType,
-        senderType,
-    });
-
-    await emitNotificationCount(recipientId);
-};

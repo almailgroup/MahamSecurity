@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { INotification, Notification } from "../../models/notificationModel";
-import { NotificationType } from "../../utils/enum";
+import { Notification } from "../../models/notificationModel";
+import { NotificationType, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -8,29 +8,71 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { emitNotificationCount } from "../../utils/helper/notificationHelper";
+import { createNotification, emitNotificationCount } from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
-import { AppString } from "../../utils/common/AppString";
 
 // Send notification
-async function sendNotification(data: any) {
-  switch (Number(data?.notificationType)) {
-    case NotificationType.SOS_NOTIFICATION:
-      await Notification.create({
-        userId: data.userId,
-        senderId: data?.senderId,
-        message: data?.message,
-        notificationType: NotificationType.SOS_NOTIFICATION,
-        address: data?.address,
-        location: data?.location,
+export const sendNotification = async (data: any) => {
+  const {
+    notificationType,
+    recipientId,
+    senderId,
+    taskMongoId,
+    userType,
+    senderType,
+    message,
+    address,
+    location,
+  } = data;
+
+  switch (Number(notificationType)) {
+    case NotificationType.TASK_STATUS_UPDATE: {
+      await createNotification({
+        userId: recipientId,
+        senderId,
+        message: "Task Status Updated",
+        taskId: taskMongoId,
+        notificationType: NotificationType.TASK_STATUS_UPDATE,
+        userType,
+        senderType,
       });
       break;
+    }
+
+    case NotificationType.TASK_SCHEDULED: {
+      await createNotification({
+        userId: recipientId,
+        senderId,
+        message: "New Task Assignment",
+        taskId: taskMongoId,
+        notificationType: NotificationType.TASK_SCHEDULED,
+        userType,
+        senderType,
+      });
+      break;
+    }
+
+    case NotificationType.SOS_NOTIFICATION: {
+      await createNotification({
+        userId: recipientId,
+        senderId,
+        message,
+        taskId: taskMongoId,
+        notificationType: NotificationType.SOS_NOTIFICATION,
+        userType,
+        senderType,
+        address,
+        location
+      });
+      break;
+    }
 
     default:
+      console.warn("Unknown notification type:", notificationType);
       break;
   }
-}
+};
 
 // Get notification list
 async function notificationList(req: Request, res: Response) {

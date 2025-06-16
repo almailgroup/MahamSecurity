@@ -1,13 +1,13 @@
 import { Task } from "../models/taskModel";
 import { ScheduledTask } from "../models/scheduledTaskModel";
-import { TaskType, UserType } from "../utils/enum";
+import { NotificationType, TaskType, UserType } from "../utils/enum";
 import mongoose from "mongoose";
 import cron from "node-cron";
 import moment from "moment";
-import { sendTaskAssignedToGuardNotification, sendTaskAssignedToSiteNotification } from "../utils/helper/notificationHelper";
 import { Scheduling } from "../models/schedulingModel";
 import { TaskStatus } from "../utils/enum";
 import { User } from "../models/userModel";
+import { sendNotification } from "../controllers/notification/notificationController";
 
 // Function to check if a scheduled task already exists for the period
 async function scheduledTaskExists(
@@ -47,10 +47,10 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
     if (!guard) return savedTask;
 
     // Send notification to guard
-    await sendTaskAssignedToGuardNotification({
-        recipientId: task.guardId.toString(),
-        senderId: guard?.companyId?.toString(), // Company is the sender
-        taskTitle: task.title,
+    await sendNotification({
+        notificationType: NotificationType.TASK_SCHEDULED,
+        recipientId: task?.guardId?.toString(),
+        senderId: guard?.companyId?.toString(),
         taskMongoId: savedTask?._id?.toString(),
         userType: UserType.GUARD,
         senderType: UserType.COMPANY,
@@ -68,14 +68,14 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
             },
         ],
     }).lean();
+
     if (activeSchedules.length > 0) {
         for (const schedule of activeSchedules) {
-            await sendTaskAssignedToSiteNotification({
+            await sendNotification({
+                notificationType: NotificationType.TASK_SCHEDULED,
                 recipientId: schedule.siteId.toString(),
-                senderId: guard?.companyId?.toString(), // Company is the sender
-                taskTitle: task.title,
+                senderId: guard?.companyId?.toString(),
                 taskMongoId: savedTask?._id?.toString(),
-                guardName: guard?.name,
                 userType: UserType.SITES,
                 senderType: UserType.COMPANY,
             });

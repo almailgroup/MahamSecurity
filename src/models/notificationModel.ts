@@ -5,7 +5,7 @@ import { NotificationType, UserType } from '../utils/enum';
 export interface INotification {
   userId: String;
   senderId: String;
-  title: String;
+  // title: String;
   message?: String,
   notificationType: number;
   userType: number,
@@ -36,9 +36,9 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel
     },
-    title: {
-      type: String
-    },
+    // title: {
+    //   type: String
+    // },
     message: {
       type: String
     },
