@@ -1,0 +1,129 @@
+"use client";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { getMessaging, getToken, MessagePayload, onMessage } from "@firebase/messaging";
+import { authStore } from "./AuthProvider";
+import { useStore } from "zustand";
+import { DataResponse } from "@/actions/authAction";
+import { onMessageListener, requestPermissionAndToken } from "../../firebase";
+import { isNotificationSupported, requestNotificationPermission, setupMessageListener, showNotification } from "../../notification";
+import { app } from "../../firebase-config";
+import BrowserDetector from "browser-dtector";
+import { toast } from "react-toastify";
+import { subscribeToken } from "@/actions/notificationAction";
+
+const NotificationProvider = ({ children }: { children: ReactNode }) => {
+  const { isAuthenticated } = useStore(authStore);
+  const hasFetchedToken = useRef(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const registerServiceWorker = async () => {
+      if ("serviceWorker" in navigator) {
+        try {
+          const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+          return registration;
+        } catch (err) {
+        }
+      }
+    };
+
+    const requestNotificationPermission = async () => {
+      if (!("Notification" in window)) {
+        return false;
+      }
+
+      if (Notification.permission !== "default") {
+        return Notification.permission === "granted";
+      }
+
+      return new Promise<boolean>((resolve) => {
+        Notification.requestPermission().then((permission) => {
+          resolve(permission === "granted");
+        });
+      });
+    };
+
+    const subscribePushToken = async () => {
+      const messaging = getMessaging(app);
+      const registration = await registerServiceWorker();
+      const token = await getToken(messaging, {
+        vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+        serviceWorkerRegistration: registration,
+      });
+      if (token) {
+        console.log(token);
+        // await subscribeToken({ pushToken: token });
+      }
+    }
+
+    const showPermissionDenied = async (type: number) => {
+      if (type == 0) {
+        toast.error("Please enable notifications in your browser settings for better experience", {
+          autoClose: 5000,
+          onClose: () => {
+            toast.info("Go to Site Settings > Notifications to enable");
+          }
+        });
+      } else if (type == 1) {
+        toast.error("Please enable notifications in your browser settings for better experience", {
+          autoClose: 5000,
+          onClose: () => {
+            toast.info("Go to Site Settings > Privacy and security > Use Google services for push messaging to enable");
+          }
+        });
+      } else {
+
+      }
+
+    }
+
+    const setupNotifications = async () => {
+      try {
+        const permission = Notification.permission;
+        if (permission === "default") {
+          const granted = await requestNotificationPermission();
+          if (granted) {
+            await subscribePushToken();
+            return;
+          }
+          if (!granted) {
+            await subscribeToken({ pushToken: "" });
+            return;
+          }
+        } else if (permission === "denied") {
+          await showPermissionDenied(0);
+          await subscribeToken({ pushToken: "" });
+          return;
+        }
+        if (permission === 'granted') {
+          await subscribePushToken();
+        }
+      } catch (error) {
+        const permission = Notification.permission;
+        if (permission === 'granted') {
+          const browser = new BrowserDetector().parseUserAgent();
+          if (browser.name === "Brave") {
+            await showPermissionDenied(1);
+          } else {
+            await subscribePushToken();
+          }
+        }
+      }
+    };
+    setupNotifications();
+    const messaging = getMessaging(app);
+    const showMessageing = onMessage(messaging, (payload: any) => {
+      const notificationDes = payload?.notification?.body
+      if (notificationDes) {
+        toast.success(notificationDes);
+      }
+    });
+    return () => showMessageing();
+
+  }, [isAuthenticated]);
+
+  return <>{children}</>;
+
+};
+
+export default NotificationProvider;

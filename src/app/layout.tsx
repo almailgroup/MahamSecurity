@@ -14,6 +14,7 @@ import SocketContextProvider from "@/context/SocketProvider";
 import { languages } from "@/i18n/settings";
 import { Providers } from "@/providers/CookiesProvider";
 import MiddlewareProvider from "@/context/MiddlewareProvider";
+import NotificationProvider from "@/context/NotificationProvider";
 
 export async function generateStaticParams() {
   return languages.map((lng) => ({ lng }));
@@ -65,11 +66,13 @@ export default async function RootLayout({
           <ClientProvider>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
               <Providers>
-                {/* <MiddlewareProvider> */}
+                {/* <NotificationProvider> */}
+                  {/* <MiddlewareProvider> */}
                   <SocketContextProvider>
-                  {children}
+                    {children}
                   </SocketContextProvider>
-                {/* </MiddlewareProvider> */}
+                  {/* </MiddlewareProvider> */}
+                {/* </NotificationProvider> */}
               </Providers>
             </ThemeProvider>
           </ClientProvider>

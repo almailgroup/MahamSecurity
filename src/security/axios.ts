@@ -185,7 +185,8 @@ const ADMIN_API_URL = {
   supportChatList: path(BASE_URL, "/support/chat-list"),
   closeTicket: path(BASE_URL, "/support/close-ticket"),
 
-
+  // notification
+  notificationPushToken: path(BASE_URL, "/notification/push-token"),
 
 };
 
