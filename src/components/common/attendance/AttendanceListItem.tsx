@@ -206,14 +206,14 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   return (
     <>
       <div
-        className={`body w-full flex text-muted border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
+        className={`body w-full flex border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
           }`}
       >
 
         {/* Date */}
         <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-gray-900">
+            <span className="text-[13px] font-medium">
               {moment(attendanceData.date).format("MMM DD, ddd")}
             </span>
             {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
@@ -228,14 +228,14 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         {/* Guard Name */}
         <div className="min-w-[15%] px-3.5 py-3 flex items-center">
           <div className="flex flex-col">
-            <span className="text-[13px] font-medium text-gray-900 truncate">{attendanceData?.guard?.name ?? "-"}</span>
+            <span className="text-[13px] font-medium truncate">{attendanceData?.guard?.name ?? "-"}</span>
           </div>
         </div>
 
         {/* Site Name */}
         <div className="min-w-[15%] px-3.5 py-3 flex items-center">
           <div className="flex flex-col">
-            <span className="text-[13px] font-medium text-gray-900 truncate">{attendanceData?.site?.name ?? "-"}</span>
+            <span className="text-[13px] font-medium truncate">{attendanceData?.site?.name ?? "-"}</span>
           </div>
         </div>
 
@@ -258,12 +258,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
               {/* Effective Hours */}
               <div className="w-[18%] px-3.5 py-3 flex items-center justify-center">
-                <span className="text-[13px] font-medium text-gray-700">{effectiveHours}</span>
+                <span className="text-[13px] font-medium">{effectiveHours}</span>
               </div>
 
               {/* Gross Hours */}
               <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
-                <span className="text-[13px] font-medium text-gray-700">{grossHours}</span>
+                <span className="text-[13px] font-medium">{grossHours}</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
@@ -282,7 +282,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             // Show "Full Day Off" when no attendances but still show view button
             <>
               <div className="w-[44%] flex items-center justify-center py-3 col-span-2">
-                <span className="text-[#6C6C80] font-small">Full Day Off</span>
+                <span className="font-small">Full Day Off</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
@@ -319,12 +319,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
             {/* Effective Hours */}
             <div className="w-[18%] px-3.5 py-3 flex items-center justify-center">
-              <span className="text-[13px] font-medium text-gray-700">{effectiveHours}</span>
+              <span className="text-[13px] font-medium">{effectiveHours}</span>
             </div>
 
             {/* Gross Hours */}
             <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
-              <span className="text-[13px] font-medium text-gray-700">{grossHours}</span>
+              <span className="text-[13px] font-medium">{grossHours}</span>
             </div>
 
             {/* Log Button */}
@@ -345,13 +345,13 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         {isPopupOpen && (
           <div
             ref={popupRef}
-            className="absolute right-4 top-full mt-1 w-80 bg-white shadow-lg rounded-lg p-2.5 z-10 border"
+            className="absolute right-4 top-full mt-1 w-auto bg-white dark:bg-background shadow-lg rounded-lg p-2.5 z-10 border"
           >
 
-            <div className="bg-gray-100 p-2 rounded-t-lg flex justify-between items-center">
+            <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg flex justify-between items-center">
               <div>
-                <p className="text-sm text-gray-700 font-semibold">{attendanceData?.site?.name}</p>
-                <p className="text-sm text-gray-500">{attendanceData?.guard?.name}</p>
+                <p className="text-sm font-semibold">{attendanceData?.site?.name}</p>
+                <p className="text-sm">{attendanceData?.guard?.name}</p>
               </div>
               {attendanceData?.schedule && adminData?.userType !== UserType.SITES &&
                 <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCreateAttendanceData(attendanceData)}>
@@ -364,9 +364,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             {attendanceData?.attendances && attendanceData.attendances.length > 0 ? (
               <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
                 {attendanceData.attendances.map((attendance, index) => (
-                  <li key={attendance._id} className="flex items-center justify-between">
+                  <li key={attendance._id} className="flex items-center justify-between gap-2">
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-3">
                       <span className="flex items-center gap-1">
                         <ArrowDownLeft className="text-green-400 h-4 w-4" />
                         <span className="text-sm">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>

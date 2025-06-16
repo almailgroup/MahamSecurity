@@ -50,7 +50,7 @@ export default function CustomInputOtp({ className, formik, errorClassName, hand
                 </InputOTPGroup>
             </InputOTP>
               {formik.touched.otp && formik.errors.otp && (
-                <div className="w-full ml-9">
+                <div className="w-full">
                     <span className={cn("pt-3 inline-block text-red-600 text-sm", errorClassName)}>
                         {formik.errors.otp}
                     </span>

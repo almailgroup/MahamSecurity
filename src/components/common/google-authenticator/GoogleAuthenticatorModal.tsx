@@ -96,8 +96,8 @@ export function GoogleAuthenticatorModal({ isOpen, setIsOpen, close, adminData, 
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                     <div className="grid grid-cols-1 gap-5 mb-3 mt-5">
-                                        <div className="mb-3">
-                                            <CustomInputOtp errorClassName="ms-14" className="" formik={formik} handleSubmit={handleSubmit} />
+                                        <div className="">
+                                            <CustomInputOtp errorClassName="w-full flex items-center justify-center pt-4" className="" formik={formik} handleSubmit={handleSubmit} />
                                         </div>
                                         <Button type="submit" disabled={true} size="sm">
                                             {btnLoading ? <Loader /> : t("auth.verify")}

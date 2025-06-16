@@ -104,14 +104,14 @@ export function MultiSelect({
                     {selectedOptions.map((option) => (
                         <div
                             key={option._id}
-                            className="inline-flex items-center gap-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-2 py-1 rounded-md text-xs font-medium"
+                            className="inline-flex items-center gap-1 bg-primary/20 text-primary px-2 py-1 rounded-md text-xs font-medium"
                         >
                             <span>{option.title}</span>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-4 w-4 p-0 hover:bg-purple-200 dark:hover:bg-purple-800"
+                                className="h-4 w-4 p-0 hover:bg-primary hover:text-white"
                                 onClick={(e) => {
                                     e.stopPropagation()
                                     handleRemove(option._id)
