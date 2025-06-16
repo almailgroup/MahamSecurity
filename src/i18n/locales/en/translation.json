@@ -354,7 +354,16 @@
     "description": "Description",
     "enter_description": "Enter description",
     "shift_time": "Shift Time",
-    "select_shift_name": "Select Shift Name"
+    "select_shift_name": "Select Shift Name",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this shift?",
+    "statusSuccess": "This shift has been {{status}} successfully.",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this shift?",
+    "deleteSuccess": "The shift '{{shiftName}}' has been deleted successfully.",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "night": "Night"
   },
   "scheduling": {
     "scheduling": "Scheduling",
@@ -770,6 +779,7 @@
     "all": "All",
     "previous": "Previous",
     "next": "Next",
-    "rows_per_page": "Rows per page :"
+    "rows_per_page": "Rows per page :",
+    "error": "Error"
   }
 }

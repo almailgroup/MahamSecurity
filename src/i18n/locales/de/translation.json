@@ -293,7 +293,7 @@
   },
   "shifting": {
     "shift_list": "Schichtliste",
-    "shifting": "Schicht",
+    "shifting": "Schichtplanung",
     "add_shift": "Schicht hinzufügen",
     "edit_shift": "Schicht bearbeiten",
     "site": "Standort",
@@ -306,7 +306,18 @@
     "end_time": "Endzeit",
     "select_end_time": "Endzeit auswählen",
     "description": "Beschreibung",
-    "enter_description": "Beschreibung eingeben"
+    "enter_description": "Beschreibung eingeben",
+    "shift_time": "Schichtzeit",
+    "select_shift_name": "Schichtname auswählen",
+    "statusConfirmTitle": "Bist du sicher?",
+    "statusConfirmText": "Möchtest du diese Schicht wirklich {{action}}?",
+    "statusSuccess": "Diese Schicht wurde erfolgreich {{status}}.",
+    "deleteConfirmTitle": "Bist du sicher?",
+    "deleteConfirmText": "Möchtest du diese Schicht wirklich löschen?",
+    "deleteSuccess": "Die Schicht '{{shiftName}}' wurde erfolgreich gelöscht.",
+    "morning": "Morgens",
+    "afternoon": "Nachmittags",
+    "night": "Nachts"
   },
   "common": {
     "failedToUpdate": "Aktualisierung des Status fehlgeschlagen",
@@ -325,6 +336,7 @@
     "all": "Alle",
     "previous": "Zurück",
     "next": "Weiter",
-    "rows_per_page": "Zeilen pro Seite :"
+    "rows_per_page": "Zeilen pro Seite :",
+    "error": "Fehler"
   }
 }

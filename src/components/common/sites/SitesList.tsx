@@ -107,7 +107,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                 try {
                     const response = await updateSiteStatus(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || t("common.failedToUpdate"), "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
                         Swal.fire(
@@ -118,7 +118,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || t("common.failedToUpdate"), "error");
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
                     return false;
                 }
             },
@@ -146,7 +146,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                 try {
                     const response = await deleteSite(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || t("common.failedToDelete"), "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false
                     } else {
                         Swal.fire(
@@ -157,7 +157,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || t("common.failedToDelete"), "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
