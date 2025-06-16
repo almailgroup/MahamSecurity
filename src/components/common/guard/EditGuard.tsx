@@ -411,23 +411,37 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     )
 
     const handleStateChange = useCallback(
-        (value: string) => {
-            const stateName = getStateName(value)
-            formik.setFieldValue("stateId", value)
-            formik.setFieldValue("state", getStateName(value))
-            formik.setFieldValue("state", stateName)
-            setStateId(value)
-            formik.setFieldValue("cityId", "")
-            formik.setFieldValue("city", "")
-        },
-        [formik.setFieldValue, setStateId],
-    )
+    (value: string) => {
+        const stateName = getStateName(value)
+        formik.setFieldValue("stateId", value)
+        formik.setFieldValue("state", stateName)
+        setStateId(value)
+        
+        // Clear city fields completely when state changes
+        formik.setFieldValue("cityId", "")
+        formik.setFieldValue("city", "")
+        
+        // Clear any existing city field errors and touched state
+        formik.setFieldError("cityId", "")
+        formik.setFieldTouched("cityId", false)
+    },
+    [formik],
+)
 
     const StateSelect = useMemo(
-        () => (
+    () => {
+        // Check if current stateId exists in available states
+        const currentStateExists = statesData?.find((state: any) => state._id === formik.values.stateId);
+        const displayValue = currentStateExists ? formik.values.stateId : "";
+        
+        return (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                <Select value={formik.values.stateId} onValueChange={handleStateChange} >
+                <Select 
+                    value={displayValue}
+                    onValueChange={handleStateChange}
+                    key={`state-select-${formik.values.countryId}-${statesData?.length || 0}`}
+                >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_state")} />
                     </SelectTrigger>
@@ -439,15 +453,33 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 </SelectItem>
                             ))
                         ) : (
-                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_state_found")}</div>
+                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                {formik.values.countryId ? t("general_module.no_state_found") : "Please select country first"}
+                            </div>
                         )}
                     </SelectContent>
                 </Select>
                 <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
             </div>
-        ),
-        [formik.values.stateId, statesData, handleStateChange, t],
-    )
+        );
+    },
+    [formik.values.stateId, formik.values.countryId, statesData, handleStateChange, t],
+)
+
+useEffect(() => {
+    if (statesData && formik.values.stateId) {
+        const stateExists = statesData.find((state: any) => state._id === formik.values.stateId);
+        if (!stateExists) {
+            console.log("Clearing invalid state selection");
+            formik.setFieldValue("stateId", "");
+            formik.setFieldValue("state", "");
+            formik.setFieldValue("cityId", "");
+            formik.setFieldValue("city", "");
+            formik.setFieldError("stateId", "");
+            formik.setFieldError("cityId", "");
+        }
+    }
+}, [statesData, formik.values.stateId]);
 
     const handleCityChange = useCallback(
         (value: string) => {
@@ -460,10 +492,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     )
 
     const CitySelect = useMemo(
-        () => (
+    () => {
+        // Check if current cityId exists in available cities
+        const currentCityExists = citiesData?.find((city: any) => city._id === formik.values.cityId);
+        const displayValue = currentCityExists ? formik.values.cityId : "";
+        
+        return (
             <div>
                 <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                <Select value={formik.values.cityId} onValueChange={handleCityChange} >
+                <Select 
+                    value={displayValue}
+                    onValueChange={handleCityChange}
+                    key={`city-select-${formik.values.stateId}-${citiesData?.length || 0}`}
+                >
                     <SelectTrigger className="input-class h-10 text-md">
                         <SelectValue placeholder={t("site.select_city")} />
                     </SelectTrigger>
@@ -475,15 +516,37 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                 </SelectItem>
                             ))
                         ) : (
-                            <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_city_found")}</div>
+                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                {formik.values.stateId ? t("general_module.no_city_found") : "Please select state first"}
+                            </div>
                         )}
                     </SelectContent>
                 </Select>
                 <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
             </div>
-        ),
-        [formik.values.cityId, citiesData, handleCityChange, t],
-    )
+        );
+    },
+    [formik.values.cityId, formik.values.stateId, citiesData, handleCityChange, t],
+)
+
+useEffect(() => {
+    if (citiesData && formik.values.cityId) {
+        const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
+        if (!cityExists) {
+            console.log("Clearing invalid city selection");
+            formik.setFieldValue("cityId", "");
+            formik.setFieldValue("city", "");
+            formik.setFieldError("cityId", "");
+        }
+    }
+}, [citiesData, formik.values.cityId]);
+
+    // Add this temporarily for debugging
+console.log("City field debug:", {
+    cityId: formik.values.cityId,
+    citiesData: citiesData?.length,
+    stateId: formik.values.stateId
+});
 
       useEffect(() => {
             if (guardData) {
