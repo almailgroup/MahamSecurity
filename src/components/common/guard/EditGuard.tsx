@@ -412,8 +412,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleStateChange = useCallback(
         (value: string) => {
+            const stateName = getStateName(value)
             formik.setFieldValue("stateId", value)
             formik.setFieldValue("state", getStateName(value))
+            formik.setFieldValue("state", stateName)
             setStateId(value)
             formik.setFieldValue("cityId", "")
             formik.setFieldValue("city", "")
@@ -449,8 +451,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleCityChange = useCallback(
         (value: string) => {
+            const cityName = getCityName(value)
             formik.setFieldValue("cityId", value)
             formik.setFieldValue("city", getCityName(value))
+            formik.setFieldValue("city", cityName)
         },
         [formik.setFieldValue],
     )

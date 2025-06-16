@@ -55,9 +55,7 @@ export const uploadMultipleFiles = async (
   // Match curl: 'type' is sent as plain string
   formData.append("type", type);
 
-  const url = `http://localhost:1111/upload-file`; // or use NEXT_UPLOAD_API_BASE_URL
-
-  const res = await axios.post(url, formData, {
+  const res = await axios.post(`${NEXT_UPLOAD_API_BASE_URL}/upload-file`, formData, {
     headers: {
       "env": "test", // matches --header 'env: test'
       // 'Content-Type' should NOT be set manually — let Axios handle it with FormData
