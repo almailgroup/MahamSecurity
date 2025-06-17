@@ -468,7 +468,7 @@
     "failedToApprove": "Failed to approve leave",
     "from": "From",
     "to": "To",
-    "days": "days"
+    "days":"days"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -803,5 +803,28 @@
     "cancelled": "Cancelled",
     "submit": "Submit",
     "update": "Update"
+  },
+  "notification": {
+    "sos_details": "SOS Alert Details",
+    "task_scheduled_details": "Task Scheduled Details",
+    "task_status_details": "Task Status Update Details",
+    "details": "Notification Details",
+    "message": "Message",
+    "address": "Address",
+    "location": "Location",
+    "createdAt": "Received At",
+    "task_id": "Task ID",
+    "task_status": "Task Status",
+    "sender_type": "Sender Type",
+    "user_type": "User Type",
+    "sender": "Sender",
+    "country": "Country",
+    "state": "State",
+    "street": "Street",
+    "zipcode": "Zip Code",
+    "task_title": "Task Title",
+    "task_description": "Task Description",
+    "start_date": "Start Date",
+    "end_date": "End Date"
   }
 }
