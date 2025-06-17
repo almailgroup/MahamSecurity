@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
 import { UserClient } from "../utils/interface/socket";
 import { supporChatHandler } from "./supporChatHandler";
+import { getUnreadNotificationCount } from "../utils/helper/notificationHelper";
 const userMap = new Map<string, UserClient[]>();
 
 function addClientToUserMap(uId: string, clientId: string) {
@@ -30,6 +31,10 @@ async function socketProvider(io: Server, client: Socket, userId: string) {
     let uId = userId ?? "0";
     if (uId && uId != "0") {
         addClientToUserMap(uId, client.id);
+    }
+    if(socket){
+        let count: any = await getUnreadNotificationCount(userId);
+        socket.emit("notificationCount", { count });
     }
     client.on("error", (err) => {
         if (err && err.message === "unauthorized event") {

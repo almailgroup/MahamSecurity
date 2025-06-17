@@ -61,7 +61,7 @@ const guardRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-guard",
         handler: guardController.getGuardById,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     },
     {
         method: "put",
