@@ -1,0 +1,48 @@
+import { FC } from "react";
+
+const taskStatusMap: Record<number, string> = {
+  1: "Pending",
+  2: "In Progress",
+  3: "Completed",
+  4: "Canceled",
+};
+
+interface NotificationDescriptionProps {
+  notification?: any;
+}
+
+const NotificationDescription: FC<NotificationDescriptionProps> = ({
+  notification,
+}) => {
+  const getDescription = () => {
+    if (!notification) return "";
+    const senderName = notification?.sender?.name || "Someone";
+    const taskTitle = notification?.scheduledTask?.task?.title || "Unnamed Task";
+    const message = notification?.message || "";
+    
+    switch (notification.notificationType) {
+      case 1: {
+        const address = notification.address?.fullAddress || "Unknown location";
+        return `🚨 SOS Alert raised at ${address}. Message: "${message}"`;
+      }
+
+      case 2: {
+        const message = notification.message || "A new task has been scheduled.";
+        return `New Task Assigned – "${message}"`;
+      }
+
+      case 3: {
+        const statusCode = notification?.taskStatus || notification?.scheduledTask?.status;
+        const statusText = taskStatusMap[statusCode] || "Updated";
+        return `${senderName} updated the status of task "${taskTitle}" to ${statusText}`;
+      }
+
+      default:
+        return "";
+    }
+  };
+
+  return <>{getDescription()}</>;
+};
+
+export default NotificationDescription;

@@ -7,10 +7,12 @@ import { useQueryClient } from "react-query";
 interface SocketContextProps {
     chatClient: any;
     connected: boolean;
+    notificationCount: number
 }
 export const SocketContext = createContext<SocketContextProps>({
     chatClient: null,
     connected: false,
+    notificationCount: 0,
 });
 
 const SocketContextProvider = ({ children }: any) => {
@@ -18,6 +20,7 @@ const SocketContextProvider = ({ children }: any) => {
     const SocketURL: any = process.env.NEXT_PUBLIC_SOCKET_URL;
     const [connected, setConnected] = useState<boolean>(false);
     const [chatClient, setChatClient] = useState<any>(null);
+    const [notificationCount, setNotificationCount] = useState(0);
     const hasEffectRun = useRef(false);
     const queryClient = useQueryClient();
 
@@ -59,6 +62,12 @@ const SocketContextProvider = ({ children }: any) => {
 
     useEffect(() => {
         if (connected) {
+            chatClient.on("notificationCount", function (notificationCount: any) {
+                if (notificationCount) {
+                    setNotificationCount(notificationCount.count);
+                }
+            });
+
             chatClient.on("createTicket", (data: any) => {
                 queryClient.invalidateQueries(["company-ticket-list"])
                 queryClient.invalidateQueries(["guard-ticket-list"])
@@ -74,6 +83,7 @@ const SocketContextProvider = ({ children }: any) => {
             value={{
                 chatClient,
                 connected,
+                notificationCount
             }}
         >
             {children}
