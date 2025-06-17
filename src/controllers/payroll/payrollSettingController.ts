@@ -111,7 +111,6 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           foreignField: "_id",
           pipeline: [{
             $match: {
-              isActive: 1,
               isDeleted: 0
             }
           }],

@@ -137,10 +137,10 @@ async function getAllGuards(req: Request, res: Response) {
     const { _id: userId, userType } = req.user as UserPayload;
     const companyqueryId = (req.query.companyId as string)?.trim();
     let companyId = await getCompanyId(req);
-    if(userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+    if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
       companyId = new mongoose.Types.ObjectId(companyqueryId)
     }
-    
+
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
@@ -292,6 +292,7 @@ async function getAllGuards(req: Request, res: Response) {
 // Get guard by ID
 async function getGuardById(req: Request, res: Response) {
   try {
+    const { userType } = req.user as UserPayload;
     const companyIdFromUser = await getCompanyId(req);
     const guardId = req.query.guardId as string;
 
@@ -299,15 +300,20 @@ async function getGuardById(req: Request, res: Response) {
       return throwError("guard.Invalid_guard_id", StatusCodes.BAD_REQUEST);
     }
 
+    const matchStage: any = {
+      _id: new mongoose.Types.ObjectId(guardId),
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    };
+
+    if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+      matchStage.companyId = companyIdFromUser
+    }
+
     const pipeline = [
       // Match the guard user
       {
-        $match: {
-          _id: new mongoose.Types.ObjectId(guardId),
-          companyId: companyIdFromUser,
-          userType: UserType.GUARD,
-          isDeleted: 0,
-        },
+        $match: matchStage,
       },
 
       // Lookup from guards collection

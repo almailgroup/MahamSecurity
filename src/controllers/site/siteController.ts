@@ -52,7 +52,7 @@ async function createSite(req: Request, res: Response) {
 // Company wise get all sites
 async function getAllSites(req: Request, res: Response) {
     try {
-    const { userType } = req.user as UserPayload;
+        const { userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
@@ -61,7 +61,7 @@ async function getAllSites(req: Request, res: Response) {
         const companyqueryId = (req.query.companyId as string)?.trim();
 
         let companyIdFromUser = await getCompanyId(req);
-        if(userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+        if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
             companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId)
         }
         const matchStage: any = {
@@ -137,6 +137,7 @@ async function getAllSites(req: Request, res: Response) {
 // Get site by ID
 async function getSiteById(req: Request, res: Response) {
     try {
+        const { userType } = req.user as UserPayload;
         const companyIdFromUser = await getCompanyId(req);
         const siteId = req.query.siteId as string;
 
@@ -144,9 +145,17 @@ async function getSiteById(req: Request, res: Response) {
             return throwError("site.Invalid_site_id", StatusCodes.BAD_REQUEST);
         }
 
-        const site = await User.findOne({
-            _id: siteId, companyId: companyIdFromUser, userType: UserType.SITES, isDeleted: 0
-        }).select({
+        const matchStage: any = {
+            _id: siteId,
+            userType: UserType.SITES,
+            isDeleted: 0
+        };
+
+        if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+            matchStage.companyId = companyIdFromUser
+        }
+
+        const site = await User.findOne(matchStage).select({
             name: 1, email: 1, mobile: 1, profileImage: 1, address: 1, isActive: 1, createdAt: 1, updatedAt: 1, countryId: 1, stateId: 1, cityId: 1, location: 1
         });
 
