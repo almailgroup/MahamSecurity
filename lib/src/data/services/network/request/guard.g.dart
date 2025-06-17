@@ -55,9 +55,6 @@ GuardCheckInRequest _$GuardCheckInRequestFromJson(Map<String, dynamic> json) =>
       country: json['country'] as String,
       street: json['street'] as String,
       zipcode: json['zipcode'] as String,
-      countryId: json['countryId'] as String,
-      stateId: json['stateId'] as String?,
-      cityId: json['cityId'] as String?,
       coordinates: (json['coordinates'] as List<dynamic>)
           .map((e) => (e as num).toDouble())
           .toList(),
@@ -75,9 +72,6 @@ Map<String, dynamic> _$GuardCheckInRequestToJson(
       'country': instance.country,
       'street': instance.street,
       'zipcode': instance.zipcode,
-      'countryId': instance.countryId,
-      if (instance.stateId case final value?) 'stateId': value,
-      if (instance.cityId case final value?) 'cityId': value,
       'coordinates': instance.coordinates,
     };
 
@@ -95,4 +89,20 @@ Map<String, dynamic> _$GuardAttendanceRequestToJson(
       if (instance.fromDate case final value?) 'fromDate': value,
       if (instance.toDate case final value?) 'toDate': value,
       if (instance.attendanceId case final value?) 'attendanceId': value,
+    };
+
+GuardShiftRequest _$GuardShiftRequestFromJson(Map<String, dynamic> json) =>
+    GuardShiftRequest(
+      page: (json['page'] as num).toInt(),
+      limit: (json['limit'] as num?)?.toInt() ?? AppConstants.pageSize,
+      toDate: json['toDate'] as String?,
+      fromDate: json['fromDate'] as String?,
+    );
+
+Map<String, dynamic> _$GuardShiftRequestToJson(GuardShiftRequest instance) =>
+    <String, dynamic>{
+      'page': instance.page,
+      'limit': instance.limit,
+      if (instance.toDate case final value?) 'toDate': value,
+      if (instance.fromDate case final value?) 'fromDate': value,
     };

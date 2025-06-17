@@ -9,6 +9,7 @@ import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/services/network/request/user.dart';
+import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/log.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -117,6 +118,14 @@ final class CommonRepository extends BaseRepository {
   Future<List<CityModel>> getCityList({required String stateId}) async {
     try {
       return await _apiClientService.getCityList(CityListRequest(stateId: stateId));
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<DashboardDataModel> getDashboardData() async {
+    try {
+      return await _apiClientService.getDashboardData();
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

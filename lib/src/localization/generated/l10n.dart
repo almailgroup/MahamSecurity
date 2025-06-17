@@ -54,9 +54,9 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  /// `Security Saas`
+  /// `MAHAM`
   String get appName {
-    return Intl.message('Security Saas', name: 'appName', desc: '', args: []);
+    return Intl.message('MAHAM', name: 'appName', desc: '', args: []);
   }
 
   /// `It seems we have faced an error. Don't worry we will fix it as soon as possible. We'll see you in a moment.`
@@ -1029,9 +1029,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Tasks & Reports`
+  /// `Tasks and Logs`
   String get tasks {
-    return Intl.message('Tasks & Reports', name: 'tasks', desc: '', args: []);
+    return Intl.message('Tasks and Logs', name: 'tasks', desc: '', args: []);
   }
 
   /// `Please enter your mobile number. You will receive a 6-digit code via SMS.`
@@ -1159,10 +1159,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Visitor Added Successful`
+  /// `Visitor Added Successfully`
   String get visitorEntrySuccess {
     return Intl.message(
-      'Visitor Added Successful',
+      'Visitor Added Successfully',
       name: 'visitorEntrySuccess',
       desc: '',
       args: [],
@@ -1419,9 +1419,9 @@ class AppLocalizations {
     );
   }
 
-  /// `available`
+  /// `Available`
   String get available {
-    return Intl.message('available', name: 'available', desc: '', args: []);
+    return Intl.message('Available', name: 'available', desc: '', args: []);
   }
 
   /// `Leave Balance`
@@ -1475,10 +1475,10 @@ class AppLocalizations {
   }
 
   /// `Are you sure you want to delete?`
-  String get deleteMarkOrNote {
+  String get deleteDesc {
     return Intl.message(
       'Are you sure you want to delete?',
-      name: 'deleteMarkOrNote',
+      name: 'deleteDesc',
       desc: '',
       args: [],
     );
@@ -1499,14 +1499,14 @@ class AppLocalizations {
     return Intl.message('Instruction', name: 'instruction', desc: '', args: []);
   }
 
-  /// `read more`
+  /// ` read more`
   String get readMore {
-    return Intl.message('read more', name: 'readMore', desc: '', args: []);
+    return Intl.message(' read more', name: 'readMore', desc: '', args: []);
   }
 
-  /// `read less`
+  /// ` read less`
   String get readLess {
-    return Intl.message('read less', name: 'readLess', desc: '', args: []);
+    return Intl.message(' read less', name: 'readLess', desc: '', args: []);
   }
 
   /// `Attendance Info`
@@ -1529,10 +1529,10 @@ class AppLocalizations {
     );
   }
 
-  /// `No guard list found!.`
+  /// `No guard list found!`
   String get emptyGuardTitle {
     return Intl.message(
-      'No guard list found!.',
+      'No guard list found!',
       name: 'emptyGuardTitle',
       desc: '',
       args: [],
@@ -1679,25 +1679,15 @@ class AppLocalizations {
     return Intl.message('To Time', name: 'toTime', desc: '', args: []);
   }
 
-  /// `Are you sure you want to delete this guard?`
-  String get deleteGuardDesc {
-    return Intl.message(
-      'Are you sure you want to delete this guard?',
-      name: 'deleteGuardDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Site`
   String get site {
     return Intl.message('Site', name: 'site', desc: '', args: []);
   }
 
-  /// `No site list found!.`
+  /// `No site list found!`
   String get noSiteYet {
     return Intl.message(
-      'No site list found!.',
+      'No site list found!',
       name: 'noSiteYet',
       desc: '',
       args: [],
@@ -1794,16 +1784,6 @@ class AppLocalizations {
     return Intl.message(
       'Shifting Created Successfully',
       name: 'shiftingCreatedSuccessfully',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Are you sure want to edit?`
-  String get areYouSureWantToEdit {
-    return Intl.message(
-      'Are you sure want to edit?',
-      name: 'areYouSureWantToEdit',
       desc: '',
       args: [],
     );
@@ -2369,29 +2349,29 @@ class AppLocalizations {
     );
   }
 
-  /// `In-active guard`
+  /// `Inactive Guard`
   String get inactiveGuard {
     return Intl.message(
-      'In-active guard',
+      'Inactive Guard',
       name: 'inactiveGuard',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active guard`
+  /// `Active Guard`
   String get activeGuard {
     return Intl.message(
-      'Active guard',
+      'Active Guard',
       name: 'activeGuard',
       desc: '',
       args: [],
     );
   }
 
-  /// `In active`
+  /// `Inactive`
   String get inActive {
-    return Intl.message('In active', name: 'inActive', desc: '', args: []);
+    return Intl.message('Inactive', name: 'inActive', desc: '', args: []);
   }
 
   /// `Active`
@@ -2410,64 +2390,64 @@ class AppLocalizations {
   }
 
   /// `Total Days: {totalDays}`
-  String totalDays(Object totalDays) {
+  String totalDaysData(Object totalDays) {
     return Intl.message(
       'Total Days: $totalDays',
-      name: 'totalDays',
+      name: 'totalDaysData',
       desc: '',
       args: [totalDays],
     );
   }
 
-  /// `In active this guard`
+  /// `inactive this guard`
   String get inActiveThisGuard {
     return Intl.message(
-      'In active this guard',
+      'inactive this guard',
       name: 'inActiveThisGuard',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active this guard`
+  /// `active this guard`
   String get activeThisGuard {
     return Intl.message(
-      'Active this guard',
+      'active this guard',
       name: 'activeThisGuard',
       desc: '',
       args: [],
     );
   }
 
-  /// `In-active site`
+  /// `Inactive Site`
   String get inactiveSite {
     return Intl.message(
-      'In-active site',
+      'Inactive Site',
       name: 'inactiveSite',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active site`
+  /// `Active Site`
   String get activeSite {
-    return Intl.message('Active site', name: 'activeSite', desc: '', args: []);
+    return Intl.message('Active Site', name: 'activeSite', desc: '', args: []);
   }
 
-  /// `In active this site`
+  /// `inactive this site`
   String get inActiveThisSite {
     return Intl.message(
-      'In active this site',
+      'inactive this site',
       name: 'inActiveThisSite',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active this site`
+  /// `active this site`
   String get activeThisSite {
     return Intl.message(
-      'Active this site',
+      'active this site',
       name: 'activeThisSite',
       desc: '',
       args: [],
@@ -2504,30 +2484,30 @@ class AppLocalizations {
     );
   }
 
-  /// `Annual Paid Leave Day`
+  /// `Annual Paid Leave Days`
   String get annualPaidLeaveDay {
     return Intl.message(
-      'Annual Paid Leave Day',
+      'Annual Paid Leave Days',
       name: 'annualPaidLeaveDay',
       desc: '',
       args: [],
     );
   }
 
-  /// `Annual Compensation Off Leave Day`
+  /// `Annual Compensatory Off Leave Days`
   String get annualCompensationOffLeaveDay {
     return Intl.message(
-      'Annual Compensation Off Leave Day',
+      'Annual Compensatory Off Leave Days',
       name: 'annualCompensationOffLeaveDay',
       desc: '',
       args: [],
     );
   }
 
-  /// `Annual Floater Leave Day`
+  /// `Annual Floater Leave Days`
   String get annualFloaterLeaveDay {
     return Intl.message(
-      'Annual Floater Leave Day',
+      'Annual Floater Leave Days',
       name: 'annualFloaterLeaveDay',
       desc: '',
       args: [],
@@ -2554,10 +2534,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Update Guard Type`
+  /// `Edit Guard Type`
   String get updateGuardType {
     return Intl.message(
-      'Update Guard Type',
+      'Edit Guard Type',
       name: 'updateGuardType',
       desc: '',
       args: [],
@@ -2609,9 +2589,9 @@ class AppLocalizations {
     );
   }
 
-  /// `check In`
+  /// `Check In`
   String get checkIn {
-    return Intl.message('check In', name: 'checkIn', desc: '', args: []);
+    return Intl.message('Check In', name: 'checkIn', desc: '', args: []);
   }
 
   /// `Select check-in date`
@@ -2659,10 +2639,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Update Schedule`
+  /// `Edit Schedule`
   String get updateSchedule {
     return Intl.message(
-      'Update Schedule',
+      'Edit Schedule',
       name: 'updateSchedule',
       desc: '',
       args: [],
@@ -2689,10 +2669,10 @@ class AppLocalizations {
     );
   }
 
-  /// `No shifting list found!.`
+  /// `No shifting list found!`
   String get noShiftingListFound {
     return Intl.message(
-      'No shifting list found!.',
+      'No shifting list found!',
       name: 'noShiftingListFound',
       desc: '',
       args: [],
@@ -2709,40 +2689,40 @@ class AppLocalizations {
     );
   }
 
-  /// `In-active shift`
+  /// `Inactive Shift`
   String get inactiveShift {
     return Intl.message(
-      'In-active shift',
+      'Inactive Shift',
       name: 'inactiveShift',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active shift`
+  /// `Active Shift`
   String get activeShift {
     return Intl.message(
-      'Active shift',
+      'Active Shift',
       name: 'activeShift',
       desc: '',
       args: [],
     );
   }
 
-  /// `In active this shift`
+  /// `inactive this shift`
   String get inActiveThisShift {
     return Intl.message(
-      'In active this shift',
+      'inactive this shift',
       name: 'inActiveThisShift',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active this shift`
+  /// `active this shift`
   String get activeThisShift {
     return Intl.message(
-      'Active this shift',
+      'active this shift',
       name: 'activeThisShift',
       desc: '',
       args: [],
@@ -2769,10 +2749,10 @@ class AppLocalizations {
     );
   }
 
-  /// `No guard type list found!.`
+  /// `No guard type list found!`
   String get noGuardTypeYet {
     return Intl.message(
-      'No guard type list found!.',
+      'No guard type list found!',
       name: 'noGuardTypeYet',
       desc: '',
       args: [],
@@ -2829,10 +2809,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Update Visitor Entry`
+  /// `Edit Visitor Entry`
   String get updateVisitorEntry {
     return Intl.message(
-      'Update Visitor Entry',
+      'Edit Visitor Entry',
       name: 'updateVisitorEntry',
       desc: '',
       args: [],
@@ -2894,10 +2874,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Holiday updated successfully.`
+  /// `Holiday added successfully.`
   String get holidaySuccess {
     return Intl.message(
-      'Holiday updated successfully.',
+      'Holiday added successfully.',
       name: 'holidaySuccess',
       desc: '',
       args: [],
@@ -2914,16 +2894,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Are you sure you want to delete this holiday?`
-  String get deleteHolidayDesc {
-    return Intl.message(
-      'Are you sure you want to delete this holiday?',
-      name: 'deleteHolidayDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Add holiday using the bottom right button.`
   String get addHolidayUsingTheBottomRightButton {
     return Intl.message(
@@ -2934,20 +2904,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Are you sure you want to delete this schedule?`
-  String get deleteScheduleDesc {
-    return Intl.message(
-      'Are you sure you want to delete this schedule?',
-      name: 'deleteScheduleDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No holiday list found!.`
+  /// `No holiday list found!`
   String get noHolidayListFound {
     return Intl.message(
-      'No holiday list found!.',
+      'No holiday list found!',
       name: 'noHolidayListFound',
       desc: '',
       args: [],
@@ -2969,26 +2929,6 @@ class AppLocalizations {
     return Intl.message(
       'Save Availability',
       name: 'saveAvailability',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `In-active guard`
-  String get inactiveGuardType {
-    return Intl.message(
-      'In-active guard',
-      name: 'inactiveGuardType',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Active guard`
-  String get activeGuardType {
-    return Intl.message(
-      'Active guard',
-      name: 'activeGuardType',
       desc: '',
       args: [],
     );
@@ -3029,20 +2969,30 @@ class AppLocalizations {
     );
   }
 
-  /// `No visitor found!`
+  /// `No visitor list found!`
   String get noVisitorFound {
     return Intl.message(
-      'No visitor found!',
+      'No visitor list found!',
       name: 'noVisitorFound',
       desc: '',
       args: [],
     );
   }
 
-  /// `Add visitor using bottom right button.`
+  /// `Show visitor list when guard add visitor data.`
+  String get showVisitorListDesc {
+    return Intl.message(
+      'Show visitor list when guard add visitor data.',
+      name: 'showVisitorListDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add visitor using the bottom right button.`
   String get addVisitorUsingBottomRightButton {
     return Intl.message(
-      'Add visitor using bottom right button.',
+      'Add visitor using the bottom right button.',
       name: 'addVisitorUsingBottomRightButton',
       desc: '',
       args: [],
@@ -3064,9 +3014,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Comp offs`
+  /// `Comp Off Leave`
   String get compOffs {
-    return Intl.message('Comp offs', name: 'compOffs', desc: '', args: []);
+    return Intl.message('Comp Off Leave', name: 'compOffs', desc: '', args: []);
   }
 
   /// `Floater Leave`
@@ -3104,10 +3054,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Comp Off Policy`
+  /// `Comp Off Leave Policy`
   String get compOffPolicy {
     return Intl.message(
-      'Comp Off Policy',
+      'Comp Off Leave Policy',
       name: 'compOffPolicy',
       desc: '',
       args: [],
@@ -3334,40 +3284,40 @@ class AppLocalizations {
     );
   }
 
-  /// `In-active guard type`
+  /// `Inactive Guard Type`
   String get inactiveGuardTypeTitle {
     return Intl.message(
-      'In-active guard type',
+      'Inactive Guard Type',
       name: 'inactiveGuardTypeTitle',
       desc: '',
       args: [],
     );
   }
 
-  /// `Active guard type`
+  /// `Active Guard Type`
   String get activeGuardTypeTitle {
     return Intl.message(
-      'Active guard type',
+      'Active Guard Type',
       name: 'activeGuardTypeTitle',
       desc: '',
       args: [],
     );
   }
 
-  /// `Are you sure want to In-active guard type?`
+  /// `Are you sure want to inactive guard type?`
   String get areYouSureWantToInactiveGuardTypeDesc {
     return Intl.message(
-      'Are you sure want to In-active guard type?',
+      'Are you sure want to inactive guard type?',
       name: 'areYouSureWantToInactiveGuardTypeDesc',
       desc: '',
       args: [],
     );
   }
 
-  /// `Are you sure want to Active guard type?`
+  /// `Are you sure want to active guard type?`
   String get areYouSureWantToActiveGuardTypeDesc {
     return Intl.message(
-      'Are you sure want to Active guard type?',
+      'Are you sure want to active guard type?',
       name: 'areYouSureWantToActiveGuardTypeDesc',
       desc: '',
       args: [],
@@ -3384,10 +3334,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Add Manual Attendance Using The Bottom Right Button`
+  /// `Add manual attendance using the bottom right button.`
   String get addManualAttendanceUsingTheBottomRightButton {
     return Intl.message(
-      'Add Manual Attendance Using The Bottom Right Button',
+      'Add manual attendance using the bottom right button.',
       name: 'addManualAttendanceUsingTheBottomRightButton',
       desc: '',
       args: [],
@@ -3514,10 +3464,10 @@ class AppLocalizations {
     );
   }
 
-  /// `No Leave list found!`
+  /// `No leave list found!`
   String get noLeaveListFound {
     return Intl.message(
-      'No Leave list found!',
+      'No leave list found!',
       name: 'noLeaveListFound',
       desc: '',
       args: [],
@@ -3574,10 +3524,10 @@ class AppLocalizations {
     );
   }
 
-  /// `No mark or note list found!.`
+  /// `No mark or note list found!`
   String get noMarkOrNoteListFound {
     return Intl.message(
-      'No mark or note list found!.',
+      'No mark or note list found!',
       name: 'noMarkOrNoteListFound',
       desc: '',
       args: [],
@@ -3641,26 +3591,6 @@ class AppLocalizations {
       name: 'viewAttendanceInfo',
       desc: '',
       args: [],
-    );
-  }
-
-  /// `Type: {leaveType}`
-  String leaveType(Object leaveType) {
-    return Intl.message(
-      'Type: $leaveType',
-      name: 'leaveType',
-      desc: '',
-      args: [leaveType],
-    );
-  }
-
-  /// `Date/s: {dateRange}`
-  String dateRange(Object dateRange) {
-    return Intl.message(
-      'Date/s: $dateRange',
-      name: 'dateRange',
-      desc: '',
-      args: [dateRange],
     );
   }
 
@@ -3762,16 +3692,6 @@ class AppLocalizations {
   /// `MISSING`
   String get missing {
     return Intl.message('MISSING', name: 'missing', desc: '', args: []);
-  }
-
-  /// `Are you sure you want to delete time?`
-  String get areYouSureYouWantToDeleteTime {
-    return Intl.message(
-      'Are you sure you want to delete time?',
-      name: 'areYouSureYouWantToDeleteTime',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Please select {value}`
@@ -3964,16 +3884,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Are you sure you want to delete this task?`
-  String get taskDesc {
-    return Intl.message(
-      'Are you sure you want to delete this task?',
-      name: 'taskDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Enter task title`
   String get taskTitleDesc {
     return Intl.message(
@@ -4109,10 +4019,10 @@ class AppLocalizations {
     );
   }
 
-  /// `No Payroll List Found`
+  /// `No payroll list found`
   String get noPayrollListFound {
     return Intl.message(
-      'No Payroll List Found',
+      'No payroll list found',
       name: 'noPayrollListFound',
       desc: '',
       args: [],
@@ -4329,43 +4239,28 @@ class AppLocalizations {
     );
   }
 
-  /// `Basic Wage: ₹{basicWage}`
-  String basicWage(Object basicWage) {
-    return Intl.message(
-      'Basic Wage: ₹$basicWage',
-      name: 'basicWage',
-      desc: '',
-      args: [basicWage],
-    );
+  /// `Basic Wage`
+  String get basicWage {
+    return Intl.message('Basic Wage', name: 'basicWage', desc: '', args: []);
   }
 
-  /// `Gross Wage: ₹{grossWage}`
-  String grossWage(Object grossWage) {
-    return Intl.message(
-      'Gross Wage: ₹$grossWage',
-      name: 'grossWage',
-      desc: '',
-      args: [grossWage],
-    );
+  /// `Gross Wage`
+  String get grossWage {
+    return Intl.message('Gross Wage', name: 'grossWage', desc: '', args: []);
   }
 
-  /// `Net Wage: ₹{netWage}`
-  String netWage(Object netWage) {
-    return Intl.message(
-      'Net Wage: ₹$netWage',
-      name: 'netWage',
-      desc: '',
-      args: [netWage],
-    );
+  /// `Net Wage`
+  String get netWage {
+    return Intl.message('Net Wage', name: 'netWage', desc: '', args: []);
   }
 
-  /// `Overtime Wage: ₹{overTimeWage}`
-  String overTimeWage(Object overTimeWage) {
+  /// `Overtime Wage`
+  String get overTimeWage {
     return Intl.message(
-      'Overtime Wage: ₹$overTimeWage',
+      'Overtime Wage',
       name: 'overTimeWage',
       desc: '',
-      args: [overTimeWage],
+      args: [],
     );
   }
 
@@ -4379,33 +4274,28 @@ class AppLocalizations {
     );
   }
 
-  /// `Bank Name: {bankName}`
-  String bankName(Object bankName) {
-    return Intl.message(
-      'Bank Name: $bankName',
-      name: 'bankName',
-      desc: '',
-      args: [bankName],
-    );
+  /// `Bank Name`
+  String get bankName {
+    return Intl.message('Bank Name', name: 'bankName', desc: '', args: []);
   }
 
-  /// `A/C: {accountNumber}`
-  String accountNumber(Object accountNumber) {
+  /// `Account Number`
+  String get accountNumber {
     return Intl.message(
-      'A/C: $accountNumber',
+      'Account Number',
       name: 'accountNumber',
       desc: '',
-      args: [accountNumber],
+      args: [],
     );
   }
 
-  /// `Holder: {accountHolder}`
-  String accountHolder(Object accountHolder) {
+  /// `Account Holder Name`
+  String get accountHolder {
     return Intl.message(
-      'Holder: $accountHolder',
+      'Account Holder Name',
       name: 'accountHolder',
       desc: '',
-      args: [accountHolder],
+      args: [],
     );
   }
 
@@ -4429,6 +4319,941 @@ class AppLocalizations {
     return Intl.message(
       'No leave history found!',
       name: 'noLeaveHistoryFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From and To time cannot be the same.`
+  String get fromAndToTimeCannotBeTheSame {
+    return Intl.message(
+      'From and To time cannot be the same.',
+      name: 'fromAndToTimeCannotBeTheSame',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From Time must be earlier than To Time.`
+  String get fromTimeMustBeEarlierThanToTime {
+    return Intl.message(
+      'From Time must be earlier than To Time.',
+      name: 'fromTimeMustBeEarlierThanToTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To Time must be later than From Time.`
+  String get toTimeMustBeLaterThanFromTime {
+    return Intl.message(
+      'To Time must be later than From Time.',
+      name: 'toTimeMustBeLaterThanFromTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No tasks list found!`
+  String get noTasksListFound {
+    return Intl.message(
+      'No tasks list found!',
+      name: 'noTasksListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No reports list found!`
+  String get noReportsListFound {
+    return Intl.message(
+      'No reports list found!',
+      name: 'noReportsListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task`
+  String get task {
+    return Intl.message('Task', name: 'task', desc: '', args: []);
+  }
+
+  /// `Report`
+  String get report {
+    return Intl.message('Report', name: 'report', desc: '', args: []);
+  }
+
+  /// `Status`
+  String get status {
+    return Intl.message('Status', name: 'status', desc: '', args: []);
+  }
+
+  /// `Please select task status`
+  String get pleaseSelectTaskStatus {
+    return Intl.message(
+      'Please select task status',
+      name: 'pleaseSelectTaskStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Attach`
+  String get attach {
+    return Intl.message('Attach', name: 'attach', desc: '', args: []);
+  }
+
+  /// `Attach Notes and Documents`
+  String get attachNotesAndDocuments {
+    return Intl.message(
+      'Attach Notes and Documents',
+      name: 'attachNotesAndDocuments',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please add notes`
+  String get pleaseAddNotes {
+    return Intl.message(
+      'Please add notes',
+      name: 'pleaseAddNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tasks`
+  String get tasksTitle {
+    return Intl.message('Tasks', name: 'tasksTitle', desc: '', args: []);
+  }
+
+  /// `Reports`
+  String get reportsTitle {
+    return Intl.message('Reports', name: 'reportsTitle', desc: '', args: []);
+  }
+
+  /// `Hourly Wage`
+  String get hourlyWageDesc {
+    return Intl.message(
+      'Hourly Wage',
+      name: 'hourlyWageDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No role list found!`
+  String get noRoleListFound {
+    return Intl.message(
+      'No role list found!',
+      name: 'noRoleListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add role using the bottom right button.`
+  String get addRoleUsingTheBottomRightButton {
+    return Intl.message(
+      'Add role using the bottom right button.',
+      name: 'addRoleUsingTheBottomRightButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add Role`
+  String get addRole {
+    return Intl.message('Add Role', name: 'addRole', desc: '', args: []);
+  }
+
+  /// `Edit Role`
+  String get editRole {
+    return Intl.message('Edit Role', name: 'editRole', desc: '', args: []);
+  }
+
+  /// `Please enter role name`
+  String get pleaseEnterRoleName {
+    return Intl.message(
+      'Please enter role name',
+      name: 'pleaseEnterRoleName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role Name`
+  String get roleName {
+    return Intl.message('Role Name', name: 'roleName', desc: '', args: []);
+  }
+
+  /// `Select All Permission`
+  String get selectAllPermission {
+    return Intl.message(
+      'Select All Permission',
+      name: 'selectAllPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role created successfully.`
+  String get roleCreatedSuccessfully {
+    return Intl.message(
+      'Role created successfully.',
+      name: 'roleCreatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role updated successfully.`
+  String get roleUpdatedSuccessfully {
+    return Intl.message(
+      'Role updated successfully.',
+      name: 'roleUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please active role to delete.`
+  String get pleaseActiveRoleToDelete {
+    return Intl.message(
+      'Please active role to delete.',
+      name: 'pleaseActiveRoleToDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inactive Role`
+  String get inactiveRole {
+    return Intl.message(
+      'Inactive Role',
+      name: 'inactiveRole',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active Role`
+  String get activeRole {
+    return Intl.message('Active Role', name: 'activeRole', desc: '', args: []);
+  }
+
+  /// `Are you sure want to inactive role?`
+  String get inactiveRoleDesc {
+    return Intl.message(
+      'Are you sure want to inactive role?',
+      name: 'inactiveRoleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure want to active role?`
+  String get activeRoleDesc {
+    return Intl.message(
+      'Are you sure want to active role?',
+      name: 'activeRoleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role & Permission`
+  String get rolePermission {
+    return Intl.message(
+      'Role & Permission',
+      name: 'rolePermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Supervisor List`
+  String get supervisorList {
+    return Intl.message(
+      'Supervisor List',
+      name: 'supervisorList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role List`
+  String get roleList {
+    return Intl.message('Role List', name: 'roleList', desc: '', args: []);
+  }
+
+  /// `Account Holder Name`
+  String get accountHolderName {
+    return Intl.message(
+      'Account Holder Name',
+      name: 'accountHolderName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inactive supervisor`
+  String get inactiveSupervisor {
+    return Intl.message(
+      'Inactive supervisor',
+      name: 'inactiveSupervisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active Supervisor`
+  String get activeSupervisor {
+    return Intl.message(
+      'Active Supervisor',
+      name: 'activeSupervisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `inactive this supervisor`
+  String get inActiveThisSupervisor {
+    return Intl.message(
+      'inactive this supervisor',
+      name: 'inActiveThisSupervisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `active this supervisor`
+  String get activeThisSupervisor {
+    return Intl.message(
+      'active this supervisor',
+      name: 'activeThisSupervisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Supervisors List`
+  String get supervisorsList {
+    return Intl.message(
+      'Supervisors List',
+      name: 'supervisorsList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No supervisor list found!`
+  String get noSupervisorListFound {
+    return Intl.message(
+      'No supervisor list found!',
+      name: 'noSupervisorListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add supervisor using the bottom right button.`
+  String get noSupervisorDesc {
+    return Intl.message(
+      'Add supervisor using the bottom right button.',
+      name: 'noSupervisorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add Supervisor`
+  String get addSupervisor {
+    return Intl.message(
+      'Add Supervisor',
+      name: 'addSupervisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit Supervisor`
+  String get editSupervisor {
+    return Intl.message(
+      'Edit Supervisor',
+      name: 'editSupervisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Supervisor created successfully.`
+  String get supervisorCreatedSuccessfully {
+    return Intl.message(
+      'Supervisor created successfully.',
+      name: 'supervisorCreatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter Password`
+  String get enterPassword {
+    return Intl.message(
+      'Enter Password',
+      name: 'enterPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter password (leave empty if unchanged)`
+  String get enterPasswordLeaveEmptyIfUnchanged {
+    return Intl.message(
+      'Enter password (leave empty if unchanged)',
+      name: 'enterPasswordLeaveEmptyIfUnchanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role`
+  String get role {
+    return Intl.message('Role', name: 'role', desc: '', args: []);
+  }
+
+  /// `Select Role`
+  String get selectRole {
+    return Intl.message('Select Role', name: 'selectRole', desc: '', args: []);
+  }
+
+  /// `Mobile:`
+  String get mobile {
+    return Intl.message('Mobile:', name: 'mobile', desc: '', args: []);
+  }
+
+  /// `Vehicle no:`
+  String get vehicleNo {
+    return Intl.message('Vehicle no:', name: 'vehicleNo', desc: '', args: []);
+  }
+
+  /// `Purpose:`
+  String get purpose {
+    return Intl.message('Purpose:', name: 'purpose', desc: '', args: []);
+  }
+
+  /// `Guard Details`
+  String get guardDetails {
+    return Intl.message(
+      'Guard Details',
+      name: 'guardDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site Details`
+  String get siteDetails {
+    return Intl.message(
+      'Site Details',
+      name: 'siteDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave Type`
+  String get leaveType {
+    return Intl.message('Leave Type', name: 'leaveType', desc: '', args: []);
+  }
+
+  /// `Date Range`
+  String get dateRange {
+    return Intl.message('Date Range', name: 'dateRange', desc: '', args: []);
+  }
+
+  /// `Personal Details`
+  String get personalDetails {
+    return Intl.message(
+      'Personal Details',
+      name: 'personalDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Email`
+  String get email {
+    return Intl.message('Email', name: 'email', desc: '', args: []);
+  }
+
+  /// `Phone Number`
+  String get phoneNumber {
+    return Intl.message(
+      'Phone Number',
+      name: 'phoneNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address Details`
+  String get addressDetails {
+    return Intl.message(
+      'Address Details',
+      name: 'addressDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Full Address`
+  String get fullAddress {
+    return Intl.message(
+      'Full Address',
+      name: 'fullAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Street`
+  String get street {
+    return Intl.message('Street', name: 'street', desc: '', args: []);
+  }
+
+  /// `Zip Code`
+  String get zipCode {
+    return Intl.message('Zip Code', name: 'zipCode', desc: '', args: []);
+  }
+
+  /// `Account Details`
+  String get accountDetails {
+    return Intl.message(
+      'Account Details',
+      name: 'accountDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Created At`
+  String get createdAt {
+    return Intl.message('Created At', name: 'createdAt', desc: '', args: []);
+  }
+
+  /// `Account Status`
+  String get accountStatus {
+    return Intl.message(
+      'Account Status',
+      name: 'accountStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inactive`
+  String get inactive {
+    return Intl.message('Inactive', name: 'inactive', desc: '', args: []);
+  }
+
+  /// `Documents`
+  String get documents {
+    return Intl.message('Documents', name: 'documents', desc: '', args: []);
+  }
+
+  /// `Supervisor updated successfully.`
+  String get supervisorUpdatedSuccessfully {
+    return Intl.message(
+      'Supervisor updated successfully.',
+      name: 'supervisorUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SOS alert sent successfully.`
+  String get sosAlertDesc {
+    return Intl.message(
+      'SOS alert sent successfully.',
+      name: 'sosAlertDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Emergency`
+  String get emergency {
+    return Intl.message('Emergency', name: 'emergency', desc: '', args: []);
+  }
+
+  /// `Press the SOS button or shake the device three times in case of an emergency. On pressing the button, an SOS message along with the link to your current location on Google Maps will be sent as an SMS and a notification.`
+  String get sosInfoDesc {
+    return Intl.message(
+      'Press the SOS button or shake the device three times in case of an emergency. On pressing the button, an SOS message along with the link to your current location on Google Maps will be sent as an SMS and a notification.',
+      name: 'sosInfoDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter emergency note`
+  String get pleaseEnterEmergencyNote {
+    return Intl.message(
+      'Please enter emergency note',
+      name: 'pleaseEnterEmergencyNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SOS`
+  String get sosLabel {
+    return Intl.message('SOS', name: 'sosLabel', desc: '', args: []);
+  }
+
+  /// `Emergency Note`
+  String get emergencyNote {
+    return Intl.message(
+      'Emergency Note',
+      name: 'emergencyNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add leave using the bottom right button.`
+  String get addLeaveUsingTheBottomRightButton {
+    return Intl.message(
+      'Add leave using the bottom right button.',
+      name: 'addLeaveUsingTheBottomRightButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Type deleted successfully`
+  String get guardTypeDeletedSuccessfully {
+    return Intl.message(
+      'Guard Type deleted successfully',
+      name: 'guardTypeDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Type updated successfully`
+  String get guardTypeUpdatedSuccessfully {
+    return Intl.message(
+      'Guard Type updated successfully',
+      name: 'guardTypeUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard Type created successfully`
+  String get guardTypeCreatedSuccessfully {
+    return Intl.message(
+      'Guard Type created successfully',
+      name: 'guardTypeCreatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No shift list found!`
+  String get noShiftListFound {
+    return Intl.message(
+      'No shift list found!',
+      name: 'noShiftListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Instruction deleted successfully.`
+  String get instructionDeletedSuccessfully {
+    return Intl.message(
+      'Instruction deleted successfully.',
+      name: 'instructionDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Visitor deleted successfully`
+  String get visitorDeletedSuccessfully {
+    return Intl.message(
+      'Visitor deleted successfully',
+      name: 'visitorDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard deleted successfully.`
+  String get guardDeletedSuccessfully {
+    return Intl.message(
+      'Guard deleted successfully.',
+      name: 'guardDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Holiday deleted successfully.`
+  String get holidayDeletedSuccessfully {
+    return Intl.message(
+      'Holiday deleted successfully.',
+      name: 'holidayDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Role deleted successfully.`
+  String get roleDeletedSuccessfully {
+    return Intl.message(
+      'Role deleted successfully.',
+      name: 'roleDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site deleted successfully.`
+  String get siteDeletedSuccessfully {
+    return Intl.message(
+      'Site deleted successfully.',
+      name: 'siteDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete schedule successfully.`
+  String get deleteScheduleSuccessfully {
+    return Intl.message(
+      'Delete schedule successfully.',
+      name: 'deleteScheduleSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note deleted successfully.`
+  String get noteDeletedSuccessfully {
+    return Intl.message(
+      'Note deleted successfully.',
+      name: 'noteDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shift deleted successfully.`
+  String get shiftDeletedSuccessfully {
+    return Intl.message(
+      'Shift deleted successfully.',
+      name: 'shiftDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Supervisor deleted successfully.`
+  String get supervisorDeletedSuccessfully {
+    return Intl.message(
+      'Supervisor deleted successfully.',
+      name: 'supervisorDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task deleted successfully.`
+  String get taskDeletedSuccessfully {
+    return Intl.message(
+      'Task deleted successfully.',
+      name: 'taskDeletedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open again`
+  String get openAgain {
+    return Intl.message('Open again', name: 'openAgain', desc: '', args: []);
+  }
+
+  /// `Create New Ticket`
+  String get createNewTicket {
+    return Intl.message(
+      'Create New Ticket',
+      name: 'createNewTicket',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Submit`
+  String get submit {
+    return Intl.message('Submit', name: 'submit', desc: '', args: []);
+  }
+
+  /// `Ticket Title`
+  String get ticketTitle {
+    return Intl.message(
+      'Ticket Title',
+      name: 'ticketTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter ticket title`
+  String get pleaseEnterTicketTitle {
+    return Intl.message(
+      'Please enter ticket title',
+      name: 'pleaseEnterTicketTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Write Message`
+  String get writeMessage {
+    return Intl.message(
+      'Write Message',
+      name: 'writeMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter message Here`
+  String get pleaseEnterMessageHere {
+    return Intl.message(
+      'Please enter message Here',
+      name: 'pleaseEnterMessageHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upload File`
+  String get uploadFile {
+    return Intl.message('Upload File', name: 'uploadFile', desc: '', args: []);
+  }
+
+  /// `Upload PDF, JPEG, PNG, JPG, WEBP, MP4, MOV or MKV format only.`
+  String get uploadPdfJpegPngJpgWebpMp4MovOrMkv {
+    return Intl.message(
+      'Upload PDF, JPEG, PNG, JPG, WEBP, MP4, MOV or MKV format only.',
+      name: 'uploadPdfJpegPngJpgWebpMp4MovOrMkv',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please retry after some time`
+  String get pleaseRetryAfterSomeTime {
+    return Intl.message(
+      'Please retry after some time',
+      name: 'pleaseRetryAfterSomeTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type something..`
+  String get typeSomething {
+    return Intl.message(
+      'Type something..',
+      name: 'typeSomething',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Today`
+  String get today {
+    return Intl.message('Today', name: 'today', desc: '', args: []);
+  }
+
+  /// `Close`
+  String get close {
+    return Intl.message('Close', name: 'close', desc: '', args: []);
+  }
+
+  /// `No Tickets Created Yet`
+  String get noTicketsCreatedYet {
+    return Intl.message(
+      'No Tickets Created Yet',
+      name: 'noTicketsCreatedYet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave cancelled successfully.`
+  String get leaveCancelledSuccessfully {
+    return Intl.message(
+      'Leave cancelled successfully.',
+      name: 'leaveCancelledSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Visitor Updated Successfully`
+  String get visitorUpdatedSuccessfully {
+    return Intl.message(
+      'Visitor Updated Successfully',
+      name: 'visitorUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile Image Updated Successfully!`
+  String get profileImageUpdatedSuccessfully {
+    return Intl.message(
+      'Profile Image Updated Successfully!',
+      name: 'profileImageUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open link`
+  String get openLink {
+    return Intl.message('Open link', name: 'openLink', desc: '', args: []);
+  }
+
+  /// `Please enter the instruction/s (min 10 characters)`
+  String get pleaseEnterTheInstructions {
+    return Intl.message(
+      'Please enter the instruction/s (min 10 characters)',
+      name: 'pleaseEnterTheInstructions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logs`
+  String get logs {
+    return Intl.message('Logs', name: 'logs', desc: '', args: []);
+  }
+
+  /// `Are you sure you want to close this ticket?`
+  String get areYouSureYouWantToCloseThisTicket {
+    return Intl.message(
+      'Are you sure you want to close this ticket?',
+      name: 'areYouSureYouWantToCloseThisTicket',
       desc: '',
       args: [],
     );

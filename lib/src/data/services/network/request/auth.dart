@@ -13,11 +13,12 @@ abstract base class BaseLoginRequest extends Equatable {
   List<Object?> get props => [pushToken, deviceId];
 }
 
-@JsonSerializable()
+@JsonSerializable(includeIfNull: false)
 final class LoginRequest extends BaseLoginRequest {
   const LoginRequest({
     required this.type,
-    required this.email,
+    this.email,
+    this.mobile,
     required this.password,
     required super.pushToken,
     required super.deviceId,
@@ -26,7 +27,8 @@ final class LoginRequest extends BaseLoginRequest {
   factory LoginRequest.fromJson(Map<String, dynamic> json) => _$LoginRequestFromJson(json);
 
   final int type; // 1: Mobile, 2: Email
-  final String email;
+  final String? email;
+  final String? mobile;
   final String password;
 
   @override

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/core/base/exceptions.dart';
 
 part 'shifting.g.dart';
 
@@ -39,4 +40,15 @@ class ShiftingRequest extends Equatable {
   factory ShiftingRequest.fromJson(Map<String, dynamic> json) => _$ShiftingRequestFromJson(json);
 
   Map<String, dynamic> toJson() => _$ShiftingRequestToJson(this);
+}
+
+final class RequestProcessingException extends BaseException {
+  const RequestProcessingException({required this.message});
+
+  final String message;
+
+  @override
+  String toString() {
+    return 'RequestProcessingException { message: $message }';
+  }
 }

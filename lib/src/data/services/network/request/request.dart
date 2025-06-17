@@ -1,3 +1,4 @@
+export 'add_role_request.dart';
 export 'attendance.dart';
 export 'auth.dart';
 export 'common.dart';

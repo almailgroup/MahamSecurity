@@ -554,6 +554,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       onChanged: (value) => context.read<GuardEntryCubit>().onNotesChanged(value),
                       onEditingComplete: () => _addressFocusNode.requestFocus(),
                       errorText: notes.getErrorMessage(context),
+                      maxLength: 250,
+                      maxLines: 5,
                     );
                   },
                 ),

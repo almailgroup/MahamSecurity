@@ -73,13 +73,13 @@ class _SecurityVisitorListView extends StatelessWidget {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<VisitorListBloc>().fetchListData(1),
+                  onRetry: () => context.read<VisitorListBloc>().add(const FetchPaginationList()),
                   placeholder: SafeArea(
                     minimum: const EdgeInsets.all(Spacing.xLarge),
                     child: EmptyDataView(
                       icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                       title: l10n.noVisitorFound,
-                      description: l10n.addVisitorUsingBottomRightButton,
+                      description: l10n.showVisitorListDesc,
                     ),
                   ),
                 ),
@@ -111,7 +111,12 @@ class _SecurityVisitorListView extends StatelessWidget {
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id));
+                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id,() {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: context.localizations.visitorDeletedSuccessfully,
+                                            );
+                                          },));
                                         },
                                       );
                                     },

@@ -41,6 +41,7 @@ base class CreateSiteListBloc extends PaginationListBloc<SiteData> {
         loadingHandler: loadingHandler.handleLoading,throwOnError: true,
       );
       deleteData(emit, event.id);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

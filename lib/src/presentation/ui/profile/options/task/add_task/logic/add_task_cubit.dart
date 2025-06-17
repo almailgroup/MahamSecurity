@@ -105,10 +105,6 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
     emit(state.copyWith(description: ExtraInput.dirty(value)));
   }
 
-  bool isScheduleEdited() {
-    return true;
-  }
-
   void removeFile(int index) {
     final photoList = List<dynamic>.from(state.selectImageList);
     if (photoList[index] is String) {
@@ -143,7 +139,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
 
     final descriptionChanged = original?.description != state.description.value;
 
-    final typeChanged = original?.type != taskType.value;
+    final typeChanged = original?.type != taskType;
 
     final documentsChanged =
         state.selectImageList.any((e) => e is! String) ||

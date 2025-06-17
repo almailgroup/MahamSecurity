@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 import 'guard_response_data.dart';
 
@@ -27,7 +28,7 @@ class TaskResponseData extends Equatable {
   final String? moduleType;
   final DateTime? startDate;
   final DateTime? endDate;
-  final int? type;
+  final TaskType? type;
   final GuardResponseData? guard;
   final List<DocumentResponseModel>? taskDocument;
 
@@ -45,7 +46,7 @@ class TaskResponseData extends Equatable {
     String? moduleType,
     DateTime? startDate,
     DateTime? endDate,
-    int? type,
+    TaskType? type,
     GuardResponseData? guard,
     List<DocumentResponseModel>? taskDocument,
   }) {

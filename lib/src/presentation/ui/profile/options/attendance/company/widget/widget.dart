@@ -5,6 +5,7 @@ import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
 
 class AttendanceItemShimmer extends StatelessWidget {
   const AttendanceItemShimmer({super.key});
@@ -89,6 +90,9 @@ class AttendanceItemView extends StatelessWidget {
     final ThemeData(:colorScheme) = context.theme;
     final textTheme = context.textTheme;
     final l10n = context.localizations;
+    final attendanceStatus = AutoAttendanceStatus.values.firstWhereOrNull(
+      (element) => element.type == data.autoAttendanceStatus,
+    );
 
     return Center(
       child: ConstrainedBox(
@@ -100,160 +104,45 @@ class AttendanceItemView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Spacing.normal,
-                    end: Spacing.normal,
-                    top: Spacing.normal,
-                    bottom: Spacing.normal,
-                  ),
+                  padding: PaddingValue.normal,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             data.date?.toLocalString('MMM, dd') ?? '',
                             style: textTheme.labelLarge?.copyWith(color: colorScheme.primary),
                           ),
                           const Gap(Spacing.small),
-                          Container(
-                            padding: const EdgeInsets.all(Spacing.small),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(5),
-                              color: colorScheme.primary.applyOpacity(0.2),
-                            ),
-                            child: Text('WEEK OFF', style: textTheme.labelLarge?.copyWith(color: colorScheme.primary)),
-                          ),
-                        ],
-                      ),
-                      const Gap(Spacing.small),
-                      Text(data.guard?.name?.capitalize ?? '', style: textTheme.titleMedium),
-                      Text(data.site?.name ?? ''),
-                      /*const Gap(Spacing.small),
-                      if (!data.attendances.isNullOrEmpty) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text('Check In', style: textTheme.titleMedium?.copyWith(fontSize: 14)),
+                          if (attendanceStatus != AutoAttendanceStatus.present ||
+                              attendanceStatus != AutoAttendanceStatus.schedule) ...[
+                            Container(
+                              padding: const EdgeInsets.all(Spacing.small),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(5),
+                                color: attendanceStatus?.color?.applyOpacity(0.2),
                               ),
-                            ),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text('Check Out', style: textTheme.titleMedium?.copyWith(fontSize: 14)),
+                              child: Text(
+                                attendanceStatus?.value ?? '',
+                                style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
                               ),
                             ),
                           ],
-                        ),
-                        const Gap(Spacing.small),
-                        Column(
-                          children: List.generate(data.attendances?.length ?? 0, (index) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: Spacing.small),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Row(
-                                        children: [
-                                          SvgImageFromAsset.square(
-                                            SvgIcons.icnArrowDownLeft,
-                                            size: 18,
-                                            color: StatusColor.of(context).success,
-                                          ),
-                                          const Gap(Spacing.xSmall),
-                                          Text(
-                                            data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? 'MISSING',
-                                            style: textTheme.labelMedium?.copyWith(
-                                              color: StatusColor.of(context).success,
-                                              fontWeight: FontWeight.w500,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                          SizedBox(
-                                            height: 35,
-                                            width: 35,
-                                            child: IconButton(
-                                              onPressed: () {},
-                                              icon: const SvgImageFromAsset(SvgIcons.icnInfo),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.end,
-                                        children: [
-                                          SvgImageFromAsset.square(
-                                            SvgIcons.icnArrowUpRight,
-                                            size: 18,
-                                            color: colorScheme.error,
-                                          ),
-                                          const Gap(Spacing.xSmall),
-                                          Text(
-                                            data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? 'MISSING',
-                                            style: textTheme.labelMedium?.copyWith(
-                                              color: colorScheme.error,
-                                              fontWeight: FontWeight.w500,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                          const Gap(Spacing.small),
-                                          GestureDetector(
-                                            onTap: () {},
-                                            child: Container(
-                                              height: 25,
-                                              width: 25,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: colorScheme.primary.applyOpacity(0.2),
-                                              ),
-                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
-                                            ),
-                                          ),
-                                          const Gap(Spacing.xSmall),
-                                          GestureDetector(
-                                            onTap: () {},
-                                            child: Container(
-                                              height: 25,
-                                              width: 25,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: colorScheme.error.applyOpacity(0.2),
-                                              ),
-                                              child: Icon(Icons.delete, color: colorScheme.error, size: 18),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                        ),
-                      ],*/
+                        ],
+                      ),
+                      Text(data.guard?.name?.capitalize ?? '', style: textTheme.titleMedium),
+                      if (!(data.site?.name.isNullOrEmpty ?? true)) Text(data.site?.name ?? ''),
                     ],
                   ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Spacing.normal,
-                    end: Spacing.normal,
-                    top: Spacing.normal,
-                    bottom: Spacing.normal,
-                  ),
+                  padding: PaddingValue.normal,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Align(
@@ -272,6 +161,7 @@ class AttendanceItemView extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const Gap(Spacing.small),
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,

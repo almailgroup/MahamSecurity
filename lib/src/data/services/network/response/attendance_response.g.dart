@@ -12,6 +12,7 @@ AttendanceResponse _$AttendanceResponseFromJson(Map<String, dynamic> json) =>
       date:
           json['date'] == null ? null : DateTime.parse(json['date'] as String),
       status: (json['status'] as num?)?.toInt(),
+      autoAttendanceStatus: (json['autoAttendanceStatus'] as num?)?.toInt(),
       type: (json['type'] as num?)?.toInt(),
       grossMinutes: (json['grossMinutes'] as num?)?.toInt(),
       effectiveMinutes: (json['effectiveMinutes'] as num?)?.toInt(),
@@ -37,6 +38,8 @@ Map<String, dynamic> _$AttendanceResponseToJson(AttendanceResponse instance) =>
       '_id': instance.id,
       if (instance.date?.toIso8601String() case final value?) 'date': value,
       if (instance.status case final value?) 'status': value,
+      if (instance.autoAttendanceStatus case final value?)
+        'autoAttendanceStatus': value,
       if (instance.type case final value?) 'type': value,
       if (instance.grossMinutes case final value?) 'grossMinutes': value,
       if (instance.effectiveMinutes case final value?)

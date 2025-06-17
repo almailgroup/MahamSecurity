@@ -1,10 +1,11 @@
 import 'package:equatable/equatable.dart';
 
-class EventName extends Equatable {
-  const EventName(this.points);
+class UpdateTicketStatus extends Equatable {
+  const UpdateTicketStatus({this.status, required this.ticketId});
 
-  final int points;
+  final dynamic status;
+  final String ticketId;
 
   @override
-  List<Object?> get props => [points];
+  List<Object?> get props => [status, ticketId];
 }

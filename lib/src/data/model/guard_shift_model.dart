@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 
 part 'guard_shift_model.g.dart';
@@ -30,7 +31,7 @@ class GuardShiftData {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final int? v;
-  final GuardData? site;
+  final Sites? site;
   final GuardData? guard;
   final Shift? shift;
 
@@ -84,4 +85,34 @@ class InstructionsData {
   factory InstructionsData.fromJson(Map<String, dynamic> json) => _$InstructionsDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$InstructionsDataToJson(this);
+}
+
+@JsonSerializable()
+class Sites {
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? name;
+  final String? email;
+  final String? mobile;
+  final String? profileImage;
+  final Locations? location;
+  final AddressModel? address;
+
+  Sites({this.id, this.name, this.email, this.mobile, this.location, this.profileImage,this.address});
+
+  factory Sites.fromJson(Map<String, dynamic> json) => _$SitesFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SitesToJson(this);
+}
+
+@JsonSerializable()
+class Locations {
+  final String? type;
+  final List<double>? coordinates;
+
+  Locations({this.type, this.coordinates});
+
+  factory Locations.fromJson(Map<String, dynamic> json) => _$LocationsFromJson(json);
+
+  Map<String, dynamic> toJson() => _$LocationsToJson(this);
 }

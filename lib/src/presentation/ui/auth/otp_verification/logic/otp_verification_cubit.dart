@@ -67,6 +67,20 @@ base class OtpVerificationCubit extends BaseCubit<OtpVerificationState> {
 
   Future<void> resendOtpCode() async {
     _startTimer();
+    try {
+      final result = await processRequest(
+            () => _authRepository.resendOtp(
+          token: state.token,
+          type: type,
+        ),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if(result!=null){
+        emit(state.copyWith(token:result ));
+      }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
   }
 
   Future<void> onContinue() async {
@@ -78,7 +92,7 @@ base class OtpVerificationCubit extends BaseCubit<OtpVerificationState> {
       final result = await processRequest(
         () => _authRepository.verifyForgotPasswordOtp(
           otpCode: state.otpCodeInput.value,
-          token: verificationToken,
+          token: state.token,
           verifyType: verifyType,
           type: type,
         ),

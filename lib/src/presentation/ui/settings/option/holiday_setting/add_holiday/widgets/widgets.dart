@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import 'package:security_saas/src/presentation/components/common_input_field.dar
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/add_holiday/logic/add_holiday_cubit.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/holiday_setting/add_holiday/logic/add_holiday_state.dart';
+import 'package:security_saas/src/utils/constants.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 import 'package:table_calendar/table_calendar.dart';
 
@@ -67,7 +69,7 @@ class _AddHolidayFormState extends State<AddHolidayForm> {
                     return CommonTextField(
                       controller: _holidayDateController,
                       focusNode: _holidayDateFocusNode,
-                      hintText: localizations.selectFromDate,
+                      hintText: localizations.selectDate,
                       readOnly: true,
                       suffixIcon: const Icon(Icons.calendar_month),
                       onTap: () async {
@@ -96,8 +98,11 @@ class _AddHolidayFormState extends State<AddHolidayForm> {
                   controller: _titleController,
                   focusNode: _titleFocusNode,
                   hintText: localizations.pleaseAddTitle,
+                  inputFormatters: [FilteringTextInputFormatter.allow(AppConstants.alphabetsOnlyRegExp)],
                   textInputAction: TextInputAction.done,
                   onChanged: (value) => context.read<AddHolidayCubit>().onTitleChanged(value),
+                  maxLength: 50,
+                  maxLines: 2,
                 );
               },
             ),

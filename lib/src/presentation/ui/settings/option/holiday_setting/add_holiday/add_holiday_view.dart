@@ -40,14 +40,16 @@ class AddHolidayView extends StatelessWidget {
       child: BlocListener<AddHolidayCubit, AddHolidayState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
-        child: const _AddHolidayView(),
+        child: _AddHolidayView(args: args),
       ),
     );
   }
 }
 
 class _AddHolidayView extends StatefulWidget {
-  const _AddHolidayView();
+  final HolidayResponseData? args;
+
+  const _AddHolidayView({required this.args});
 
   @override
   State<_AddHolidayView> createState() => _AddHolidayViewState();
@@ -88,11 +90,7 @@ class _AddHolidayViewState extends State<_AddHolidayView> {
                   Center(
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
-                      child: BlocBuilder<AddHolidayCubit, AddHolidayState>(
-                        builder: (context, state) {
-                          return Form(child: AddHolidayForm(args: state.args ?? const HolidayResponseData()));
-                        },
-                      ),
+                      child: Form(child: AddHolidayForm(args: widget.args ?? const HolidayResponseData())),
                     ),
                   ),
                 ],

@@ -80,7 +80,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   }
 
   void onNoteChanged(String value) {
-    emit(state.copyWith(note: ExtraInput.dirty(value)));
+    emit(state.copyWith(note: ExtraInput.dirty(value, maxLength: 300)));
   }
 
   void onGuardChanged(String value) {

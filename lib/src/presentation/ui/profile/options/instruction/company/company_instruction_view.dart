@@ -62,7 +62,7 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
                     shrinkWrap: true,
                     itemBuilder: (_, __) => const InstructionItemShimmer(),
                   ),
-                  onRetry: () => context.read<CompanyInstructionBloc>().fetchListData(1),
+                  onRetry: () => context.read<CompanyInstructionBloc>().add(const FetchPaginationList()),
                   placeholder: SafeArea(
                     minimum: const EdgeInsets.all(Spacing.xLarge),
                     child: EmptyDataView(
@@ -100,7 +100,12 @@ class _CompanyAttendanceViewState extends State<_CompanyInstructionView> {
                                           onTap: () {
                                             context.pop();
                                             context.read<CompanyInstructionBloc>().add(
-                                              DeleteInstructionList(list[index].id.toString()),
+                                              DeleteInstructionList(list[index].id.toString(), () {
+                                                showSuccessMessage(
+                                                  context: context,
+                                                  content: localizations.instructionDeletedSuccessfully,
+                                                );
+                                              }),
                                             );
                                           },
                                         );

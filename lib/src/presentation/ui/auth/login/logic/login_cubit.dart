@@ -3,6 +3,7 @@ import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/validator.dart';
 
@@ -35,11 +36,22 @@ base class LoginCubit extends BaseCubit<LoginState> {
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
       final result = await processRequest(
-        () => _authRepository.login(
-          type: isOnlyDigit(state.emailMobileInput.value.trim()) ? 1 : 2,
-          emailAddress: state.emailMobileInput.value,
-          password: state.passwordInput.value,
-        ),
+        () {
+          if(isOnlyDigit(state.emailMobileInput.value.trim())){
+            return _authRepository.login(
+              type: LoginType.mobile.value,
+              mobile: '+${state.emailMobileInput.phoneDetail?.code}${state.emailMobileInput.value}',
+              password: state.passwordInput.value,
+            );
+          }else{
+            return _authRepository.login(
+              type: LoginType.email.value,
+              emailAddress: state.emailMobileInput.value,
+              password: state.passwordInput.value,
+            );
+          }
+
+        },
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {

@@ -30,7 +30,6 @@ class AddTaskForm extends StatefulWidget {
 
 class _AddTaskFormState extends State<AddTaskForm> {
   late final TextEditingController _titleController;
-
   late final TextEditingController _fromDateController;
   late final TextEditingController _toDateController;
   late final TextEditingController _descriptionController;
@@ -93,14 +92,12 @@ class _AddTaskFormState extends State<AddTaskForm> {
   }
 
   void _setEditData(AddTaskCubit cubit, TaskResponseData args) {
-    final matchedTaskType = TaskType.values.firstWhere((e) => e.value == args.type);
-
     cubit.setData(
       title: args.title ?? '',
       guard: args.guard?.name ?? '',
       startDate: args.startDate?.toLocalString('yyyy-MM-dd') ?? '',
       endDate: args.endDate?.toLocalString('yyyy-MM-dd') ?? '',
-      type: matchedTaskType.name,
+      type: args.type?.name ?? '',
       description: args.description ?? '',
       selectImageList: args.taskDocument?.map((e) => e.fileUrl).toList() ?? [],
       taskDocuments: args.taskDocument ?? [],
@@ -132,6 +129,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
               },
             ),
           ),
+          const Gap(Spacing.small),
 
           ///guard
           InputFieldDecoration(
@@ -198,10 +196,17 @@ class _AddTaskFormState extends State<AddTaskForm> {
                         readOnly: true,
                         suffixIcon: const Icon(Icons.calendar_month),
                         onTap: () async {
+                          final fromDateText = _fromDateController.text;
+                          DateTime? fromDate;
+                          if (fromDateText.isNotEmpty) {
+                            try {
+                              fromDate = DateFormat('yyyy-MM-dd').parse(fromDateText);
+                            } catch (_) {}
+                          }
                           await pickDate(
                             context: context,
                             controller: _fromDateController,
-                            minSelectableDate: DateTime.now(),
+                            minSelectableDate: fromDate ?? getTomorrowDate(),
                             onChanged: (date) {
                               final cubit = context.read<AddTaskCubit>();
                               final toDateText = _toDateController.text;
@@ -251,7 +256,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           await pickDate(
                             context: context,
                             controller: _toDateController,
-                            minSelectableDate: fromDate ?? DateTime.now(),
+                            minSelectableDate: fromDate ?? getTomorrowDate(),
                             onChanged: (date) {
                               context.read<AddTaskCubit>().onToDateChanged(date);
                             },
@@ -360,6 +365,11 @@ class _AddTaskFormState extends State<AddTaskForm> {
     );
   }
 
+  DateTime getTomorrowDate() {
+    final today = DateTime.now();
+    return today.add(const Duration(days: 1));
+  }
+
   Future<void> pickDate({
     required BuildContext context,
     required TextEditingController controller,
@@ -367,11 +377,11 @@ class _AddTaskFormState extends State<AddTaskForm> {
     DateTime? minSelectableDate,
     DateTime? maxSelectableDate,
   }) async {
-    final today = DateTime.now();
+    final tomorrow = getTomorrowDate();
 
     final defaultLastDate = DateTime(2100, 1, 1);
 
-    final firstDate = minSelectableDate ?? DateTime.now();
+    final firstDate = minSelectableDate ?? tomorrow;
     final lastDate = maxSelectableDate ?? defaultLastDate;
 
     DateTime initialDate;
@@ -379,7 +389,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
       try {
         initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
       } catch (_) {
-        initialDate = today;
+        initialDate = tomorrow;
       }
     } else {
       initialDate = firstDate;

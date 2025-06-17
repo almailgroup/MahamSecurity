@@ -50,7 +50,7 @@ class LeaveBalanceItemView extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: PaddingValue.normal,
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.small, vertical: Spacing.normal),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -73,7 +73,7 @@ class LeaveBalanceItemView extends StatelessWidget {
                                 style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                               ),
                               Text(
-                                context.localizations.totalDays(totalDays),
+                                context.localizations.totalDaysData(totalDays),
                                 style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
                               ),
                             ],
@@ -85,11 +85,13 @@ class LeaveBalanceItemView extends StatelessWidget {
                   ],
                 ),
               ),
-              if (data.status == LeaveRequestStatus.rejected || data.status == LeaveRequestStatus.cancelled) ...[
+              if (data.status == LeaveRequestStatus.approved ||
+                  data.status == LeaveRequestStatus.rejected ||
+                  data.status == LeaveRequestStatus.cancelled) ...[
                 CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                 CommonTileButton(onTap: onTapViewInfo, text: context.localizations.viewInfo),
               ],
-              if (data.status == LeaveRequestStatus.approved || data.status == LeaveRequestStatus.pending) ...[
+              if (data.status == LeaveRequestStatus.pending) ...[
                 CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                 Row(
                   children: [
@@ -116,15 +118,14 @@ class LeaveBalanceItemShimmer extends StatelessWidget {
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
         child: const CommonCard(
-          padding: EdgeInsets.all(Spacing.normal),
+          padding: EdgeInsets.only(left: Spacing.small, right: Spacing.small, top: Spacing.normal),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              /// Row with icon, info, and status
+              // Top row with icon, details and status
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconShimmer(size: 24),
+                  IconShimmer(size: 50),
                   Gap(Spacing.normal),
                   Expanded(
                     child: Column(
@@ -134,23 +135,24 @@ class LeaveBalanceItemShimmer extends StatelessWidget {
                         Gap(Spacing.xSmall),
                         TextShimmer(width: 180), // Date range
                         Gap(Spacing.xSmall),
-                        TextShimmer(width: 120), // Total days & duration
+                        TextShimmer(width: 120), // Total days
                       ],
                     ),
                   ),
-                  TextShimmer(width: 60), // Status badge placeholder
+                  TextShimmer(width: 60), // Status badge
                 ],
               ),
+              Gap(Spacing.normal),
+              CommonDivider(paddingSize: Spacing.xSmall),
 
-              Gap(Spacing.medium),
-
-              /// Reason Label + Text
-              TextShimmer(width: 80),
-              Gap(Spacing.xSmall),
-              TextShimmer(width: double.infinity),
-              Gap(Spacing.xSmall),
-              TextShimmer(width: double.infinity),
-              Gap(Spacing.medium),
+              // Simulate conditional buttons (cancel + view)
+              Row(
+                children: [
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
+                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                ],
+              ),
             ],
           ),
         ),

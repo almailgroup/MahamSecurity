@@ -20,6 +20,7 @@ base class HolidayListBloc extends PaginationListBloc<HolidayResponseData> {
         loadingHandler: loadingHandler.handleLoading,
       );
       deleteData(emit, event.id);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

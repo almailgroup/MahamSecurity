@@ -96,7 +96,7 @@ class _AssignGuardViewState extends State<_AssignGuardView> {
                         }
                       },
               child: Text(
-                state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.edit,
+                state.args?.moduleType == FormActionType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
               ),
             );
@@ -106,8 +106,8 @@ class _AssignGuardViewState extends State<_AssignGuardView> {
       appBar: CustomAppBar(
         title:
             state.args?.moduleType == FormActionType.add.value
-                ? AppLocalizations.of(context).addSchedule
-                : AppLocalizations.of(context).updateSchedule,
+                ? localizations.addSchedule
+                : localizations.updateSchedule,
       ),
 
       body: CustomScrollView(

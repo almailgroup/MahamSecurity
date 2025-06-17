@@ -3,8 +3,12 @@ import 'dart:async';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/request/schedule_task_request.dart';
+import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
 final class TaskRepository extends BaseRepository {
   TaskRepository({required ApiClientService apiClientService}) : _apiClientService = apiClientService;
@@ -13,6 +17,50 @@ final class TaskRepository extends BaseRepository {
   Future<List<TaskResponseData>> getTaskList({required int page}) async {
     try {
       final response = await _apiClientService.getTaskList(PaginationRequest(page: page));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<ScheduleTaskResponse>> getScheduledTaskList({required int page}) async {
+    try {
+      final response = await _apiClientService.getScheduledTaskList(ScheduleTaskRequest(page: page));
+      return response;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateScheduleTaskStatus({required String taskId, required int status}) async {
+    try {
+      await _apiClientService.updateScheduleTask(ScheduleTaskUpdateRequest(taskId: taskId, status: status, type: ScheduleTaskUpdateType.status.value));
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> attachNotesDocuments({
+    required String taskId,
+    required String notes,
+    List<UploadFileResponse>? scheduleDocument,
+  }) async {
+    try {
+      await _apiClientService.updateScheduleTask(
+        ScheduleTaskUpdateRequest(taskId: taskId, type: ScheduleTaskUpdateType.notesDocuments.value, note: notes, scheduleDocument: scheduleDocument),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<ScheduleTaskResponse>> getReportsList({required int page}) async {
+    try {
+      final response = await _apiClientService.getScheduledTaskList(
+        ScheduleTaskRequest(page: page, status: TasksStatus.completed.value),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

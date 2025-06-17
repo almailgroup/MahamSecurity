@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/core/logic/pagination_list.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -65,10 +66,11 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<CreateGuardTypeBloc>().fetchListData(1),
+                  onRetry: () => context.read<CreateGuardTypeBloc>().add(const FetchPaginationList()),
                   placeholder: SafeArea(
                     minimum: const EdgeInsets.all(Spacing.xLarge),
                     child: EmptyDataView(
+                      icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                       title: l10n.noGuardTypeYet,
                       description: l10n.addGuardTypeUsingTheBottomRightButton,
                     ),
@@ -127,7 +129,12 @@ class _CreateGuardTypeListViewState extends State<_CreateGuardTypeListView> {
                                     onTapDelete: () {
                                       context.pop();
                                       context.read<CreateGuardTypeBloc>().add(
-                                        DeleteGuardTypeList(list[index].id ?? ''),
+                                        DeleteGuardTypeList(list[index].id ?? '', () {
+                                          showSuccessMessage(
+                                            context: context,
+                                            content: context.localizations.guardTypeDeletedSuccessfully,
+                                          );
+                                        }),
                                       );
                                     },
                                     onTapActiveInactive: () {

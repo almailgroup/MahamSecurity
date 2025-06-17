@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
@@ -12,9 +13,10 @@ final class AddInstructionState extends Equatable with FormzMixin {
   final ExtraInput title;
   final ExtraInput description;
   final ProgressStatus<bool> status;
+  final quill.QuillController instructionQuillController;
 
   @override
-  List<Object?> get props => [args, selectSite, sitesList, title, description, status];
+  List<Object?> get props => [args, selectSite, sitesList, title, description, status, instructionQuillController];
 
   @override
   List<FormzInput<Object, Object?>> get inputs => [title, description];
@@ -26,6 +28,7 @@ final class AddInstructionState extends Equatable with FormzMixin {
     this.title = const ExtraInput.pure(),
     this.description = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
+    required this.instructionQuillController,
   });
 
   AddInstructionState copyWith({
@@ -35,6 +38,7 @@ final class AddInstructionState extends Equatable with FormzMixin {
     ExtraInput? title,
     ExtraInput? description,
     ProgressStatus<bool>? status,
+    quill.QuillController? instructionQuillController,
   }) {
     return AddInstructionState(
       args: args ?? this.args,
@@ -43,6 +47,7 @@ final class AddInstructionState extends Equatable with FormzMixin {
       title: title ?? this.title,
       description: description ?? this.description,
       status: status ?? this.status,
+      instructionQuillController: instructionQuillController ?? this.instructionQuillController,
     );
   }
 }

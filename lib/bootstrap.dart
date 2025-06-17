@@ -10,8 +10,10 @@ import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/repository/instruction_repository.dart';
 import 'package:security_saas/src/data/repository/leave_repository.dart';
+import 'package:security_saas/src/data/repository/role_permission_repository.dart';
 import 'package:security_saas/src/data/repository/setting_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
+import 'package:security_saas/src/data/repository/support_repository.dart';
 import 'package:security_saas/src/data/repository/task_repository.dart';
 import 'package:security_saas/src/localization/localization.dart';
 
@@ -82,6 +84,12 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
             ),
             RepositoryProvider(
               create: (context) {
+                return SupportRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
                 return ShiftingRepository(apiClientService: dependencyHelper.get());
               },
               dispose: (value) => value.dispose(),
@@ -113,6 +121,12 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
             RepositoryProvider(
               create: (context) {
                 return TaskRepository(apiClientService: dependencyHelper.get());
+              },
+              dispose: (value) => value.dispose(),
+            ),
+            RepositoryProvider(
+              create: (context) {
+                return RolePermissionRepository(apiClientService: dependencyHelper.get());
               },
               dispose: (value) => value.dispose(),
             ),

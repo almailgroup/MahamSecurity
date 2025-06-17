@@ -27,7 +27,7 @@ VisitorRunningScheduleData _$VisitorRunningScheduleDataFromJson(
       site: json['site'] == null
           ? null
           : SiteData.fromJson(json['site'] as Map<String, dynamic>),
-      id: json['_id'] as String,
+      id: json['_id'] as String?,
     );
 
 Map<String, dynamic> _$VisitorRunningScheduleDataToJson(

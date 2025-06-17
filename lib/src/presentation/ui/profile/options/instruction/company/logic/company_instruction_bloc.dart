@@ -29,6 +29,7 @@ base class CompanyInstructionBloc extends PaginationListBloc<InstructionResponse
         return instructionRepository.deleteInstruction(instructionId: event.id);
       }, loadingHandler: loadingHandler.handleLoading);
       deleteData(emit, event.id);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

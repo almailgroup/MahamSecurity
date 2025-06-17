@@ -21,3 +21,5 @@ class Validators {
 }
 
 bool isOnlyDigit(String input) => AppConstants.isOnlyDigits.hasMatch(input);
+
+bool hasAtleastOneLetter(String input) => AppConstants.containsAtLeastOneLetter.hasMatch(input);

@@ -51,7 +51,7 @@ class AddLeavePolicyView extends StatelessWidget {
       child: BlocListener<AddLeavePolicyCubit, AddLeavePolicyState>(
         listenWhen: (prev, curr) => prev.status != curr.status,
         listener: _onStatusChanged,
-        child: _AddLeavePolicyView(title: title),
+        child: _AddLeavePolicyView(title: title, args: args),
       ),
     );
   }
@@ -59,8 +59,9 @@ class AddLeavePolicyView extends StatelessWidget {
 
 class _AddLeavePolicyView extends StatefulWidget {
   final String title;
+  final LeavePolicyRequest? args;
 
-  const _AddLeavePolicyView({required this.title});
+  const _AddLeavePolicyView({required this.title, required this.args});
 
   @override
   State<_AddLeavePolicyView> createState() => _AddLeavePolicyViewState();
@@ -74,7 +75,6 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
       cubit.getLeavePolicy(cubit.state.args?.leaveType ?? LeavePolicy.paid.value);
     });
 
-    // TODO: implement initState
     super.initState();
   }
 
@@ -103,7 +103,6 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
         ),
       ),
       appBar: CustomAppBar(title: widget.title),
-
       body: CustomScrollView(
         slivers: [
           SliverSafeArea(
@@ -115,16 +114,12 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
                   Center(
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
-                      child: BlocBuilder<AddLeavePolicyCubit, AddLeavePolicyState>(
-                        builder: (context, state) {
-                          return Form(
-                            child: AddLeavePolicyForm(
-                              args:
-                                  state.args ??
-                                  LeavePolicyRequest(leaveType: state.args?.leaveType ?? LeavePolicy.paid.value),
-                            ),
-                          );
-                        },
+                      child: Form(
+                        child: AddLeavePolicyForm(
+                          args:
+                              widget.args ??
+                              LeavePolicyRequest(leaveType: widget.args?.leaveType ?? LeavePolicy.paid.value),
+                        ),
                       ),
                     ),
                   ),

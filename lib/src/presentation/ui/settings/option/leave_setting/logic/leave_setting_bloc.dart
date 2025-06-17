@@ -21,6 +21,7 @@ base class LeaveSettingBloc extends BaseBloc<LeaveSettingEvent, LeaveSettingStat
     on<OnAnnualPaidLeaveChanged>(_onAnnualPaidLeaveChanged);
     on<OnAnnualCompOffLeaveChanged>(_onAnnualCompOffLeaveChanged);
     on<OnAnnualFloaterLeaveChanged>(_onAnnualFloaterLeaveChanged);
+    on<GetData>(_onGetData);
   }
 
   final SettingRepository _settingRepository;
@@ -62,9 +63,15 @@ base class LeaveSettingBloc extends BaseBloc<LeaveSettingEvent, LeaveSettingStat
     emit(state.copyWith(annualFloaterLeaveDay: LeaveInput.dirty(event.value)));
   }
 
-  Future<LeaveData?> onGetData() async {
+  Future<LeaveData?> _onGetData(GetData event, Emitter<LeaveSettingState> emit) async {
     try {
-      final result = await processRequest(_settingRepository.getLeaveSetting);
+      final result = await processRequest(
+        _settingRepository.getLeaveSetting,
+        loadingHandler: _loadingHandler.handleLoading,
+      );
+      if(result!=null){
+        event.callback(result);
+      }
       return result;
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

@@ -1,0 +1,308 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gap/gap.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/components/pagination_listener.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/logic/ticket_conversation_cubit.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/logic/ticket_conversation_state.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/widgets/widgets.dart';
+import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_list/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
+import 'package:security_saas/src/utils/loading_dialog_handler.dart';
+
+class TicketConversationArgument {
+  final int? status;
+  final String? ticketId;
+  final String? subject;
+  final String? eventId;
+  final String? propertyBookingId;
+  final String? senderType;
+  final String? participantId;
+  final String? userImage;
+  final int? userType;
+
+  TicketConversationArgument({
+    required this.subject,
+    required this.status,
+    this.ticketId,
+    this.eventId,
+    this.propertyBookingId,
+    this.participantId,
+    this.senderType,
+    this.userImage,
+    this.userType,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'subject': subject,
+      'status': status,
+      'ticketId': ticketId,
+      'eventId': eventId,
+      'propertyId': propertyBookingId,
+      'participantId': participantId,
+      'senderType': senderType,
+      'userImage': userImage,
+      'userType': userType,
+    };
+  }
+
+  factory TicketConversationArgument.fromMap(Map<String, dynamic> map) {
+    return TicketConversationArgument(
+      subject: map['subject'] as String?,
+      status: map['status'] as int?,
+      ticketId: map['ticketId'] as String?,
+      eventId: map['eventId'] as String?,
+      propertyBookingId: map['propertyId'] as String?,
+      participantId: map['participantId'] as String?,
+      senderType: map['senderType'] as String?,
+      userImage: map['userImage'] as String?,
+      userType: map['userType'] as int?,
+    );
+  }
+
+  TicketConversationArgument copyWith({
+    int? status,
+    String? ticketId,
+    String? subject,
+    String? eventId,
+    String? propertyBookingId,
+    String? senderType,
+    String? participantId,
+    String? userImage,
+    int? userType,
+  }) {
+    return TicketConversationArgument(
+      status: status ?? this.status,
+      ticketId: ticketId ?? this.ticketId,
+      subject: subject ?? this.subject,
+      eventId: eventId ?? this.eventId,
+      propertyBookingId: propertyBookingId ?? this.propertyBookingId,
+      senderType: senderType ?? this.senderType,
+      participantId: participantId ?? this.participantId,
+      userImage: userImage ?? this.userImage,
+      userType: userType ?? this.userType,
+    );
+  }
+}
+
+class TicketConversationView extends StatelessWidget {
+  final TicketConversationArgument? args;
+
+  const TicketConversationView({super.key, this.args});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create:
+          (context) => TicketConversationCubit(
+            supportRepository: RepositoryProvider.of(context),
+            args: args,
+            loadingHandler: LoadingDialogHandler(context: context),
+            userRepository: RepositoryProvider.of(context),
+            environment: DependencyHelper.instance.get(),
+            socketClientService: DependencyHelper.instance.get(),
+            localStorageService: DependencyHelper.instance.get(),
+          ),
+      child: const _TicketConversationView(),
+    );
+  }
+}
+
+class _TicketConversationView extends StatefulWidget {
+  const _TicketConversationView();
+
+  @override
+  State<_TicketConversationView> createState() => _TicketConversationViewState();
+}
+
+class _TicketConversationViewState extends State<_TicketConversationView> {
+  TicketConversationCubit get cubit => BlocProvider.of<TicketConversationCubit>(context);
+
+  @override
+  void initState() {
+    cubit.joinSupportChat();
+    cubit.getChatList();
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+    UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+    final colorScheme = context.colorScheme;
+    return Scaffold(
+      appBar: CustomAppBar(
+        titleWidget: Text(cubit.state.args?.subject?.capitalize ?? ''),
+        action: [
+          BlocSelector<TicketConversationCubit, TicketConversationState, ({int? status, List<TicketListModel> list})>(
+            builder: (context, state) {
+              return state.list.isEmpty || state.status == null
+                  ? const SizedBox.shrink()
+                  : TicketStatus(
+                    status: SupportTicketType.values.firstWhere((element) => element.value == state.status).name,
+                    supportTicketType: SupportTicketType.values.firstWhere((element) => element.value == state.status),
+                  );
+            },
+            selector: (state) => (status: state.status, list: state.list),
+          ),
+          const Gap(Spacing.small),
+
+          BlocSelector<
+            TicketConversationCubit,
+            TicketConversationState,
+            ({int? status, int? userType, String ticketId})
+          >(
+            selector:
+                (state) => (status: state.status, userType: state.args?.userType, ticketId: state.args?.ticketId ?? ''),
+            builder: (context, state) {
+              if (userType == UserType.company &&
+                  state.status != SupportTicketType.closed.value &&
+                  state.userType == UserType.guard.value &&
+                  state.status != null) {
+                return PopupMenuButton(
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.more_vert),
+                  offset: const Offset(1, 30),
+                  padding: EdgeInsets.zero,
+                  itemBuilder: (context) {
+                    return <PopupMenuItem<String>>[
+                      PopupMenuItem<String>(
+                        padding: const EdgeInsets.symmetric(horizontal: Spacing.small, vertical: Spacing.none),
+                        value: 'close',
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: Spacing.small,
+                          children: [
+                            SvgImageFromAsset(SvgIcons.closeCircle, color: colorScheme.error),
+                            const Text('Close'),
+                          ],
+                        ),
+                      ),
+                    ];
+                  },
+                  onSelected: (value) {
+                    if (value == 'close') {
+                      cubit.closeTicket(state.ticketId, context);
+                    }
+                  },
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+          const Gap(Spacing.normal),
+        ],
+      ),
+      body: BlocBuilder<TicketConversationCubit, TicketConversationState>(
+        builder: (context, state) {
+          final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+          UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+          return PaginationListener(
+            onScrollToEnd: cubit.scrollToEnd,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (state.isLoading && state.list.isEmpty) const Center(child: LoadingIndicator()),
+                if (state.list.isNotEmpty)
+                  Expanded(
+                    child: ListView.separated(
+                      controller: cubit.scrollController,
+                      physics:
+                          state.list.isNotEmpty ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
+                      itemCount: state.list.length,
+                      reverse: true,
+                      padding: PaddingValue.medium,
+                      separatorBuilder: (context, index) => const Gap(4),
+                      itemBuilder: (context, index) {
+                        final conversation = state.list[index];
+                        return MessageView(
+                          videoBaseUrl: cubit.environment.imageBaseUrl,
+                          messageList: state.list,
+                          index: index,
+                          supportMessage: conversation,
+                          isUser: (conversation.userData?.userType == userType?.value),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+      bottomNavigationBar: BlocBuilder<TicketConversationCubit, TicketConversationState>(
+        builder: (context, state) {
+          if (state.isLoading && state.list.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+          UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+          return (state.status == SupportTicketType.closed.value && userType == UserType.company)
+              ? Container(height: context.bottomPadding)
+              : (state.status == SupportTicketType.closed.value && userType == UserType.guard)
+              ? SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.medium),
+                  child: ElevatedButton(
+                    onPressed: () => cubit.openAgain(),
+                    style: ElevatedButtonPrimaryStyle(context),
+                    child: Text(AppLocalizations.of(context).openAgain),
+                  ),
+                ),
+              )
+              : SafeArea(
+                minimum: EdgeInsets.only(
+                  left: Spacing.medium,
+                  right: Spacing.medium,
+                  top: Spacing.small,
+                  bottom:
+                      MediaQuery.of(context).viewInsets == EdgeInsets.zero
+                          ? 0
+                          : context.mediaQuery.viewInsets.bottom + 10,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (state.filePathList.isNotEmpty) ...[
+                        SizedBox(
+                          height: 80,
+                          child: ListView.separated(
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            itemCount: state.filePathList.length,
+                            scrollDirection: Axis.horizontal,
+                            separatorBuilder: (context, index) {
+                              return const Gap(Spacing.medium);
+                            },
+                            itemBuilder: (context, index) {
+                              dynamic fileLocalPath;
+                              fileLocalPath = state.filePathList[index].path ?? '';
+
+                              return PickedDocumentView(filePath: fileLocalPath, index: index);
+                            },
+                          ),
+                        ),
+                        const Gap(Spacing.small),
+                      ],
+                      MessageTextField(messageController: cubit.messageController),
+                    ],
+                  ),
+                ),
+              );
+        },
+      ),
+    );
+  }
+}

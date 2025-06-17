@@ -81,7 +81,7 @@ class VisitorItemView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
-                        radius: 30,
+                        radius: 20,
                         backgroundColor: colorScheme.primary,
                         child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
                       ),
@@ -105,41 +105,39 @@ class VisitorItemView extends StatelessWidget {
                                 subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
                               ),
                             VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
-                            VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
+                            VisitorRow(title: 'Purpose: ', subTitle: purpose),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               mainAxisSize: MainAxisSize.max,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
+                                Flexible(
                                   child: Text(
-                                    'Notes:',
+                                    'Notes: ',
                                     style: context.textTheme.bodyMedium?.copyWith(
                                       color: context.colorScheme.outline.applyOpacity(0.5),
                                     ),
                                   ),
                                 ),
+                                const Gap(Spacing.small),
                                 Expanded(
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: ReadMoreText(
-                                      isExpandable: true,
-                                      data.notes ?? '',
-                                      trimMode: TrimMode.Line,
-                                      trimLines: 2,
-                                      trimCollapsedText: AppLocalizations.of(context).readMore,
-                                      trimExpandedText: AppLocalizations.of(context).readLess,
-                                      style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                                      lessStyle: context.textTheme.bodyMedium?.copyWith(
-                                        color: context.colorScheme.primary,
-                                      ),
-                                      moreStyle: context.textTheme.bodyMedium?.copyWith(
-                                        color: context.colorScheme.primary,
-                                      ),
+                                  flex: 2,
+                                  child: ReadMoreText(
+                                    isExpandable: true,
+                                    data.notes ?? '',
+                                    trimMode: TrimMode.Line,
+                                    trimLines: 2,
+                                    trimCollapsedText: AppLocalizations.of(context).readMore,
+                                    trimExpandedText: AppLocalizations.of(context).readLess,
+                                    style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                    lessStyle: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.primary,
+                                    ),
+                                    moreStyle: context.textTheme.bodyMedium?.copyWith(
+                                      color: context.colorScheme.primary,
                                     ),
                                   ),
                                 ),
-                                const Gap(Spacing.xSmall),
                               ],
                             ),
                             // VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
@@ -265,50 +263,25 @@ class VisitorSiteList extends StatelessWidget {
 
 class VisitorRow extends StatelessWidget {
   final String title;
-  final String? subTitle;
-  final String? readMoreSubTitle;
-
-  // final bool isReadMore;
+  final String subTitle;
   final int? flex;
 
-  const VisitorRow({
-    super.key,
-    required this.title,
-    this.subTitle,
-    // this.isReadMore = false,
-    this.flex,
-    this.readMoreSubTitle,
-  });
+  const VisitorRow({super.key, required this.title, required this.subTitle, this.flex});
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.max,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
+        Flexible(
           child: Text(
             title,
             style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
           ),
         ),
-        // if (isReadMore) ...[
-        //   Expanded(
-        //     flex: flex ?? 0,
-        //     child: ReadMoreText(
-        //       readMoreSubTitle ?? '',
-        //       trimMode: TrimMode.Line,
-        //       trimLines: 2,
-        //       trimCollapsedText: AppLocalizations.of(context).readMore,
-        //       trimExpandedText: AppLocalizations.of(context).readLess,
-        //       style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        //       lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
-        //       moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
-        //     ),
-        //   ),
-        // ] else ...[
-        Expanded(flex: flex ?? 0, child: Text(subTitle ?? '')),
-        // ],
+        const Gap(Spacing.small),
+        Expanded(flex: 2, child: Text(subTitle)),
       ],
     );
   }
@@ -322,7 +295,7 @@ Future<void> onDeleteSite(BuildContext context, {required VoidCallback onTap}) a
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteMarkOrNote,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

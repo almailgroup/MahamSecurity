@@ -22,6 +22,7 @@ base class GuardListBloc extends PaginationListBloc<GuardResponseData> {
         return guardRepository.deleteGuard(guardId: event.id).then((value) => RefreshIndicatorMode.refresh);
       }, loadingHandler: loadingHandler.handleLoading);
       deleteData(emit, event.id);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

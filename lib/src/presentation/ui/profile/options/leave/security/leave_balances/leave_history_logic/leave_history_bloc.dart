@@ -26,6 +26,7 @@ base class LeaveHistoryBloc extends PaginationListBloc<LeaveResponseData> {
         loadingHandler: loadingHandler.handleLoading,
       );
       updateLeaveStatus(emit, event.id, LeaveRequestStatus.cancelled);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

@@ -48,15 +48,15 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
     final list = context.select<CreateSiteListBloc, List<SiteData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<CreateSiteListBloc>().state;
-    final l10n = context.localizations;
+    final localizations = context.localizations;
 
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.siteList),
+      appBar: CustomAppBar(title: localizations.siteList),
       body:
           (list.isEmpty || state.loading)
               ? SafeArea(
                 child: EmptyStateView<CreateSiteListBloc>(
-                  onRetry: () => context.read<CreateSiteListBloc>().fetchListData(1),
+                  onRetry: () => context.read<CreateSiteListBloc>().add(const FetchPaginationList()),
                   loadingWidget: ListView.separated(
                     padding: PaddingValue.large,
                     itemCount: 20,
@@ -71,8 +71,8 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                     minimum: const EdgeInsets.all(Spacing.xLarge),
                     child: EmptyDataView(
                       icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                      title: l10n.noSiteYet,
-                      description: l10n.addSiteUsingTheBottomRightButton,
+                      title: localizations.noSiteYet,
+                      description: localizations.addSiteUsingTheBottomRightButton,
                     ),
                   ),
                 ),
@@ -145,7 +145,12 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<CreateSiteListBloc>().add(DeleteSiteList(list[index].id));
+                                          context.read<CreateSiteListBloc>().add(DeleteSiteList(list[index].id,() {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: localizations.siteDeletedSuccessfully,
+                                            );
+                                          },));
                                         },
                                       );
                                     },

@@ -46,7 +46,7 @@ GuardShiftData _$GuardShiftDataFromJson(Map<String, dynamic> json) =>
       v: (json['v'] as num?)?.toInt(),
       site: json['site'] == null
           ? null
-          : GuardData.fromJson(json['site'] as Map<String, dynamic>),
+          : Sites.fromJson(json['site'] as Map<String, dynamic>),
       guard: json['guard'] == null
           ? null
           : GuardData.fromJson(json['guard'] as Map<String, dynamic>),
@@ -102,4 +102,40 @@ Map<String, dynamic> _$InstructionsDataToJson(InstructionsData instance) =>
       'id': instance.id,
       'title': instance.title,
       'description': instance.description,
+    };
+
+Sites _$SitesFromJson(Map<String, dynamic> json) => Sites(
+      id: json['_id'] as String?,
+      name: json['name'] as String?,
+      email: json['email'] as String?,
+      mobile: json['mobile'] as String?,
+      location: json['location'] == null
+          ? null
+          : Locations.fromJson(json['location'] as Map<String, dynamic>),
+      profileImage: json['profileImage'] as String?,
+      address: json['address'] == null
+          ? null
+          : AddressModel.fromJson(json['address'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$SitesToJson(Sites instance) => <String, dynamic>{
+      '_id': instance.id,
+      'name': instance.name,
+      'email': instance.email,
+      'mobile': instance.mobile,
+      'profileImage': instance.profileImage,
+      'location': instance.location,
+      'address': instance.address,
+    };
+
+Locations _$LocationsFromJson(Map<String, dynamic> json) => Locations(
+      type: json['type'] as String?,
+      coordinates: (json['coordinates'] as List<dynamic>?)
+          ?.map((e) => (e as num).toDouble())
+          .toList(),
+    );
+
+Map<String, dynamic> _$LocationsToJson(Locations instance) => <String, dynamic>{
+      'type': instance.type,
+      'coordinates': instance.coordinates,
     };

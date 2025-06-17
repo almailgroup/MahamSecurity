@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 @immutable
-sealed class BaseException implements Exception {
+class BaseException implements Exception {
   const BaseException();
 
   @override

@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -18,7 +17,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
   final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
 
-  Future<void> onPickImageRequested(ImageSource source, String profileImage) async {
+  Future<void> onPickImageRequested(ImageSource source, String profileImage, VoidCallback callback) async {
     Log.debug('this is called');
     try {
       emit(state.copyWith(isLoading: true));
@@ -48,7 +47,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
             onRemovePreviousProfilePicture(profileImage);
           }
           emit(state.copyWith(selectedImage: croppedFile.path));
-          uploadProfilePicture(croppedFile.path);
+          await uploadProfilePicture(croppedFile.path, callback);
         }
         emit(state.copyWith(isLoading: false));
       } else {
@@ -90,35 +89,28 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
     }
   }
 
-  Future<void> uploadProfilePicture(String path) async {
-    emit(state.copyWith(status: const ProgressStatus.processing()));
+  Future<void> uploadProfilePicture(String path, VoidCallback callback) async {
     try {
       final result = await processRequest(
         () => _userRepository.uploadFiles(type: 'profile', upload: XFile(path)),
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
-        emit(state.copyWith(status: const ProgressStatus.success(true)));
-        updateProfile(result.first.path);
+        await updateProfile(result.first.path);
+        callback.call();
       }
     } catch (error, stackTrace) {
-      emit(state.copyWith(status: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }
 
   Future<void> onRemovePreviousProfilePicture(String filePath) async {
-    if (state.isNotValid) return;
-
     try {
-      emit(state.copyWith(status: const ProgressStatus.processing()));
       await processRequest(
         () => _userRepository.deletePreviousProfilePicture(filePath: filePath),
         loadingHandler: _loadingHandler.handleLoading,
       );
-      emit(state.copyWith(status: const ProgressStatus.success(true)));
     } catch (error, stackTrace) {
-      emit(state.copyWith(status: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }

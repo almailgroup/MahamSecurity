@@ -3,12 +3,14 @@ import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/logic/visitor_entry_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/logic/visitor_entry_state.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 import 'package:security_saas/src/utils/input_formatters.dart';
 
@@ -198,15 +200,32 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
                   selector: (state) => state.purpose,
                   builder: (context, purposeInput) {
-                    return CustomDropDown(
-                      items: VisitOfPurpose.values.map((e) => e.value ?? '').toList(),
-                      focus: _purposeFocusNode,
-                      value: purposeInput.value,
-                      onChanged: (value) {
-                        context.read<VisitorEntryCubit>().onPurposeChanged(value ?? '');
-                        _vehicleNumberFocusNode.requestFocus();
-                      },
+                    return CommonTextField(
+                      controller: _purposeController,
+                      focusNode: _purposeFocusNode,
+                      readOnly: true,
                       hintText: localizations.pleaseSelectPurpose,
+                      onTap: () {
+                        context
+                            .push(
+                              '${context.currentPath}/common-list',
+                              extra: CommonListArgs(
+                                data: VisitOfPurpose.values.map((e) => e.value ?? '').toList(),
+                                title: localizations.stateList,
+                                selectedItem: purposeInput.value,
+                              ),
+                            )
+                            .then((value) {
+                              if (value != null) {
+                                if (context.mounted) {
+                                  context.read<VisitorEntryCubit>().onPurposeChanged(value.toString());
+                                  _purposeController.text = value.toString();
+                                }
+                                _vehicleNumberFocusNode.requestFocus();
+                              }
+                            });
+                      },
+                      textInputAction: TextInputAction.next,
                     );
                   },
                 ),
@@ -245,6 +264,7 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                       textInputAction: TextInputAction.done,
                       onChanged: (value) => context.read<VisitorEntryCubit>().onNotesChanged(value),
                       errorText: notes.getErrorMessage(context),
+                      maxLength: 225,
                     );
                   },
                 ),

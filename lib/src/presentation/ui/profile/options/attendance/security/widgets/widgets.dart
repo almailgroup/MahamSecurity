@@ -114,11 +114,11 @@ String formatMinutesToHourMinute(int totalMinutes) {
 
 enum AutoAttendanceStatus {
   present('Present', 1, Color(0x00fafcfa)),
-  absent('Absent', 2, Color(0x0fffffff)),
-  leave('Leave', 3, Color(0xfff3e6fc)),
-  holiday('Holiday', 4, Color(0xFFdefcea)),
-  cmpNotAvailable('CmpNotAvailable', 5, Color(0x0fffffff)),
-  schedule('Schedule', 6, Color(0x0fffffff));
+  absent('Absent', 2, Color(0xFFF1023B)),
+  leave('Leave', 3, Color(0xFF9486BE)),
+  holiday('Holiday', 4, Color(0xFF9DB339)),
+  cmpNotAvailable('W-OFF', 5, Color(0xFFc0b8a0)),
+  schedule('Schedule', 6, Color(0x00fafcfa));
 
   final String? value;
   final int? type;
@@ -235,7 +235,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                             children: [
                               Expanded(child: Text(l10n.date)),
                               const Flexible(child: Text('\t')),
-                              Expanded(child: Text(l10n.arrival)),
+                              Expanded(child: Text(l10n.grossHours.toUpperCase())),
                               Flexible(child: Text(l10n.log)),
                             ],
                           ),
@@ -249,7 +249,7 @@ class SecurityAttendanceContainView extends StatelessWidget {
                             (element) => element.type == attendanceModel.autoAttendanceStatus,
                           );
                           return Container(
-                            color: attendanceStatus?.color,
+                            color: attendanceStatus?.color?.applyOpacity(0.3),
                             child: Padding(
                               padding: const EdgeInsets.only(left: Spacing.medium, right: Spacing.xSmall),
                               child: Row(

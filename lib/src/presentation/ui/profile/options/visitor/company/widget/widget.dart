@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/widgets/visitor_entry_form.dart';
@@ -19,6 +19,7 @@ class CompanyVisitorItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
+    final localizations = context.localizations;
     final purpose = VisitOfPurpose.values.firstWhereOrNull((element) => element.type == data.purpose)?.value ?? '';
     return Center(
       child: ConstrainedBox(
@@ -43,7 +44,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
-                        radius: 30,
+                        radius: 20,
                         backgroundColor: colorScheme.primary,
                         child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
                       ),
@@ -54,33 +55,39 @@ class CompanyVisitorItemView extends StatelessWidget {
                           children: [
                             Text(data.name ?? '', style: context.textTheme.titleMedium),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                            VisitorRow(title: 'Mobile: ', subTitle: data.mobile ?? ''),
-                            VisitorRow(title: 'Check-in: ', subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? ''),
+                            VisitorRow(title: localizations.mobile, subTitle: data.mobile ?? ''),
+                            VisitorRow(
+                              title: localizations.checkin,
+                              subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? '',
+                            ),
                             if (data.checkOut != null)
                               VisitorRow(
-                                title: 'Check-out: ',
+                                title: localizations.checkout,
                                 subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
                               ),
-                            VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
-                            VisitorRow(title: 'Purpose of visit: ', subTitle: purpose),
+                            VisitorRow(title: localizations.vehicleNo, subTitle: data.vehicleNo ?? ''),
+                            VisitorRow(title: localizations.purpose, subTitle: purpose),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(
+                                Flexible(
                                   child: Text(
-                                    'Notes:',
+                                    localizations.notes,
                                     style: context.textTheme.bodyMedium?.copyWith(
                                       color: context.colorScheme.outline.applyOpacity(0.5),
                                     ),
                                   ),
                                 ),
+                                const Gap(Spacing.small),
                                 Expanded(
+                                  flex: 2,
                                   child: ReadMoreText(
                                     data.notes ?? '',
                                     trimMode: TrimMode.Line,
                                     trimLines: 2,
-                                    trimCollapsedText: AppLocalizations.of(context).readMore,
-                                    trimExpandedText: AppLocalizations.of(context).readLess,
+                                    trimCollapsedText: localizations.readMore,
+                                    trimExpandedText: localizations.readLess,
                                     style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                     lessStyle: context.textTheme.bodyMedium?.copyWith(
                                       color: context.colorScheme.primary,
@@ -90,10 +97,8 @@ class CompanyVisitorItemView extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                const Gap(Spacing.xSmall),
                               ],
                             ),
-                            // VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
                           ],
                         ),
                       ),
@@ -103,32 +108,62 @@ class CompanyVisitorItemView extends StatelessWidget {
 
                 /// Guard
                 CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
-                ExpansionTile(
-                  minTileHeight: 25,
-                  title: const Text('Guard'),
-                  tilePadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                  childrenPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                  children: [
-                    VisitorRow(title: 'Name: ', subTitle: data.guard?.name ?? ''),
-                    VisitorRow(title: 'Email: ', subTitle: data.guard?.email ?? ''),
-                    VisitorRow(title: 'Mobile: ', subTitle: data.guard?.mobile ?? ''),
-                    const Gap(Spacing.small),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(localizations.guardDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                      iconTextRow(
+                        icon: Icons.person,
+                        text: data.guard?.name ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.phone,
+                        text: data.guard?.mobile ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.email,
+                        text: data.guard?.email ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
-
-                /// Site
                 CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
-                ExpansionTile(
-                  minTileHeight: 25,
-                  title: const Text('Site'),
-                  tilePadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                  childrenPadding: const EdgeInsets.symmetric(horizontal: Spacing.large),
-                  children: [
-                    VisitorRow(title: 'Name: ', subTitle: data.site?.name ?? ''),
-                    VisitorRow(title: 'Email: ', subTitle: data.site?.email ?? ''),
-                    VisitorRow(title: 'Mobile: ', subTitle: data.site?.mobile ?? ''),
-                    const Gap(Spacing.small),
-                  ],
+
+                ///Site
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(localizations.siteDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                      iconTextRow(
+                        icon: Icons.place,
+                        text: data.site?.name ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.phone,
+                        text: data.site?.mobile ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.email,
+                        text: data.site?.email ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
 
                 /// Delete Button
@@ -140,7 +175,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.red)),
                         onPressed: onTapDelete,
                         child: Text(
-                          AppLocalizations.of(context).delete,
+                          localizations.delete,
                           style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                         ),
                       ),
@@ -161,71 +196,158 @@ class CompanyVisitorItemShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData(:colorScheme) = context.theme;
+
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const CommonCard(
+        child: CommonCard(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Gap(Spacing.xSmall),
+
+              /// Visitor Section Shimmer
               Padding(
-                padding: EdgeInsets.all(Spacing.normal),
+                padding: const EdgeInsetsDirectional.only(
+                  start: Spacing.normal,
+                  end: Spacing.normal,
+                  top: Spacing.normal,
+                  bottom: Spacing.medium,
+                ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconShimmer(),
-                    Gap(Spacing.normal),
+                    const IconShimmer(size: 40), // CircleAvatar shimmer
+                    const SizedBox(width: Spacing.normal),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(children: [Expanded(child: TextShimmer(width: 120))]),
-                          CommonDivider(paddingSize: Spacing.xSmall),
-                          TextShimmer(width: 140),
-                          TextShimmer(width: 180),
-                          TextShimmer(width: 160),
-                          TextShimmer(width: 100),
-                          TextShimmer(width: 170),
-                          TextShimmer(width: 80),
+                          const TextShimmer(width: 140), // Visitor name
+                          CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
+                          const _VisitorRowShimmer(), // Mobile
+                          const _VisitorRowShimmer(), // Check-in
+                          const _VisitorRowShimmer(), // Check-out
+                          const _VisitorRowShimmer(), // Vehicle no
+                          const _VisitorRowShimmer(), // Purpose
+                          // Notes section
+                          const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(child: TextShimmer(width: 60)), // "Notes" label
+                              Gap(Spacing.small),
+                              Expanded(
+                                flex: 2,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    TextShimmer(width: double.infinity), // Notes line 1
+                                    Gap(Spacing.xSmall),
+                                    TextShimmer(width: 120), // Notes line 2
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
-                padding: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+              /// Guard Section Shimmer
+              CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(child: TextShimmer(width: 100)),
-                    SizedBox(height: 40),
-                    Center(child: TextShimmer(width: 20)),
+                    TextShimmer(width: 90), // "Guard Details"
+                    Gap(Spacing.small),
+                    _IconTextRowShimmer(), // Guard name
+                    _IconTextRowShimmer(), // Guard mobile
+                    _IconTextRowShimmer(), // Guard email
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
-                padding: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+              /// Site Section Shimmer
+              CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(child: TextShimmer(width: 100)),
-                    SizedBox(height: 40),
-                    Center(child: TextShimmer(width: 20)),
+                    TextShimmer(width: 80), // "Site Details"
+                    Gap(Spacing.small),
+                    _IconTextRowShimmer(), // Site name
+                    _IconTextRowShimmer(), // Site mobile
+                    _IconTextRowShimmer(), // Site email
                   ],
                 ),
               ),
-              CommonDivider(paddingSize: Spacing.none),
-              Row(
+
+              /// Delete Button Shimmer
+              CommonDivider(paddingSize: Spacing.none, color: colorScheme.outline.applyOpacity(0.1)),
+              const Row(
                 children: [
-                  SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: Spacing.small),
+                      child: Center(child: TextShimmer(width: 60)), // "Delete" button
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Helper widget for visitor row shimmer (label + value)
+class _VisitorRowShimmer extends StatelessWidget {
+  const _VisitorRowShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: Spacing.xSmall),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(child: TextShimmer(width: 70)), // Label
+          Gap(Spacing.small),
+          Expanded(
+            flex: 2,
+            child: TextShimmer(width: 120), // Value
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Helper widget for icon + text row shimmer
+class _IconTextRowShimmer extends StatelessWidget {
+  const _IconTextRowShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: Spacing.xSmall),
+      child: Row(
+        children: [
+          IconShimmer(size: 20), // Icon shimmer
+          Gap(Spacing.small),
+          TextShimmer(width: 150), // Text shimmer
+        ],
       ),
     );
   }

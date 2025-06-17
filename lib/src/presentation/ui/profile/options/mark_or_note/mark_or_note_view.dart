@@ -79,7 +79,7 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<MarkOrNoteBloc>().fetchListData(1),
+                  onRetry: () => context.read<MarkOrNoteBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                     title: localizations.noMarkOrNoteListFound,
@@ -128,7 +128,12 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                                             context,
                                             onTap: () {
                                               context.pop();
-                                              context.read<MarkOrNoteBloc>().add(DeleteNoteData(list[index].id));
+                                              context.read<MarkOrNoteBloc>().add(DeleteNoteData(list[index].id,() {
+                                                showSuccessMessage(
+                                                  context: context,
+                                                  content: localizations.noteDeletedSuccessfully,
+                                                );
+                                              },));
                                             },
                                           ),
                                       data: list[index],

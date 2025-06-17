@@ -26,6 +26,7 @@ base class ScheduleListBloc extends PaginationListBloc<ScheduleResponseData> {
         loadingHandler: loadingHandler.handleLoading,
       );
       deleteData(emit, event.id);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

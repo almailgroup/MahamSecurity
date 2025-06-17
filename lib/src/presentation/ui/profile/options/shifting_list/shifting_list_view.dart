@@ -13,7 +13,6 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/shifting_list/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-
 import 'create_shifting/create_shifting_screen.dart';
 import 'logic/shifting_list_bloc.dart';
 import 'logic/shifting_list_event.dart';
@@ -44,32 +43,36 @@ class _ShiftingListView extends StatefulWidget {
   final bool fromHomeView;
 
   @override
-  State<_ShiftingListView> createState() => __ShiftingListViewState();
+  State<_ShiftingListView> createState() => _ShiftingListViewState();
 }
 
-class __ShiftingListViewState extends State<_ShiftingListView> {
+class _ShiftingListViewState extends State<_ShiftingListView> {
   @override
   Widget build(BuildContext context) {
     final list = context.select<ShiftingListBloc, List<ShiftingModel>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<ShiftingListBloc>().state;
-    final l10n = context.localizations;
+    final localizations = context.localizations;
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.shiftingList, showLeading: !widget.fromHomeView),
+      appBar: CustomAppBar(title: localizations.shiftingList, showLeading: !widget.fromHomeView),
       body:
           (list.isEmpty || state.loading)
-              ? EmptyStateView<ShiftingListBloc>(
-                loadingWidget: ListView.builder(
-                  itemCount: 10,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (_, __) => const ShiftingItemShimmer(),
-                ),
-                onRetry: () => context.read<ShiftingListBloc>().fetchListData(1),
-                placeholder: EmptyDataView(
-                  icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                  title: l10n.noShiftingListFound,
-                  description: l10n.addShiftingUsingTheBottomRightButton,
+              ? SafeArea(
+                child: EmptyStateView<ShiftingListBloc>(
+                  loadingWidget: ListView.separated(
+                    separatorBuilder: (context, index) => const Gap(Spacing.large),
+                    padding: PaddingValue.large,
+                    itemCount: 10,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    itemBuilder: (_, __) => const ShiftingItemShimmer(),
+                  ),
+                  onRetry: () => context.read<ShiftingListBloc>().add(const FetchPaginationList()),
+                  placeholder: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: localizations.noShiftingListFound,
+                    description: localizations.addShiftingUsingTheBottomRightButton,
+                  ),
                 ),
               )
               : SafeArea(
@@ -117,7 +120,14 @@ class __ShiftingListViewState extends State<_ShiftingListView> {
                                           context,
                                           onTap: () {
                                             context.pop();
-                                            context.read<ShiftingListBloc>().add(DeleteShifting(shiftingModel.id));
+                                            context.read<ShiftingListBloc>().add(
+                                              DeleteShifting(shiftingModel.id, () {
+                                                showSuccessMessage(
+                                                  context: context,
+                                                  content: localizations.shiftDeletedSuccessfully,
+                                                );
+                                              }),
+                                            );
                                           },
                                         ),
                                     onTapActiveInactive: () {

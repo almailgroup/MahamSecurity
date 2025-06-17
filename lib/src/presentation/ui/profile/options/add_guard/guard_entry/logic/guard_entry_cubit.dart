@@ -136,7 +136,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         fullName: UserNameInput.pure(fullName),
         emailAddress: EmailAddressInput.pure(emailAddress),
         mobile: MobileInput.pure(mobile, phoneDetail),
-        guardType: ExtraInput.pure(guardType.capitalize),
+        guardType: ExtraInput.pure(guardType),
         gender: ExtraInput.pure(gender.capitalize),
         dateOfBirth: ExtraInput.pure(dateOfBirth),
         height: ExtraInput.pure(height),
@@ -231,6 +231,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   }
 
   Future<void> getCountryList() async {
+    _loadingHandler.startLoading();
     try {
       final result = await processRequest(_commonRepository.getCountryList);
       if (result != null) {
@@ -241,6 +242,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         }
       }
     } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
     }
   }
@@ -273,10 +275,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     }
 
     try {
-      final result = await processRequest(
-        () => _commonRepository.getStateList(countryId: countryId),
-        loadingHandler: _loadingHandler.handleLoading,
-      );
+      final result = await processRequest(() => _commonRepository.getStateList(countryId: countryId));
       if (result != null) {
         emit(state.copyWith(stateList: result, selectedCountryId: countryId));
 
@@ -285,6 +284,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         }
       }
     } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
     }
   }
@@ -300,14 +300,13 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
     if (state.selectedStateId == stateId && state.cityList.isNotEmpty) return;
 
     try {
-      final result = await processRequest(
-        () => _commonRepository.getCityList(stateId: stateId),
-        loadingHandler: _loadingHandler.handleLoading,
-      );
+      final result = await processRequest(() => _commonRepository.getCityList(stateId: stateId));
       if (result != null) {
         emit(state.copyWith(cityList: result, selectedStateId: stateId));
+        _loadingHandler.stopLoading();
       }
     } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
     }
   }
@@ -401,11 +400,11 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
           notes: state.notes.value,
           joinDate: state.joinDate.value,
           guardType: guardType.toString(),
-          street: '45 Lakeview Road',
+          street: null,
           city: state.guardCity.value,
           state: state.guardState.value,
           country: state.guardCountry.value,
-          zipcode: '60601',
+          zipcode: null,
           address: state.address.value,
           countryId: countryId,
           stateID: stateId,
@@ -484,11 +483,11 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
             notes: state.notes.value,
             joinDate: state.joinDate.value,
             guardType: guardType.toString(),
-            street: '45 Lakeview Road',
+            street: null,
             city: state.guardCity.value,
             state: state.guardState.value,
             country: state.guardCountry.value,
-            zipcode: '60601',
+            zipcode: null,
             address: state.address.value,
             countryId: countryId,
             stateID: stateId,

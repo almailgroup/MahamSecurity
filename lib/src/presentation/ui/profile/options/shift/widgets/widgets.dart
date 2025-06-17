@@ -5,7 +5,6 @@ import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
-import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/widgets/widgets.dart';
 
 class GuardShiftItemView extends StatelessWidget {
   const GuardShiftItemView({super.key, required this.data, required this.onTapViewInfo});
@@ -50,14 +49,17 @@ class GuardShiftItemView extends StatelessWidget {
                           children: [
                             Text('${data.shift?.shiftName ?? ''} Shift', style: context.textTheme.titleMedium),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                            VisitorRow(
+                            ShiftRow(
                               title: 'Shift: ',
                               subTitle:
                                   '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
                             ),
-                            VisitorRow(title: 'Name: ', subTitle: data.site?.name ?? ''),
-                            VisitorRow(title: 'Email: ', subTitle: data.site?.email ?? ''),
-                            VisitorRow(title: 'Mobile: ', subTitle: data.site?.mobile ?? ''),
+                            ShiftRow(title: 'Name: ', subTitle: data.site?.name ?? ''),
+                            ShiftRow(title: 'Email: ', subTitle: data.site?.email ?? ''),
+                            ShiftRow(title: 'Mobile: ', subTitle: data.site?.mobile ?? ''),
+                            ShiftRow(title: 'FromDate: ', subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? ''),
+                            ShiftRow(title: 'ToDate: ', subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? ''),
+                            ShiftRow(title: 'Address: ', subTitle: data.site?.address?.fullAddress ?? '', flex: 2),
                           ],
                         ),
                       ),
@@ -113,6 +115,13 @@ class GuardShiftItemShimmer extends StatelessWidget {
                           Row(children: [Expanded(child: TextShimmer(width: 120))]),
                           CommonDivider(paddingSize: Spacing.xSmall),
                           TextShimmer(width: 140),
+                          TextShimmer(width: 90),
+                          TextShimmer(width: 120),
+                          TextShimmer(width: 190),
+                          TextShimmer(width: 60),
+                          TextShimmer(width: 100),
+                          TextShimmer(width: 180),
+                          TextShimmer(width: 90),
                         ],
                       ),
                     ),
@@ -124,29 +133,38 @@ class GuardShiftItemShimmer extends StatelessWidget {
                 padding: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Center(child: TextShimmer(width: 100)),
-                    SizedBox(height: 40),
-                    Center(child: TextShimmer(width: 20)),
-                  ],
-                ),
-              ),
-              CommonDivider(paddingSize: Spacing.none),
-              Padding(
-                padding: EdgeInsetsDirectional.symmetric(horizontal: Spacing.large),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Center(child: TextShimmer(width: 100)),
-                    SizedBox(height: 40),
-                    Center(child: TextShimmer(width: 20)),
-                  ],
+                  children: [SizedBox(height: 40), Center(child: TextShimmer(width: 100)), SizedBox(height: 40)],
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class ShiftRow extends StatelessWidget {
+  final String title;
+  final String subTitle;
+  final int? flex;
+
+  const ShiftRow({super.key, required this.title, required this.subTitle, this.flex});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
+          ),
+        ),
+        Expanded(flex: 2, child: Text(subTitle)),
+      ],
     );
   }
 }

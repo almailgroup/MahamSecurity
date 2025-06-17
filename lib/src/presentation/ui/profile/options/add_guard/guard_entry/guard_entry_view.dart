@@ -118,11 +118,7 @@ class _GuardEntryViewState extends State<_GuardEntryView> {
                   Center(
                     child: ConstrainedBox(
                       constraints: LayoutConstraints.forms,
-                      child: BlocBuilder<GuardEntryCubit, GuardEntryState>(
-                        builder: (context, state) {
-                          return Form(child: GuardEntryForm(args: state.args ?? GuardResponseData()));
-                        },
-                      ),
+                      child: Form(child: GuardEntryForm(args: state.args ?? GuardResponseData())),
                     ),
                   ),
                 ],

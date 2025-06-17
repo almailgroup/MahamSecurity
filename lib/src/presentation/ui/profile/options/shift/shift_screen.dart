@@ -71,10 +71,10 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<ShiftBloc>().fetchListData(1),
+                  onRetry: () => context.read<ShiftBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                    title: 'No shift found',
+                    title: l10n.noShiftListFound,
                   ),
                 ),
               )

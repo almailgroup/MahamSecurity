@@ -71,6 +71,9 @@ class SecuritySaasAppState extends State<SecuritySaasApp> {
           GlobalWidgetsLocalizations.delegate,
           FlutterQuillLocalizations.delegate,
         ],
+        builder: (context, child) {
+          return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling), child: child!);
+        },
       ),
     );
   }

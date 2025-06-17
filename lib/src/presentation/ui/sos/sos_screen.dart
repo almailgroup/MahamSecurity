@@ -73,7 +73,7 @@ class _SosScreenState extends State<_SosScreen> {
   void _onStatusChanged(BuildContext context, SosState state) {
     _timer?.cancel();
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: 'SOS alert sent successfully.');
+      showSuccessMessage(context: context, content: AppLocalizations.of(context).sosAlertDesc);
     } else if (state.status case ProgressStatusProcessing()) {
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (timer.tick == 3) {
@@ -91,13 +91,12 @@ class _SosScreenState extends State<_SosScreen> {
       listenWhen: (previous, current) => previous.status != current.status,
       listener: _onStatusChanged,
       child: Scaffold(
-        appBar: const CustomAppBar(
-          title: 'Emergency',
+        appBar: CustomAppBar(
+          title: l10n.emergency,
           action: [
             FloatingTooltip(
-              message:
-                  'Press SOS Button or Shake Device 3 times in case of an EMERGENCY. On pressing button an sos message along with the link of your CURRENT LOCATION on google map will be sent as a SMS and notification.',
-              child: Padding(padding: EdgeInsets.only(right: Spacing.large), child: SvgIcon(SvgIcons.icnInfo)),
+              message: l10n.sosInfoDesc,
+              child: const Padding(padding: EdgeInsets.only(right: Spacing.large), child: SvgIcon(SvgIcons.icnInfo)),
             ),
           ],
         ),
@@ -132,7 +131,7 @@ class _SosScreenState extends State<_SosScreen> {
                         if (_emergencyController.text.isNotEmpty) {
                           context.read<SosBloc>().add(StartSos());
                         } else {
-                          showErrorMessage(context: context, content: 'Please enter emergency note');
+                          showErrorMessage(context: context, content: l10n.pleaseEnterEmergencyNote);
                         }
                       },
                       child: Container(
@@ -141,7 +140,7 @@ class _SosScreenState extends State<_SosScreen> {
                         height: 200,
                         width: 200,
                         child: Text(
-                          'SOS',
+                          l10n.sosLabel,
                           style: context.textTheme.displayLarge?.copyWith(
                             fontSize: 56,
                             color: context.colorScheme.onPrimary,
@@ -156,9 +155,9 @@ class _SosScreenState extends State<_SosScreen> {
                     selector: (state) => state.message,
                     builder: (context, message) {
                       return CommonTextField(
-                        inputFieldLabel: 'Emergency Note',
+                        inputFieldLabel: l10n.emergencyNote,
                         controller: _emergencyController,
-                        hintText: 'Please enter emergency note',
+                        hintText: l10n.pleaseEnterEmergencyNote,
                         onChanged: (value) => context.read<SosBloc>().add(OnMessageChange(value)),
                         errorText: message.getErrorMessage(context),
                         maxLines: 5,

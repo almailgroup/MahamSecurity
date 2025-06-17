@@ -225,6 +225,7 @@ class _MobileNumberFieldState extends State<MobileNumberField> {
     if (mounted && country != null) {
       _controller.country = country;
       setState(() => _country = country);
+      widget.onChanged?.call(_controller.mobileNumber);
     }
   }
 }

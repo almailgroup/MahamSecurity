@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_quill/flutter_quill.dart' as quill;
+import 'package:flutter_quill_delta_from_html/parser/html_to_delta.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -61,22 +65,51 @@ class AddInstructionForm extends StatefulWidget {
 
 class _AddInstructionFormState extends State<AddInstructionForm> {
   late final TextEditingController _titleController;
-  late final TextEditingController _descriptionController;
 
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _descriptionController.dispose();
-    super.dispose();
+  late final FocusNode _descriptionFocusNode;
+  late final StreamSubscription<dynamic> _quillListener;
+
+  quill.QuillController _initQuillControllerFromRaw(String? rawHtml) {
+    try {
+      // Try converting HTML to Delta
+      final delta = HtmlToDelta().convert(rawHtml ?? '', transformTableAsEmbed: false);
+      final document = quill.Document.fromDelta(delta);
+      return quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
+    } catch (_) {
+      // Fallback to plain text if HTML parsing fails
+      final document = quill.Document()..insert(0, rawHtml ?? '');
+      return quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
+    }
   }
 
   @override
   void initState() {
+    super.initState();
+
     final state = context.read<AddInstructionCubit>().state;
     final isAdd = state.args?.moduleType == InstructionActionType.add.value;
+    final cubit = context.read<AddInstructionCubit>();
+
     _titleController = TextEditingController(text: isAdd ? '' : widget.title);
-    _descriptionController = TextEditingController(text: isAdd ? '' : widget.description);
-    super.initState();
+    _descriptionFocusNode = FocusNode();
+
+    final rawDescription = isAdd ? '' : widget.description;
+    final controller = _initQuillControllerFromRaw(rawDescription);
+    cubit.initializeController(controller);
+    _quillListener = controller.changes.listen((event) {
+      final text = controller.document.toPlainText().trim();
+      if (mounted) {
+        cubit.onDescriptionChanged(text);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _quillListener.cancel();
+    _titleController.dispose();
+    _descriptionFocusNode.dispose();
+    super.dispose();
   }
 
   @override
@@ -91,6 +124,8 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
               return CustomDropDown(
                 key: ValueKey(state.sitesList.length),
                 labelText: localizations.site,
+                isReadOnly:
+                    context.read<AddInstructionCubit>().state.args?.moduleType == InstructionActionType.edit.value,
                 items:
                     state.sitesList
                         .where((e) => e.isActive == ActiveStatus.active.value)
@@ -119,19 +154,92 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
             },
           ),
           const Gap(Spacing.medium),
-          BlocSelector<AddInstructionCubit, AddInstructionState, ExtraInput>(
-            selector: (state) => state.description,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _descriptionController,
-                hintText: localizations.pleaseEnterDescription,
-                inputFieldLabel: localizations.description,
-                onChanged: (value) => context.read<AddInstructionCubit>().onDescriptionChanged(value),
-                errorText: description.getErrorMessage(context),
-                maxLength: 500,
-                maxLines: 7,
-              );
-            },
+          InputFieldDecoration(
+            labelText: localizations.instruction,
+            child: BlocSelector<
+              AddInstructionCubit,
+              AddInstructionState,
+              ({ExtraInput description, quill.QuillController quillController})
+            >(
+              selector: (state) => (description: state.description, quillController: state.instructionQuillController),
+              builder: (context, value) {
+                final quillController = value.quillController;
+                return Column(
+                  children: [
+                    Container(
+                      width: context.width,
+                      decoration: BoxDecoration(
+                        color: context.colorScheme.surfaceContainerHighest,
+                        borderRadius: ShapeBorderRadius.medium,
+                      ),
+                      child: quill.QuillSimpleToolbar(
+                        controller: quillController,
+
+                        config: const quill.QuillSimpleToolbarConfig(
+                          toolbarSectionSpacing: Spacing.small,
+                          showUndo: false,
+                          showRedo: false,
+                          showFontSize: false,
+                          showFontFamily: false,
+                          showDividers: false,
+                          showClipboardCopy: false,
+                          showClipboardCut: false,
+                          showClipboardPaste: false,
+                          showLink: true,
+                          showSearchButton: false,
+                          showHeaderStyle: false,
+                          showQuote: false,
+                          showListCheck: false,
+                          showCodeBlock: false,
+                          showAlignmentButtons: false,
+                          showClearFormat: false,
+                          showStrikeThrough: false,
+                          showIndent: false,
+                          showSubscript: false,
+                          showSuperscript: false,
+                          showLeftAlignment: false,
+                          showRightAlignment: false,
+                          showCenterAlignment: false,
+                          showInlineCode: false,
+                          showColorButton: false,
+                          showBackgroundColorButton: false,
+                        ),
+                      ),
+                    ),
+                    const Gap(Spacing.small),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
+                      height: context.height * 0.2,
+                      decoration: BoxDecoration(
+                        color: context.colorScheme.surfaceContainerHighest,
+                        borderRadius: ShapeBorderRadius.medium,
+                      ),
+                      child: quill.QuillEditor.basic(
+                        controller: quillController,
+                        focusNode: _descriptionFocusNode,
+                        config: quill.QuillEditorConfig(
+                          customStyles: quill.DefaultStyles(
+                            link: TextStyle(
+                              color: context.colorScheme.primary,
+                              decoration: TextDecoration.underline,
+                              decorationColor: context.colorScheme.primary,
+                            ),
+                            placeHolder: quill.DefaultTextBlockStyle(
+                              context.textTheme.bodyMedium!.copyWith(color: context.colorScheme.onSurfaceVariant),
+                              quill.HorizontalSpacing.zero,
+                              quill.VerticalSpacing.zero,
+                              quill.VerticalSpacing.zero,
+                              null,
+                            ),
+                          ),
+                          placeholder: localizations.pleaseEnterTheInstructions,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),

@@ -90,11 +90,11 @@ base class AddPayrollCubit extends BaseCubit<AddPayrollState> {
     emit(
       state.copyWith(
         guard: ExtraInput.pure(guard),
-        basicWage: ExtraInput.pure(basicWage),
-        grossWage: ExtraInput.pure(grossWage),
-        netWage: ExtraInput.pure(netWage),
-        hourlyWage: ExtraInput.pure(hourlyWage),
-        overTimeWage: ExtraInput.pure(overTimeWage),
+        basicWage: ExtraInput.pure(basicWage, 1),
+        grossWage: ExtraInput.pure(grossWage, 1),
+        netWage: ExtraInput.pure(netWage, 1),
+        hourlyWage: ExtraInput.pure(hourlyWage, 1),
+        overTimeWage: ExtraInput.pure(overTimeWage, 1),
         bankAccountNumber: ExtraInput.pure(bankAccountNumber),
         bankAccountHolderName: ExtraInput.pure(bankAccountHolderName),
         bankName: ExtraInput.pure(bankName),
@@ -108,23 +108,23 @@ base class AddPayrollCubit extends BaseCubit<AddPayrollState> {
   }
 
   void onBasicWageChanged(String value) {
-    emit(state.copyWith(basicWage: ExtraInput.dirty(value)));
+    emit(state.copyWith(basicWage: ExtraInput.dirty(value, minLength: 1)));
   }
 
   void onGrossWageChanged(String value) {
-    emit(state.copyWith(grossWage: ExtraInput.dirty(value)));
+    emit(state.copyWith(grossWage: ExtraInput.dirty(value, minLength: 1)));
   }
 
   void onNetWageChanged(String value) {
-    emit(state.copyWith(netWage: ExtraInput.dirty(value)));
+    emit(state.copyWith(netWage: ExtraInput.dirty(value, minLength: 1)));
   }
 
   void onHourlyWageChanged(String value) {
-    emit(state.copyWith(hourlyWage: ExtraInput.dirty(value)));
+    emit(state.copyWith(hourlyWage: ExtraInput.dirty(value, minLength: 1)));
   }
 
   void onOverTimeWageChanged(String value) {
-    emit(state.copyWith(overTimeWage: ExtraInput.dirty(value)));
+    emit(state.copyWith(overTimeWage: ExtraInput.dirty(value, minLength: 1)));
   }
 
   void onBankAccountNumberChanged(String value) {

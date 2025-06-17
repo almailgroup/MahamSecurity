@@ -4,7 +4,9 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/data/services/network/response/visitor.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation/main_navigation_state.dart';
 
@@ -28,6 +30,9 @@ class HomeState extends Equatable {
   final List<GuardAttendanceData>? guardAttendanceList;
   final bool isCheckIn;
   final DateTime? lastCheckInTime;
+  final List<GuardShiftData>? guardShiftList;
+  final bool shiftLoading;
+  final DashboardDataModel? dashboardData;
 
   const HomeState({
     required this.destination,
@@ -49,6 +54,9 @@ class HomeState extends Equatable {
     this.attendanceId = '',
     this.guardAttendanceId = '',
     this.guardAttendanceList,
+    this.guardShiftList,
+    this.shiftLoading = true,
+    this.dashboardData,
   });
 
   @override
@@ -72,6 +80,9 @@ class HomeState extends Equatable {
     attendanceId,
     guardAttendanceId,
     guardAttendanceList,
+    guardShiftList,
+    shiftLoading,
+    dashboardData,
   ];
 
   HomeState checkOut() {
@@ -95,6 +106,9 @@ class HomeState extends Equatable {
       attendanceId: attendanceId,
       guardAttendanceId: guardAttendanceId,
       guardAttendanceList: guardAttendanceList,
+      guardShiftList: guardShiftList,
+      shiftLoading: shiftLoading,
+      dashboardData: dashboardData,
     );
   }
 
@@ -118,6 +132,9 @@ class HomeState extends Equatable {
     List<GuardAttendanceData>? guardAttendanceList,
     bool? isCheckIn,
     DateTime? lastCheckInTime,
+    List<GuardShiftData>? guardShiftList,
+    bool? shiftLoading,
+    DashboardDataModel? dashboardData,
   }) {
     return HomeState(
       destination: destination ?? this.destination,
@@ -139,6 +156,9 @@ class HomeState extends Equatable {
       guardAttendanceList: guardAttendanceList ?? this.guardAttendanceList,
       isCheckIn: isCheckIn ?? this.isCheckIn,
       lastCheckInTime: lastCheckInTime ?? this.lastCheckInTime,
+      guardShiftList: guardShiftList ?? this.guardShiftList,
+      shiftLoading: shiftLoading ?? this.shiftLoading,
+      dashboardData: dashboardData ?? this.dashboardData,
     );
   }
 }

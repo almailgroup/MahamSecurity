@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/utils/constants.dart';
 
 part 'guard.g.dart';
 
@@ -63,9 +64,9 @@ class GuardCheckInRequest extends Equatable {
   final String country;
   final String street;
   final String zipcode;
-  final String countryId;
-  final String? stateId;
-  final String? cityId;
+  // final String countryId;
+  // final String? stateId;
+  // final String? cityId;
   final List<double> coordinates;
 
   @override
@@ -79,9 +80,9 @@ class GuardCheckInRequest extends Equatable {
     country,
     street,
     zipcode,
-    countryId,
-    stateId,
-    cityId,
+    // countryId,
+    // stateId,
+    // cityId,
     coordinates,
   ];
 
@@ -97,9 +98,9 @@ class GuardCheckInRequest extends Equatable {
     required this.country,
     required this.street,
     required this.zipcode,
-    required this.countryId,
-    this.stateId,
-    this.cityId,
+    // required this.countryId,
+    // this.stateId,
+    // this.cityId,
     required this.coordinates,
   });
 }
@@ -118,4 +119,21 @@ class GuardAttendanceRequest extends Equatable {
   List<Object?> get props => [fromDate, toDate, attendanceId];
 
   Map<String, dynamic> toJson() => _$GuardAttendanceRequestToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+class GuardShiftRequest extends Equatable {
+  const GuardShiftRequest({required this.page, this.limit = AppConstants.pageSize, this.toDate, this.fromDate});
+
+  factory GuardShiftRequest.fromJson(Map<String, dynamic> json) => _$GuardShiftRequestFromJson(json);
+
+  final int page;
+  final int limit;
+  final String? toDate;
+  final String? fromDate;
+
+  @override
+  List<Object?> get props => [page, limit, toDate, fromDate];
+
+  Map<String, dynamic> toJson() => _$GuardShiftRequestToJson(this);
 }

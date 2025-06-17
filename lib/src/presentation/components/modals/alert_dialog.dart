@@ -49,7 +49,7 @@ class CustomAlertDialog extends StatelessWidget {
                       if (description != null)
                         Align(
                           alignment: descriptionTextAlign ?? Alignment.center,
-                          child: DefaultTextStyle.merge(textAlign: TextAlign.start, child: Text(description!)),
+                          child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: Text(description!)),
                         ),
                       descriptionWidget ?? Container(),
                     ],

@@ -10,6 +10,7 @@ part 'attendance_response.g.dart';
 base class AttendanceResponse extends BaseEntity {
   final DateTime? date;
   final int? status;
+  final int? autoAttendanceStatus;
   final int? type;
   final int? grossMinutes;
   final int? effectiveMinutes;
@@ -23,6 +24,7 @@ base class AttendanceResponse extends BaseEntity {
     required super.id,
     this.date,
     this.status,
+    this.autoAttendanceStatus,
     this.type,
     this.grossMinutes,
     this.effectiveMinutes,
@@ -38,6 +40,7 @@ base class AttendanceResponse extends BaseEntity {
     id,
     date,
     status,
+    autoAttendanceStatus,
     type,
     grossMinutes,
     effectiveMinutes,
@@ -55,6 +58,7 @@ base class AttendanceResponse extends BaseEntity {
   AttendanceResponse copyWith({
     DateTime? date,
     int? status,
+    int? autoAttendanceStatus,
     int? type,
     int? grossMinutes,
     int? effectiveMinutes,
@@ -68,6 +72,7 @@ base class AttendanceResponse extends BaseEntity {
       id: id,
       date: date ?? this.date,
       status: status ?? this.status,
+      autoAttendanceStatus: autoAttendanceStatus ?? this.autoAttendanceStatus,
       type: type ?? this.type,
       grossMinutes: grossMinutes ?? this.grossMinutes,
       effectiveMinutes: effectiveMinutes ?? this.effectiveMinutes,

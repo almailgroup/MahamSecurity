@@ -28,6 +28,7 @@ base class MarkOrNoteBloc extends PaginationListBloc<NoteResponse> {
       );
       if (result ?? false) {
         deleteData(emit, event.id);
+        event.callback();
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

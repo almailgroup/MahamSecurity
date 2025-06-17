@@ -1,4 +1,5 @@
 import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -8,7 +9,10 @@ import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/instruction_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/widgets/widgets.dart';
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
+import 'package:vsc_quill_delta_to_html/vsc_quill_delta_to_html.dart';
+
 import 'add_instruction_state.dart';
+
 
 base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   AddInstructionCubit({
@@ -24,6 +28,7 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
            args: args,
            title: ExtraInput.pure(args?.title),
            description: ExtraInput.pure(args?.description),
+             instructionQuillController: quill.QuillController.basic()
          ),
        );
 
@@ -31,16 +36,20 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   final InstructionRepository _instructionRepository;
   final CompanyRepository _companyRepository;
   final LoadingHandler _loadingHandler;
+  late final quill.QuillController quillController;
 
   Future<void> onAddInstruction() async {
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
+      final deltaJson = state.instructionQuillController.document.toDelta().toJson();
+      final converter = QuillDeltaToHtmlConverter(deltaJson, ConverterOptions.forEmail());
+      final htmlDescription = converter.convert();
       final result = await processRequest(
         () => _instructionRepository.createInstruction(
           request: InstructionRequest(
             site: state.selectSite?.id,
             title: state.title.value.trim(),
-            description: state.description.value.trim(),
+            description: htmlDescription,
           ),
         ),
         loadingHandler: _loadingHandler.handleLoading,
@@ -57,13 +66,16 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   Future<void> onUpdateInstruction() async {
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
+      final deltaJson = state.instructionQuillController.document.toDelta().toJson();
+      final converter = QuillDeltaToHtmlConverter(deltaJson, ConverterOptions.forEmail());
+      final htmlDescription = converter.convert();
       final result = await processRequest(
         () => _instructionRepository.updateInstruction(
           request: InstructionRequest(
             id: state.args?.instructionId ?? '',
             site: state.selectSite?.id,
             title: state.title.value.trim(),
-            description: state.description.value.trim(),
+            description: htmlDescription,
           ),
         ),
         loadingHandler: _loadingHandler.handleLoading,
@@ -77,12 +89,16 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
     }
   }
 
+  void initializeController(quill.QuillController quillController) {
+    emit(state.copyWith(instructionQuillController: quillController));
+  }
+
   void onTitleChanged(String value) {
     emit(state.copyWith(title: ExtraInput.dirty(value)));
   }
 
   void onDescriptionChanged(String value) {
-    emit(state.copyWith(description: ExtraInput.dirty(value)));
+    emit(state.copyWith(description: ExtraInput.dirty(value,minLength: 10)));
   }
 
   void onSiteChanged(SiteData value) {

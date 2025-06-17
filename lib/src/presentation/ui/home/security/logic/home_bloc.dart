@@ -9,10 +9,10 @@ import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/utils/constants.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -26,40 +26,27 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
        _loadingHandler = loadingHandler,
        super(const HomeState(destination: MainNavDestination.home)) {
     hydrate();
-    on<CheckInEvent>(_checkIn);
     on<CurrentLocation>(getLocation);
     on<RunningSchedule>(getRunningSchedule);
     on<GuardCheckIn>(guardCheckIn);
     on<GuardCheckOut>(guardCheckOut);
-    on<GetCountryEvent>(getCountryList);
-    on<GetStateEvent>(getStateList);
-    on<GetCityEvent>(getCityList);
     on<GuardAttendanceEvent>(getGuardAttendance);
+    on<TodayShiftListEvent>(todayShiftListData);
+    on<GetDashboardData>(_onGetDashboardData);
   }
 
   final GuardRepository _guardRepository;
-  final LoadingHandler _loadingHandler;
   final CommonRepository _commonRepository;
+  final LoadingHandler _loadingHandler;
 
-  Future<void> _checkIn(CheckInEvent event, Emitter<HomeState> emit) async {
-    final isNowCheckedIn = !state.isCheckIn;
-
-    if (isNowCheckedIn) {
-      emit(state.copyWith(isCheckIn: true, lastCheckInTime: DateTime.now()));
-    } else {
-      final checkIn = state.lastCheckInTime;
-      final checkOut = DateTime.now();
-
-      if (checkIn != null) {
-        final attendance = Attendance(checkIn: checkIn, checkOut: checkOut);
-        final newEntry = GuardAttendanceData(attendances: [attendance]);
-
-        final updatedList = List<GuardAttendanceData>.from(state.guardAttendanceList ?? [])..add(newEntry);
-
-        emit(state.copyWith(isCheckIn: false, lastCheckInTime: null, guardAttendanceList: updatedList));
-      } else {
-        emit(state.copyWith(isCheckIn: false, lastCheckInTime: null));
+  Future<void> _onGetDashboardData(GetDashboardData event, Emitter<HomeState> emit) async {
+    try {
+      final result = await processRequest(_commonRepository.getDashboardData);
+      if (result != null) {
+        emit(state.copyWith(dashboardData: result));
       }
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
     }
   }
 
@@ -74,65 +61,28 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     }
   }
 
-  Future<void> getCountryList(GetCountryEvent event, Emitter<HomeState> emit) async {
+  Future<List<GuardShiftData>?> todayShiftListData(TodayShiftListEvent event, Emitter<HomeState> emit) async {
+    emit(state.copyWith(shiftLoading: true));
     try {
-      final result = await processRequest(_commonRepository.getCountryList);
+      final result = await processRequest(
+        () => _guardRepository.getGuardShift(
+          fromDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+          toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+        ),
+      );
       if (result != null) {
-        emit(state.copyWith(countryList: result, stateList: [], cityList: []));
-        final countryId =
-            state.countryList?.firstWhereOrNull((element) {
-              return element.name?.toLowerCase().trim() == state.country.toLowerCase().trim();
-            })?.id;
-
-        add(GetStateEvent(countryId ?? ''));
+        emit(state.copyWith(guardShiftList: result));
+        emit(state.copyWith(shiftLoading: false));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
+      emit(state.copyWith(shiftLoading: false));
     }
-  }
-
-  Future<bool> getStateList(GetStateEvent event, Emitter<HomeState> emit) async {
-    try {
-      final result = await processRequest(() => _commonRepository.getStateList(countryId: event.countryId));
-      if (result != null) {
-        emit(state.copyWith(stateList: result));
-        final stateId =
-            state.stateList?.firstWhereOrNull((element) {
-              return element.name?.toLowerCase().trim() == state.state.toLowerCase().trim();
-            })?.id;
-        add(GetCityEvent(stateId ?? ''));
-      }
-    } catch (error, stackTrace) {
-      handleError(error, stackTrace);
-    }
-    return false;
-  }
-
-  Future<void> getCityList(GetCityEvent event, Emitter<HomeState> emit) async {
-    try {
-      final result = await processRequest(() => _commonRepository.getCityList(stateId: event.stateId));
-      if (result != null) {
-        emit(state.copyWith(cityList: result));
-      }
-    } catch (error, stackTrace) {
-      handleError(error, stackTrace);
-    }
+    return null;
   }
 
   Future<void> guardCheckIn(GuardCheckIn event, Emitter<HomeState> emit) async {
     emit(state.copyWith(status: const ProgressStatus.processing()));
-    final countryId =
-        state.countryList
-            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.country.toLowerCase().trim())
-            ?.id;
-    final stateId =
-        state.stateList
-            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.state.toLowerCase().trim())
-            ?.id;
-    final cityId =
-        state.cityList
-            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.city.toLowerCase().trim())
-            ?.id;
     try {
       final result = await processRequest(
         () async => _guardRepository.guardCheckIn(
@@ -143,9 +93,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
           street: state.street,
           address: state.fullAddress,
           country: state.country,
-          countryId: countryId ?? '',
-          stateId: stateId ?? '',
-          cityId: cityId ?? '',
           state: state.state,
           city: state.city,
         ),
@@ -162,18 +109,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
 
   Future<void> guardCheckOut(GuardCheckOut event, Emitter<HomeState> emit) async {
     emit(state.copyWith(status: const ProgressStatus.processing()));
-    final countryId =
-        state.countryList
-            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.country.toLowerCase().trim())
-            ?.id;
-    final stateId =
-        state.stateList
-            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.state.toLowerCase().trim())
-            ?.id;
-    final cityId =
-        state.cityList
-            ?.firstWhereOrNull((element) => element.name?.toLowerCase().trim() == state.city.toLowerCase().trim())
-            ?.id;
     try {
       final result = await processRequest(
         () async => _guardRepository.guardCheckOut(
@@ -187,9 +122,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
           street: state.street,
           address: state.fullAddress,
           country: state.country,
-          countryId: countryId ?? '',
-          stateId: stateId ?? '',
-          cityId: cityId ?? '',
           state: state.state,
           city: state.city,
         ),
@@ -253,7 +185,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         String country = place.country ?? '';
 
         List<String> addressParts = [name, street, subLocality, locality, administrativeArea, postalCode, country];
-        Log.debug('country111111====>$country');
 
         return {
           'fullAddress': addressParts.where((part) => part.isNotEmpty).join(', '),
@@ -267,7 +198,6 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         return null;
       }
     } catch (e) {
-      Log.debug('Error fetching address: $e');
       return null;
     }
   }
@@ -295,12 +225,8 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
           street: fullAddress?['street'],
         ),
       );
-      if (event.isGuardType) {
-        add(const GetCountryEvent());
-      }
-      Log.debug('country====>${state.country}');
     } catch (error) {
-      Log.debug('Location fetch error: $error');
+      return;
     }
   }
 
@@ -317,8 +243,14 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         final ongoingCheckIn = getOngoingCheckInTime(result);
         final isCheckedIn = ongoingCheckIn != null;
 
-        emit(state.copyWith(guardAttendanceList: result, lastCheckInTime: ongoingCheckIn?.toLocal(), isCheckIn: isCheckedIn));
-        Log.debug('isCheckIn===>${state.isCheckIn}');
+        emit(
+          state.copyWith(
+            guardAttendanceList: result,
+            lastCheckInTime: ongoingCheckIn?.toLocal(),
+            isCheckIn: isCheckedIn,
+            attendanceId: result.first.id,
+          ),
+        );
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -338,13 +270,11 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   }
 
   Future<geocoding.Placemark?> getLocationToAddress({required double latitude, required double longitude}) async {
-    Log.debug('Latitude: $latitude $longitude');
     try {
       List<geocoding.Placemark> placeMarks = await geocoding.placemarkFromCoordinates(latitude, longitude);
       geocoding.Placemark place = placeMarks[0];
       return place;
     } catch (e) {
-      Log.debug('ERROR ::$e');
       return null;
     }
   }

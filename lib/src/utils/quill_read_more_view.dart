@@ -1,0 +1,93 @@
+import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart' as quill;
+import 'package:flutter_quill_delta_from_html/parser/html_to_delta.dart';
+import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/localization/localization.dart';
+
+
+class QuillReadMoreViewer extends StatefulWidget {
+  final String rawDescription;
+  final int trimLines;
+
+  const QuillReadMoreViewer({super.key, required this.rawDescription, this.trimLines = 3});
+
+  @override
+  State<QuillReadMoreViewer> createState() => _QuillReadMoreViewerState();
+}
+
+class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
+  quill.QuillController? _quillController;
+  bool _isQuill = false;
+  late final String plainText;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  void _initialize() {
+    final rawHtml = widget.rawDescription;
+
+    try {
+      final delta = HtmlToDelta().convert(rawHtml, transformTableAsEmbed: false);
+      final document = quill.Document.fromDelta(delta);
+
+      _quillController = quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
+
+      _isQuill = true;
+      plainText = document.toPlainText().trim();
+    } catch (e) {
+      // In case something goes wrong, fallback to plain text
+      _isQuill = false;
+      plainText = rawHtml;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context);
+
+    if (!_isQuill) {
+      // Plain text fallback using ReadMoreText
+      return ReadMoreText(
+        plainText,
+        trimMode: TrimMode.Line,
+        trimLines: widget.trimLines,
+        trimCollapsedText: localizations.readMore,
+        trimExpandedText: localizations.readLess,
+        style: theme.textTheme.bodyMedium,
+        lessStyle: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
+        moreStyle: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
+      );
+    }
+
+    // Quill-formatted viewer with read-more effect
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRect(
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: quill.QuillEditor.basic(
+              controller: _quillController!,
+              config: quill.QuillEditorConfig(
+                padding: EdgeInsets.zero,
+                customStyles: quill.DefaultStyles(
+                  link: TextStyle(
+                    color: context.colorScheme.primary,
+                    decoration: TextDecoration.underline,
+                    decorationColor: context.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

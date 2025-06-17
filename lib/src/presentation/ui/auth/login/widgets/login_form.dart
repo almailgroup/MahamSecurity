@@ -70,11 +70,12 @@ class _LoginFormState extends State<LoginForm> {
                           keyboardType: TextInputType.emailAddress,
                           onEditingComplete: () => _passwordFocusNode.requestFocus(),
                           onFieldSubmitted: (value) => _passwordFocusNode.requestFocus(),
-                          onChanged:
-                              (value) => context.read<LoginCubit>().onEmailAddressChanged(
-                                value,
-                                _mobileNumberController.country.phoneDetail,
-                              ),
+                          onChanged: (value) {
+                            context.read<LoginCubit>().onEmailAddressChanged(
+                              value,
+                              _mobileNumberController.country.phoneDetail,
+                            );
+                          },
                           errorText: emailAddressInput.displayError?.getErrorMessage(context),
                           isoCode: _mobileNumberController.country.isoCode,
                         );

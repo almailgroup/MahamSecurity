@@ -51,18 +51,20 @@ Map<String, dynamic> _$ForgotPasswordVerifyResponseToJson(
 
 VerifyOtpRequest _$VerifyOtpRequestFromJson(Map<String, dynamic> json) =>
     VerifyOtpRequest(
-      otp: json['otp'] as String,
-      token: json['token'] as String,
-      verifyType: (json['verifyType'] as num).toInt(),
-      type: (json['type'] as num).toInt(),
+      otp: json['otp'] as String?,
+      token: json['token'] as String?,
+      verifyType: (json['verifyType'] as num?)?.toInt(),
+      type: (json['type'] as num?)?.toInt(),
+      preToken: json['preToken'] as String?,
     );
 
 Map<String, dynamic> _$VerifyOtpRequestToJson(VerifyOtpRequest instance) =>
     <String, dynamic>{
-      'otp': instance.otp,
-      'token': instance.token,
-      'verifyType': instance.verifyType,
-      'type': instance.type,
+      if (instance.otp case final value?) 'otp': value,
+      if (instance.token case final value?) 'token': value,
+      if (instance.preToken case final value?) 'preToken': value,
+      if (instance.verifyType case final value?) 'verifyType': value,
+      if (instance.type case final value?) 'type': value,
     };
 
 ResetPasswordRequest _$ResetPasswordRequestFromJson(

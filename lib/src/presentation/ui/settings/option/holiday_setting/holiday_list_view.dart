@@ -63,7 +63,7 @@ class _HolidayListViewState extends State<_HolidayListView> {
                   shrinkWrap: true,
                   itemBuilder: (_, __) => const HolidayItemShimmer(),
                 ),
-                onRetry: () => context.read<HolidayListBloc>().fetchListData(1),
+                onRetry: () => context.read<HolidayListBloc>().add(const FetchPaginationList()),
                 placeholder: EmptyDataView(
                   icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                   title: localizations.noHolidayListFound,
@@ -97,7 +97,12 @@ class _HolidayListViewState extends State<_HolidayListView> {
                                           onTap: () {
                                             context.pop();
                                             context.read<HolidayListBloc>().add(
-                                              DeleteHoliday(list[index].id.toString()),
+                                              DeleteHoliday(list[index].id.toString(), () {
+                                                showSuccessMessage(
+                                                  context: context,
+                                                  content: localizations.holidayDeletedSuccessfully,
+                                                );
+                                              }),
                                             );
                                           },
                                         );
@@ -118,7 +123,9 @@ class _HolidayListViewState extends State<_HolidayListView> {
             () => context
                 .push(
                   '${context.currentPath}/add-holiday',
-                  extra: HolidayResponseData(unavailableDates: list.map((e) => (e.date ?? DateTime.now())).toList()),
+                  extra: HolidayResponseData(
+                    unavailableDates: list.map((e) => (DateTime.parse(e.date?.toLocalString() ?? ''))).toList(),
+                  ),
                 )
                 .then((value) {
                   if (value == true && context.mounted) {

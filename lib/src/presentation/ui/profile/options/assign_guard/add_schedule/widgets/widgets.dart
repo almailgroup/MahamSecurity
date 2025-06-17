@@ -124,7 +124,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                   focus: _guardFocusNode,
                   value: guard.value,
                   onChanged: (value) {
-                    _fromDateFocusNode.requestFocus();
+                    _siteFocusNode.requestFocus();
                     context.read<AssignGuardCubit>().onGuardChanged(value ?? '');
                   },
                   hintText: localizations.selectGuard,
@@ -189,7 +189,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                   focus: _shiftFocusNode,
                   value: shift.value,
                   onChanged: (value) {
-                    _guardFocusNode.requestFocus();
+                    _fromDateFocusNode.requestFocus();
                     context.read<AssignGuardCubit>().onShiftChanged(value ?? '');
                   },
                   hintText: localizations.selectShift,
@@ -271,6 +271,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                             minSelectableDate: fromDate ?? DateTime.now(),
                             onChanged: (date) {
                               context.read<AssignGuardCubit>().onToDateChanged(date);
+                              _instructionFocusNode.requestFocus();
                             },
                           );
                         },

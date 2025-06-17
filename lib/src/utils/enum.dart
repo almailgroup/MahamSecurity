@@ -40,7 +40,7 @@ enum UserType {
 
 enum ActiveStatus {
   active(1, 'Active'),
-  inactive(2, 'In-Active');
+  inactive(2, 'Inactive');
 
   final int value;
   final String title;
@@ -116,12 +116,106 @@ enum CompanyLeaveDecisionStatus {
   const CompanyLeaveDecisionStatus(this.value, this.name);
 }
 
+@JsonEnum(valueField: 'value')
 enum TaskType {
-  accept(1, 'DAILY'),
-  reject(2, 'WEEKLY');
+  daily(1, 'DAILY'),
+  weekly(2, 'WEEKLY');
 
   final int value;
   final String name;
 
   const TaskType(this.value, this.name);
+}
+
+@JsonEnum(valueField: 'value')
+enum TasksStatus {
+  pending('Pending', Color(0xFFF5AF19), 1),
+  inProgress('In-progress', Color(0xFF008EFB), 2),
+  completed('Complete', Color(0xFF00AA73), 3),
+  cancel('Cancel', Color(0xFFF1023B), 4);
+
+  final String? name;
+  final Color? color;
+  final int? value;
+
+  const TasksStatus(this.name, this.color, this.value);
+}
+
+enum ScheduleTaskUpdateType {
+  status(1),
+  notesDocuments(2);
+
+  final int value;
+
+  const ScheduleTaskUpdateType(this.value);
+}
+
+enum TasksReportTabType {
+  tasks(0),
+  reports(1);
+
+  final int value;
+
+  const TasksReportTabType(this.value);
+}
+
+enum SupportTicketType {
+  closed(0),
+  pending(1),
+  responded(2); //Admin Response
+
+  final int value;
+
+  const SupportTicketType(this.value);
+}
+
+enum SupportMsgType {
+  text(1),
+  image(2),
+  video(3),
+  pdf(4);
+
+  final int value;
+
+  const SupportMsgType(this.value);
+}
+
+@JsonEnum(valueField: 'mimeType')
+enum DeviceMediaType {
+  image(1, 'image/png'),
+  video(2, 'video/mp4');
+
+  final int type;
+  final String mimeType;
+
+  const DeviceMediaType(this.type, this.mimeType);
+}
+
+enum Month {
+  january(1, 'January'),
+  february(2, 'February'),
+  march(3, 'March'),
+  april(4, 'April'),
+  may(5, 'May'),
+  june(6, 'June'),
+  july(7, 'July'),
+  august(8, 'August'),
+  september(9, 'September'),
+  october(10, 'October'),
+  november(11, 'November'),
+  december(12, 'December');
+
+  final int value;
+  final String label;
+
+  const Month(this.value, this.label);
+}
+
+enum LoginType {
+  mobile(1),
+  email(2);
+
+  final int value;
+
+  const LoginType(this.value);
 }

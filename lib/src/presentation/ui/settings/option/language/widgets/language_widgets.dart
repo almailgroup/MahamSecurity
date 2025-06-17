@@ -20,10 +20,10 @@ Widget buildLanguageOption(
     child: CommonCard(
       color: colorScheme.surfaceContainerHighest.applyOpacity(0.5),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: Spacing.xSmall),
         child: Row(
           children: [
-            SizedBox(height: 30, width: 30, child: SvgImageFromAsset.square(icon)),
+            SizedBox(height: 30, width: 30, child: ImageFromAsset.square(icon)),
             const Gap(12),
             Expanded(child: Text(title.name, style: context.textTheme.bodyLarge)),
             Radio<bool>(

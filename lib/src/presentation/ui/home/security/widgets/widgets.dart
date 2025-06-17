@@ -279,86 +279,73 @@ class CheckInTimeDurationView extends StatefulWidget {
 }
 
 class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
-  final ValueNotifier<int> _currentCheckInDurationTime = ValueNotifier<int>(0);
-  Timer? _timer;
-  DateTime? _previousCheckInTime;
-
-  void _startLiveTimer(DateTime checkInTime) {
-    _timer?.cancel();
-    _previousCheckInTime = checkInTime;
-
-    // Immediately set the initial value to avoid 1-second delay
-    final now = DateTime.now();
-    final initialDiff = now.difference(checkInTime).inSeconds;
-    _currentCheckInDurationTime.value = initialDiff;
-
-    // Then start periodic updates every second
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final now = DateTime.now();
-      final diff = now.difference(checkInTime).inSeconds;
-      _currentCheckInDurationTime.value = diff;
-    });
-  }
-
-  int _calculateTotalWorkedSeconds(List<GuardAttendanceData> list) {
-    int totalSeconds = 0;
-    for (final data in list) {
-      final attendances = data.attendances ?? [];
-      for (final attendance in attendances) {
-        final checkIn = attendance.checkIn;
-        final checkOut = attendance.checkOut ?? DateTime.now();
-        Log.debug('attendance.checkIn==>${attendance.checkIn}');
-        Log.debug('attendance.checkOut==>${attendance.checkOut}');
-
-        if (checkIn != null) {
-          Log.debug('checkOut.difference(checkIn).inSeconds==>${checkOut.difference(checkIn).inSeconds}');
-          Log.debug('totalSec==>$totalSeconds');
-
-          totalSeconds += checkOut.difference(checkIn).inSeconds;
-        }
-      }
-    }
-    return totalSeconds;
-  }
+  Timer? timer;
+  final ValueNotifier<int> _totalDuration = ValueNotifier<int>(-1);
+  Duration totalDuration = Duration.zero;
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _currentCheckInDurationTime.dispose();
+    timer?.cancel();
+    _totalDuration.dispose();
     super.dispose();
+  }
+
+  void calculateAndStartTimer({List<Attendance>? attendances, bool isCheckIn = false}) {
+    timer?.cancel();
+    if (isCheckIn) {
+      _totalDuration.value = calculateTotalWorkingDuration(attendances).inSeconds;
+      timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        _totalDuration.value = calculateTotalWorkingDuration(attendances).inSeconds;
+      });
+    } else {
+      _totalDuration.value = 0;
+    }
+  }
+
+  Duration calculateTotalWorkingDuration(List<Attendance>? attendances) {
+    Duration total = Duration.zero;
+
+    for (final Attendance item in attendances ?? []) {
+      final checkInStr = item.checkIn;
+      final checkOutStr = item.checkOut;
+
+      if (checkInStr == null) continue;
+
+      final checkIn = DateTime.parse(checkInStr.toString()).toLocal();
+      final checkOut = checkOutStr != null ? DateTime.parse(checkOutStr.toString()).toLocal() : DateTime.now();
+
+      total += checkOut.difference(checkIn);
+    }
+
+    return total;
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<HomeBloc, HomeState>(
+    return BlocSelector<
+      HomeBloc,
+      HomeState,
+      ({bool isCheckIn, DateTime? lastCheckInTime, List<GuardAttendanceData> list})
+    >(
+      selector:
+          (state) => (
+            isCheckIn: state.isCheckIn,
+            lastCheckInTime: state.lastCheckInTime,
+            list: state.guardAttendanceList ?? [],
+          ),
       builder: (context, state) {
-        final isCheckedIn = state.isCheckIn;
-        final checkInTime = state.lastCheckInTime;
-        final attendanceList = state.guardAttendanceList ?? [];
-
-        if (isCheckedIn && checkInTime != null) {
-          if (_previousCheckInTime == null || !_previousCheckInTime!.isAtSameMomentAs(checkInTime)) {
-            _previousCheckInTime = checkInTime;
-            _startLiveTimer(checkInTime);
-          }
-        }
-
-        if (!isCheckedIn) {
-          _timer?.cancel();
-          _currentCheckInDurationTime.value = 0;
-          _previousCheckInTime = null;
-        }
+        calculateAndStartTimer(
+          attendances: !state.list.isNullOrEmpty ? state.list.first.attendances : [],
+          isCheckIn: state.isCheckIn,
+        );
 
         return ValueListenableBuilder<int>(
-          valueListenable: _currentCheckInDurationTime,
+          valueListenable: _totalDuration,
           builder: (context, liveDurationInSeconds, _) {
-            int totalSeconds = _calculateTotalWorkedSeconds(attendanceList);
+            int totalDuration =
+                calculateTotalWorkingDuration(!state.list.isNullOrEmpty ? state.list.first.attendances : []).inSeconds;
 
-            if (isCheckedIn && checkInTime != null) {
-              totalSeconds += liveDurationInSeconds;
-            }
-
-            return Text(formatDuration(totalSeconds), style: context.theme.textTheme.titleSmall);
+            return Text(formatDuration(totalDuration), style: context.theme.textTheme.titleSmall);
           },
         );
       },
@@ -370,4 +357,111 @@ void location(BuildContext context) {
   final userData = context.read<UserProfileBloc>().state.data;
   UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
   context.read<HomeBloc>().add(CurrentLocation(userType == UserType.guard));
+}
+
+class HomeShiftingItemShimmer extends StatelessWidget {
+  const HomeShiftingItemShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextShimmer(width: 140),
+        Gap(Spacing.large),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconShimmer(size: 30),
+            Gap(Spacing.normal),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [TextShimmer(width: 120), TextShimmer(width: 150)],
+              ),
+            ),
+          ],
+        ),
+        Gap(Spacing.medium),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconShimmer(size: 30),
+            Gap(Spacing.normal),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [TextShimmer(width: 120), TextShimmer(width: 190)],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class DashboardCardView extends StatelessWidget {
+  const DashboardCardView({
+    super.key,
+    required this.color,
+    required this.title,
+    required this.todayTitle,
+    required this.totalCount,
+    required this.todayCount,
+    required this.image,
+  });
+
+  final Color color;
+  final String title;
+  final String todayTitle;
+  final int totalCount;
+  final int todayCount;
+  final String image;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.theme.textTheme;
+    return Container(
+      padding: PaddingValue.large,
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.onSecondaryContainer, // shadow color
+            spreadRadius: 2,
+            blurRadius: 5,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: textTheme.titleMedium),
+              Container(
+                padding: PaddingValue.small,
+                decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: color.applyOpacity(0.2)),
+                child: SvgImageFromAsset.square(image, size: 30),
+              ),
+            ],
+          ),
+          const Gap(Spacing.small),
+          Text('$totalCount', style: textTheme.headlineLarge),
+          const Gap(Spacing.small),
+          LinkText(
+            spans: [
+              TextSpan(text: '$todayCount', style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w600)),
+              TextSpan(text: ' / $todayTitle', style: TextStyle(color: colorScheme.surfaceContainerHigh, fontSize: 16)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -65,7 +65,7 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<GuardListBloc>().fetchListData(1),
+                  onRetry: () => context.read<GuardListBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                     title: localizations.emptyGuardTitle,
@@ -104,7 +104,12 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                                           onTap: () {
                                             context.pop();
                                             context.read<GuardListBloc>().add(
-                                              DeleteGuardList(list[index].id.toString()),
+                                              DeleteGuardList(list[index].id.toString(), () {
+                                                showSuccessMessage(
+                                                  context: context,
+                                                  content: localizations.guardDeletedSuccessfully,
+                                                );
+                                              }),
                                             );
                                           },
                                         );

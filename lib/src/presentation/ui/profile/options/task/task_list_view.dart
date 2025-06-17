@@ -58,7 +58,7 @@ class _TaskListViewState extends State<_TaskListView> with TickerProviderStateMi
     final state = context.read<TaskListBloc>().state;
 
     return Scaffold(
-      appBar:  CustomAppBar(title: localizations.taskList),
+      appBar: CustomAppBar(title: localizations.taskList),
       body:
           (list.isEmpty || state.loading)
               ? SafeArea(
@@ -73,7 +73,7 @@ class _TaskListViewState extends State<_TaskListView> with TickerProviderStateMi
                     shrinkWrap: true,
                     itemBuilder: (_, __) => const TaskListItemShimmer(),
                   ),
-                  onRetry: () => context.read<TaskListBloc>().fetchListData(1),
+                  onRetry: () => context.read<TaskListBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                     title: localizations.noTaskListFound,
@@ -124,7 +124,14 @@ class _TaskListViewState extends State<_TaskListView> with TickerProviderStateMi
                                   onDeleteTask(
                                     context,
                                     onTap: () {
-                                      context.read<TaskListBloc>().add(DeleteTaskList(list[index].id ?? ''));
+                                      context.read<TaskListBloc>().add(
+                                        DeleteTaskList(list[index].id ?? '', () {
+                                          showSuccessMessage(
+                                            context: context,
+                                            content: localizations.taskDeletedSuccessfully,
+                                          );
+                                        }),
+                                      );
                                       context.pop();
                                     },
                                   );

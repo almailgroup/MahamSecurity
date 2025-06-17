@@ -19,53 +19,50 @@ class ShiftingItemShimmer extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Spacing.large, vertical: Spacing.small),
-          child: CommonCard(
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(Spacing.normal),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      IconShimmer(),
-                      Gap(Spacing.normal),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(child: TextShimmer(width: 120)),
-                                Gap(Spacing.small),
-                                TextShimmer(width: 60),
-                              ],
-                            ),
-                            CommonDivider(paddingSize: Spacing.xSmall),
-                            TextShimmer(width: 140),
-                            TextShimmer(width: 140),
-                          ],
-                        ),
+        child: const CommonCard(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(Spacing.normal),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconShimmer(),
+                    Gap(Spacing.normal),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: TextShimmer(width: 120)),
+                              Gap(Spacing.small),
+                              TextShimmer(width: 60),
+                            ],
+                          ),
+                          CommonDivider(paddingSize: Spacing.xSmall),
+                          TextShimmer(width: 140),
+                          TextShimmer(width: 140),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                CommonDivider(paddingSize: Spacing.none),
-                Padding(padding: EdgeInsets.symmetric(vertical: 8), child: TextShimmer(width: 100)),
-                CommonDivider(paddingSize: Spacing.none),
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Expanded(child: Center(child: TextShimmer(width: 100))),
-                      SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                      Expanded(child: Center(child: TextShimmer(width: 100))),
-                    ],
-                  ),
+              ),
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(padding: EdgeInsets.symmetric(vertical: 12), child: TextShimmer(width: 100)),
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Center(child: TextShimmer(width: 100))),
+                    SizedBox(height: 30, child: VerticalDivider(color: AppColors.dividerColor)),
+                    Expanded(child: Center(child: TextShimmer(width: 100))),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -287,7 +284,7 @@ Future<void> onDeleteShifting(BuildContext context, {required VoidCallback onTap
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteMarkOrNote,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

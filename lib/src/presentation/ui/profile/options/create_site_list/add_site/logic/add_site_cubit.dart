@@ -196,8 +196,11 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
   }
 
   Future<void> getCountryList() async {
+    _loadingHandler.startLoading();
     try {
-      final result = await processRequest(_commonRepository.getCountryList);
+      final result = await processRequest(
+        _commonRepository.getCountryList,
+      );
       if (result != null) {
         emit(state.copyWith(countryList: result, stateList: [], cityList: []));
         final selectedCountry = state.country.value.trim();
@@ -206,6 +209,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
         }
       }
     } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
     }
   }
@@ -240,7 +244,6 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
     try {
       final result = await processRequest(
         () => _commonRepository.getStateList(countryId: countryId),
-        loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
         emit(state.copyWith(stateList: result, selectedCountryId: countryId));
@@ -257,7 +260,9 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
             ),
           );
         }
-        if (state.args?.moduleType == AddSiteType.edit.value && state.state.value.isNotEmpty && state.state.value != 'This country has no state') {
+        if (state.args?.moduleType == AddSiteType.edit.value &&
+            state.state.value.isNotEmpty &&
+            state.state.value != 'This country has no state') {
           await getCityList(state.state.value);
         }
         if (result.isEmpty) {
@@ -265,6 +270,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
         }
       }
     } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
     }
     return false;
@@ -283,12 +289,13 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
     try {
       final result = await processRequest(
         () => _commonRepository.getCityList(stateId: stateId),
-        loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
         emit(state.copyWith(cityList: result, selectedStateId: stateId));
+        _loadingHandler.stopLoading();
       }
     } catch (error, stackTrace) {
+      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
     }
   }

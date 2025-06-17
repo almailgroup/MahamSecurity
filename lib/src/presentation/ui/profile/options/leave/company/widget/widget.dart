@@ -78,32 +78,106 @@ class CompanyLeaveItemView extends StatelessWidget {
                               children: [
                                 Text(guardName, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                                 const Gap(Spacing.xSmall),
-                                Text(
-                                  localizations.leaveType(leaveType),
-                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        localizations.leaveType,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        leaveType,
+                                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  localizations.dateRange(dateRange),
-                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        localizations.dateRange,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        dateRange,
+                                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  context.localizations.totalDays(totalDays),
-                                  style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        'Total Days',
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        totalDays.toString(),
+                                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 if ((data.reason ?? '').trim().isNotEmpty) ...[
-                                  ReadMoreText(
-                                    '${context.localizations.reason}: ${data.reason}',
-                                    trimMode: TrimMode.Line,
-                                    trimLines: 2,
-                                    trimCollapsedText: AppLocalizations.of(context).readMore,
-                                    trimExpandedText: AppLocalizations.of(context).readLess,
-                                    style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                                    lessStyle: context.textTheme.bodyMedium?.copyWith(
-                                      color: context.colorScheme.primary,
-                                    ),
-                                    moreStyle: context.textTheme.bodyMedium?.copyWith(
-                                      color: context.colorScheme.primary,
-                                    ),
+                                  const Gap(Spacing.xSmall),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(
+                                          localizations.reason,
+                                          style: textTheme.bodyMedium?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        flex: 3,
+
+                                        child: ReadMoreText(
+                                          data.reason ?? '',
+                                          trimMode: TrimMode.Line,
+                                          trimLines: 2,
+                                          trimCollapsedText: localizations.readMore,
+                                          trimExpandedText: localizations.readLess,
+                                          style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                          lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                                          moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ],
@@ -113,6 +187,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                         ],
                       ),
                       const Gap(Spacing.medium),
+
                       /// Rejection Reason (only if rejected)
                       if (data.status == LeaveRequestStatus.rejected &&
                           (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
@@ -120,8 +195,8 @@ class CompanyLeaveItemView extends StatelessWidget {
                           '${context.localizations.rejectionReason}: ${data.rejectionReason}',
                           trimMode: TrimMode.Line,
                           trimLines: 2,
-                          trimCollapsedText: AppLocalizations.of(context).readMore,
-                          trimExpandedText: AppLocalizations.of(context).readLess,
+                          trimCollapsedText: localizations.readMore,
+                          trimExpandedText: localizations.readLess,
                           style: TextStyle(color: context.colorScheme.error),
                           lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
                           moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
@@ -137,11 +212,19 @@ class CompanyLeaveItemView extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: CommonTileButton(onTap: onTapReject, text: context.localizations.reject,color: colorScheme.error,),
+                        child: CommonTileButton(
+                          onTap: onTapReject,
+                          text: context.localizations.reject,
+                          color: colorScheme.error,
+                        ),
                       ),
                       const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
                       Expanded(
-                        child:CommonTileButton(onTap: onTapApprove, text: context.localizations.approve,color: AppColors.green,)
+                        child: CommonTileButton(
+                          onTap: onTapApprove,
+                          text: context.localizations.approve,
+                          color: AppColors.green,
+                        ),
                       ),
                     ],
                   ),
@@ -314,7 +397,6 @@ Future<void> onRejectLeave(BuildContext context, {VoidCallback? onTap, required 
     },
   );
 }
-
 
 class StatusContainer extends StatelessWidget {
   final LeaveRequestStatus status;

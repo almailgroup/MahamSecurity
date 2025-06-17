@@ -3,9 +3,10 @@ import 'package:security_saas/src/core/logic/pagination_list.dart';
 import 'package:security_saas/src/data/data.dart';
 
 class DeleteGuardTypeList extends PaginationListEvent {
-  const DeleteGuardTypeList(this.id);
+  const DeleteGuardTypeList(this.id,this.callback);
 
   final String id;
+  final VoidCallback callback;
 }
 
 class ActiveDeActiveGuardTypeList extends PaginationListEvent {

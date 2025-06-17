@@ -5,8 +5,7 @@ import 'package:security_saas/src/data/services/network/request/company.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/data/services/network/request/scheduling.dart';
-import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
-import 'package:security_saas/src/data/services/network/response/leave_policy_response.dart';
+import 'package:security_saas/src/data/services/network/response/response.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/utils/constants.dart';
 

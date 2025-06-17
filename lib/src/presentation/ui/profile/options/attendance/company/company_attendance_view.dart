@@ -66,7 +66,7 @@ class _CompanyAttendanceViewState extends State<_CompanyAttendanceView> {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<CompanyAttendanceBloc>().fetchListData(1),
+                  onRetry: () => context.read<CompanyAttendanceBloc>().add(const FetchPaginationList()),
                   placeholder: SafeArea(
                     minimum: const EdgeInsets.all(Spacing.xLarge),
                     child: EmptyDataView(

@@ -57,16 +57,14 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
               ? SafeArea(
                 child: EmptyStateView<ScheduleListBloc>(
                   loadingWidget: ListView.separated(
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
+                    separatorBuilder: (context, index) => const Gap(Spacing.large),
                     padding: PaddingValue.large,
                     itemCount: 20,
                     physics: const NeverScrollableScrollPhysics(),
                     shrinkWrap: true,
                     itemBuilder: (_, __) => const ScheduleItemShimmer(),
                   ),
-                  onRetry: () => context.read<ScheduleListBloc>().fetchListData(1),
+                  onRetry: () => context.read<ScheduleListBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                     title: localizations.noScheduleListFound,
@@ -116,7 +114,12 @@ class _ScheduleListScreenState extends State<_ScheduleListScreen> {
                                           onTap: () {
                                             context.pop();
                                             context.read<ScheduleListBloc>().add(
-                                              DeleteScheduleList(list[index].id.toString()),
+                                              DeleteScheduleList(list[index].id.toString(), () {
+                                                showSuccessMessage(
+                                                  context: context,
+                                                  content: localizations.deleteScheduleSuccessfully,
+                                                );
+                                              }),
                                             );
                                           },
                                         );

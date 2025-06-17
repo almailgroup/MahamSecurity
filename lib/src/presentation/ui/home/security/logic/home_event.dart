@@ -2,10 +2,6 @@ sealed class HomeEvent {
   const HomeEvent();
 }
 
-final class CheckInEvent extends HomeEvent {
-  const CheckInEvent();
-}
-
 class TimerTicked extends HomeEvent {
   const TimerTicked();
 }
@@ -28,22 +24,14 @@ final class RunningSchedule extends HomeEvent {
   const RunningSchedule();
 }
 
-final class GetCountryEvent extends HomeEvent {
-  const GetCountryEvent();
-}
-
-final class GetStateEvent extends HomeEvent {
-  final String countryId;
-
-  const GetStateEvent(this.countryId);
-}
-
-final class GetCityEvent extends HomeEvent {
-  final String stateId;
-
-  const GetCityEvent(this.stateId);
-}
-
 final class GuardAttendanceEvent extends HomeEvent {
   GuardAttendanceEvent();
+}
+
+final class TodayShiftListEvent extends HomeEvent {
+  TodayShiftListEvent();
+}
+
+final class GetDashboardData extends HomeEvent {
+  GetDashboardData();
 }

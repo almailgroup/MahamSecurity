@@ -20,6 +20,7 @@ base class TaskListBloc extends PaginationListBloc<TaskResponseData> {
       }, loadingHandler: loadingHandler.handleLoading);
       if (result ?? false) {
         deleteData(emit, event.id);
+        event.callback();
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

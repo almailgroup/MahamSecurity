@@ -157,20 +157,58 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
       ],
     );
   }
-}
 
-Future<void> _onPickTime({
-  required BuildContext context,
-  required TextEditingController timeController,
-  required TimeType type,
-}) async {
-  await onTimePickerOpen(context).then((value) {
-    if (value == null) return;
-    DateTime now = DateTime.now();
-    DateTime timePickedDateTime = DateTime(now.year, now.month, now.day, value.hour, value.minute);
-    timeController.text = DateFormat('h:mm a').format(timePickedDateTime);
+  Future<void> _onPickTime({
+    required BuildContext context,
+    required TextEditingController timeController,
+    required TimeType type,
+  }) async {
+    final picked = await onTimePickerOpen(context);
+    if (picked == null) return;
+    final l10n = context.localizations;
+    final now = DateTime.now();
+    final pickedDateTime = DateTime(now.year, now.month, now.day, picked.hour, picked.minute);
+
+    String? otherTimeText;
+    if (type == TimeType.from) {
+      otherTimeText = _toTimeController.text;
+    } else {
+      otherTimeText = _fromTimeController.text;
+    }
+
+    if (otherTimeText.isNotEmpty && context.mounted) {
+      try {
+        final otherTime = DateFormat('h:mm a').parse(otherTimeText);
+        final otherDateTime = DateTime(now.year, now.month, now.day, otherTime.hour, otherTime.minute);
+
+        final isSame = pickedDateTime.isAtSameMomentAs(otherDateTime);
+        final isFrom = type == TimeType.from;
+
+        if (isSame) {
+          _showError(context, l10n.fromAndToTimeCannotBeTheSame);
+          return;
+        }
+
+        if (!isFrom && pickedDateTime.isBefore(otherDateTime)) {
+          _showError(context, l10n.toTimeMustBeLaterThanFromTime);
+          return;
+        }
+        if (type == TimeType.from) {
+          _toTimeController.clear();
+        }
+      } catch (e) {
+        _showError(context, e.toString());
+      }
+    }
+
+    timeController.text = DateFormat('h:mm a').format(pickedDateTime);
+
     if (context.mounted) {
       context.read<CreateShiftingBloc>().add(ChangeTime(value: timeController.text, type: type));
     }
-  });
+  }
+
+  void _showError(BuildContext context, String message) {
+    showErrorMessage(context: context, content: message);
+  }
 }

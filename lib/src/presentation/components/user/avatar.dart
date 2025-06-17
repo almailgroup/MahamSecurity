@@ -15,12 +15,7 @@ class UserAvatar extends StatelessWidget {
       type: MaterialType.circle,
       clipBehavior: Clip.antiAlias,
       color: colorScheme.surfaceContainerHighest,
-      child: SvgImageFromAsset(
-        VectorImages.userPlaceholder,
-        color: colorScheme.onSurfaceVariant,
-        height: size,
-        width: size,
-      ),
+      child: SvgImageFromAsset(VectorImages.userPlaceholder, height: size, width: size),
     );
   }
 }

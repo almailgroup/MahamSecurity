@@ -68,11 +68,11 @@ final class GuardRepository extends BaseRepository {
     required String weight,
     required String guardType,
     required String joinDate,
-    required String street,
+    String? street,
     required String city,
     required String state,
     required String country,
-    required String zipcode,
+    String? zipcode,
     required String address,
     required String countryId,
     required String stateID,
@@ -84,7 +84,6 @@ final class GuardRepository extends BaseRepository {
     try {
       await _apiClientService.addGuard(
         GuardData(
-          id: '',
           name: name,
           email: email,
           mobile: mobile,
@@ -128,11 +127,11 @@ final class GuardRepository extends BaseRepository {
     required String language,
     required String guardType,
     required String joinDate,
-    required String street,
+    String? street,
     required String city,
     required String state,
     required String country,
-    required String zipcode,
+    String? zipcode,
     required String address,
     required String countryId,
     required String stateID,
@@ -254,20 +253,16 @@ final class GuardRepository extends BaseRepository {
     required String schedulingId,
     required String deviceInfo,
     required String address,
-    required String countryId,
     required String country,
     required String street,
     required List<double> coordinates,
     required String zipcode,
     String? city,
     String? state,
-    String? cityId,
-    String? stateId,
   }) async {
     try {
       final result = await _apiClientService.guardCheckIn(
         GuardCheckInRequest(
-          countryId: countryId,
           country: country,
           address: address,
           street: street,
@@ -277,8 +272,6 @@ final class GuardRepository extends BaseRepository {
           schedulingId: schedulingId,
           city: city,
           state: state,
-          cityId: cityId,
-          stateId: stateId,
         ),
       );
       return result;
@@ -291,20 +284,16 @@ final class GuardRepository extends BaseRepository {
     required String attendanceId,
     required String deviceInfo,
     required String address,
-    required String countryId,
     required String country,
     required String street,
     required List<double> coordinates,
     required String zipcode,
     String? city,
     String? state,
-    String? cityId,
-    String? stateId,
   }) async {
     try {
       await _apiClientService.guardCheckOut(
         GuardCheckInRequest(
-          countryId: countryId,
           country: country,
           address: address,
           street: street,
@@ -314,8 +303,6 @@ final class GuardRepository extends BaseRepository {
           attendanceId: attendanceId,
           city: city,
           state: state,
-          cityId: cityId,
-          stateId: stateId,
         ),
       );
       return true;
@@ -373,9 +360,16 @@ final class GuardRepository extends BaseRepository {
     }
   }
 
-  Future<List<GuardShiftData>> getGuardShift({int page = 1, int limit = AppConstants.pageSize}) async {
+  Future<List<GuardShiftData>> getGuardShift({
+    int page = 1,
+    int limit = AppConstants.pageSize,
+    String? toDate,
+    String? fromDate,
+  }) async {
     try {
-      final response = await _apiClientService.getGuardShift(PaginationRequest(page: page, limit: limit));
+      final response = await _apiClientService.getGuardShift(
+        GuardShiftRequest(page: page, limit: limit, toDate: toDate, fromDate: fromDate),
+      );
       return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

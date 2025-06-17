@@ -148,7 +148,11 @@ class SecuritySaasAppTheme {
   }
 
   CheckboxThemeData _checkboxThemeData(ColorScheme colorScheme) {
-    return const CheckboxThemeData(splashRadius: 24, shape: Shapes.full);
+    return CheckboxThemeData(
+      shape: const RoundedRectangleBorder(borderRadius: ShapeBorderRadius.xSmall),
+      side: BorderSide(color: colorScheme.outline, width: 1),
+      splashRadius: 24,
+    );
   }
 
   RadioThemeData _radioThemeData(ColorScheme colorScheme) {

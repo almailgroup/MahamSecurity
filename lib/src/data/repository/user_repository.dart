@@ -8,6 +8,7 @@ import 'package:mime/mime.dart' as mime;
 import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
@@ -77,9 +78,9 @@ final class UserRepository extends BaseRepository {
 
       await _apiClientService.updateUserProfile(UpdateProfileRequest(profileImage: profileImage));
 
-      UserData? userData = _localStorageService.userData;
+      UserData? userData = _localStorageService.userData?.copyWith(profileImage: profileImage);
       if (userData != null) {
-        // _updateUserData(userData.copyWith(fullName: fullName, dateOfBirth: effectiveDateOfBirth));
+        _updateUserData(userData);
       }
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -232,6 +233,16 @@ final class UserRepository extends BaseRepository {
         ),
       );
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<MonthlyPayrollSummaryData?> monthlyPayrollSummary({String? guardId, int? month, int? year}) async {
+    try {
+      if (kIsWeb) return null;
+      final responseData = await _apiClientService.monthlyPayrollSummary(MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year));
+      return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

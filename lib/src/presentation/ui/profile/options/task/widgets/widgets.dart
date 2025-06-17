@@ -200,7 +200,7 @@ Future<void> onDeleteTask(BuildContext context, {required VoidCallback onTap}) a
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.taskDesc,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

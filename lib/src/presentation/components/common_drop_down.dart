@@ -147,14 +147,13 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
                     ),
                   ),
         ),
-        const Gap(Spacing.small),
         ValueListenableBuilder<bool>(
           valueListenable: _isOptionVisible,
           builder: (context, isVisible, _) {
             return Visibility(
               visible: (isVisible && (!(widget.isReadOnly ?? false))),
               child: Padding(
-                padding: const EdgeInsets.only(bottom: Spacing.small),
+                padding: const EdgeInsets.only(bottom: Spacing.normal, top: Spacing.small),
                 child: Material(
                   elevation: 0,
                   color: context.colorScheme.onPrimary,

@@ -13,7 +13,7 @@ Widget iconTextRow({required IconData icon, required String text, required Color
   return Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Icon(icon, size: 16, color: color),
         const Gap(Spacing.small),
@@ -61,6 +61,7 @@ class ScheduleItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
+    final localizations = context.localizations;
     CancelStatus status = CancelStatus.values.firstWhere((e) => e.value == data.isCancel);
     return Center(
       child: ConstrainedBox(
@@ -115,54 +116,49 @@ class ScheduleItemView extends StatelessWidget {
                   ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            iconTextRow(
-                              icon: Icons.place,
-                              text: data.site?.name ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                            ),
-                            iconTextRow(
-                              icon: Icons.phone,
-                              text: data.site?.mobile ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                            ),
-                          ],
-                        ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(localizations.siteDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+
+                      iconTextRow(
+                        icon: Icons.place,
+                        text: data.site?.name ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                    const SizedBox(height: 60, child: VerticalDivider(color: AppColors.dividerColor)),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            iconTextRow(
-                              icon: Icons.sunny,
-                              text: data.shift?.shiftName ?? '',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                            ),
-                            iconTextRow(
-                              icon: Icons.access_time_outlined,
-                              text: '${data.shift?.startTime ?? ''}-${data.shift?.endTime ?? ''}',
-                              color: colorScheme.primary,
-                              textColor: colorScheme.onSurfaceVariant,
-                            ),
-                          ],
-                        ),
+                      iconTextRow(
+                        icon: Icons.phone,
+                        text: data.site?.mobile ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                const CommonDivider(paddingSize: Spacing.none),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(localizations.shiftDetails, style: context.textTheme.titleMedium?.copyWith(fontSize: 14)),
+                      iconTextRow(
+                        icon: Icons.sunny,
+                        text: data.shift?.shiftName ?? '',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                      iconTextRow(
+                        icon: Icons.access_time_outlined,
+                        text: '${data.shift?.startTime ?? ''}-${data.shift?.endTime ?? ''}',
+                        color: colorScheme.primary,
+                        textColor: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
                 Row(
@@ -225,68 +221,84 @@ class ScheduleItemShimmer extends StatelessWidget {
         child: const CommonCard(
           child: Column(
             children: [
+              /// Guard Section Shimmer
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    IconShimmer(size: 60),
+                    IconShimmer(size: 60), // CircleAvatar shimmer (radius 30 = 60px diameter)
                     Gap(Spacing.normal),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [TextShimmer(width: 100), Gap(Spacing.xSmall), TextShimmer(width: 80)],
+                        children: [
+                          TextShimmer(width: 140), // Guard name
+                          Gap(Spacing.xSmall),
+                          _IconTextRowShimmer(), // Guard mobile
+                        ],
                       ),
                     ),
+                    // Optional cancel status shimmer
+                    Gap(Spacing.small),
+                    _CancelStatusShimmer(),
                   ],
                 ),
               ),
+
+              /// Site Details Section Shimmer
               CommonDivider(paddingSize: Spacing.none),
-              Row(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [TextShimmer(width: 120), Gap(Spacing.xSmall), TextShimmer(width: 100)],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 60, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [TextShimmer(width: 100), Gap(Spacing.xSmall), TextShimmer(width: 120)],
-                      ),
-                    ),
-                  ),
-                ],
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextShimmer(width: 80), // "Site Details" title
+                    Gap(Spacing.small),
+                    _IconTextRowShimmer(), // Site name
+                    _IconTextRowShimmer(), // Site mobile
+                  ],
+                ),
               ),
+
+              /// Shift Details Section Shimmer
+              CommonDivider(paddingSize: Spacing.none),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextShimmer(width: 85), // "Shift Details" title
+                    Gap(Spacing.small),
+                    _IconTextRowShimmer(), // Shift name
+                    _IconTextRowShimmer(), // Shift time
+                  ],
+                ),
+              ),
+
+              /// Action Buttons Shimmer
               CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(child: TextShimmer(width: 60)),
+                      child: Center(child: TextShimmer(width: 40)), // Edit button
                     ),
                   ),
                   SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(child: TextShimmer(width: 60)),
+                      child: Center(child: TextShimmer(width: 50)), // Delete button
                     ),
                   ),
                   SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(child: TextShimmer(width: 60)),
+                      child: Center(child: TextShimmer(width: 50)), // Cancel/Active button
                     ),
                   ),
                 ],
@@ -295,6 +307,39 @@ class ScheduleItemShimmer extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Helper widget for icon + text row shimmer
+class _IconTextRowShimmer extends StatelessWidget {
+  const _IconTextRowShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: Spacing.xSmall),
+      child: Row(
+        children: [
+          IconShimmer(size: 20), // Icon shimmer
+          Gap(Spacing.small),
+          TextShimmer(width: 130), // Text shimmer
+        ],
+      ),
+    );
+  }
+}
+
+/// Helper widget for cancel status badge shimmer
+class _CancelStatusShimmer extends StatelessWidget {
+  const _CancelStatusShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: Colors.grey.applyOpacity(0.2)),
+      padding: PaddingValue.xSmall,
+      child: const TextShimmer(width: 60), // Cancel status text
     );
   }
 }
@@ -311,7 +356,7 @@ Future<void> onCancelSchedule(BuildContext context, {required VoidCallback onTap
         ),
         title: status == CancelStatus.cancel ? localizations.active : localizations.cancel,
         description: localizations.cancelScheduleDesc(
-          status == CancelStatus.cancel ? localizations.active : localizations.cancel,
+          status == CancelStatus.cancel ? localizations.active.toLowerCase() : localizations.cancel.toLowerCase(),
         ),
         action: Row(
           spacing: Spacing.small,
@@ -347,7 +392,7 @@ Future<void> onDeleteSchedule(BuildContext context, {required VoidCallback onTap
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteScheduleDesc,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

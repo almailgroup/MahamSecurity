@@ -8,7 +8,8 @@ part of 'auth.dart';
 
 LoginRequest _$LoginRequestFromJson(Map<String, dynamic> json) => LoginRequest(
       type: (json['type'] as num).toInt(),
-      email: json['email'] as String,
+      email: json['email'] as String?,
+      mobile: json['mobile'] as String?,
       password: json['password'] as String,
       pushToken: json['pushToken'] as String?,
       deviceId: json['deviceId'] as String?,
@@ -16,10 +17,11 @@ LoginRequest _$LoginRequestFromJson(Map<String, dynamic> json) => LoginRequest(
 
 Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
     <String, dynamic>{
-      'pushToken': instance.pushToken,
-      'deviceId': instance.deviceId,
+      if (instance.pushToken case final value?) 'pushToken': value,
+      if (instance.deviceId case final value?) 'deviceId': value,
       'type': instance.type,
-      'email': instance.email,
+      if (instance.email case final value?) 'email': value,
+      if (instance.mobile case final value?) 'mobile': value,
       'password': instance.password,
     };
 

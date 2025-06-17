@@ -42,10 +42,10 @@ class _SecurityVisitorListView extends StatelessWidget {
     final list = context.select<VisitorListBloc, List<VisitorData>>((value) => value.state.data);
     final mediaQueryPadding = context.mediaQueryPadding;
     final state = context.read<VisitorListBloc>().state;
-    final l10n = context.localizations;
+    final localizations = context.localizations;
 
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.visitorScreenTitle),
+      appBar: CustomAppBar(title: localizations.visitorScreenTitle),
       body:
           (list.isEmpty || state.loading)
               ? SafeArea(
@@ -60,13 +60,13 @@ class _SecurityVisitorListView extends StatelessWidget {
                       return const Gap(Spacing.large);
                     },
                   ),
-                  onRetry: () => context.read<VisitorListBloc>().fetchListData(1),
+                  onRetry: () => context.read<VisitorListBloc>().add(const FetchPaginationList()),
                   placeholder: SafeArea(
                     minimum: const EdgeInsets.all(Spacing.xLarge),
                     child: EmptyDataView(
                       icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
-                      title: l10n.noVisitorFound,
-                      description: l10n.addVisitorUsingBottomRightButton,
+                      title: localizations.noVisitorFound,
+                      description: localizations.addVisitorUsingBottomRightButton,
                     ),
                   ),
                 ),
@@ -119,7 +119,12 @@ class _SecurityVisitorListView extends StatelessWidget {
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id));
+                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id,() {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: localizations.visitorDeletedSuccessfully,
+                                            );
+                                          },),);
                                         },
                                       );
                                     },
@@ -179,7 +184,7 @@ class _SecurityVisitorListView extends StatelessWidget {
                   }
                 });
           } else if (context.mounted) {
-            showErrorMessage(context: context, content: "You can't add visitor");
+            showErrorMessage(context: context, content: 'Please schedule your assignment before adding a visitor.');
           }
         },
       ),

@@ -12,6 +12,7 @@ import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/logic/payroll_list_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
@@ -72,7 +73,7 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                     shrinkWrap: true,
                     itemBuilder: (_, __) => const PayrollListItemShimmer(),
                   ),
-                  onRetry: () => context.read<PayrollListBloc>().fetchListData(1),
+                  onRetry: () => context.read<PayrollListBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                     title: localizations.noPayrollListFound,
@@ -109,6 +110,7 @@ class _PayrollListViewState extends State<_PayrollListView> with TickerProviderS
                                         }
                                       });
                                 },
+                                onReleaseTap: () => context.push('${context.currentPath}/release-salary', extra: ReleaseSalaryArgs(guardId: list[index].guard)),
                               ),
                         ),
                         SliverGap(mediaQueryPadding.bottom + Spacing.normal),

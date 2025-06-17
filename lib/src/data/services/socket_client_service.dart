@@ -88,13 +88,13 @@ class SocketClientService {
     _listeners.remove(listener);
   }
 
-  Future<void> connect({String? namespace, String? authToken}) async {
+  Future<void> connect({String? namespace, String? authToken, String? authorization}) async {
     if (connected) return;
     try {
       final optionsBuilder =
           OptionBuilder()
             ..setTransports(['websocket'])
-            ..setExtraHeaders({'Connection': 'upgrade', 'Upgrade': 'websocket'})
+            ..setExtraHeaders({'Connection': 'upgrade', 'Upgrade': 'websocket', 'authorization': authorization})
             ..enableAutoConnect()
             ..setReconnectionAttempts(5)
             ..setReconnectionDelay(500)
@@ -102,8 +102,8 @@ class SocketClientService {
             ..enableForceNewConnection()
             ..setTimeout(60000);
 
-      if (authToken != null) {
-        optionsBuilder.setAuth({'token': authToken});
+      if (authorization != null) {
+        optionsBuilder.setAuth({'token': authorization});
       }
       String url = this.url;
       if (namespace != null) url = url + namespace;

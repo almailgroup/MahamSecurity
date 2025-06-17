@@ -66,9 +66,8 @@ class HolidayItemView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.medium),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: Spacing.normal,
                     children: [
                       Container(
                         width: 60,
@@ -95,17 +94,18 @@ class HolidayItemView extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const Gap(Spacing.xSmall),
                             Expanded(child: Center(child: Text(dayNum ?? '', style: context.textTheme.titleLarge))),
                           ],
                         ),
                       ),
+                      const Gap(Spacing.normal),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
-                            Text(data.title ?? '', style: context.textTheme.titleMedium),
+                            Text(data.title ?? '', style: context.textTheme.labelLarge),
                             iconTextRow(
                               icon: Icons.date_range_outlined,
                               text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
@@ -121,6 +121,7 @@ class HolidayItemView extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const Gap(Spacing.xSmall),
                       IconButton(
                         onPressed: onTapDelete,
                         icon: SvgImageFromAsset(SvgIcons.deleteIcn, height: 28, width: 28, color: colorScheme.error),
@@ -214,7 +215,7 @@ Future<void> onDeleteHoliday(BuildContext context, {required VoidCallback onTap}
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteHolidayDesc,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

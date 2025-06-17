@@ -30,6 +30,7 @@ base class CreateGuardTypeBloc extends PaginationListBloc<GuardType> {
         throwOnError: true,
       );
       deleteData(emit, event.id);
+      event.callback();
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

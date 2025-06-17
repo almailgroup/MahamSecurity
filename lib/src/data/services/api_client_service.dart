@@ -8,19 +8,27 @@ import 'package:security_saas/src/data/model/city_list_model.dart';
 import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
+import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
 import 'package:security_saas/src/data/services/network/request/leave_approve_request.dart';
 import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
+import 'package:security_saas/src/data/services/network/request/schedule_task_request.dart';
+import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
+import 'package:security_saas/src/data/services/network/request/supervisor_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
+import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
+import 'package:security_saas/src/data/services/network/response/supervisor_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/utils/log.dart';
 
 import 'network/request/request.dart';
+import 'network/request/support_ticket_model.dart';
 import 'network/response/response.dart';
 
 List<T> _parseList<T>(dynamic value, T Function(Map<String, dynamic> json) parser) {
@@ -55,7 +63,7 @@ class ApiClientService {
   }
 
   Future<void> deletePreviousProfilePicture(RemoveProfilePictureRequest request) async {
-    await _dioClient.delete<dynamic>('/remove-file', data: request.toJson());
+    await _dioClient.delete<dynamic>('/user/remove-file', data: request.toJson());
   }
 
   //region ---------------------------------------- Auth ----------------------------------------
@@ -96,6 +104,14 @@ class ApiClientService {
     );
   }
 
+  Future<ForgotPasswordVerifyResponse> resendOtp(VerifyOtpRequest request) async {
+    final response = await _dioClient.post<dynamic>('/user/auth/resend-otp', data: request.toJson());
+    return _parseResponseData(
+      response,
+          (responseData) => ForgotPasswordVerifyResponse.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
   Future<void> resetPassword(ResetPasswordRequest request) async {
     await _dioClient.post<dynamic>('/user/auth/reset-password', data: request.toJson());
   }
@@ -123,6 +139,15 @@ class ApiClientService {
   }
 
   //endregion ---------------------------------------- User ----------------------------------------
+
+  //region ---------------------------------------- Dashboard ----------------------------------------
+
+  Future<DashboardDataModel> getDashboardData() async {
+    final response = await _dioClient.get<dynamic>('/dashboard/get-dashboard');
+    return _parseResponseData(response, (responseData) => DashboardDataModel.fromJson(responseData as Map<String, dynamic>));
+  }
+
+  //endregion ---------------------------------------- Dashboard ----------------------------------------
 
   // region ---------------------------------------- Guard ----------------------------------------
 
@@ -213,11 +238,50 @@ class ApiClientService {
 
   // endregion ---------------------------------------- Guard Attendance ----------------------------------------
 
+  // region ---------------------------------------- Support Ticket ----------------------------------------
+  Future<List<TicketListModel>> getTicketList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/support/list-ticket',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, TicketListModel.fromJson));
+  }
+
+  Future<List<TicketListModel>> getChatListTicket(ChatListRequest request) async {
+    final response = await _dioClient.get<dynamic>(
+      '/support/chat-list',
+      queryParameters: request.limit != 0 && request.page != 0 ? request.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, TicketListModel.fromJson));
+  }
+
+  Future<TicketListModel> getTicketDetails(String id) async {
+    final response = await _dioClient.get<dynamic>('/support/ticket-details', queryParameters: {'id': id});
+    return _parseResponseData(
+      response,
+      (responseData) => TicketListModel.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
+  Future<void> createTicket(CreateTicketRequest request) async {
+    await _dioClient.post<dynamic>('/support/create-ticket', data: request.toJson());
+  }
+
+  Future<void> sendMessage(ChatListDataRequest request) async {
+    await _dioClient.post<dynamic>('/support/send-message', data: request.toJson());
+  }
+
+  Future<void> closeTicket(String ticketId) async {
+    await _dioClient.delete<dynamic>('/support/close-ticket', queryParameters: {'ticketId': ticketId});
+  }
+
+  // endregion ---------------------------------------- Support Ticket ----------------------------------------
+
   // region ---------------------------------------- Guard Shift ----------------------------------------
-  Future<List<GuardShiftData>> getGuardShift(PaginationRequest paginationRequest) async {
+  Future<List<GuardShiftData>> getGuardShift(GuardShiftRequest guardShiftRequest) async {
     final response = await _dioClient.get<dynamic>(
       '/scheduling/assigned-schedules',
-      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+      queryParameters: guardShiftRequest.limit != 0 && guardShiftRequest.page != 0 ? guardShiftRequest.toJson() : null,
     );
     return _parseResponseData(response, (responseData) => _parseList(responseData, GuardShiftData.fromJson));
   }
@@ -460,6 +524,14 @@ class ApiClientService {
     return _parseResponseData(response, (responseData) => _parseList(responseData, TaskResponseData.fromJson));
   }
 
+  Future<List<ScheduleTaskResponse>> getScheduledTaskList(ScheduleTaskRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/task/get-scheduled-task',
+      queryParameters: paginationRequest.toJson(),
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, ScheduleTaskResponse.fromJson));
+  }
+
   Future<void> deleteTask(TaskRequest request) async {
     await _dioClient.delete<dynamic>('/task/delete-task?_id=${request.taskId}');
   }
@@ -468,7 +540,36 @@ class ApiClientService {
     await _dioClient.post<dynamic>('/task/task-add-update', data: request.toJson());
   }
 
+  Future<void> updateScheduleTask(ScheduleTaskUpdateRequest request) async {
+    await _dioClient.put<dynamic>('/task/guard/update-task', data: request.toJson());
+  }
+
   // endregion ---------------------------------------- Task ----------------------------------------
+
+  // region ---------------------------------------- Supervisor ----------------------------------------
+
+  Future<List<SupervisorResponseData>> getSupervisorList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/role/get-sub-admin', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, SupervisorResponseData.fromJson));
+  }
+
+  Future<void> deleteSupervisor(SupervisorRequest request) async {
+    await _dioClient.delete<dynamic>('/role/delete-sub-admin', queryParameters: request.toJson());
+  }
+
+  Future<void> activeInactiveSupervisor(SupervisorRequest request) async {
+    await _dioClient.patch<dynamic>('/role/update-sub-admin-status?', queryParameters: request.toJson());
+  }
+
+  Future<void> addSupervisor(SupervisorRequest request) async {
+    await _dioClient.post<dynamic>('/role/add-sub-admin', data: request.toJson());
+  }
+
+  Future<void> updateSupervisor(SupervisorRequest request) async {
+    await _dioClient.put<dynamic>('/role/update-sub-admin', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Supervisor ----------------------------------------
 
   // region ---------------------------------------- Payroll ----------------------------------------
 
@@ -486,6 +587,14 @@ class ApiClientService {
 
   Future<void> updatePayroll(PayrollRequest request) async {
     await _dioClient.put<dynamic>('/payroll/payroll-setting/update', data: request.toJson());
+  }
+
+  Future<MonthlyPayrollSummaryData> monthlyPayrollSummary(MonthlyPayrollRequest request) async {
+    final response = await _dioClient.get<dynamic>('/payroll/monthly-summary', queryParameters: request.toJson());
+    return _parseResponseData(
+      response,
+      (responseData) => MonthlyPayrollSummaryData.fromJson(responseData as Map<String, dynamic>),
+    );
   }
 
   // endregion ---------------------------------------- Payroll ----------------------------------------
@@ -587,4 +696,43 @@ class ApiClientService {
   }
 
   //endregion---------------------------------------- availability day ----------------------------------------
+
+  //region---------------------------------------- Role & Permission ----------------------------------------
+
+  Future<dynamic> permissionList() async {
+    final response = await _dioClient.get<dynamic>('/permission/list');
+    return response.data['data'];
+  }
+
+  Future<GetRoleDetails> roleDetails(String id) async {
+    final response = await _dioClient.get<dynamic>('/role/details', queryParameters: {'id': id});
+    final value = await _parseResponseData(
+      response,
+      (responseData) => GetRoleDetails.fromJson(responseData as Map<String, dynamic>),
+    );
+    return value;
+  }
+
+  Future<List<RoleListResponse>> getRoleList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/role/list', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, RoleListResponse.fromJson));
+  }
+
+  Future<void> roleAdd(AddRoleRequest request) async {
+    await _dioClient.post<dynamic>('/role/add', data: request.toJson());
+  }
+
+  Future<void> roleEdit(AddRoleRequest request) async {
+    await _dioClient.put<dynamic>('/role/edit', data: request.toJson());
+  }
+
+  Future<void> updateRoleStatus(String id) async {
+    await _dioClient.put<dynamic>('/role/update-status', queryParameters: {'id': id});
+  }
+
+  Future<void> deleteRole(String id) async {
+    await _dioClient.delete<dynamic>('/role/delete', queryParameters: {'id': id});
+  }
+
+  //endregion---------------------------------------- Role & Permission ----------------------------------------
 }

@@ -4,11 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
-import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/common_divider.dart';
+import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/menu_list.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -37,7 +36,8 @@ enum DrawerOptionEnum {
   assignGuard('Assign Guard(Scheduling)', SvgIcons.visitor),
   site('Site', SvgIcons.shift),
   guardType('Guard Type', SvgIcons.icnGuardType),
-  task('Task', SvgIcons.instruction);
+  task('Task', SvgIcons.instruction),
+  rolePermission('Role & Permission', SvgIcons.icnRole);
 
   final String icon;
   final String title;
@@ -219,6 +219,9 @@ class _ProfileViewState extends State<_ProfileView> {
                                     case DrawerOptionEnum.task:
                                       context.push('${context.currentPath}/task-list');
                                       break;
+                                    case DrawerOptionEnum.rolePermission:
+                                      context.push('${context.currentPath}/role-permission');
+                                      break;
                                   }
                                 },
                               );
@@ -248,15 +251,21 @@ class _ProfileViewState extends State<_ProfileView> {
                           child: Container(
                             height: 90,
                             width: 90,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              color: colorScheme.primary,
-                            ),
+                            decoration: BoxDecoration(color: colorScheme.primary),
                             child: Center(
-                              child: Text(
-                                (userData?.name ?? 'Dev patel').toDefaultProfile(),
-                                style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
-                              ),
+                              child:
+                                  userData != null && !userData.profileImage.isNullOrEmpty
+                                      ? NetworkImageBuilder.square(
+                                        imageUrl:
+                                            '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${userData.profileImage}',
+                                        fit: BoxFit.cover,
+                                        size: 90,
+                                        placeholderBuilder: (context) => const UserAvatar(),
+                                      )
+                                      : Text(
+                                        (userData?.name ?? 'Dev patel').toDefaultProfile(),
+                                        style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
+                                      ),
                             ),
                           ),
                         ),

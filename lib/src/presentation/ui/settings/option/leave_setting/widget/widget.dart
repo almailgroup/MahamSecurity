@@ -48,25 +48,28 @@ class _LeaveSettingFormState extends State<LeaveSettingForm> {
 
   Future<void> setData() async {
     final bloc = context.read<LeaveSettingBloc>();
-    LeaveData? data = await bloc.onGetData();
+    bloc.add(
+      GetData((data) {
+        if (!mounted) return;
+        if (data != null) {
+          _annualPaidLeaveDayController.text =
+              data.annualPaidLeave != null ? (data.annualPaidLeave).toRound.toString() : '';
+          _annualUnpaidLeaveDayController.text = '';
+          _annualCompOffLeaveDayController.text =
+              data.annualCompOffsLeave != null ? (data.annualCompOffsLeave).toRound.toString() : '';
+          _annualFloaterLeaveDayController.text =
+              data.annualFloaterLeave != null ? (data.annualFloaterLeave).toRound.toString() : '';
 
-    if (!mounted) return; // If not mounted, do nothing further
-
-    if (data != null) {
-      _annualPaidLeaveDayController.text =
-          data.annualPaidLeave != null ? (data.annualPaidLeave).toRound.toString() : '';
-      _annualUnpaidLeaveDayController.text = '';
-      _annualCompOffLeaveDayController.text =
-          data.annualCompOffsLeave != null ? (data.annualCompOffsLeave).toRound.toString() : '';
-      _annualFloaterLeaveDayController.text =
-          data.annualFloaterLeave != null ? (data.annualFloaterLeave).toRound.toString() : '';
-
-      if (data.annualPaidLeave != null) bloc.add(OnAnnualPaidLeaveChanged(_annualPaidLeaveDayController.text));
-      if (data.annualCompOffsLeave != null) {
-        bloc.add(OnAnnualCompOffLeaveChanged(_annualCompOffLeaveDayController.text));
-      }
-      if (data.annualFloaterLeave != null) bloc.add(OnAnnualFloaterLeaveChanged(_annualFloaterLeaveDayController.text));
-    }
+          if (data.annualPaidLeave != null) bloc.add(OnAnnualPaidLeaveChanged(_annualPaidLeaveDayController.text));
+          if (data.annualCompOffsLeave != null) {
+            bloc.add(OnAnnualCompOffLeaveChanged(_annualCompOffLeaveDayController.text));
+          }
+          if (data.annualFloaterLeave != null) {
+            bloc.add(OnAnnualFloaterLeaveChanged(_annualFloaterLeaveDayController.text));
+          }
+        }
+      }),
+    );
   }
 
   @override

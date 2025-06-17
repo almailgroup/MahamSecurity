@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 enum MainNavDestination {
   home('Home'),
-  tasks('Tasks/Reports'),
+  tasks('Tasks/Logs'),
   shift('Shift'),
   shifting('Shifting'),
   instruction('Instruction'),

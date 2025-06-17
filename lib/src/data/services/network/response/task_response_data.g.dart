@@ -18,7 +18,7 @@ TaskResponseData _$TaskResponseDataFromJson(Map<String, dynamic> json) =>
       endDate: json['endDate'] == null
           ? null
           : DateTime.parse(json['endDate'] as String),
-      type: (json['type'] as num?)?.toInt(),
+      type: $enumDecodeNullable(_$TaskTypeEnumMap, json['type']),
       guard: json['guard'] == null
           ? null
           : GuardResponseData.fromJson(json['guard'] as Map<String, dynamic>),
@@ -36,7 +36,12 @@ Map<String, dynamic> _$TaskResponseDataToJson(TaskResponseData instance) =>
       'moduleType': instance.moduleType,
       'startDate': instance.startDate?.toIso8601String(),
       'endDate': instance.endDate?.toIso8601String(),
-      'type': instance.type,
+      'type': _$TaskTypeEnumMap[instance.type],
       'guard': instance.guard,
       'taskDocument': instance.taskDocument,
     };
+
+const _$TaskTypeEnumMap = {
+  TaskType.daily: 1,
+  TaskType.weekly: 2,
+};

@@ -212,7 +212,7 @@ Future<void> onDeleteMarkOrNote(BuildContext context, {required VoidCallback onT
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteMarkOrNote,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

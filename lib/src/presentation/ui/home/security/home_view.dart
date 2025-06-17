@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
-import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
@@ -26,7 +27,7 @@ class HomeView extends StatelessWidget {
 
   void _onStatusChanged(BuildContext context, HomeState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      context.read<HomeBloc>().add(const CheckInEvent());
+      context.read<HomeBloc>().add(GuardAttendanceEvent());
     }
   }
 
@@ -38,15 +39,18 @@ class HomeView extends StatelessWidget {
       create: (context) {
         final homeBloc = HomeBloc(
           guardRepository: RepositoryProvider.of(context),
-          loadingHandler: LoadingDialogHandler(context: context),
           commonRepository: RepositoryProvider.of(context),
+          loadingHandler: LoadingDialogHandler(context: context),
         );
 
         homeBloc.add(CurrentLocation(userType == UserType.guard));
-
+        if (userType == UserType.company) {
+          homeBloc.add(GetDashboardData());
+        }
         if (userType == UserType.guard) {
           homeBloc.add(const RunningSchedule());
           homeBloc.add(GuardAttendanceEvent());
+          homeBloc.add(TodayShiftListEvent());
         }
         return homeBloc;
       },
@@ -101,6 +105,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
 
     final colorScheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
+
     return Scaffold(
       appBar: CustomAppBar(
         centerTitle: false,
@@ -116,10 +121,30 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
               top: Spacing.xSmall + 2,
               bottom: Spacing.xSmall + 2,
             ),
-            child: CircleAvatar(
-              radius: 34,
-              child: Text((userData?.name ?? '').toDefaultProfile(), style: TextStyle(color: colorScheme.onPrimary)),
-            ),
+            child:
+                userData != null && !userData.profileImage.isNullOrEmpty
+                    ? Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: colorScheme.onSecondaryContainer),
+                      ),
+                      child: ClipOval(
+                        child: NetworkImageBuilder(
+                          imageUrl: '${AppEnvironment.fromDartEnvironment().imageBaseUrl}${userData.profileImage}',
+                          fit: BoxFit.cover,
+                          height: 34,
+                          width: 34,
+                          placeholderBuilder: (context) => const UserAvatar(),
+                        ),
+                      ),
+                    )
+                    : CircleAvatar(
+                      radius: 34,
+                      child: Text(
+                        (userData?.name ?? '').toDefaultProfile(),
+                        style: TextStyle(color: colorScheme.onPrimary),
+                      ),
+                    ),
           ),
         ),
         leadingWidth: 74,
@@ -183,15 +208,50 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
           const Gap(Spacing.large),
         ],
       ),
-      body: BlocBuilder<HomeBloc, HomeState>(
-        builder: (context, state) {
+      body: RefreshIndicator(
+        onRefresh: () {
           if (userType == UserType.company) {
-            return Container();
+            context.read<HomeBloc>().add(GetDashboardData());
           }
-          return SingleChildScrollView(
-            padding: PaddingValue.large,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (userType == UserType.guard) {
+            context.read<HomeBloc>().add(const RunningSchedule());
+            context.read<HomeBloc>().add(GuardAttendanceEvent());
+            context.read<HomeBloc>().add(TodayShiftListEvent());
+          }
+          return Future.value();
+        },
+        child: BlocBuilder<HomeBloc, HomeState>(
+          builder: (context, state) {
+            if (userType == UserType.company) {
+              return ListView(
+                padding: PaddingValue.large,
+                physics: const AlwaysScrollableScrollPhysics(),
+                shrinkWrap: true,
+                children: [
+                  DashboardCardView(
+                    color: StatusColor.of(context).pending,
+                    title: 'Total Sites',
+                    todayTitle: 'Today sites',
+                    totalCount: state.dashboardData?.sites?.totalSites ?? 0,
+                    todayCount: state.dashboardData?.sites?.todaySites ?? 0,
+                    image: DashboardIcons.siteIcon,
+                  ),
+                  const Gap(Spacing.large),
+                  DashboardCardView(
+                    color: colorScheme.error,
+                    title: 'Total Guards',
+                    todayTitle: 'Today guards',
+                    totalCount: state.dashboardData?.guard?.totalGuards ?? 0,
+                    todayCount: state.dashboardData?.guard?.todayGuards ?? 0,
+                    image: DashboardIcons.guardIcon,
+                  ),
+                ],
+              );
+            }
+            return ListView(
+              padding: PaddingValue.large,
+              physics: const AlwaysScrollableScrollPhysics(),
+              shrinkWrap: true,
               children: [
                 CommonCard(
                   padding: PaddingValue.large,
@@ -261,6 +321,13 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                           const Gap(Spacing.medium),
                           ElevatedButton(
                             onPressed: () {
+                              if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
+                                return showErrorMessage(
+                                  context: context,
+                                  content:
+                                      'You do not have an active schedule at the moment, so check-in is not allowed.',
+                                );
+                              }
                               locationPermission(
                                 context,
                                 () => showCheckInDialog(
@@ -337,37 +404,62 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                     ),
                   ],
                 ),
-                const Gap(Spacing.medium),
+                const Gap(Spacing.large),
                 CommonCard(
                   padding: PaddingValue.large,
-                  // title: AppLocalizations.of(context).todaySchedule,
-                  child: Column(
-                    spacing: Spacing.normal,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context).todaySchedule,
-                        style: textTheme.bodyLarge?.copyWith(color: colorScheme.onPrimaryContainer),
-                      ),
-                      const _ScheduleItem(
-                        icon: Icons.access_time,
-                        title: 'Morning Shift',
-                        subtitle: '8:00 AM to 10:00 AM',
-                      ),
-                      const _ScheduleItem(
-                        icon: Icons.location_on_outlined,
-                        title: 'Work Location',
-                        subtitle:
-                            'opp. Naginawadi Road, Kasa Nagar, New Pushpakunj Society,\nKatargam, Surat, Gujarat 395004',
-                      ),
-                    ],
+                  child: Visibility(
+                    visible: !(state.shiftLoading || (state.guardShiftList?.isEmpty ?? false)),
+                    replacement:
+                        state.shiftLoading
+                            ? const Center(child: HomeShiftingItemShimmer())
+                            : EmptyDataView(
+                              icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
+                              title: 'No schedule found for today!',
+                            ),
+                    child: Column(
+                      spacing: Spacing.normal,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppLocalizations.of(context).todaySchedule,
+                          style: textTheme.bodyLarge?.copyWith(color: colorScheme.onPrimaryContainer),
+                        ),
+                        ListView.separated(
+                          physics: const NeverScrollableScrollPhysics(),
+                          padding: EdgeInsetsDirectional.zero,
+                          shrinkWrap: true,
+                          itemBuilder: (context, index) {
+                            return Column(
+                              children: [
+                                _ScheduleItem(
+                                  icon: Icons.access_time,
+                                  title: "${state.guardShiftList?[index].shift?.shiftName ?? ''} Shift",
+                                  subtitle:
+                                      '${convertTo12HourFormat(state.guardShiftList?[index].shift?.startTime ?? '')} to ${convertTo12HourFormat(state.guardShiftList?[index].shift?.endTime ?? '')}',
+                                ),
+                                const Gap(Spacing.medium),
+                                _ScheduleItem(
+                                  icon: Icons.location_on_outlined,
+                                  title: 'Work Location',
+                                  subtitle: state.guardShiftList?[index].site?.address?.fullAddress ?? '',
+                                ),
+                              ],
+                            );
+                          },
+                          separatorBuilder: (context, index) {
+                            return const CommonDivider();
+                          },
+                          itemCount: state.guardShiftList?.length ?? 0,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Gap(context.bottomPadding),
               ],
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

@@ -70,10 +70,6 @@ class _LeaveBalanceViewState extends State<_LeaveBalanceView> with TickerProvide
   Widget build(BuildContext context) {
     final localizations = context.localizations;
 
-    bool showPlaceholders = context.select<LeaveHistoryBloc, bool>(
-      (value) => !value.state.loading && !value.state.hasData,
-    );
-
     return Scaffold(
       appBar: CustomAppBar(title: AppLocalizations.of(context).leaveBalanceAndHistory),
       body: Column(
@@ -136,10 +132,14 @@ class _LeaveBalanceTabView extends StatelessWidget {
           separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.dividerColor),
           itemBuilder: (context, index) {
             final leave = leaves[index];
+            String formatNumber(dynamic value) {
+              if (value == '∞') return '∞';
+              return double.parse((value ?? 0).toString()).toStringAsFixed(1);
+            }
             return LeaveBalanceTile(
               title: leave['title'] as String,
-              consumed: (leave['consumed'] ?? 0.0).toString(),
-              available: (leave['available'] ?? 0.0).toString(),
+              consumed: formatNumber(leave['consumed']),
+              available: formatNumber(leave['available']),
               onTap: () {
                 showModalBottomSheet<void>(
                   context: context,
@@ -147,9 +147,9 @@ class _LeaveBalanceTabView extends StatelessWidget {
                   builder:
                       (_) => LeaveBalanceDetailBottomSheet(
                         leaveType: leave['title'] as String,
-                        available: leave['available'].toString(),
-                        consumed: leave['consumed'].toString(),
-                        annualQuota: leave['annualQuota'].toString(),
+                        available: formatNumber(leave['available']),
+                        consumed: formatNumber(leave['consumed']),
+                        annualQuota: formatNumber(leave['annualQuota']),
                         ctx: context,
                       ),
                 );
@@ -186,7 +186,7 @@ class _LeaveHistoryTabView extends StatelessWidget {
             shrinkWrap: true,
             itemBuilder: (_, __) => const LeaveBalanceItemShimmer(),
           ),
-          onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
+          onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
           placeholder: EmptyDataView(
             icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
             title: localizations.noLeaveHistoryFound,
@@ -218,7 +218,12 @@ class _LeaveHistoryTabView extends StatelessWidget {
                               context,
                               onTap: () {
                                 context.pop();
-                                context.read<LeaveHistoryBloc>().add(CancelLeave(list[index].id ?? ''));
+                                context.read<LeaveHistoryBloc>().add(CancelLeave(list[index].id ?? '',() {
+                                  showSuccessMessage(
+                                    context: context,
+                                    content: localizations.leaveCancelledSuccessfully,
+                                  );
+                                },));
                               },
                             );
                           },

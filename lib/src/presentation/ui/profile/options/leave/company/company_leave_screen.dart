@@ -52,9 +52,7 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
   @override
   Widget build(BuildContext context) {
     final mediaQueryPadding = context.mediaQueryPadding;
-
     final list = context.select<CompanyLeaveHistoryBloc, List<LeaveResponseData>>((value) => value.state.data);
-
     final state = context.read<CompanyLeaveHistoryBloc>().state;
     final localizations = context.localizations;
     return Scaffold(
@@ -64,19 +62,18 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
               ? SafeArea(
                 child: EmptyStateView<CompanyLeaveHistoryBloc>(
                   loadingWidget: ListView.separated(
-                    separatorBuilder: (context, index) {
-                      return const Gap(Spacing.large);
-                    },
+                    separatorBuilder: (context, index) => const Gap(Spacing.large),
                     padding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: 14),
                     itemCount: 20,
                     physics: const NeverScrollableScrollPhysics(),
                     shrinkWrap: true,
                     itemBuilder: (_, __) => const CompanyLeaveItemShimmer(),
                   ),
-                  onRetry: () => context.read<CompanyLeaveHistoryBloc>().fetchListData(1),
+                  onRetry: () => context.read<CompanyLeaveHistoryBloc>().add(const FetchPaginationList()),
                   placeholder: EmptyDataView(
                     icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                     title: localizations.noLeaveListFound,
+                    description: localizations.addLeaveUsingTheBottomRightButton,
                   ),
                 ),
               )
@@ -84,7 +81,6 @@ class _CompanyLeaveScreenState extends State<_CompanyLeaveScreen> {
                 displacement: mediaQueryPadding.top + Spacing.small,
                 onRefresh: () {
                   context.read<CompanyLeaveHistoryBloc>().add(const RefreshPaginationList());
-
                   return Future.value();
                 },
                 child: LoadMoreListener(

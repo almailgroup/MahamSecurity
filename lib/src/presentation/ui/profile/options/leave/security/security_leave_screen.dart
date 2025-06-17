@@ -178,7 +178,7 @@ class _LeaveHistoryView extends StatelessWidget {
             shrinkWrap: true,
             itemBuilder: (_, __) => const LeaveBalanceItemShimmer(),
           ),
-          onRetry: () => context.read<LeaveHistoryBloc>().fetchListData(1),
+          onRetry: () => context.read<LeaveHistoryBloc>().add(const FetchPaginationList()),
           placeholder: EmptyDataView(
             icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
             title: localizations.noLeaveListFound,
@@ -201,7 +201,12 @@ class _LeaveHistoryView extends StatelessWidget {
                           context,
                           onTap: () {
                             context.pop();
-                            context.read<LeaveHistoryBloc>().add(CancelLeave(list[index].id ?? ''));
+                            context.read<LeaveHistoryBloc>().add(CancelLeave(list[index].id ?? '',() {
+                              showSuccessMessage(
+                                context: context,
+                                content: localizations.leaveCancelledSuccessfully,
+                              );
+                            },));
                           },
                         );
                       },

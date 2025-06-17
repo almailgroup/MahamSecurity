@@ -11,6 +11,8 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
+import '../../../../utils/log.dart';
+
 class BuildFileGrid extends StatelessWidget {
   final VoidCallback onAddMoreDocuments;
   final void Function(int index) onRemoveFile;
@@ -225,6 +227,8 @@ Future<List<PlatformFile>> pickFiles({
   List<String> allowedExtensions = const ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
   bool allowMultiple = false,
 }) async {
+  Log.debug('allowExyensuyob===>$allowedExtensions');
+
   final result = await FilePicker.platform.pickFiles(
     type: FileType.custom,
     allowMultiple: allowMultiple,
@@ -240,7 +244,7 @@ Future<List<PlatformFile>> pickFiles({
 
   for (final file in result.files) {
     final fileExtension = file.extension?.toLowerCase();
-
+    Log.debug('fileExtension===>${file.path}');
     if (!allowedExtensions.contains(fileExtension)) {
       unsupportedFiles.add(file);
     } else if ((file.size / (1024 * 1024)) > maxFileSizeMb) {

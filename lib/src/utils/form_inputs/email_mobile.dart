@@ -1,4 +1,5 @@
 import 'package:country_picker/country_picker.dart';
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/utils/validator.dart';
@@ -9,7 +10,7 @@ import '../constants.dart';
 enum EmailMobileInputError { required, invalidMobileFormat, invalidEmailFormat }
 
 /// Class for validating a form field that accepts either an email or a phone number.
-class EmailMobileInput extends FormzInput<String, EmailMobileInputError> {
+class EmailMobileInput extends FormzInput<String, EmailMobileInputError> with EquatableMixin{
   final PhoneDetail? phoneDetail;
 
   const EmailMobileInput.pure([super.value = '', this.phoneDetail]) : super.pure();
@@ -39,6 +40,9 @@ class EmailMobileInput extends FormzInput<String, EmailMobileInputError> {
 
     return null;
   }
+
+  @override
+  List<Object?> get props => [value, phoneDetail];
 }
 
 extension EmailMobileInputExtension on EmailMobileInputError {

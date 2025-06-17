@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/document_response_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/apply_leave/logic/apply_leave_cubit.dart';
@@ -32,6 +34,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
   late final TextEditingController _leaveTypeController;
   late final TextEditingController _noteController;
   late final TextEditingController _guardDocumentsController;
+  late final TextEditingController _guardController;
 
   final List<String> tabs = ['Full day', 'Custom'];
 
@@ -55,6 +58,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
         cubit.setGuardControllerData();
       }
     });
+    _guardController = TextEditingController(text: state.guard.value);
     _leaveTypeController = TextEditingController(text: state.leaveType.value);
     _noteController = TextEditingController(text: state.note.value);
     _guardDocumentsController = TextEditingController();
@@ -69,7 +73,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     _leaveTypeController.dispose();
     _noteController.dispose();
     _guardDocumentsController.dispose();
-
+    _guardController.dispose();
     _leaveTypeFocusNode.dispose();
     _noteFocusNode.dispose();
     _guardDocumentsFocusNode.dispose();
@@ -89,32 +93,66 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.userType == UserType.company) ...[
-                InputFieldDecoration(
-                  labelText: localizations.guard,
-                  child: BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
-                    selector: (state) => (guard: state.guard, guardList: state.guardList),
-                    builder: (context, value) {
-                      final guard = value.guard;
-                      final guardList =
-                          value.guardList
-                              .where((e) => e.isActive == ActiveStatus.active.value)
-                              .map((e) => e.name ?? '')
-                              .toList();
-                      return CustomDropDown(
-                        key: ValueKey(guardList),
-                        items: guardList,
-                        noDataText: localizations.noGuardAvailable,
-                        value: guard.value,
-                        onChanged: (value) {
-                          context.read<LeaveCubit>().onGuardChanged(value ?? '');
-                          if (_leaveTypeController.text.isNotEmpty) {
-                            _leaveTypeController.clear();
-                          }
-                        },
+                // InputFieldDecoration(
+                //   labelText: localizations.guard,
+                //   child: BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+                //     selector: (state) => (guard: state.guard, guardList: state.guardList),
+                //     builder: (context, value) {
+                //       final guard = value.guard;
+                //       final guardList =
+                //           value.guardList
+                //               .where((e) => e.isActive == ActiveStatus.active.value)
+                //               .map((e) => e.name ?? '')
+                //               .toList();
+                //       return CustomDropDown(
+                //         key: ValueKey(guardList),
+                //         items: guardList,
+                //         noDataText: localizations.noGuardAvailable,
+                //         value: guard.value,
+                //         onChanged: (value) {
+                //           context.read<LeaveCubit>().onGuardChanged(value ?? '');
+                //           if (_leaveTypeController.text.isNotEmpty) {
+                //             _leaveTypeController.clear();
+                //           }
+                //         },
+                //         hintText: localizations.selectGuard,
+                //       );
+                //     },
+                //   ),
+                // ),
+                BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+                  selector: (state) => (guard: state.guard, guardList: state.guardList),
+                  builder: (context, value) {
+                    final guardValue = value.guard;
+                    final guardList = value.guardList;
+                    final items = guardList.map((e) => e.name ?? '').toList();
+                    return InputFieldDecoration(
+                      labelText: localizations.guard,
+                      child: CommonTextField(
+                        controller: _guardController,
+                        readOnly: true,
                         hintText: localizations.selectGuard,
-                      );
-                    },
-                  ),
+                        onTap: () async {
+                          context
+                              .push(
+                                '${context.currentPath}/common-list',
+                                extra: CommonListArgs(data: items, title: 'Guard List', selectedItem: guardValue.value),
+                              )
+                              .then((value) async {
+                                if (value != null) {
+                                  if (context.mounted) {
+                                    context.read<LeaveCubit>().onGuardChanged(value.toString());
+                                    _guardController.text = value.toString();
+                                  }
+                                }
+                              });
+                        },
+
+                        textInputAction: TextInputAction.next,
+                        onChanged: (value) => context.read<LeaveCubit>().onGuardChanged(value),
+                      ),
+                    );
+                  },
                 ),
               ],
               DateRangeCard(leaveTypeController: _leaveTypeController),
@@ -242,6 +280,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                       controller: _noteController,
                       focusNode: _noteFocusNode,
                       hintText: localizations.exNeedToAttendAFamilyFunction,
+                      inputFormatters: [LengthLimitingTextInputFormatter(300)],
                       textInputAction: TextInputAction.done,
                       onChanged: (value) => context.read<LeaveCubit>().onNoteChanged(value),
                       errorText: noteInput.getErrorMessage(context),
@@ -442,10 +481,12 @@ class _CustomViewState extends State<_CustomView> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(child: Padding(
-                      padding: const EdgeInsets.only(top:Spacing.normal),
-                      child: Text(DateFormat('dd MMM yyyy').format(date)),
-                    )),
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: Spacing.normal),
+                        child: Text(DateFormat('dd MMM yyyy').format(date)),
+                      ),
+                    ),
                     Flexible(
                       child: CustomDropDown(
                         items: durationOptions,

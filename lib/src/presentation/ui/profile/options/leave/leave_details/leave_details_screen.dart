@@ -105,16 +105,11 @@ class _LeaveDetailsScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      buildDetailsSection(context, data, filePathList),
-                      StatusContainer(
-                        status: data.status ?? LeaveRequestStatus.pending,
-                        approverName: data.approvedBy?.name,
-                        rejectionReason: data.rejectionReason,
-                        approvedAt: data.approvedAt ?? '',
-                      ),
                     ],
                   ),
                 ),
+                const Gap(Spacing.xSmall),
+                buildDetailsSection(context, data, filePathList),
                 const Gap(Spacing.xSmall),
                 Text(localizations.activity, style: context.textTheme.titleMedium),
                 TimelineTile(
@@ -151,7 +146,7 @@ class _LeaveDetailsScreen extends StatelessWidget {
         _labelWithValue(localizations.reason, data.reason, textTheme),
         if (filePathList.isNotEmpty) ...[
           Text(localizations.uploadedDocuments, style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const Gap(Spacing.xSmall),
+          const Gap(Spacing.xMedium),
           BuildFileGrid(
             onDocumentTap: (filePath) {
               context.push('${context.currentPath}/document-view', extra: filePath);
@@ -202,7 +197,9 @@ class StatusContainer extends StatelessWidget {
         icon = Icons.check_circle_outline;
         iconBgColor = AppColors.green;
         displayText =
-            '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}';
+            !approverName.isNullOrEmpty && !approvedAt.isNullOrEmpty
+                ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
+                : 'approved';
 
         break;
       case LeaveRequestStatus.rejected:
@@ -262,7 +259,9 @@ class TimelineTile extends StatelessWidget {
     switch (status) {
       case LeaveRequestStatus.approved:
         displayText =
-            '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}';
+            !approvedAt.isNullOrEmpty && !approverName.isNullOrEmpty
+                ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
+                : 'approved';
 
         break;
       case LeaveRequestStatus.rejected:
@@ -311,7 +310,11 @@ class TimelineTile extends StatelessWidget {
             padding: const EdgeInsets.only(top: Spacing.xMedium),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Text(title ?? displayText), const Gap(Spacing.xSmall), Text(desc ?? '')],
+              children: [
+                Text(title ?? displayText, style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const Gap(Spacing.xSmall),
+                Text(desc ?? '', style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSecondary)),
+              ],
             ),
           ),
         ),

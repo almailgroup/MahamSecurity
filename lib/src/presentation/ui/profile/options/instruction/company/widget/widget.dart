@@ -8,6 +8,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/utils/quill_read_more_view.dart';
 
 Widget iconTextRow({required IconData icon, required String text, required Color color, required Color textColor}) {
   return Padding(
@@ -99,7 +100,7 @@ class InstructionItemView extends StatelessWidget {
                               ),
                             ),
                             const Gap(Spacing.small),
-                            ReadMoreText(
+                            /*ReadMoreText(
                               data.description ?? '',
                               trimMode: TrimMode.Line,
                               trimLines: 3,
@@ -108,8 +109,12 @@ class InstructionItemView extends StatelessWidget {
                               style: context.textTheme.bodyMedium,
                               lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                               moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                            ),
-                            const Gap(Spacing.xSmall),
+                            ),*/
+                            if (data.description?.isNotEmpty == true)
+                              IgnorePointer(
+                                ignoring: true,
+                                child: QuillReadMoreViewer(rawDescription: data.description!),
+                              ),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             iconTextRow(
                               icon: Icons.corporate_fare_outlined,
@@ -241,7 +246,7 @@ Future<void> onDeleteInstruction(BuildContext context, {required VoidCallback on
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteGuardDesc,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

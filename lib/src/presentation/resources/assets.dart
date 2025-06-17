@@ -3,7 +3,7 @@ abstract interface class SvgIcons {
 
   static const String arrowLeft = '${_path}arrow-left.svg';
   static const String logo = '${_path}logo.svg';
-  static const String closeCircle = '${_path}close-circle.svg';
+  static const String closeCircle = '${_path}close_circle.svg';
   static const String eye = '${_path}eye.svg';
   static const String eyeSlash = '${_path}eye-slash.svg';
   static const String security = '${_path}security.svg';
@@ -40,7 +40,7 @@ abstract interface class SvgIcons {
   static const String imageUpload = '${_path}image_upload.svg';
   static const String placeholder = '${_path}placeholder.svg';
   static const String deleteIcn = '${_path}icn_delete.svg';
-
+  static const String icnRole = '${_path}role.svg';
   static const String icnCamera = '${_path}icn_camera.svg';
   static const String icnGallery = '${_path}icn_gallery.svg';
   static const String icnSetting = '${_path}icn_setting.svg';
@@ -58,6 +58,11 @@ abstract interface class SvgIcons {
   static const String icnShifting = '${_path}icn_shifting.svg';
   static const String icnShiftingFill = '${_path}icn_shifting_fill.svg';
   static const String icnGuardType = '${_path}icn_security_guard.svg';
+  static const String icnTicket = '${_path}icn_ticket.svg';
+  static const String playFilled = '${_path}icn_play_filled.svg';
+  static const String icnPdfUpload = '${_path}icn_pdf_upload.svg';
+  static const String icnAttach = '${_path}icn_attach.svg';
+  static const String icnSend = '${_path}icn_send.svg';
 }
 
 abstract interface class AppImages {
@@ -82,6 +87,13 @@ abstract interface class MainNavIcons {
   static const String shortsActive = '${_path}shorts-active.svg';
   static const String watchlist = '${_path}watchlist.svg';
   static const String watchlistActive = '${_path}watchlist-active.svg';
+}
+
+abstract interface class DashboardIcons {
+  static const _path = 'assets/icons/dashboard/';
+
+  static const String guardIcon = '${_path}icn_guard.svg';
+  static const String siteIcon = '${_path}icn_site.svg';
 }
 
 abstract interface class ProfileMenuIcons {
@@ -113,8 +125,8 @@ abstract interface class SocialIcons {
 abstract interface class LanguageIcons {
   static const _path = 'assets/icons/language/';
 
-  static const String english = '${_path}english.svg';
-  static const String german = '${_path}german.svg';
+  static const String english = '${_path}usa.png';
+  static const String german = '${_path}german.png';
 }
 
 abstract interface class VectorImages {

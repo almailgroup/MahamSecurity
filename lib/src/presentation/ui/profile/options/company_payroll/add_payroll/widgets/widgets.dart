@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/add_payroll/logic/add_payroll_cubit.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/add_payroll/logic/add_payroll_state.dart';
@@ -20,6 +23,7 @@ class AddPayrollForm extends StatefulWidget {
 }
 
 class _AddPayrollFormState extends State<AddPayrollForm> {
+  late final TextEditingController _guardController;
   late final TextEditingController _basicWageController;
   late final TextEditingController _grossWageController;
   late final TextEditingController _netWageController;
@@ -42,7 +46,7 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
 
   @override
   void dispose() {
-
+    _guardController.dispose();
     _basicWageController.dispose();
     _grossWageController.dispose();
     _netWageController.dispose();
@@ -52,7 +56,6 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
     _bankAccountHolderNameController.dispose();
     _bankNameController.dispose();
     _swiftCodeController.dispose();
-
     _basicWageFocusNode.dispose();
     _grossWageFocusNode.dispose();
     _netWageFocusNode.dispose();
@@ -76,7 +79,7 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
     if (isEdit) {
       _setEditData(cubit, args);
     }
-
+    _guardController = TextEditingController(text: isEdit ? args.guardDetails?.name ?? '' : state.guard.value);
     _basicWageController = TextEditingController(
       text: isEdit ? args.basicWage?.toString() ?? '' : state.basicWage.value,
     );
@@ -138,7 +141,7 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
         spacing: Spacing.small,
         children: [
           ///guard
-          InputFieldDecoration(
+          /* InputFieldDecoration(
             labelText: localizations.guard,
             child:
                 BlocSelector<AddPayrollCubit, AddPayrollState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
@@ -163,6 +166,41 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
                     );
                   },
                 ),
+          ),*/
+          BlocSelector<AddPayrollCubit, AddPayrollState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
+            selector: (state) => (guard: state.guard, guardList: state.guardList),
+            builder: (context, value) {
+              final guardValue = value.guard;
+              final guardList = value.guardList;
+              final items = guardList.map((e) => e.name ?? '').toList();
+              return InputFieldDecoration(
+                labelText: localizations.guard,
+                child: CommonTextField(
+                  controller: _guardController,
+                  readOnly: true,
+                  hintText: localizations.selectGuard,
+                  onTap: () async {
+                    context
+                        .push(
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(data: items, title: 'Guard List', selectedItem: guardValue.value),
+                        )
+                        .then((value) async {
+                          if (value != null) {
+                            if (context.mounted) {
+                              _basicWageFocusNode.requestFocus();
+                              context.read<AddPayrollCubit>().onGuardChanged(value.toString());
+                              _guardController.text = value.toString();
+                            }
+                          }
+                        });
+                  },
+
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddPayrollCubit>().onGuardChanged(value),
+                ),
+              );
+            },
           ),
 
           /// Basic Wage
@@ -275,6 +313,7 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
                     hintText: localizations.pleaseEnterBankAccountNumber,
                     textInputAction: TextInputAction.next,
                     keyboardType: TextInputType.text,
+                    // inputFormatters: [LengthLimitingTextInputFormatter(16)],
                     errorText: bankAccountNumber.getErrorMessage(context),
                     onChanged: (value) => context.read<AddPayrollCubit>().onBankAccountNumberChanged(value),
                     onEditingComplete: () => _bankAccountHolderNameFocusNode.requestFocus(),
@@ -332,6 +371,7 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
                     focusNode: _swiftCodeFocusNode,
                     hintText: localizations.pleaseEnterSwiftCode,
                     textInputAction: TextInputAction.done,
+                    // inputFormatters: [LengthLimitingTextInputFormatter(16)],
                     onChanged: (value) => context.read<AddPayrollCubit>().onSwiftCodeChanged(value),
                     errorText: swiftCode.getErrorMessage(context),
                     keyboardType: TextInputType.text,

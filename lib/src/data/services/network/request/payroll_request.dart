@@ -67,3 +67,19 @@ class PayrollRequest extends Equatable {
     );
   }
 }
+
+@JsonSerializable(includeIfNull: false)
+class MonthlyPayrollRequest extends Equatable {
+  final int? month;
+  final int? year;
+  final String? guardId;
+
+  const MonthlyPayrollRequest({this.month, this.year, this.guardId});
+
+  @override
+  List<Object?> get props => [month, year, guardId];
+
+  factory MonthlyPayrollRequest.fromJson(Map<String, dynamic> json) => _$MonthlyPayrollRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$MonthlyPayrollRequestToJson(this);
+}

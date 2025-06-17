@@ -37,3 +37,19 @@ Map<String, dynamic> _$PayrollRequestToJson(PayrollRequest instance) =>
       if (instance.bankName case final value?) 'bankName': value,
       if (instance.swiftCode case final value?) 'swiftCode': value,
     };
+
+MonthlyPayrollRequest _$MonthlyPayrollRequestFromJson(
+        Map<String, dynamic> json) =>
+    MonthlyPayrollRequest(
+      month: (json['month'] as num?)?.toInt(),
+      year: (json['year'] as num?)?.toInt(),
+      guardId: json['guardId'] as String?,
+    );
+
+Map<String, dynamic> _$MonthlyPayrollRequestToJson(
+        MonthlyPayrollRequest instance) =>
+    <String, dynamic>{
+      if (instance.month case final value?) 'month': value,
+      if (instance.year case final value?) 'year': value,
+      if (instance.guardId case final value?) 'guardId': value,
+    };

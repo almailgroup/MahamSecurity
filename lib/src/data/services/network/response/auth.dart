@@ -51,16 +51,17 @@ class ForgotPasswordVerifyResponse extends Equatable {
   Map<String, dynamic> toJson() => _$ForgotPasswordVerifyResponseToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(includeIfNull: false)
 class VerifyOtpRequest extends Equatable {
-  const VerifyOtpRequest({required this.otp, required this.token, required this.verifyType, required this.type});
+  const VerifyOtpRequest({this.otp, this.token, this.verifyType, this.type, this.preToken});
 
   factory VerifyOtpRequest.fromJson(Map<String, dynamic> json) => _$VerifyOtpRequestFromJson(json);
 
-  final String otp;
-  final String token;
-  final int verifyType;
-  final int type;
+  final String? otp;
+  final String? token;
+  final String? preToken;
+  final int? verifyType;
+  final int? type;
 
   @override
   List<Object?> get props => [otp, token, verifyType, type];

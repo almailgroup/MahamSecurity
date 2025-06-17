@@ -13,6 +13,7 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_bloc.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/logic/view_attendance_info_state.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
 
 class AttendanceItemView extends StatelessWidget {
   const AttendanceItemView({super.key});
@@ -22,76 +23,82 @@ class AttendanceItemView extends StatelessWidget {
     final l10n = context.localizations;
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+
     return BlocBuilder<ViewAttendanceInfoBloc, ViewAttendanceInfoState>(
       builder: (context, state) {
         AttendanceResponse? data = state.attendanceResponse;
+        final attendanceStatus = AutoAttendanceStatus.values.firstWhereOrNull(
+          (element) => element.type == data?.autoAttendanceStatus,
+        );
 
         return Padding(
           padding: const EdgeInsets.all(Spacing.large),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    data?.date?.toLocalString('MMM, dd') ?? '',
-                    style: textTheme.titleLarge?.copyWith(color: colorScheme.primary),
-                  ),
-                  const Gap(Spacing.small),
-                  Container(
-                    padding: const EdgeInsets.all(Spacing.small),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(5),
-                      color: colorScheme.primary.applyOpacity(0.2),
-                    ),
-                    child: Text('WEEK OFF', style: textTheme.labelLarge?.copyWith(color: colorScheme.primary)),
-                  ),
-                ],
-              ),
-              const Gap(Spacing.small),
-              Text(data?.guard?.name?.capitalize ?? '', style: textTheme.titleLarge),
-              Text(data?.site?.name ?? '', style: textTheme.bodyLarge),
-              const Gap(Spacing.small),
-              Row(
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: LinkText(
-                        spans: [
-                          TextSpan(
-                            text: l10n.effectiveHours,
-                            style: TextStyle(color: colorScheme.onPrimaryContainer, fontSize: 16),
-                          ),
-                          TextSpan(
-                            text: ' ${formatHourMin(data?.effectiveMinutes)}',
-                            style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 16),
+              CommonCard(
+                padding: PaddingValue.large,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data?.date?.toLocalString('MMM, dd') ?? '',
+                          style: textTheme.titleLarge?.copyWith(color: colorScheme.primary),
+                        ),
+                        const Gap(Spacing.small),
+                        if (attendanceStatus != AutoAttendanceStatus.present ||
+                            attendanceStatus != AutoAttendanceStatus.schedule) ...[
+                          Container(
+                            padding: const EdgeInsets.all(Spacing.small),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              color: attendanceStatus?.color?.applyOpacity(0.2),
+                            ),
+                            child: Text(
+                              attendanceStatus?.value ?? '',
+                              style: textTheme.labelLarge?.copyWith(color: attendanceStatus?.color),
+                            ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                  ),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: LinkText(
-                        spans: [
-                          TextSpan(
-                            text: l10n.grossHours,
-                            style: TextStyle(color: colorScheme.onPrimaryContainer, fontSize: 16),
-                          ),
-                          TextSpan(
-                            text: ' ${formatHourMin(data?.grossMinutes)}',
-                            style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                        ],
-                      ),
+                    Text(data?.guard?.name?.capitalize ?? '', style: textTheme.titleLarge),
+
+                    if (!(data?.site?.name.isNullOrEmpty ?? true))
+                      Text(data?.site?.name ?? '', style: textTheme.bodyLarge),
+
+                    LinkText(
+                      spans: [
+                        TextSpan(
+                          text: l10n.effectiveHours,
+                          style: TextStyle(color: colorScheme.onSurface, fontSize: 16, letterSpacing: 0.5, height: 1.5),
+                        ),
+                        TextSpan(
+                          text: ' ${formatHourMin(data?.effectiveMinutes)}',
+                          style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    LinkText(
+                      spans: [
+                        TextSpan(
+                          text: l10n.grossHours,
+                          style: TextStyle(color: colorScheme.onSurface, fontSize: 16, letterSpacing: 0.5, height: 1.5),
+                        ),
+                        TextSpan(
+                          text: ' ${formatHourMin(data?.grossMinutes)}',
+                          style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              const Gap(Spacing.xxLarge),
+              const Gap(Spacing.xLarge),
               if (data != null && !data.attendances.isNullOrEmpty) ...[
                 Row(
                   children: [
@@ -108,99 +115,121 @@ class AttendanceItemView extends StatelessWidget {
                   ],
                 ),
                 const Gap(Spacing.small),
-                Padding(
-                  padding: const EdgeInsets.all(Spacing.medium),
-                  child: Column(
-                    children: List.generate(data.attendances?.length ?? 0, (index) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: Spacing.medium),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: CommonCard(
-                                  padding: const EdgeInsets.symmetric(vertical: Spacing.medium),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      SvgImageFromAsset.square(
-                                        SvgIcons.icnArrowDownLeft,
-                                        size: 18,
-                                        color: StatusColor.of(context).success,
-                                      ),
-                                      const Gap(Spacing.xSmall),
-                                      Text(
-                                        data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? l10n.missing,
-                                        style: textTheme.titleSmall?.copyWith(
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Spacing.medium),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: List.generate(data.attendances?.length ?? 0, (index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: Spacing.medium),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: CommonCard(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: Spacing.medium,
+                                      horizontal: Spacing.small,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        SvgImageFromAsset.square(
+                                          SvgIcons.icnArrowDownLeft,
+                                          size: 15,
                                           color: StatusColor.of(context).success,
-                                          fontSize: 18,
                                         ),
-                                      ),
-                                      const Gap(Spacing.large),
-                                      GestureDetector(
-                                        onTap:
-                                            () => updateAttendanceDialog(
-                                              context: context,
-                                              type: CheckTimeType.checkIn,
-                                              addTimeValue:
-                                                  data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? '',
-                                              attendanceId: data.attendances?[index].id ?? '',
-                                              dateController: TextEditingController(
-                                                text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
-                                              ),
+                                        const Gap(Spacing.xSmall),
+                                        Text(
+                                          data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? l10n.missing,
+                                          style: textTheme.titleSmall?.copyWith(
+                                            color: StatusColor.of(context).success,
+                                            fontSize: 16,
+                                            fontFeatures: [const FontFeature.tabularFigures()],
+                                          ),
+                                        ),
+                                        const Gap(Spacing.small),
+                                        Expanded(
+                                          child: Align(
+                                            alignment: Alignment.centerRight,
+                                            child: GestureDetector(
+                                              onTap:
+                                                  () => updateAttendanceDialog(
+                                                    context: context,
+                                                    type: CheckTimeType.checkIn,
+                                                    addTimeValue:
+                                                        data.attendances?[index].checkOut?.toLocalString('hh:mm a') ??
+                                                        '',
+                                                    attendanceId: data.attendances?[index].id ?? '',
+                                                    dateController: TextEditingController(
+                                                      text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
+                                                    ),
+                                                  ),
+                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 20),
                                             ),
-                                        child: Icon(Icons.edit, color: colorScheme.primary),
-                                      ),
-                                    ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const Gap(Spacing.large),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: CommonCard(
-                                  padding: const EdgeInsets.symmetric(vertical: Spacing.medium),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      SvgImageFromAsset.square(
-                                        SvgIcons.icnArrowUpRight,
-                                        size: 18,
-                                        color: colorScheme.error,
-                                      ),
-                                      const Gap(Spacing.xSmall),
-                                      Text(
-                                        data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? l10n.missing,
-                                        style: textTheme.titleSmall?.copyWith(color: colorScheme.error, fontSize: 18),
-                                      ),
-                                      const Gap(Spacing.large),
-                                      GestureDetector(
-                                        onTap:
-                                            () => updateAttendanceDialog(
-                                              context: context,
-                                              type: CheckTimeType.checkOut,
-                                              addTimeValue:
-                                                  data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? '',
-                                              attendanceId: data.attendances?[index].id ?? '',
-                                              dateController: TextEditingController(
-                                                text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
-                                              ),
+                              const Gap(Spacing.large),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: CommonCard(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: Spacing.medium,
+                                      horizontal: Spacing.small,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        SvgImageFromAsset.square(
+                                          SvgIcons.icnArrowUpRight,
+                                          size: 15,
+                                          color: colorScheme.error,
+                                        ),
+                                        const Gap(Spacing.xSmall),
+                                        Text(
+                                          data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? l10n.missing,
+                                          style: textTheme.titleSmall?.copyWith(
+                                            color: colorScheme.error,
+                                            fontSize: 16,
+                                            fontFeatures: [const FontFeature.tabularFigures()],
+                                          ),
+                                        ),
+                                        const Gap(Spacing.small),
+                                        Expanded(
+                                          child: Align(
+                                            alignment: Alignment.centerRight,
+                                            child: GestureDetector(
+                                              onTap:
+                                                  () => updateAttendanceDialog(
+                                                    context: context,
+                                                    type: CheckTimeType.checkOut,
+                                                    addTimeValue:
+                                                        data.attendances?[index].checkIn?.toLocalString('hh:mm a') ??
+                                                        '',
+                                                    attendanceId: data.attendances?[index].id ?? '',
+                                                    dateController: TextEditingController(
+                                                      text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
+                                                    ),
+                                                  ),
+                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 20),
                                             ),
-                                        child: Icon(Icons.edit, color: colorScheme.primary),
-                                      ),
-                                    ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const Gap(Spacing.medium),
-                            SizedBox(
-                              width: 30,
-                              height: 30,
-                              child: GestureDetector(
+                              const Gap(Spacing.medium),
+                              InkWell(
                                 onTap:
                                     () => onDeleteCheckInOutTime(
                                       context,
@@ -211,13 +240,21 @@ class AttendanceItemView extends StatelessWidget {
                                         );
                                       },
                                     ),
-                                child: Icon(Icons.delete, color: colorScheme.error),
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: colorScheme.error.applyOpacity(0.2),
+                                  ),
+                                  child: Icon(Icons.delete, color: colorScheme.error, size: 18),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
                   ),
                 ),
               ],
@@ -237,7 +274,7 @@ Future<void> onDeleteCheckInOutTime(BuildContext context, {required VoidCallback
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.areYouSureYouWantToDeleteTime,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

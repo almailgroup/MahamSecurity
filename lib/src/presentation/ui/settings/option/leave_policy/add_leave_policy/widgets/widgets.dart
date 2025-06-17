@@ -2,7 +2,9 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_input_field.dart';
@@ -66,6 +68,7 @@ class _AddLeavePolicyFormState extends State<AddLeavePolicyForm> {
                       ),
                       child: quill.QuillSimpleToolbar(
                         controller: quillController,
+
                         config: const quill.QuillSimpleToolbarConfig(
                           toolbarSectionSpacing: Spacing.small,
                           showUndo: false,
@@ -109,11 +112,40 @@ class _AddLeavePolicyFormState extends State<AddLeavePolicyForm> {
                         controller: quillController,
                         focusNode: _leavePolicyFocusNode,
                         config: quill.QuillEditorConfig(
+                          linkActionPickerDelegate: (context, link, node) async {
+                            final shouldLaunch = await showDialog<bool>(
+                              context: context,
+                              builder:
+                                  (_) => AlertDialog(
+                                    title: Text(context.localizations.openLink),
+                                    content: Text(link),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => context.pop(false),
+                                        child: Text(context.localizations.cancel),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => context.pop(true),
+                                        child: Text(context.localizations.openLink),
+                                      ),
+                                    ],
+                                  ),
+                            );
+
+                            return shouldLaunch == true ? LinkMenuAction.launch : LinkMenuAction.none;
+                          },
                           customStyles: quill.DefaultStyles(
                             link: TextStyle(
                               color: context.colorScheme.primary,
                               decoration: TextDecoration.underline,
                               decorationColor: context.colorScheme.primary,
+                            ),
+                            placeHolder: const quill.DefaultTextBlockStyle(
+                              TextStyle(fontSize: TextSize.label, color: Colors.grey),
+                              HorizontalSpacing.zero,
+                              VerticalSpacing.zero,
+                              VerticalSpacing.zero,
+                              null,
                             ),
                           ),
                           placeholder: localizations.pleaseEnterPolicy,

@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
@@ -45,6 +44,7 @@ base class ShiftingListBloc extends PaginationListBloc<ShiftingModel> {
       );
       if (result ?? false) {
         deleteData(emit, event.id);
+        event.onDelete.call();
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

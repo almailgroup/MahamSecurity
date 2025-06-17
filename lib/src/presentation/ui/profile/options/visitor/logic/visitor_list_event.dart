@@ -23,8 +23,11 @@ class MarkVisitorAsRead extends VisitorListEvent {
 
   const MarkVisitorAsRead(this.notificationId);
 }
+
 class DeleteVisitor extends PaginationListEvent {
-  const DeleteVisitor(this.id);
+  const DeleteVisitor(this.id,this.callback);
 
   final String id;
+  final VoidCallback callback;
+
 }

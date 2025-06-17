@@ -9,4 +9,6 @@ export 'leave_policy_response.dart';
 export 'leave_response.dart';
 export 'leave_setting.dart';
 export 'notes.dart';
+export 'permission_list_response.dart';
+export 'role_list_response.dart';
 export 'visitor.dart';

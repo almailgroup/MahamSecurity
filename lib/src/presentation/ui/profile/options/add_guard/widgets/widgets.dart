@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:readmore/readmore.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/services/network/response/guard_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -143,6 +144,12 @@ class GuardItemView extends StatelessWidget {
                                                 : context.colorScheme.error.applyOpacity(0.6),
                                       ),
                                     ),
+                                    const Gap(Spacing.xSmall),
+                                    GestureDetector(
+                                        onTap: () {
+                                          context.push('${context.currentPath}/guard-details',extra: data);
+                                        },
+                                        child: const Icon(Icons.info_outline)),
                                   ],
                                 ),
                               ],
@@ -304,7 +311,7 @@ Future<void> onDeleteGuard(BuildContext context, {required VoidCallback onTap}) 
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: localizations.delete,
-        description: localizations.deleteGuardDesc,
+        description: localizations.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [

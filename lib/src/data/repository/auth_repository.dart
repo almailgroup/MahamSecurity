@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:retry/retry.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/log.dart';
 
 final class AuthRepository extends BaseRepository {
@@ -51,13 +52,22 @@ final class AuthRepository extends BaseRepository {
     _localStorageService.userData = response.user;
   }
 
-  Future<UserData> login({required int type, required String emailAddress, required String password}) async {
+  Future<UserData?> login({required int type, String? emailAddress, String? mobile, required String password}) async {
     try {
+      if (type != LoginType.mobile.value && type != LoginType.email.value) return null;
+
       final [pushToken, deviceId] = await Future.wait([_getFirebaseToken(), _getDeviceId()]);
 
-      final responseData = await _apiClientService.userLogin(
-        LoginRequest(type: type, email: emailAddress, password: password, pushToken: pushToken, deviceId: deviceId),
+      final request = LoginRequest(
+        type: type,
+        email: type == LoginType.email.value ? emailAddress : null,
+        mobile: type == LoginType.mobile.value ? mobile : null,
+        password: password,
+        pushToken: pushToken,
+        deviceId: deviceId,
       );
+
+      final responseData = await _apiClientService.userLogin(request);
       _onUserAuthenticated(responseData);
       return responseData.user;
     } catch (error, stackTrace) {
@@ -104,6 +114,15 @@ final class AuthRepository extends BaseRepository {
       final responseData = await _apiClientService.verifyForgotPasswordOtp(
         VerifyOtpRequest(otp: otpCode, token: token, verifyType: verifyType, type: type),
       );
+      return responseData.token;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<String> resendOtp({required String token, required int type}) async {
+    try {
+      final responseData = await _apiClientService.resendOtp(VerifyOtpRequest(preToken: token, type: type));
       return responseData.token;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

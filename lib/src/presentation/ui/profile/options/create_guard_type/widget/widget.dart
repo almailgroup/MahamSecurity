@@ -98,6 +98,7 @@ class GuardTypeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations=context.localizations;
     return ConstrainedBox(
       constraints: LayoutConstraints.medium,
       child: Padding(
@@ -193,7 +194,7 @@ class GuardTypeView extends StatelessWidget {
                       style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                       onPressed: onTapEdit,
                       child: Text(
-                        AppLocalizations.of(context).edit,
+                        localizations.edit,
                         style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                       ),
                     ),
@@ -215,11 +216,11 @@ class GuardTypeView extends StatelessWidget {
                               : () {
                                 showErrorMessage(
                                   context: context,
-                                  content: AppLocalizations.of(context).pleaseActiveSiteToDelete,
+                                  content: localizations.pleaseActiveSiteToDelete,
                                 );
                               },
                       child: Text(
-                        AppLocalizations.of(context).delete,
+                        localizations.delete,
                         style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                       ),
                     ),
@@ -245,7 +246,7 @@ Future<void> onDeleteGuardType({
       return CustomAlertDialog(
         icon: LottieBuilder.asset(LottieFiles.delete, fit: BoxFit.cover),
         title: l10n.delete,
-        description: l10n.deleteMarkOrNote,
+        description: l10n.deleteDesc,
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -283,8 +284,7 @@ Future<void> onActiveInActiveGuardType({
     builder: (context) {
       return CustomAlertDialog(
         title: isActive ? l10n.inactiveGuardTypeTitle : l10n.activeGuardTypeTitle,
-        description:
-            isActive ? l10n.areYouSureWantToInactiveGuardTypeDesc : l10n.areYouSureWantToActiveGuardTypeDesc,
+        description: isActive ? l10n.areYouSureWantToInactiveGuardTypeDesc : l10n.areYouSureWantToActiveGuardTypeDesc,
         action: Row(
           spacing: Spacing.small,
           children: [
@@ -402,12 +402,18 @@ Future<bool> createOrUpdateGuardTypeDialog({required BuildContext context, Guard
                       updatedType: existingType.copyWith(title: name),
                       index: index!,
                     );
+                    if (isSuccess && context.mounted) {
+                      showSuccessMessage(context: context, content: context.localizations.guardTypeUpdatedSuccessfully);
+                    }
                   } else {
                     isSuccess = await context.read<CreateGuardTypeBloc>().onCreateGuardType(guardType: name);
+                    if (isSuccess && context.mounted) {
+                      showSuccessMessage(context: context, content: context.localizations.guardTypeCreatedSuccessfully);
+                    }
                   }
 
                   if (context.mounted) {
-                    Navigator.of(context).pop(isSuccess);
+                    context.pop(isSuccess);
                   }
                 },
                 style: ElevatedButtonPrimaryStyle(context),
