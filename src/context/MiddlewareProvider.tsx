@@ -41,6 +41,14 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   //   }
   // );
 
+  const cleanPathname = useMemo(() => {
+    const locale = ["en", "de", "fr", "hi"];
+    const matchedLocale = locale.find((lng) =>
+      path?.startsWith(`/${lng}/`) || path === `/${lng}`
+    );
+    return matchedLocale ? path?.replace(`/${matchedLocale}`, "") || "/" : path;
+  }, [path]);
+
   const handleRoutePermissions = () => {
     if (!path) return;
     const pathSegments = path.split('/');
@@ -56,14 +64,14 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const permissionGranted = routeArray.some((routes: any) =>
-      `/${lang}${routes?.routeName}` === path && routes?.userType.includes(adminData?.userType)
-      // routes?.routeName === path && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
+      routes?.routeName === cleanPathname && routes?.userType.includes(adminData?.userType)
+      // routes?.routeName === cleanPathname && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
     );
 
     if (isAuthenticated) {
-      if (path == "/google_authenticator") {
+      if (cleanPathname == "/google_authenticator") {
         return;
-      } else if (permissionGranted || path == `/${lang}/dashboard`) {
+      } else if (permissionGranted || cleanPathname == `/dashboard`) {
         return;
       } else {
         route.push("/permission_denied");
