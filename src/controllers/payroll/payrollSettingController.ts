@@ -43,10 +43,10 @@ async function createPayrollSetting(req: Request, res: Response) {
     const documentIds =
       attachments?.length > 0
         ? await uploadHelper.createDocuments(
-            attachments,
-            guardId,
-            UserDocumentType.PAYROLL
-          )
+          attachments,
+          guardId,
+          UserDocumentType.PAYROLL
+        )
         : [];
 
     const payrollSetting = new PayrollSetting({
@@ -109,6 +109,12 @@ async function getAllPayrollSettings(req: Request, res: Response) {
           from: "users",
           localField: "guard",
           foreignField: "_id",
+          pipeline: [{
+            $match: {
+              isActive: 1,
+              isDeleted: 0
+            }
+          }],
           as: "guardDetails",
         },
       },
@@ -307,10 +313,10 @@ async function updatePayrollSetting(req: Request, res: Response) {
     const newDocs =
       attachments?.length > 0
         ? await uploadHelper.createDocuments(
-            attachments,
-            payrollSetting.guard,
-            UserDocumentType.PAYROLL
-          )
+          attachments,
+          payrollSetting.guard,
+          UserDocumentType.PAYROLL
+        )
         : [];
 
     // Handle document removal if removeDocument array is provided
