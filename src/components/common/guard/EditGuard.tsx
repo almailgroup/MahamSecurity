@@ -123,7 +123,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 handleApiError(response)
             }
             if (response?.data) {
-                console.log(response?.data);
                 const address = response?.data.address || {}
                 setFieldValue("address", address.fullAddress || "")
                 setFieldValue("city", address.city || "")
@@ -209,7 +208,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 );
 
                 const filesToUpload = newFiles.map((item: any) => item.file);
-                console.log("filesToUpload", filesToUpload);
 
                 if (filesToUpload.length > 0) {
                     try {
@@ -246,8 +244,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     city: cityName,
                     guardDocument: [...uploadedFileObjects],
                 };
-                
-                console.log('Final payload with names:', payload);
                 await editGuard(payload);
             } catch (error) {
                 console.log("error", error);
@@ -257,8 +253,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     })
     
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
-
-    console.log("guardData", guardData);
 
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
@@ -504,7 +498,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         if (statesData && formik.values.stateId) {
             const stateExists = statesData.find((state: any) => state._id === formik.values.stateId);
             if (!stateExists) {
-                console.log("Clearing invalid state selection");
                 formik.setFieldValue("stateId", "");
                 formik.setFieldValue("state", "");
                 formik.setFieldValue("cityId", "");
@@ -520,7 +513,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         if (citiesData && formik.values.cityId) {
             const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
             if (!cityExists) {
-                console.log("Clearing invalid city selection");
                 formik.setFieldValue("cityId", "");
                 formik.setFieldValue("city", "");
                 formik.setFieldError("cityId", "");
@@ -601,7 +593,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         formik.setFieldValue("guardDocument", updatedDocs);
     };
 
-    console.log(values);
     return (
         <>
             {countryFetching || isGuardDetailLoading ? (
