@@ -168,6 +168,16 @@ const SubadminModal: FC<Props> = ({
                                                 type="text"
                                                 placeholder={t("subadmin.enter_name")}
                                                 {...getFieldProps("name")}
+                                                onKeyDown={(e) => {
+                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/;
+                                                    if (
+                                                        // allow control keys
+                                                        e.key.length === 1 &&
+                                                        !allowedRegex.test(e.key)
+                                                    ) {
+                                                        e.preventDefault();
+                                                    }
+                                                }}
                                             />
                                             <ErrorMessage
                                                 name="name"

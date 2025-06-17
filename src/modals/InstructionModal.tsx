@@ -277,7 +277,7 @@ const InstructionModal: FC<Props> = ({
 
 
                                         <label htmlFor="description" className="block text-sm font-medium">
-                                            {t("instruction.description")}
+                                            {t("instruction.instruction")}
                                         </label>
                                         <div>
                                             <ReactQuill
@@ -285,7 +285,7 @@ const InstructionModal: FC<Props> = ({
                                                 theme="snow"
                                                 value={values.description}
                                                 onChange={(value) => setFieldValue('description', value)}
-                                                placeholder={t("instruction.enter_description")}
+                                                placeholder={t("instruction.enter_instruction")}
                                                 className="[&_.ql-editor]:h-[200px]"
                                             />
                                             <ErrorMessage

@@ -13,7 +13,7 @@
     "mismatch": "Passwords do not match.",
     "same_as_old": "New password must be different from the current password.",
     "new_password_required": "New password is required.",
-    "password_format": "Password must contain at least one uppercase, one lowercase, one digit, and be at least 8 characters."
+    "password_format": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character and be 6–20 characters long."
   },
   "account": {
     "name_required": "Name is required.",
@@ -152,6 +152,7 @@
     "name_min": "Name must be at least 2 characters.",
     "name_max": "Name must not exceed 50 characters.",
     "name_required": "Name is required.",
-    "role_required": "Role is required."
+    "role_required": "Role is required.",
+    "name_must_include_letter": "Name must include at least one character."
   }
 }

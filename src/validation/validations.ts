@@ -1734,6 +1734,9 @@ export const subadminAddValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("subadmin.name_min") })
       .max(50, { message: t("subadmin.name_max") })
+      .refine((val) => /[a-zA-Z]/.test(val), {
+        message: t("subadmin.name_must_include_letter"), // Must include at least one letter
+      })
       .refine((val) => val !== "", {
         message: t("subadmin.name_required"),
       }),
@@ -1753,10 +1756,11 @@ export const subadminAddValidationSchema = (t: any) =>
     password: z
       .string()
       .trim()
-      .min(8, { message: t("change_password.new_min") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("change_password.password_format"),
-      })
+      .min(6, { message: t("change_password.new_min") })
+      .max(20, { message: t("change_password.new_max") })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+        { message: t("change_password.password_format") }
+      )
       .refine((val) => val !== "", {
         message: t("auth.password_required"),
       }),
@@ -1772,6 +1776,9 @@ export const subadminEditValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("subadmin.name_min") })
       .max(50, { message: t("subadmin.name_max") })
+      .refine((val) => /[a-zA-Z]/.test(val), {
+        message: t("subadmin.name_must_include_letter"), // Must include at least one letter
+      })
       .refine((val) => val !== "", {
         message: t("subadmin.name_required"),
       }),

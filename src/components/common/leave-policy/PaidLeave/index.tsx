@@ -29,7 +29,7 @@ const PaidLeaveContainer = ({ t }: Props) => {
     const {
         data: paidLeaveData,
         refetch,
-        isFetching : isLoadingTermAndCondition,
+        isFetching: isLoadingTermAndCondition,
     } = useQuery(
         useMemo(() => ["get-leave-policy", 1], []),
         async () => {
@@ -89,7 +89,7 @@ const PaidLeaveContainer = ({ t }: Props) => {
     });
 
     const { handleSubmit, setFieldValue, touched, errors, values } = formik;
-    
+
     return (
         <>
             {isLoadingTermAndCondition ? (
@@ -102,16 +102,16 @@ const PaidLeaveContainer = ({ t }: Props) => {
                     <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
                         <Tabs defaultValue="paid-leave" className="">
                             <TabsList className="h-[unset] flex w-max gap-3 p-2">
-                                <TabsTrigger value="paid-leave">
+                                <TabsTrigger value="paid-leave" className="dark:data-[state=active]:bg-primary">
                                     <span className="me-2">{t("leavePolicy.paid_leave")}</span>
                                 </TabsTrigger>
-                                <TabsTrigger value="unpaid-leave">
+                                <TabsTrigger value="unpaid-leave" className="dark:data-[state=active]:bg-primary">
                                     <span className="me-2">{t("leavePolicy.unpaid_leave")}</span>
                                 </TabsTrigger>
-                                <TabsTrigger value="floater-leave">
+                                <TabsTrigger value="floater-leave" className="dark:data-[state=active]:bg-primary">
                                     <span className="me-2">{t("leavePolicy.floater_leave")}</span>
                                 </TabsTrigger>
-                                <TabsTrigger value="compoff-leave">
+                                <TabsTrigger value="compoff-leave" className="dark:data-[state=active]:bg-primary">
                                     <span className="me-2">{t("leavePolicy.compoff_leave")}</span>
                                 </TabsTrigger>
                             </TabsList>
