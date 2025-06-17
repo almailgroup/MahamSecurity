@@ -6,7 +6,6 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
-// import { roleValidationSchema } from "@/validation/validations";
 import { useRouter, useSearchParams } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,12 +28,7 @@ import React, { useRef } from 'react';
 import Loading from "../loader";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
-
 import moment from "moment"
-
-
-
-
 
 type Permission = {
     _id: string;
@@ -121,7 +115,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
-
     const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
@@ -161,49 +154,39 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
     )
 
-
     const handleFromDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
         const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
         setFieldValue("dateOfBirth", dateString)
-        setFieldError("dateOfBirth", "") // Clear error when date is selected or cleared
+        setFieldError("dateOfBirth", "")
     }
-
 
     const handleJoinDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
         const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
         setFieldValue("joinDate", dateString)
-        setFieldError("joinDate", "") // Clear error when date is selected or cleared
+        setFieldError("joinDate", "")
     }
-    // Separate effect for setting state when statesData loads
 
     const formik = useFormik({
         enableReinitialize: true,
-
         initialValues: {
             guardId: guardData?._id ?? "",
             name: guardData?.name ?? "",
             email: guardData?.email ?? "",
             mobile: guardData?.mobile ?? "",
-            // password: "",
             gender: guardData?.guard?.gender ?? "",
             dateOfBirth: guardData?.guard?.dateOfBirth
                 ? guardData.guard.dateOfBirth.split("T")[0]
                 : "",
             height: guardData?.guard?.height ?? "",
             weight: guardData?.guard?.weight ?? "",
-            // language: guardData?.guard?.language ?? "",
-            guard: guardData?.guard ?? "", // <-- might not be needed, check your use case
+            guard: guardData?.guard ?? "",
             guardType: guardData?.guardType?._id ?? "",
             joinDate: guardData?.guard?.joinDate
                 ? guardData.guard.joinDate.split("T")[0]
                 : "",
-            // street: guardData?.address?.street ?? "",
             city: guardData?.address?.city ?? "",
             state: guardData?.address?.state ?? "",
             country: guardData?.address?.country ?? "",
-            // zipcode: guardData?.address?.zipCode ?? "",
             address: guardData?.address?.fullAddress ?? "",
             notes: guardData?.guard?.notes ?? "",
             guardDocument: guardData?.guardDocuments ?? [],
@@ -221,7 +204,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                 let uploadedFileObjects: any = [];
 
-                // Filter new files - strictly ensure file is a File instance
                 const newFiles = values.guardDocument.filter(
                     (item: any) => item.file && item.file instanceof File
                 );
@@ -249,39 +231,31 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                // Keep the already uploaded files, only include valid ones with a path
-                // const existingFiles = values.guardDocument
-                //     .filter((item: any) => !item.file && item.path && typeof item.path === 'string')
-                //     .map((file: any) => ({
-                //         name: file.name,
-                //         size: 0,  // or actual size if stored
-                //         type: '',  // or actual type if stored
-                //         path: file.path,
-                //         thumbnail: null
-                //     }));
-
-                // const payload = {
-                //     ...values,
-                //     guardDocument: [...uploadedFileObjects]
-                // };
-
-                // console.log('Final payload:', payload);
-
                 const { guard, ...restValues } = values;
+
+                // FIX 1: Ensure we get the actual names for country, state, and city
+                const countryName = getCountryName(values.countryId);
+                const stateName = getStateName(values.stateId);
+                const cityName = getCityName(values.cityId);
 
                 const payload: UpdateGuardPayload = {
                     ...values,
+                    // Make sure to include the actual names
+                    country: countryName,
+                    state: stateName,
+                    city: cityName,
                     guardDocument: [...uploadedFileObjects],
                 };
+                
+                console.log('Final payload with names:', payload);
                 await editGuard(payload);
             } catch (error) {
                 console.log("error", error);
                 setBtnLoading(false);
             }
         }
-
-
     })
+    
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values, errors } = formik;
 
     console.log("guardData", guardData);
@@ -320,7 +294,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            return response.data; // <- this might not be an array!
+            return response.data;
         },
         {
             enabled: true,
@@ -329,15 +303,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-
     useEffect(() => {
         if (guardTypeData?.length > 0 && !values.guardType) {
             setFieldValue("guardType", guardTypeData[0]._id);
         }
     }, [guardTypeData, values.guardType, setFieldValue]);
-
-
-
 
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
@@ -354,40 +324,83 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     }, [guardData]);
 
+    // Helper functions to get names by ID
     const getCountryName = (countryId: string) => {
         const country = countriesData?.find((c: any) => c._id === countryId)
         return country?.name || ""
     }
 
-    // Helper function to find state name by ID
     const getStateName = (stateId: string) => {
         const state = statesData?.find((s: any) => s._id === stateId)
         return state?.name || ""
     }
 
-    // Helper function to find city name by ID
     const getCityName = (cityId: string) => {
         const city = citiesData?.find((c: any) => c._id === cityId)
         return city?.name || ""
     }
 
+    // FIX 2: Updated handleCountryChange to properly clear state and city
     const handleCountryChange = useCallback(
         (value: string) => {
             const countryName = getCountryName(value)
+            
+            // Set country values
             formik.setFieldValue("countryId", value)
             formik.setFieldValue("country", countryName)
             setCountryId(value)
             formik.setFieldTouched("countryId", false)
+            
+            // Clear state and city completely
             formik.setFieldValue("stateId", "")
             formik.setFieldValue("state", "")
             formik.setFieldValue("cityId", "")
             formik.setFieldValue("city", "")
+            
+            // Clear errors and touched state
+            formik.setFieldError("stateId", "")
+            formik.setFieldError("cityId", "")
+            formik.setFieldTouched("stateId", false)
+            formik.setFieldTouched("cityId", false)
+            
+            // Reset state tracking
             setStateId("")
         },
-        [formik.setFieldValue, setCountryId, setStateId],
+        [formik, countriesData],
     )
 
-    // Memoize the country select component
+    // FIX 3: Updated handleStateChange to properly clear city
+    const handleStateChange = useCallback(
+        (value: string) => {
+            const stateName = getStateName(value)
+            
+            // Set state values
+            formik.setFieldValue("stateId", value)
+            formik.setFieldValue("state", stateName)
+            setStateId(value)
+
+            // Clear city completely
+            formik.setFieldValue("cityId", "")
+            formik.setFieldValue("city", "")
+
+            // Clear city field errors and touched state
+            formik.setFieldError("cityId", "")
+            formik.setFieldTouched("cityId", false)
+        },
+        [formik, statesData],
+    )
+
+    // FIX 4: Updated handleCityChange to set both ID and name
+    const handleCityChange = useCallback(
+        (value: string) => {
+            const cityName = getCityName(value)
+            formik.setFieldValue("cityId", value)
+            formik.setFieldValue("city", cityName)
+        },
+        [formik, citiesData],
+    )
+
+    // Memoized select components
     const CountrySelect = useMemo(
         () => (
             <div>
@@ -410,276 +423,144 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [formik.values.countryId, countriesData, handleCountryChange, t],
     )
 
-    const handleStateChange = useCallback(
-    (value: string) => {
-        const stateName = getStateName(value)
-        formik.setFieldValue("stateId", value)
-        formik.setFieldValue("state", stateName)
-        setStateId(value)
-        
-        // Clear city fields completely when state changes
-        formik.setFieldValue("cityId", "")
-        formik.setFieldValue("city", "")
-        
-        // Clear any existing city field errors and touched state
-        formik.setFieldError("cityId", "")
-        formik.setFieldTouched("cityId", false)
-    },
-    [formik],
-)
-
     const StateSelect = useMemo(
-    () => {
-        // Check if current stateId exists in available states
-        const currentStateExists = statesData?.find((state: any) => state._id === formik.values.stateId);
-        const displayValue = currentStateExists ? formik.values.stateId : "";
-        
-        return (
-            <div>
-                <label className="block text-md font-medium mb-2">{t("site.state")}</label>
-                <Select 
-                    value={displayValue}
-                    onValueChange={handleStateChange}
-                    key={`state-select-${formik.values.countryId}-${statesData?.length || 0}`}
-                >
-                    <SelectTrigger className="input-class h-10 text-md">
-                        <SelectValue placeholder={t("site.select_state")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {statesData && statesData.length > 0 ? (
-                            statesData?.map((state: any) => (
-                                <SelectItem key={state._id} value={state._id} className="text-md">
-                                    {state.name}
-                                </SelectItem>
-                            ))
-                        ) : (
-                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                {formik.values.countryId ? t("general_module.no_state_found") : "Please select country first"}
-                            </div>
-                        )}
-                    </SelectContent>
-                </Select>
-                <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
-            </div>
-        );
-    },
-    [formik.values.stateId, formik.values.countryId, statesData, handleStateChange, t],
-)
+        () => {
+            // FIX 5: Better validation for state existence
+            const currentStateExists = statesData?.some((state: any) => state._id === formik.values.stateId);
+            const displayValue = currentStateExists ? formik.values.stateId : "";
 
-useEffect(() => {
-    if (statesData && formik.values.stateId) {
-        const stateExists = statesData.find((state: any) => state._id === formik.values.stateId);
-        if (!stateExists) {
-            console.log("Clearing invalid state selection");
-            formik.setFieldValue("stateId", "");
-            formik.setFieldValue("state", "");
-            formik.setFieldValue("cityId", "");
-            formik.setFieldValue("city", "");
-            formik.setFieldError("stateId", "");
-            formik.setFieldError("cityId", "");
-        }
-    }
-}, [statesData, formik.values.stateId]);
-
-    const handleCityChange = useCallback(
-        (value: string) => {
-            const cityName = getCityName(value)
-            formik.setFieldValue("cityId", value)
-            formik.setFieldValue("city", getCityName(value))
-            formik.setFieldValue("city", cityName)
+            return (
+                <div>
+                    <label className="block text-md font-medium mb-2">{t("site.state")}</label>
+                    <Select
+                        value={displayValue}
+                        onValueChange={handleStateChange}
+                        key={`state-select-${formik.values.countryId}-${statesData?.length || 0}`}
+                    >
+                        <SelectTrigger className="input-class h-10 text-md">
+                            <SelectValue placeholder={t("site.select_state")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {statesData && statesData.length > 0 ? (
+                                statesData?.map((state: any) => (
+                                    <SelectItem key={state._id} value={state._id} className="text-md">
+                                        {state.name}
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                    {formik.values.countryId ? t("general_module.no_state_found") : "Please select country first"}
+                                </div>
+                            )}
+                        </SelectContent>
+                    </Select>
+                    <ErrorMessage name="stateId" component="p" className="text-red-600 text-md mt-1" />
+                </div>
+            );
         },
-        [formik.setFieldValue],
+        [formik.values.stateId, formik.values.countryId, statesData, handleStateChange, t],
     )
 
     const CitySelect = useMemo(
-    () => {
-        // Check if current cityId exists in available cities
-        const currentCityExists = citiesData?.find((city: any) => city._id === formik.values.cityId);
-        const displayValue = currentCityExists ? formik.values.cityId : "";
-        
-        return (
-            <div>
-                <label className="block text-md font-medium mb-2">{t("site.city")}</label>
-                <Select 
-                    value={displayValue}
-                    onValueChange={handleCityChange}
-                    key={`city-select-${formik.values.stateId}-${citiesData?.length || 0}`}
-                >
-                    <SelectTrigger className="input-class h-10 text-md">
-                        <SelectValue placeholder={t("site.select_city")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {citiesData && citiesData.length > 0 ? (
-                            citiesData?.map((city: any) => (
-                                <SelectItem key={city._id} value={city._id} className="text-md">
-                                    {city.name}
-                                </SelectItem>
-                            ))
-                        ) : (
-                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                {formik.values.stateId ? t("general_module.no_city_found") : "Please select state first"}
-                            </div>
-                        )}
-                    </SelectContent>
-                </Select>
-                <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
-            </div>
-        );
-    },
-    [formik.values.cityId, formik.values.stateId, citiesData, handleCityChange, t],
-)
+        () => {
+            // FIX 6: Better validation for city existence
+            const currentCityExists = citiesData?.some((city: any) => city._id === formik.values.cityId);
+            const displayValue = currentCityExists ? formik.values.cityId : "";
 
-useEffect(() => {
-    if (citiesData && formik.values.cityId) {
-        const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
-        if (!cityExists) {
-            console.log("Clearing invalid city selection");
-            formik.setFieldValue("cityId", "");
-            formik.setFieldValue("city", "");
-            formik.setFieldError("cityId", "");
-        }
-    }
-}, [citiesData, formik.values.cityId]);
+            return (
+                <div>
+                    <label className="block text-md font-medium mb-2">{t("site.city")}</label>
+                    <Select
+                        value={displayValue}
+                        onValueChange={handleCityChange}
+                        key={`city-select-${formik.values.stateId}-${citiesData?.length || 0}`}
+                    >
+                        <SelectTrigger className="input-class h-10 text-md">
+                            <SelectValue placeholder={t("site.select_city")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {citiesData && citiesData.length > 0 ? (
+                                citiesData?.map((city: any) => (
+                                    <SelectItem key={city._id} value={city._id} className="text-md">
+                                        {city.name}
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                <div className="px-3 py-2 text-sm text-muted-foreground">
+                                    {formik.values.stateId ? t("general_module.no_city_found") : "Please select state first"}
+                                </div>
+                            )}
+                        </SelectContent>
+                    </Select>
+                    <ErrorMessage name="cityId" component="p" className="text-red-600 text-md mt-1" />
+                </div>
+            );
+        },
+        [formik.values.cityId, formik.values.stateId, citiesData, handleCityChange, t],
+    )
 
-    // Add this temporarily for debugging
-console.log("City field debug:", {
-    cityId: formik.values.cityId,
-    citiesData: citiesData?.length,
-    stateId: formik.values.stateId
-});
-
-      useEffect(() => {
-            if (guardData) {
-                const site = guardData
-    
-                // Set form values based on API response structure
-                setFieldValue("name", site.name || "")
-                setFieldValue("email", site.email || "")
-                setFieldValue("mobile", site.mobile || "")
-    
-                // Handle address data structure
-                const address = site.address || {}
-                setFieldValue("address", address.fullAddress || "")
-                // setFieldValue("street", address.street || "")
-                setFieldValue("city", address.city || "")
-                setFieldValue("state", address.state || "")
-                setFieldValue("country", address.country || "")
-                // setFieldValue("zipcode", address.zipCode || "")
-    
-                // Set dropdown IDs
-                if (site.countryId) {
-                    setFieldValue("countryId", site.countryId)
-                    setCountryId(site.countryId)
-                }
-                if (guardData.stateId) {
-                    setFieldValue("stateId", guardData.stateId)
-                    setStateId(guardData.stateId)
-                }
-                if (guardData.cityId) {
-                    setFieldValue("cityId", guardData.cityId)
-                }
-    
-                // Enable location field if address exists
-                if (address.fullAddress) {
-                    setLocationFiledDisable(false)
-                }
-    
-                setIsDataLoaded(true)
+    // FIX 7: Enhanced useEffect to clear invalid selections
+    useEffect(() => {
+        if (statesData && formik.values.stateId) {
+            const stateExists = statesData.find((state: any) => state._id === formik.values.stateId);
+            if (!stateExists) {
+                console.log("Clearing invalid state selection");
+                formik.setFieldValue("stateId", "");
+                formik.setFieldValue("state", "");
+                formik.setFieldValue("cityId", "");
+                formik.setFieldValue("city", "");
+                formik.setFieldError("stateId", "");
+                formik.setFieldError("cityId", "");
+                setStateId("");
             }
-        }, [guardData])
-    // const handleClickLocationData = (data: any) => {
-    //     if (data) {
-    //         setAllLocationData(data)
+        }
+    }, [statesData, formik.values.stateId]);
 
-    //         // Update form fields with the location data
-    //         const locationDetails = data.locationDetails;
-    //         const formattedAddress = data.formattedAdd;
+    useEffect(() => {
+        if (citiesData && formik.values.cityId) {
+            const cityExists = citiesData.find((city: any) => city._id === formik.values.cityId);
+            if (!cityExists) {
+                console.log("Clearing invalid city selection");
+                formik.setFieldValue("cityId", "");
+                formik.setFieldValue("city", "");
+                formik.setFieldError("cityId", "");
+            }
+        }
+    }, [citiesData, formik.values.cityId]);
 
-    //         // Set the main address field
-    //         setFieldValue("address", formattedAddress || "");
+    useEffect(() => {
+        if (guardData) {
+            const site = guardData
 
-    //         // Set individual address components
-    //         if (locationDetails) {
-    //             setFieldValue("street", locationDetails.address1 || locationDetails.street || "");
-    //             setFieldValue("city", locationDetails.city || locationDetails.locality || "");
-    //             setFieldValue("state", locationDetails.state || "");
-    //             setFieldValue("country", locationDetails.country || "");
-    //             setFieldValue("zipcode", locationDetails.zipCode || "");
+            setFieldValue("name", site.name || "")
+            setFieldValue("email", site.email || "")
+            setFieldValue("mobile", site.mobile || "")
 
-    //             // Auto-select corresponding country, state, and city from dropdowns
-    //             autoSelectLocationDropdowns(locationDetails);
-    //         }
-    //         // Set coordinates
-    //         if (data.markerPosition) {
-    //             setFieldValue("coordinates", [data.markerPosition.lng, data.markerPosition.lat]);
-    //         }
-    //         setLocationFiledDisable(false)
-    //     }
-    // }
+            const address = site.address || {}
+            setFieldValue("address", address.fullAddress || "")
+            setFieldValue("city", address.city || "")
+            setFieldValue("state", address.state || "")
+            setFieldValue("country", address.country || "")
 
-    // Auto select country, state, and city when selecting location
-    // const autoSelectLocationDropdowns = async (locationDetails: any) => {
-    //     try {
-    //         // 1. Find and select country
-    //         if (locationDetails.country && countriesData) {
-    //             const matchedCountry = countriesData.find((country: any) =>
-    //                 country.name.toLowerCase() === locationDetails.country.toLowerCase()
-    //             );
+            if (site.countryId) {
+                setFieldValue("countryId", site.countryId)
+                setCountryId(site.countryId)
+            }
+            if (guardData.stateId) {
+                setFieldValue("stateId", guardData.stateId)
+                setStateId(guardData.stateId)
+            }
+            if (guardData.cityId) {
+                setFieldValue("cityId", guardData.cityId)
+            }
 
-    //             if (matchedCountry) {
-    //                 setFieldValue("countryId", matchedCountry._id);
-    //                 setCountryId(matchedCountry._id);
+            if (address.fullAddress) {
+                setLocationFiledDisable(false)
+            }
 
-    //                 // Wait a bit for state data to load
-    //                 setTimeout(async () => {
-    //                     // 2. Find and select state
-    //                     if (locationDetails.state) {
-    //                         const stateResponse = await stateList(matchedCountry._id);
-    //                         const statesData = stateResponse?.data;
-
-    //                         if (statesData) {
-    //                             const matchedState = statesData.find((state: any) =>
-    //                                 state.name.toLowerCase() === locationDetails.state.toLowerCase()
-    //                             );
-
-    //                             if (matchedState) {
-    //                                 setFieldValue("stateId", matchedState._id);
-    //                                 setStateId(matchedState._id);
-
-    //                                 // Wait a bit for city data to load
-    //                                 setTimeout(async () => {
-    //                                     // 3. Find and select city
-    //                                     if (locationDetails.city || locationDetails.locality) {
-    //                                         const cityResponse = await citiesList(matchedState._id);
-    //                                         const citiesData = cityResponse?.data;
-
-    //                                         if (citiesData) {
-    //                                             const cityName = locationDetails.city || locationDetails.locality;
-    //                                             const matchedCity = citiesData.find((city: any) =>
-    //                                                 city.name.toLowerCase() === cityName.toLowerCase()
-    //                                             );
-
-    //                                             if (matchedCity) {
-    //                                                 setFieldValue("cityId", matchedCity._id);
-    //                                             }
-    //                                         }
-    //                                     }
-    //                                 }, 500);
-    //                             }
-    //                         }
-    //                     }
-    //                 }, 500);
-    //             }
-    //         }
-    //     } catch (error) {
-    //         console.error("Error auto-selecting location dropdowns:", error);
-    //     }
-    // }
-
-    // const handleFindLocation = () => {
-    //     setIsModalOpen(true);
-    // };
-
+            setIsDataLoaded(true)
+        }
+    }, [guardData])
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -687,11 +568,11 @@ console.log("City field debug:", {
         const files = Array.from(e.target.files || []);
 
         const uploadedDocs = files.map((file: File) => ({
-            file, // the actual File object for upload
+            file,
             name: file.name,
             size: file.size,
             type: file.type,
-            path: URL.createObjectURL(file), // preview only
+            path: URL.createObjectURL(file),
             thumbnail: null,
         }));
 
@@ -700,29 +581,26 @@ console.log("City field debug:", {
             ...uploadedDocs,
         ]);
 
-        // Clear the input value so removed files don't remain
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
     };
 
-
     const handleRemoveImage = (removeIndex: number) => {
         const removedItem = formik.values.guardDocument[removeIndex];
 
         if (removedItem && removedItem._id) {
-            // Append the _id of removed image to removeDocument array
             const updatedRemoveDocs = [...(formik.values.removeDocument || []), removedItem._id];
             formik.setFieldValue("removeDocument", updatedRemoveDocs);
         }
 
-        // Remove from guardDocument array
         const updatedDocs = formik.values.guardDocument.filter(
             (_: any, i: number) => i !== removeIndex
         );
 
         formik.setFieldValue("guardDocument", updatedDocs);
     };
+
     console.log(values);
     return (
         <>
