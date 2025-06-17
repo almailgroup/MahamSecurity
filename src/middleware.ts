@@ -5,7 +5,9 @@ const defaultLanguage = 'en';
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const cookies = request.cookies;
-
+  if (pathname === '/firebase-messaging-sw.js') {
+    return NextResponse.next({ headers: {} });
+  }
   // Get language from cookie if exists, otherwise use default
   const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
   const cookieData: any = cookies.get('security');
