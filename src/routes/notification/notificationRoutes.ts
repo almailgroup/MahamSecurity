@@ -41,7 +41,7 @@ const notificationRoutesArray: RouteProps[] = [
         method: 'post',
         path: '/push-token',
         handler: notificationController.addPushToken,
-        validation: validation('pushtokenValidator'),
+        // validation: validation('pushtokenValidator'),
         middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])]
     },
 ]

@@ -11,26 +11,31 @@ export async function firebaseNotification(
     body: string,
     data: any,
     userId: string
-  ) {
+) {
     const formattedData = Object.fromEntries(
-      Object.entries(data).map(([key, value]) => [key, String(value)])
+        Object.entries(data).map(([key, value]) => [key, String(value)])
     );
     const message = {
-      notification: {
-        title: title,
-        body: body,
-      },
-      data: formattedData,
-      topic: userId.toString(),
+        notification: {
+            title: title,
+            body: body,
+        },
+        data: {
+            notificationId: String(data?._id),
+            type: String(data?.notificationType),
+            isChatNotification: '1',
+            createdAt: new Date().toUTCString()
+        },
+        topic: userId.toString(),
     };
     try {
-      const response = await notification.messaging().send(message);
-      return { message: "Notification sent successfully", response };
+        const response = await notification.messaging().send(message);
+        return { message: "Notification sent successfully", response };
     } catch (error) {
-      console.error("Error in send notification :", error);
-      // throw error;
+        console.error("Error in send notification :", error);
+        // throw error;
     }
-  }
+}
 
 // Subscribe Notification Topic
 export async function subscribeNotificationTopic(
@@ -40,9 +45,9 @@ export async function subscribeNotificationTopic(
     const topic = topicName.toString();
     const registration_tokens = notificationTokens;
     try {
-        // const response = await notification
-        //     .messaging()
-        //     .subscribeToTopic(registration_tokens, topic);
+        const response = await notification
+            .messaging()
+            .subscribeToTopic(registration_tokens, topic);
     } catch (error) {
         console.error("Error subscribing to topic:", error);
     }
@@ -56,9 +61,9 @@ export async function unsubscribeNotificationTopic(
     const topic = topicName.toString();
     const registration_tokens = notificationTokens;
     try {
-        // const response = await notification
-        //     .messaging()
-        //     .unsubscribeFromTopic(registration_tokens, topic);
+        const response = await notification
+            .messaging()
+            .unsubscribeFromTopic(registration_tokens, topic);
     } catch (error) {
         console.error("Error unsubscribing from topic:", error);
     }
