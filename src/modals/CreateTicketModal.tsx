@@ -197,6 +197,16 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                                 placeholder={t("ticket.enter_subject")}
                                                 labelText={t("ticket.subject")}
                                                 {...getFieldProps("subject")}
+                                                onKeyDown={(e) => {
+                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/;
+                                                    if (
+                                                        // allow control keys
+                                                        e.key.length === 1 &&
+                                                        !allowedRegex.test(e.key)
+                                                    ) {
+                                                        e.preventDefault();
+                                                    }
+                                                }}
                                             />
                                             <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
                                         </div>

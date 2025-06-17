@@ -81,6 +81,15 @@ const GuardSupportTicket = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
+            cell: ({ getValue }) => {
+                const value = getValue() as string;
+                const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
+                return (
+                    <div title={value}>
+                        {truncated}
+                    </div>
+                );
+            }
         },
         {
             accessorKey: "ticketNo",
