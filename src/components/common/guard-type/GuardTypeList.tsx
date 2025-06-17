@@ -158,7 +158,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
 
     const handleDelete = async (data: DeleteGuardTypePayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
+            title: t("guard_type_module.are_you_sure"),
             text: `Do you want to delete "${data.title}" Guard Type?`,
             icon: "warning",
             showCancelButton: true,
