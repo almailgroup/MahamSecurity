@@ -63,9 +63,11 @@ const SocketContextProvider = ({ children }: any) => {
     useEffect(() => {
         if (connected) {
             chatClient.on("notificationCount", function (notificationCount: any) {
-                if (notificationCount) {
-                    setNotificationCount(notificationCount.count);
-                }
+                if (notificationCount) setNotificationCount(notificationCount.count);
+            });
+
+            chatClient.on("notification", function () {
+                queryClient.invalidateQueries(["notifications"]);
             });
 
             chatClient.on("createTicket", (data: any) => {

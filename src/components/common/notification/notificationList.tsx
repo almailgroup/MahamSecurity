@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
 import { BellOff, Clock, MessageSquareMore, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import NotificationDescription from "../NotificationDescription";
@@ -80,6 +80,24 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         }
     );
+
+    const groupedNotifications = useMemo(() => {
+        const groups: Record<string, any[]> = {};
+        notificationAllData?.forEach((notification: any) => {
+          const groupKey = moment(notification.createdAt).calendar(null, {
+            sameDay: "[Today]",
+            nextDay: "[Tomorrow]",
+            lastDay: "[Yesterday]",
+            lastWeek: "[Last Week]",
+            sameElse: "MMMM D, YYYY",
+          });
+          if (!groups[groupKey]) {
+            groups[groupKey] = [];
+          }
+          groups[groupKey].push(notification);
+        });
+        return groups;
+      }, [notifications]);
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
@@ -215,7 +233,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                             <div className="flex items-start gap-4" onClick={() => handleNotificationClick(notification)}>
                                                 <Avatar className="w-8 h-8">
                                                     <AvatarImage
-                                                        src={notification.sender.profileImage || undefined}
+                                                        src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
                                                         alt={`${notification.sender.name}`}
                                                     />
                                                     <AvatarFallback className="bg-card border border-primary/20">
@@ -253,12 +271,12 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                     className="flex mx-auto mt-1 mb-2 text-xs"
                                     onClick={() => handleNext()}
                                 >
-                                    View All
+                                    View More
                                 </Button>
                             </div>
                         )
                     }
-                </Card> : !isNotificationsLoading &&
+                </Card> : !isNotificationsLoading && 
                 <div className="h-[calc(85vh-200px)] flex items-center justify-center p-4">
                     <div className="flex items-center justify-center flex-col gap-4">
                         <BellOff className="w-10 h-10 text-gray-500 mb-4" />

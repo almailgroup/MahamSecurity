@@ -4,7 +4,7 @@ import { FC } from "react"
 import { Button } from "@/components/ui/button"
 import { X } from "lucide-react"
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import NotificationDescription from "@/components/common/NotificationDescription"
+import { formatTime } from "@/components/common/NotificationDropdown"
 
 enum NotificationType {
     SOS_NOTIFICATION = 1,
@@ -17,7 +17,7 @@ const taskStatusMap: Record<number, string> = {
     2: "In Progress",
     3: "Completed",
     4: "Canceled",
-  };
+};
 
 
 interface Props {
@@ -35,7 +35,7 @@ const NotificationViewModal: FC<Props> = ({
 }) => {
     // console.log({ notificationData });
     const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
-  const statusText = taskStatusMap[statusCode] || "Updated";
+    const statusText = taskStatusMap[statusCode] || "Updated";
 
 
     const renderSOSContent = () => (
@@ -78,7 +78,9 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.createdAt")}
                 </div>
                 <div className="w-1/2">
-                    {notificationData?.createdAt ? moment(notificationData.createdAt).format("DD-MM-YYYY HH:mm:ss") : "-"}
+                    {formatTime(notificationData?.createdAt)}{" "}<span
+                    // className="text-secondary/50 dark:text-primary/50"
+                    >{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
                 </div>
             </div>
         </>
@@ -115,8 +117,8 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.start_date")}
                 </div>
                 <div className="w-1/2">
-                    {notificationData?.scheduledTask?.startDate ? 
-                        moment(notificationData.scheduledTask.startDate).format("DD-MM-YYYY HH:mm:ss") : 
+                    {notificationData?.scheduledTask?.startDate ?
+                        moment(notificationData.scheduledTask.startDate).format("DD-MM-YYYY HH:mm:ss") :
                         "-"}
                 </div>
             </div>
@@ -125,8 +127,8 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.end_date")}
                 </div>
                 <div className="w-1/2">
-                    {notificationData?.scheduledTask?.endDate ? 
-                        moment(notificationData.scheduledTask.endDate).format("DD-MM-YYYY HH:mm:ss") : 
+                    {notificationData?.scheduledTask?.endDate ?
+                        moment(notificationData.scheduledTask.endDate).format("DD-MM-YYYY HH:mm:ss") :
                         "-"}
                 </div>
             </div>
@@ -141,7 +143,9 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.createdAt")}
                 </div>
                 <div className="w-1/2">
-                    {notificationData?.createdAt ? moment(notificationData.createdAt).format("DD-MM-YYYY HH:mm:ss") : "-"}
+                    {formatTime(notificationData?.createdAt)}{" "}<span
+                    // className="text-secondary/50 dark:text-primary/50"
+                    >{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
                 </div>
             </div>
         </>
@@ -159,7 +163,7 @@ const NotificationViewModal: FC<Props> = ({
                 <div className="text-sm font-medium w-1/2 text-muted">
                     {t("notification.message")}
                 </div>
-                <div className="w-1/2"><NotificationDescription notification={notificationData} /></div>
+                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
             </div>
             <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
@@ -184,7 +188,9 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.createdAt")}
                 </div>
                 <div className="w-1/2">
-                    {notificationData?.createdAt ? moment(notificationData.createdAt).format("DD-MM-YYYY HH:mm:ss") : "-"}
+                    {formatTime(notificationData?.createdAt)}{" "}<span
+                    // className="text-secondary/50 dark:text-primary/50"
+                    >{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
                 </div>
             </div>
         </>
@@ -228,7 +234,7 @@ const NotificationViewModal: FC<Props> = ({
                 <div className="fixed inset-0 flex justify-center items-start mt-10">
                     <DialogPanel
                         transition
-                        className="w-full max-w-md rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
+                        className="w-full max-w-2xl rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-[#050505] backdrop-blur-2xl duration-300 ease-out data-[closed]:transform-[scale(95%)] data-[closed]:opacity-0"
                     >
                         <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                             <DialogTitle

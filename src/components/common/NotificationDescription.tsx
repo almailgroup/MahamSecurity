@@ -14,6 +14,11 @@ interface NotificationDescriptionProps {
 const NotificationDescription: FC<NotificationDescriptionProps> = ({
   notification,
 }) => {
+  const truncateText = (text: string, maxLength: number = 20) => {
+    if (text.length <= maxLength) return text;
+    return text.slice(0, maxLength) + "...";
+  };
+
   const getDescription = () => {
     if (!notification) return "";
     const senderName = notification?.sender?.name || "Someone";
@@ -23,18 +28,18 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
     switch (notification.notificationType) {
       case 1: {
         const address = notification.address?.fullAddress || "Unknown location";
-        return `🚨 SOS Alert raised at ${address}. Message: "${message}"`;
+        return `🚨 SOS Alert raised at ${truncateText(address)}. Message: "${truncateText(message)}"`;
       }
 
       case 2: {
         const message = notification.message || "A new task has been scheduled.";
-        return `New Task Assigned – "${message}"`;
+        return `New Task Assigned – "${truncateText(taskTitle)}"`;
       }
 
       case 3: {
         const statusCode = notification?.taskStatus || notification?.scheduledTask?.status;
         const statusText = taskStatusMap[statusCode] || "Updated";
-        return `${senderName} updated the status of task "${taskTitle}" to ${statusText}`;
+        return `Task "${truncateText(taskTitle)}" has been updated to ${statusText} by ${truncateText(senderName)}.`;
       }
 
       default:
