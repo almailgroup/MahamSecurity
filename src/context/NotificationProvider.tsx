@@ -47,7 +47,6 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
         serviceWorkerRegistration: registration,
       });
-      console.log(token);
       if (token) {
         await subscribeToken({ pushToken: token });
       }
