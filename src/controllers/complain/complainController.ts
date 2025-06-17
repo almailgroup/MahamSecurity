@@ -199,7 +199,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
 export const updateComplain = async (req: Request, res: Response) => {
     try {
-        const { complainId, subject, description, complainDocument } = req.body;
+        const { complainId, subject, description, complainDocument, removecomplainDocument } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
         // Find the complaint and check access
@@ -277,6 +277,15 @@ export const updateComplain = async (req: Request, res: Response) => {
                 UserDocumentType.COMPLAIN,
                 undefined,
                 complainId
+            );
+        }
+
+        // Handle document removal if removecomplainDocument array is provided
+        if (Array.isArray(removecomplainDocument) && removecomplainDocument.length > 0) {
+            await uploadHelper.removeDocuments(
+                removecomplainDocument,
+                userId.toString(),
+                UserDocumentType.COMPLAIN
             );
         }
 
