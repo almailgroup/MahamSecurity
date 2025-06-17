@@ -124,7 +124,7 @@ const AttendanceUpdateModal: FC<Props> = ({
                                         </div>
                                         <div className="border-t border-border pt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("common.update")}
                                             </Button>
                                         </div>
                                     </form>

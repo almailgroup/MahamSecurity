@@ -306,7 +306,7 @@ const TaskModal: FC<Props> = ({
     // Get button text based on mode
     const getButtonText = () => {
         if (viewMode) return t("task.close");
-        return t("site.submit");
+        return editData ? t("common.update") : t("common.submit");
     };
 
     // Helper function to get guard name

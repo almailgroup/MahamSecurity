@@ -3,7 +3,7 @@
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react"
-import { X, Loader2, Timer } from "lucide-react"
+import { X, Loader2, Timer, Loader } from "lucide-react"
 import DateItem, { type LeaveDate } from "../pages/DateItem"
 import { Button } from "@/components/ui/button"
 import { useMutation, useQuery, useQueryClient } from "react-query"
@@ -686,7 +686,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             Cancel
                                         </Button>
                                         <Button type="submit" size={"sm"} disabled={btnLoading}>
-                                            {btnLoading ? <Loader2 className="animate-spin" /> : editData ? "Update Leave" : "Apply Leave"}
+                                            {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : editData ? t("common.update") : t("common.submit")}
                                         </Button>
                                     </div>
                                 </form>

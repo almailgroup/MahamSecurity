@@ -64,11 +64,11 @@ export const resetPasswordSchema = (t: any) => {
       .string()
       .trim()
       .min(1, { message: t("auth.password_required") })
-      .min(6, { message: t("change_password.new_min") })
+      .min(8, { message: t("change_password.new_min") })
       .max(20, { message: t("change_password.new_max") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
-        message: t("change_password.password_format"),
-      })
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
+        { message: t("change_password.password_format") }
+      )
       .refine((val) => val !== "", {
         message: t("auth.password_required"),
       }),
@@ -154,9 +154,9 @@ export const getChangePasswordSchema = (t: any) => {
       })
         // z.string()
         .min(1, { message: t("change_password.new_password_required") })
-        .min(6, { message: t("change_password.new_min") })
+        .min(8, { message: t("change_password.new_min") })
         .max(20, { message: t("change_password.new_max") })
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, {
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
           message: t("change_password.new_format"),
         }),
     ),
@@ -209,7 +209,7 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
         : z.string({
           required_error: t("company_module.password_required"),
         })
-          .min(6, { message: t("company_module.password_min") })
+          .min(8, { message: t("company_module.password_min") })
           .max(20, { message: t("company_module.password_max") })
     ),
 
@@ -308,12 +308,12 @@ export const addGuardValidationSchema = (t: any) =>
         required_error: t("guard_module.password_required"),
       })
         .trim()
-        .min(6, { message: t("guard_module.password_min") })
+        .min(8, { message: t("guard_module.password_min") })
         .max(20, { message: t("guard_module.password_max") })
     ).refine(
       (val) => {
         if (!val || val.length < 8) return true; // ✅ Skip refine if value is empty or too short to meet `.min()` → allow `.min()` error to show
-        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(val);
+        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(val);
       },
       {
         message: t("guard_module.password_format"),
@@ -916,9 +916,9 @@ export const siteValidationSchema = (t: any) =>
         required_error: t("site.password_required"),
       })
         .trim()
-        .min(6, { message: t("site.password_min") })
+        .min(8, { message: t("site.password_min") })
         .max(20, { message: t("site.password_max") })
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/, {
           message: t("site.password_format"),
         }),
     ),
@@ -1758,7 +1758,7 @@ export const subadminAddValidationSchema = (t: any) =>
       .trim()
       .min(6, { message: t("change_password.new_min") })
       .max(20, { message: t("change_password.new_max") })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
         { message: t("change_password.password_format") }
       )
       .refine((val) => val !== "", {

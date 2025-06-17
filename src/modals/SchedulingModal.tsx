@@ -441,7 +441,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                         </div>
                                         <div className="border-t border-border pt-4 mt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : editData ? t("common.update") : t("common.submit")}
                                             </Button>
                                         </div>
                                     </form>

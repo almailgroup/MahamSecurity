@@ -297,7 +297,7 @@ const InstructionModal: FC<Props> = ({
 
                                         <div className="border-border pt-9">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : editData ? t("common.update") : t("common.submit")}
                                             </Button>
                                         </div>
                                     </form>
