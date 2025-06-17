@@ -12,6 +12,7 @@ export interface IDocument extends MongooseDocument {
     user: mongoose.Types.ObjectId;
     leave: mongoose.Types.ObjectId;
     task: mongoose.Types.ObjectId;
+    complain: mongoose.Types.ObjectId;
     isDeleted: number;
 }
 
@@ -21,6 +22,7 @@ export enum UserDocumentType {
     LEAVE_DOC = 3,
     TASK = 4,
     SCHEDULED_TASK = 5,
+    COMPLAIN = 6,
 }
 
 const documentSchema = new Schema<IDocument>(
@@ -67,6 +69,11 @@ const documentSchema = new Schema<IDocument>(
         task: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.taskModel,
+            required: false
+        },
+        complain: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.ComplainModel,
             required: false
         },
         isDeleted: {

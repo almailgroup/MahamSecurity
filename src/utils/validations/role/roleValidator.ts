@@ -14,7 +14,9 @@ const baseRoleSchema = (req: Request) =>
   z.object({
     roleName: z
       .string({ required_error: req.t("role.roleName_required") })
-      .min(1, req.t("role.roleName_required")),
+      .trim()
+      .min(1, req.t("role.roleName_required"))
+      .regex(/^[A-Za-z0-9\s]+$/, req.t("role.no_special_characters")),
     permissionIds: z
       .array(z.string())
       .min(1, req.t("role.permissionIds_required"))
@@ -166,7 +168,7 @@ export const subAdminRoleValidator = (req: Request) =>
       required_error: req.t("validation.password_required"),
       invalid_type_error: req.t("validation.password_string"),
     })
-    .min(6, req.t("validation.password_min"))
+    .min(8, req.t("validation.password_min"))
     .max(20, req.t("validation.password_max"))
     .regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,

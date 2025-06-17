@@ -957,7 +957,7 @@
     "mobile_min":"Mobile number must be at least 10 digits.",
     "mobile_max":"Mobile number cannot exceed 15 digits.",
     "password_required":"Password is required!",
-    "password_min":"Password must be at least 6 characters.",
+    "password_min":"Password must be at least 8 characters.",
     "password_max":"Password cannot exceed 20 characters.",
     "name_required":"Name is required!",
     "name_min":"Name must be at least 2 characters.",
@@ -974,7 +974,8 @@
     "role_activated_successfully": "Role activated successfully.",
     "role_deactivated_successfully": "Role deactivated successfully.",
     "role_activated": "Role is activated.",
-    "role_deactivated": "Role is deactivated"
+    "role_deactivated": "Role is deactivated",
+    "no_special_characters": "Role name cannot contain special characters."
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",
@@ -982,6 +983,37 @@
     "SITE_Data_fetched_successfully":"Site Dashboard data fetched successfully",
     "Dashboard_Data_fetched_successfully":"Dashboard data fetched successfully"
   },
+  "complain":{
+    "subject_name_required":"Subject name is required.",
+    "subject_name_string":"Subject name must be a string.",
+    "subject_name_max":"Subject name cannot exceed 50 characters.",
+    "subject_name_min":"Subject name must be at least 2 characters.",
+    "description_required":"Description is required.",
+    "description_min":"Description must be at least 2 characters long.",
+    "description_max":"Description cannot exceed 255 characters.",
+    "description_string":"Description must be a string.",
+    "subject_no_special_characters": "Subject name cannot contain special characters.",
+    "Complaint_created_successfully":"Complaint created successfully.",
+    "complaint_id_required":"Complaint id is required.",
+    "complaint_id_string":"Complaint id must be a string.",
+    "Complaint_not_found":"Complaint not found.",
+    "Unauthorized_to_update_complaint":"You are not authorized to update this complaint.",
+    "Cannot_update_resolved_complaint":"Cannot update a resolved complaint.",
+    "Complaint_updated_successfully":"Complaint updated successfully.",
+    "Complaint_deleted_successfully":"Complaint deleted successfully.",
+    "Unauthorized_to_delete_complaint":"You are not authorized to delete this complaint.",
+    "Complaint_already_deleted":"Complaint already deleted.",
+    "Cannot_delete_resolved_complaint": "Cannot delete a resolved complaint.",
+    "status_required":"Status is required.",
+    "status_number":"Status must be a number.",
+    "Complaint_status_updated_successfully":"Complaint status updated successfully.",
+    "reply_string": "Reply must be a string.",
+    "reply_min": "Reply must be at least 2 characters long.",
+    "reply_max": "Reply cannot exceed 255 characters.",
+    "reply_required_for_resolved_status": "Reply is required when status is 3 (RESOLVED) or 4 (CLOSED).",
+    "Unauthorized_to_update_status":"You are not authorized to update the status of this complaint.",
+    "status_invalid": "Invalid status value. Status must be a number between 1 and 4."
+  },  
   "pushToken" : {
     "add_push_token_success" : "Push token added successfully.",
     "pushToken_required" : "Push token is required."
