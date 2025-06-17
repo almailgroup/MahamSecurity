@@ -432,5 +432,28 @@
     "select_date_range": "Datumsbereich auswählen",
     "cancell": "Abbrechen",
     "cancelled": "Storniert"
+  },
+  "notification": {
+    "sos_details": "SOS-Alarm Details",
+    "task_scheduled_details": "Geplante Aufgabe Details",
+    "task_status_details": "Aufgabenstatus Update Details",
+    "details": "Benachrichtigungsdetails",
+    "message": "Nachricht",
+    "address": "Adresse",
+    "location": "Standort",
+    "time": "Zeit",
+    "task_id": "Aufgaben-ID",
+    "task_status": "Aufgabenstatus",
+    "sender_type": "Absendertyp",
+    "user_type": "Benutzertyp",
+    "sender": "Absender",
+    "country": "Land",
+    "state": "Bundesland",
+    "street": "Straße",
+    "zipcode": "Postleitzahl",
+    "task_title": "Aufgabentitel",
+    "task_description": "Aufgabenbeschreibung",
+    "start_date": "Startdatum",
+    "end_date": "Enddatum"
   }
 }

@@ -7,13 +7,14 @@ import { app } from "../../firebase-config";
 import BrowserDetector from "browser-dtector";
 import { toast } from "react-toastify";
 import { subscribeToken } from "@/actions/notificationAction";
+import { UserType } from "@/actions/clientCommon";
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
-  const { isAuthenticated } = useStore(authStore);
+  const { isAuthenticated, adminData } = useStore(authStore);
   const hasFetchedToken = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType)) return;
     const registerServiceWorker = async () => {
       if ("serviceWorker" in navigator) {
         try {
@@ -47,7 +48,6 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
         serviceWorkerRegistration: registration,
       });
-      console.log(token);
       if (token) {
         await subscribeToken({ pushToken: token });
       }

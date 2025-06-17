@@ -15,7 +15,7 @@ import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { deleteRole, roleList, RolePayload, updateRoleStatus } from "@/actions/roleAction"
 
-const RoleList = ({ t }: { t: (key: string) => string }) => {
+const RoleList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -67,32 +67,31 @@ const RoleList = ({ t }: { t: (key: string) => string }) => {
 
     // update status
     const handleChangeStatus = async (data: RolePayload) => {
+        const action = data.status === 1 ? t("common.inactive") : t("common.active");
+        const status = data.status === 1 ? t("common.inactivated") : t("common.activated");
+
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.status === 1 ? "inactive" : "active"} this role?`,
+            title: t("role.statusConfirmTitle"),
+            text: t("role.statusConfirmText", { action }),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await updateRoleStatus(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), response.error?.error || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            "Success",
-                            `This role has been ${data.status === 1 ? "inactivated" : "activated"} successfully`,
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("role.statusSuccess", { status }), "success");
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
                     return false;
                 }
             },
@@ -104,42 +103,41 @@ const RoleList = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+
     const handleDelete = async (data: RolePayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `You want to delete this role?`,
+            title: t("role.deleteConfirmTitle"),
+            text: t("role.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteRole(data?._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete role", "error");
-                        return false
+                        Swal.fire(t("common.error"), response.error?.error || t("common.failedToDelete"), "error");
+                        return false;
                     } else {
-                        Swal.fire(
-                            "Success",
-                            `This ${data.roleName} role has been deleted successfully`,
-                            "success"
-                        );
-                        return true
+                        Swal.fire(t("common.success"), t("role.deleteSuccess", { roleName: data.roleName }), "success");
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete role", "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
         });
+
         if (confirmed.isConfirmed) {
             refetch();
         }
-    }
+    };
+
 
     // Define table columns
     const columns: ColumnDef<RolePayload>[] = [
@@ -160,7 +158,7 @@ const RoleList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.status === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.status === 1 ? "Active" : "Inactive"}
+                            {data?.status === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
                     </button>
                 );
@@ -228,13 +226,13 @@ const RoleList = ({ t }: { t: (key: string) => string }) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
+                            <SelectValue placeholder={t("common.select_status")} />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
-                                <SelectItem value=" ">All</SelectItem>
-                                <SelectItem value="1">Active</SelectItem>
-                                <SelectItem value="2">Inactive</SelectItem>
+                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
                             </SelectGroup>
                         </SelectContent>
                     </Select>

@@ -21,7 +21,6 @@ firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function (payload) {
-  console.log("[SW] Received background message: ", payload);
   const notificationTitle = payload.notification?.title || "New Notification";
   const notificationOptions = {
     body: payload.notification.body,
@@ -31,17 +30,10 @@ messaging.onBackgroundMessage(function (payload) {
     requireInteraction: true,
     silent: false,
   };
-  console.log(notificationTitle, notificationOptions);
-  // self.registration.showNotification(notificationTitle, notificationOptions);
-
   self.registration
     .showNotification(notificationTitle, notificationOptions)
-    .then(() => {
-      console.log("[SW] Notification shown successfully!");
-    })
-    .catch((err) => {
-      console.error("[SW] UNABLE TO SHOW NOTIFICATION: ", err);
-    });
+    .then(() => {})
+    .catch((err) => {});
 
   // self.addEventListener("notificationclick", (event) => {
   //   console.log("Notification clicked:", event);

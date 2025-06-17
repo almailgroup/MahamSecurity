@@ -117,7 +117,8 @@
     "zipcode": "Zip Code",
     "enter_zipcode": "Enter zip code",
     "na": "N/A",
-    "downloading": "Downloading"
+    "downloading": "Downloading",
+    "supervisor": "Supervisor"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -489,7 +490,7 @@
     "failedToApprove": "Failed to approve leave",
     "from": "From",
     "to": "To",
-    "days": "days"
+    "days":"days"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -684,7 +685,14 @@
     "enter_role_name": "Enter role name",
     "edit_role": "Edit Role",
     "admin_list": "Admin List",
-    "supervisor_list": "Supervisor List"
+    "supervisor_list": "Supervisor List",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this role?",
+    "statusSuccess": "This role has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this role?",
+    "deleteSuccess": "This {{roleName}} role has been deleted successfully",
+    "select_all_permission": "Select All Permissions"
   },
   "subadmin": {
     "name": "Sub Admin Name",
@@ -701,7 +709,21 @@
     "names": "Name",
     "enter_name": "Enter name",
     "enter_email": "Enter email",
-    "enter_password": "Enter password"
+    "enter_password": "Enter password",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this subadmin?",
+    "statusSuccess": "This subadmin has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this subadmin?",
+    "deleteSuccess": "This subadmin has been deleted successfully"
+  },
+  "supervisor": {
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this supervisor?",
+    "statusSuccess": "This supervisor has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this supervisor?",
+    "deleteSuccess": "This supervisor has been deleted successfully"
   },
   "ticket": {
     "subject": "Subject",
@@ -714,7 +736,25 @@
     "write_msg": "Write Message",
     "enter_subject": "Enter subject",
     "enter_msg": "Enter messages",
-    "user_name": "User Name"
+    "user_name": "User Name",
+    "closeConfirmTitle": "Are you sure?",
+    "closeConfirmText": "You want to close this ticket?",
+    "closeSuccess": "Ticket closed successfully",
+    "closeFailed": "Failed to update status",
+    "close_ticket": "Close Ticket",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "ticket_has_closed": "This ticket has been closed",
+    "msg_too_long": "Your message is too long! Please keep it under 500 characters.",
+    "type_msg_here": "Type Message here..."
+  },
+  "file": {
+    "max_files": "You can only upload a maximum of 5 files!",
+    "invalid_type": "Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!",
+    "processing_error": "Error processing files. Please try again.",
+    "video_size_exceeded": "Video size must be under 30MB. Current size: {{size}}MB",
+    "image_size_exceeded": "Image size must be under 5MB. Current size: {{size}}MB",
+    "pdf_size_exceeded": "PDF size must be under 30MB. Current size: {{size}}MB"
   },
   "salary": {
     "release_salary": "Release Salary",
@@ -823,6 +863,33 @@
     "cancell": "cancel",
     "cancelled": "Cancelled",
     "submit": "Submit",
+    "close": "Close",
+    "pending": "Pending",
+    "responded": "Responded",
+    "select_user_type": "Select User Type",
     "update": "Update"
+  },
+  "notification": {
+    "sos_details": "SOS Alert Details",
+    "task_scheduled_details": "Task Scheduled Details",
+    "task_status_details": "Task Status Update Details",
+    "details": "Notification Details",
+    "message": "Message",
+    "address": "Address",
+    "location": "Location",
+    "createdAt": "Received At",
+    "task_id": "Task ID",
+    "task_status": "Task Status",
+    "sender_type": "Sender Type",
+    "user_type": "User Type",
+    "sender": "Sender",
+    "country": "Country",
+    "state": "State",
+    "street": "Street",
+    "zipcode": "Zip Code",
+    "task_title": "Task Title",
+    "task_description": "Task Description",
+    "start_date": "Start Date",
+    "end_date": "End Date"
   }
 }

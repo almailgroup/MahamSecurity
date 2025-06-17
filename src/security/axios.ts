@@ -190,6 +190,11 @@ const ADMIN_API_URL = {
 
   // notification
   notificationPushToken: path(BASE_URL, "/notification/push-token"),
+  notificationList: path(BASE_URL, "/notification/list"),
+  readNotification: path(BASE_URL, "/notification/read"),
+  readAllNotification: path(BASE_URL, "/notification/read-all"),
+  deleteNotification: path(BASE_URL, "/notification/delete"),
+  deleteAllNotification: path(BASE_URL, "/notification/delete-all"),
 
 };
 
