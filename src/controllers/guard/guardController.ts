@@ -135,7 +135,12 @@ async function createGuard(req: Request, res: Response) {
 async function getAllGuards(req: Request, res: Response) {
   try {
     const { _id: userId, userType } = req.user as UserPayload;
-    const companyId = await getCompanyId(req);
+    const companyqueryId = (req.query.companyId as string)?.trim();
+    let companyId = await getCompanyId(req);
+    if(userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+      companyId = new mongoose.Types.ObjectId(companyqueryId)
+    }
+    
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;

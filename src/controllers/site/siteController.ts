@@ -8,6 +8,7 @@ import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
 import { findUserByCompany, getCompanyId, checkSiteActiveSchedules } from "../../utils/helper/userHelper";
 import { Shifting } from "../../models/shiftingModel";
+import { UserPayload } from "../../utils/interface/user";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -51,13 +52,18 @@ async function createSite(req: Request, res: Response) {
 // Company wise get all sites
 async function getAllSites(req: Request, res: Response) {
     try {
-        const companyIdFromUser = await getCompanyId(req);
+    const { userType } = req.user as UserPayload;
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
         const isActive = req.query.isActive as string;
+        const companyqueryId = (req.query.companyId as string)?.trim();
 
+        let companyIdFromUser = await getCompanyId(req);
+        if(userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+            companyIdFromUser = new mongoose.Types.ObjectId(companyqueryId)
+        }
         const matchStage: any = {
             userType: UserType.SITES,
             companyId: companyIdFromUser,

@@ -76,7 +76,7 @@ export async function deleteAndUnsubscribeNotifcation(userId: any) {
     let environment = process.env.NODE_ENV ?? '';
     if (environment == 'production') {
         const pushTokens = findData.map(data => data.pushToken);
-        // if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
+        if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
         await PushToken.deleteMany({ userId: userId });
     }
 }
