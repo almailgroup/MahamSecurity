@@ -165,7 +165,7 @@
     "email_invalid": "Email must be a valid email address",
     "email_required": "Email is required",
     "password_required": "Password is required",
-    "password_min": "Password must be at least 6 characters long",
+    "password_min": "Password must be at least 8 characters long",
     "password_max": "Password must be at most 20 characters long",
     "mobile_min": "Phone Number must be at least 8 digits",
     "mobile_max": "Phone Number must be at most 16 digits",
@@ -260,9 +260,9 @@
     "email_required": "Email is required",
     "email_invalid": "Email must be a valid email address",
     "password_required": "Password is required",
-    "password_min": "Password must be at least 6 characters long",
+    "password_min": "Password must be at least 8 characters long",
     "password_max": "Password must be at most 20 characters long",
-    "password_format": "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
+    "password_format": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character and be 8–20 characters long.",
     "phone_required": "Phone Number is required",
     "phone_min": "Phone Number must be at least 8 digits",
     "phone_max": "Phone Number must be at most 16 digits",
@@ -363,7 +363,8 @@
     "deleteSuccess": "The shift '{{shiftName}}' has been deleted successfully.",
     "morning": "Morning",
     "afternoon": "Afternoon",
-    "night": "Night"
+    "night": "Night",
+    "evening":"Evening"
   },
   "scheduling": {
     "scheduling": "Scheduling",
