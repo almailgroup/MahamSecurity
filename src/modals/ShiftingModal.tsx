@@ -352,7 +352,7 @@ const ShiftingModal: FC<Props> = ({
                                                     <SelectGroup>
                                                         <SelectItem value="Morning">{t("shifting.morning")}</SelectItem>
                                                         <SelectItem value="Afternoon">{t("shifting.afternoon")}</SelectItem>
-                                                        <SelectItem value="Night">{t("shifting.night")}</SelectItem>
+                                                        <SelectItem value="Evening">{t("shifting.evening")}</SelectItem>
 
                                                     </SelectGroup>
                                                 </SelectContent>
