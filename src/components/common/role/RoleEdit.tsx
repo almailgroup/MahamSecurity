@@ -196,7 +196,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
                                                     }}
                                                 />
                                                 <label htmlFor="permission-select-all" className="ml-2 block text-sm font-medium">
-                                                    Select All Permissions
+                                                    {t("role.select_all_permission")}
                                                 </label>
                                             </div>
                                         </div>

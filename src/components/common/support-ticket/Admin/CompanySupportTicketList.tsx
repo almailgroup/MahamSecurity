@@ -173,14 +173,14 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
                             }}
                         >
                             <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder="Select Status" />
+                                <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="0">Close</SelectItem>
-                                    <SelectItem value="1">Pending</SelectItem>
-                                    <SelectItem value="2">Responded</SelectItem>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="0">{t("common.close")}</SelectItem>
+                                    <SelectItem value="1">{t("common.pending")}</SelectItem>
+                                    <SelectItem value="2">{t("common.responded")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -193,13 +193,13 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
                             }}
                         >
                             <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder="Select User Type" />
+                                <SelectValue placeholder={t("common.select_user_type")} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">All</SelectItem>
-                                    <SelectItem value="3">Company</SelectItem>
-                                    <SelectItem value="4">Supervisor</SelectItem>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="3">{t("general_module.company")}</SelectItem>
+                                    <SelectItem value="4">{t("general_module.supervisor")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

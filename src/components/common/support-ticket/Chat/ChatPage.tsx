@@ -9,7 +9,7 @@ import { ArrowLeft, Loader, PlusIcon, Send, Smile, X } from "lucide-react"
 import Image from "next/image"
 import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react"
 import { useMutation, useQuery, useQueryClient } from "react-query"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
 import Swal from "sweetalert2";
 import moment from "moment";
 import ImagePreviewModal from "../../ImagePreviewModal"
@@ -25,6 +25,7 @@ import { closeTicketApi, sendMessage, supportChatList, ticketDetails, TicketDeta
 import { handleApiError } from "@/lib/validation"
 import { authStore } from "@/context/AuthProvider"
 import Loading2 from "../../loader2"
+import { useTranslation } from "@/i18n/client"
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -128,6 +129,9 @@ const generateVideoThumbnail = (file: File): Promise<string> => {
 }
 
 export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCompoProps) {
+    const params = useParams() as { lng: string };
+    const { lng } = params;
+    const { t } = useTranslation(lng, "validations")
     const route = useRouter();
     const pathname: any = usePathname();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
@@ -168,30 +172,35 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     }
 
     const validateFileSize = (file: File): { valid: boolean; message: string } => {
+        const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+
         if (file.type.startsWith('video/')) {
             if (file.size > MAX_VIDEO_SIZE) {
                 return {
                     valid: false,
-                    message: `Video size must be under 30MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`
-                }
+                    message: t("file.video_size_exceeded", { size: sizeInMB })
+                };
             }
         } else if (file.type.startsWith('image/')) {
             if (file.size > MAX_IMAGE_SIZE) {
                 return {
                     valid: false,
-                    message: `Image size must be under 5MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`
-                }
+                    message: t("file.image_size_exceeded", { size: sizeInMB })
+                };
             }
         } else if (file.type === 'application/pdf') {
             if (file.size > MAX_PDF_SIZE) {
                 return {
                     valid: false,
-                    message: `PDF size must be under 30MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`
-                }
+                    message: t("file.pdf_size_exceeded", { size: sizeInMB })
+                };
             }
         }
-        return { valid: true, message: '' }
-    }
+
+        return { valid: true, message: "" };
+    };
+
+
 
     const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files || [])
@@ -208,15 +217,16 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
         ]
 
         if (files.length + selectedFiles.length > 5) {
-            showError("You can only upload a maximum of 5 files!")
-            return
+            showError(t("file.max_files"));
+            return;
         }
 
-        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type))
+        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            showError("Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!")
-            return
+            showError(t("file.invalid_type"));
+            return;
         }
+
 
         // Validate file sizes
         for (const file of files) {
@@ -262,9 +272,10 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             setSelectedFiles(prev => [...prev, ...newFilePreviews])
 
         } catch (error) {
-            console.error('File processing error:', error)
-            showError('Error processing files. Please try again.')
-        } finally {
+            console.error('File processing error:', error);
+            showError(t("file.processing_error"));
+        }
+        finally {
             setLoading(false)
             if (fileInputRef.current) {
                 fileInputRef.current.value = ""
@@ -400,31 +411,27 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     const handleChangeStatus = async (data: string) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `You want to close this ticket?`,
+            title: t("ticket.closeConfirmTitle"),
+            text: t("ticket.closeConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await closeTicketApi(data);
-                    if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                    if (response.status === 2) {
+                        Swal.fire(t("common.error"), response.error?.error || t("ticket.closeFailed"), "error");
                         return false;
                     } else {
-                        Swal.fire(
-                            "Success",
-                            `Ticket closed successfully`,
-                            "success"
-                        );
+                        Swal.fire(t("common.success"), t("ticket.closeSuccess"), "success");
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to update status", "error");
+                    Swal.fire(t("common.error"), error.message || t("ticket.closeFailed"), "error");
                     return false;
                 }
             },
@@ -435,6 +442,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             // refetch();
         }
     };
+
 
 
     const queryKeyMsg = useMemo(() => ["getMessageList", ticketId, page], [ticketId, page]);
@@ -704,7 +712,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                             </div>
                             <div className="flex flex-col">
                                 <H6>{userData?.userData?.name ?? "-"}</H6>
-                                <p className="text-primary text-sm">Subject : {userData?.subject ?? "-"}</p>
+                                <p className="text-primary text-sm">{t("ticket.subject")} : {userData?.subject ?? "-"}</p>
                             </div>
                         </div>
 
@@ -716,11 +724,11 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                     className="justify-content-end"
                                     variant="danger"
                                 >
-                                    Close Ticket
+                                    {t("ticket.close_ticket")}
                                 </Button>
                             )}
                             <Button size={'sm'} onClick={handleBack}>
-                                <ArrowLeft className="me-1" /> Back
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>
                         </div>
                     </CardHeader>
@@ -745,9 +753,9 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                             let dateLabel = "";
                                             if (messageDate.isSame(today)) {
-                                                dateLabel = "Today";
+                                                dateLabel = t("ticket.today");
                                             } else if (messageDate.isSame(yesterday)) {
-                                                dateLabel = "Yesterday";
+                                                dateLabel = t("ticket.yesterday");
                                             } else {
                                                 dateLabel = messageDate.format("DD MMM YYYY");
                                             }
@@ -959,7 +967,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                             {userData?.status === 0 ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
                                     <p className="text-base font-medium text-secondary-foreground">
-                                        This ticket has been closed
+                                        {t("ticket.ticket_has_closed")}
                                     </p>
                                 </div>
                             ) : (
@@ -1040,7 +1048,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                     <div className="w-full flex flex-col gap-2">
                                         {/* selected file preview */}
                                         <InputIcon
-                                            placeholder="Type Message here.."
+                                            placeholder={t("ticket.type_msg_here")}
                                             groupClassName="w-full"
                                             value={message}
                                             onChange={(e) => setMessage(e.target.value)}
@@ -1051,7 +1059,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                 if (e.key === "Enter" && !e.shiftKey) {
                                                     e.preventDefault();
                                                     if (message.length > 500) {
-                                                        toast.error('Your message is too long! Please keep it under 500 characters.');
+                                                        toast.error(t("ticket.msg_too_long"));
                                                         return;
                                                     }
                                                     // Check permissions based on senderType
