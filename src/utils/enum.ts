@@ -96,3 +96,10 @@ export enum RolePermissionType {
   ADMIN = 1,
   COMPANY = 2,
 }
+
+export enum ComplainStatus {
+  PENDING = 1,
+  IN_PROGRESS = 2,
+  RESOLVED = 3,
+  CLOSED = 4,
+}

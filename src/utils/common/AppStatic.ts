@@ -39,6 +39,7 @@ const modelConstants = {
   taxSettingModal: "Tax",
   taskModel: "Task",
   scheduledTaskModel: "scheduledTask",
+  ComplainModel: "Complain",
 };
 
 export default { modelConstants };

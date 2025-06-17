@@ -24,6 +24,7 @@ import taskValidator from "./task/taskValidator";
 import permissionValidator from "./permission/permissionValidator";
 import roleValidator from "./role/roleValidator";
 import supportTicketValidator from "./supportTicket/supportTicketValidator";
+import complainValidator from "./complain/complainValidator";
 
 export default {
   // User auth validator
@@ -131,4 +132,9 @@ export default {
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,
+
+  //complain validator
+  complainValidator: complainValidator.complainValidator,
+  updateComplainValidator: complainValidator.updateComplainValidator,
+  statusUpdateComplainValidator: complainValidator.statusUpdateComplainValidator
 };

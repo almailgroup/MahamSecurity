@@ -1,0 +1,492 @@
+import { StatusCodes } from "http-status-codes";
+import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
+import { Request, Response } from "express";
+import { complain } from "../../models/complainModel";
+import { UserPayload } from "../../utils/interface/user";
+import { UserType } from "../../utils/enum";
+import { throwError } from "../../utils/handler/errorHandler";
+import { Document } from "../../models/documentModel";
+import { UserDocumentType } from "../../models/documentModel";
+import mongoose from "mongoose";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
+import { User } from "../../models/userModel";
+
+export const createComplain = async (req: Request, res: Response) => {
+    try {
+        const { subject, description, complainDocument } = req.body;
+        const { _id: userId } = req.user as UserPayload;
+
+        // Create complaint
+        const complainData = await complain.create({
+            userId,
+            subject,
+            description,
+            status: 1, // PENDING
+        });
+
+        // Upload attached documents if any
+        if (Array.isArray(complainDocument) && complainDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                complainDocument,
+                userId,
+                UserDocumentType.COMPLAIN,
+                undefined,
+                complainData._id
+            );
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "complain.Complaint_created_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export const getComplain = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const page = parseInt(req.query.page as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = (req.query.search as string)?.trim();
+        const status = req.query.status as string;
+        const userTypeFilter = req.query.userType as string;
+
+        // Get company ID for filtering
+        const companyId = await getCompanyId(req);
+
+        // Build match stage based on user type and filters
+        const matchStage: any = {
+            isDeleted: 0
+        };
+
+        // Filter by user type
+        if (userType === UserType.SITES) {
+            // Sites can only see their own complaints
+            matchStage.userId = new mongoose.Types.ObjectId(userId);
+        }
+        // Company and Supervisor can see all complaints from their company
+        // We'll filter by user's companyId in the lookup stage
+
+        // Add search filter
+        if (search) {
+            matchStage.$or = [
+                { subject: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } }
+            ];
+        }
+
+        // Add status filter
+        if (status && !isNaN(Number(status))) {
+            matchStage.status = Number(status);
+        }
+
+        const pipeline: any[] = [
+            { $match: matchStage },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "user",
+                    pipeline: [
+                        {
+                            $match: {
+                                companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                                isDeleted: 0,
+                                ...(userTypeFilter && !isNaN(Number(userTypeFilter)) && { userType: Number(userTypeFilter) })
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                email: 1,
+                                mobile: 1,
+                                profileImage: 1,
+                                userType: 1
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                $unwind: {
+                    path: "$user",
+                    preserveNullAndEmptyArrays: false
+                }
+            },
+            {
+                $lookup: {
+                    from: "documents",
+                    localField: "_id",
+                    foreignField: "complain",
+                    as: "documents",
+                    pipeline: [
+                        {
+                            $match: {
+                                type: UserDocumentType.COMPLAIN,
+                                isDeleted: 0
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                name: 1,
+                                fileUrl: 1,
+                                fileType: 1,
+                                fileSize: 1,
+                                thumbnail: 1
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1 } },
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                        {
+                            $project: {
+                                _id: 1,
+                                subject: 1,
+                                description: 1,
+                                status: 1,
+                                reply: 1,
+                                createdAt: 1,
+                                updatedAt: 1,
+                                user: 1,
+                                documents: 1
+                            }
+                        }
+                    ],
+                    total: [{ $count: "count" }]
+                }
+            }
+        ];
+
+        const result = await complain.aggregate(pipeline);
+        const complaints = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
+
+        const meta = {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        };
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, complaints, meta);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export const updateComplain = async (req: Request, res: Response) => {
+    try {
+        const { complainId, subject, description, complainDocument } = req.body;
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        // Find the complaint and check access
+        const existingComplain = await complain.findOne({
+            _id: complainId,
+            isDeleted: 0
+        });
+
+        if (!existingComplain) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Complaint_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        // Check if user has permission to update this complaint
+        if (userType === UserType.SITES) {
+            // Sites can only update their own complaints
+            if (existingComplain.userId.toString() !== userId.toString()) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.Unauthorized_to_update_complaint",
+                    StatusCodes.FORBIDDEN
+                );
+            }
+        } else {
+            // Company and Supervisor can update any complaint from their company
+            const companyId = await getCompanyId(req);
+            const complaintUser = await User.findOne({
+                _id: existingComplain.userId,
+                companyId: companyId,
+                isDeleted: 0
+            });
+
+            if (!complaintUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.Unauthorized_to_update_complaint",
+                    StatusCodes.FORBIDDEN
+                );
+            }
+        }
+
+        // Check if complaint can be updated (not resolved/closed)
+        if (existingComplain.status === 3 || existingComplain.status === 4) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Cannot_update_resolved_complaint",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        // Prepare update data
+        const updateData: any = {};
+        if (subject) updateData.subject = subject;
+        if (description) updateData.description = description;
+
+        // Update the complaint
+        const updatedComplain = await complain.findByIdAndUpdate(
+            complainId,
+            { $set: updateData },
+            { new: true }
+        );
+
+        // Handle complaint documents if provided
+        if (Array.isArray(complainDocument) && complainDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                complainDocument,
+                userId,
+                UserDocumentType.COMPLAIN,
+                undefined,
+                complainId
+            );
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "complain.Complaint_updated_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export const deleteComplain = async (req: Request, res: Response) => {
+    try {
+        const complainId = req.query.complainId as string;
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        // Find the complaint and check access
+        const existingComplain = await complain.findOne({
+            _id: complainId,
+        });
+
+        if (!existingComplain) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Complaint_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        // Check if complaint is already deleted
+        if (existingComplain.isDeleted === 1) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Complaint_already_deleted",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        // Check if user has permission to delete this complaint
+        if (userType === UserType.SITES) {
+            // Sites can only delete their own complaints
+            if (existingComplain.userId.toString() !== userId.toString()) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.Unauthorized_to_delete_complaint",
+                    StatusCodes.FORBIDDEN
+                );
+            }
+        } else if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            // Company and Supervisor can delete any complaint from their company
+            const companyId = await getCompanyId(req);
+            const complaintUser = await User.findOne({
+                _id: existingComplain.userId,
+                companyId: companyId,
+                isDeleted: 0
+            });
+
+            if (!complaintUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.Unauthorized_to_delete_complaint",
+                    StatusCodes.FORBIDDEN
+                );
+            }
+        } else {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Unauthorized_to_delete_complaint",
+                StatusCodes.FORBIDDEN
+            );
+        }
+
+        // Check if complaint can be deleted (not resolved/closed)
+        if (existingComplain.status === 3 || existingComplain.status === 4) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Cannot_delete_resolved_complaint",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        // Soft delete the complaint
+        await complain.findByIdAndUpdate(
+            complainId,
+            { $set: { isDeleted: 1 } }
+        );
+
+        // Remove associated documents (soft delete)
+        await Document.updateMany(
+            { 
+                complain: complainId,
+                type: UserDocumentType.COMPLAIN,
+                isDeleted: 0
+            },
+            { $set: { isDeleted: 1 } }
+        );
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "complain.Complaint_deleted_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export const statusUpdateComplain = async (req: Request, res: Response) => {
+    try {
+        const { complainId, status, reply } = req.body;
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        // Check access rights
+        if (![UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Unauthorized_to_update_status",
+                StatusCodes.FORBIDDEN
+            );
+        }
+
+        // Fetch complaint
+        const existingComplain = await complain.findOne({
+            _id: complainId,
+            isDeleted: 0,
+        });
+
+        if (!existingComplain) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Complaint_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        // Validate ownership - must belong to user's company
+        const companyId = await getCompanyId(req);
+        const complaintUser = await User.findOne({
+            _id: existingComplain.userId,
+            companyId,
+            isDeleted: 0,
+        });
+
+        if (!complaintUser) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Unauthorized_to_update_status",
+                StatusCodes.FORBIDDEN
+            );
+        }
+
+        // Validate and prepare update
+        const newStatus = Number(status);
+        const updateData: Partial<typeof existingComplain> = { status: newStatus };
+
+        if (reply) {
+            updateData.reply = reply;
+        }
+
+        // Update complaint
+        const updatedComplain = await complain.findByIdAndUpdate(
+            complainId,
+            { $set: updateData },
+            { new: true }
+        ).populate('userId', 'name email mobile');
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "complain.Complaint_status_updated_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+
+export default {
+    createComplain,
+    getComplain,
+    updateComplain,
+    deleteComplain,
+    statusUpdateComplain
+}
