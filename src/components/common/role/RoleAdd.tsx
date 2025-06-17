@@ -118,6 +118,16 @@ const RoleAdd = ({ t }: { t: (key: string) => string }) => {
                                             type="text"
                                             placeholder={t("role.enter_role_name")}
                                             {...getFieldProps("roleName")}
+                                            onKeyDown={(e) => {
+                                                const allowedRegex = /^[a-zA-Z0-9 ]$/;
+                                                if (
+                                                    // allow control keys
+                                                    e.key.length === 1 &&
+                                                    !allowedRegex.test(e.key)
+                                                ) {
+                                                    e.preventDefault();
+                                                }
+                                            }}
                                         />
                                         <ErrorMessage
                                             name="roleName"

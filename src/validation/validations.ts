@@ -1686,9 +1686,15 @@ export const taskAddValidationSchema = (t: any) =>
 
 export const roleValidationSchema = (t: any) =>
   z.object({
-    roleName: z.string()
-      .min(2, { message: t("role.name.min") })
-      .max(50, { message: t("role.name.max") })
+    roleName: z.string().trim()
+      .min(5, { message: t("role.name.min") })
+      .max(100, { message: t("role.name.max") })
+      .regex(/^[a-zA-Z0-9 ]+$/, {
+        message: t("role.name.invalid_format"), // Only letters, numbers, and spaces allowed
+      })
+      .refine((value) => /[a-zA-Z]/.test(value), {
+        message: t("role.name.must_include_letter"), // Must include at least one letter
+      })
       .refine((value) => value.trim().length > 0, {
         message: t("role.name.required"),
       }),
@@ -1701,8 +1707,14 @@ export const roleValidationSchema = (t: any) =>
 export const CreateTicketValidationSchema = (t: any) =>
   z.object({
     subject: z.string()
-      .min(2, { message: t("ticket.subject_min") })
+      .min(5, { message: t("ticket.subject_min") })
       .max(100, { message: t("ticket.subject_max") })
+      .regex(/^[a-zA-Z0-9 ]+$/, {
+        message: t("ticket.subject_invalid_format"),
+      })
+      .refine((value) => /[a-zA-Z]/.test(value), {
+        message: t("ticket.subject_must_include_letter"),
+      })
       .refine((value) => value.trim().length > 0, {
         message: t("ticket.subject_required"),
       }),

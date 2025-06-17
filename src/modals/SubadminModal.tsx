@@ -15,6 +15,7 @@ import { roleList } from "@/actions/roleAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputPassWord } from "@/components/ui/input-password";
 import { authStore } from "@/context/AuthProvider";
+import { UserType } from "@/actions/clientCommon";
 
 interface Props {
     open: boolean;
@@ -145,7 +146,7 @@ const SubadminModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                    {adminData.userType === 1 || adminData.userType === 2
+                                    {adminData.userType === UserType.ADMIN || adminData.userType === UserType.SUB_ADMIN
                                         ? (editData ? t("subadmin.edit_subadmin") : t("subadmin.add_subadmin"))
                                         : (editData ? t("subadmin.edit_supervisor") : t("subadmin.add_supervisor"))}
                                 </DialogTitle>
