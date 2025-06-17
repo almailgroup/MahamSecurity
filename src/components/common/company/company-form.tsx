@@ -16,6 +16,12 @@ import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
+import { useRouter } from "next/navigation"
+import GuardIcon from "../../icons/sidebar/GuardIcon";
+import SitesIcon from "../../icons/sidebar/SitesIcon";
+
+
+
 
 
 type Company = {
@@ -36,6 +42,8 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
     const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
+    const router = useRouter();
+
 
     // Create query key for react-query
     const {
@@ -95,6 +103,14 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
     const handleEditData = (data: Company) => {
         setEditDeviceData(data)
         setCompanyModal(true)
+    }
+
+    const handleGuardData = (data: Company) => {
+        router.push(`guard-details?id=${data?._id}`);
+    }
+
+     const handleSiteData = (data: Company) => {
+        router.push(`site-details?id=${data?._id}`);
     }
 
     // Handle modal close
@@ -270,6 +286,29 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("company_module.delete")}</p>
                                 </TooltipContent>
                             </Tooltip>
+
+                             <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleGuardData(row.original)}>
+                                        <GuardIcon size={10} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("company_module.guard_list")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                             <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleSiteData(row.original)}>
+                                        <SitesIcon size={10} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("company_module.site_list")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
                         </div>
                     </TooltipProvider>
                 )

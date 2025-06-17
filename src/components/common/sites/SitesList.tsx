@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
+import { Edit, Plus, EyeIcon, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { sitesList, updateSiteStatus, deleteSite } from "@/actions/siteAction"
@@ -33,6 +33,8 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
+    const [viewData, setViewData] = useState<Sites | null>(null);
+
 
     const { data: siteData, isFetching, refetch } = useQuery(
         useMemo(() => ["SiteList", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
@@ -76,6 +78,11 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
     // Handle edit site
     const handleEditData = (data: any) => {
         router.push(`edit?id=${data?._id}`);
+    }
+
+    const handleViewData = (data: any) => {
+        setViewData(data)
+        router.push(`view?id=${data?._id}`);
     }
 
     // Handle image preview
@@ -235,6 +242,17 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("guard_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>

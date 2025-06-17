@@ -58,6 +58,7 @@ const ADMIN_API_URL = {
   deleteGuard: path(BASE_URL, "/gaurd/delete-guard"),
   updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
   guardByIdApi: path(BASE_URL, "/gaurd/get-guard"),
+  getGuardsByCompany: path(BASE_URL, "/gaurd/guard-list"),
 
 
 
@@ -69,6 +70,8 @@ const ADMIN_API_URL = {
   updateSiteStatus: path(BASE_URL, "/site/site-status"),
   deleteSite: path(BASE_URL, "/site/delete-site"),
   getSiteDetails: path(BASE_URL, "/site/get-site"),
+  getSitesByCompany: path(BASE_URL, "/site/site-list"),
+
 
   // Scheduled Task
   getScheduledTask: path(BASE_URL, "/task/get-scheduled-task"),
