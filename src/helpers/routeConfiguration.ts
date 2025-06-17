@@ -44,7 +44,7 @@ export const routeArray = [
     {
         routeName: "/guard/view",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/list",

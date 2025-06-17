@@ -31,37 +31,11 @@ import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight } from 'luci
 import ImagePreviewModal from "../ImagePreviewModal"
 
 
-
-
-type Permission = {
-    _id: string;
-    showName: string;
-};
-
-interface City {
-    _id: string;
-    name: string;
-}
-
-
-const formatDateForInput = (date: Date | null) => {
-    if (!date) return "";
-    return new Date(date).toISOString().split("T")[0];
-};
-
-const todayDate = new Date().toISOString().split("T")[0];
-
 const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
-    const [countryId, setCountryId] = useState<any>()
-    const [stateId, setStateId] = useState<any>()
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-    const [locationFiledDisable, setLocationFiledDisable] = useState<boolean>(true);
-    const [allLocationData, setAllLocationData] = useState<any>();
-    const [guardDocument, setGuardDocument] = useState([]);
-    const [currentPage, setCurrentPage] = useState(1);
+  
     const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
@@ -87,8 +61,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     // country list
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
-        console.log("image", imageUrl);
-
         setImagePreviewLink(imageUrl)
         setImagePreviewModal(true)
     }
@@ -102,7 +74,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
-            const response = await getGuardByIdApi(guardId);
+            const response = await getGuardByIdApi(guardId); 
             if (response?.status == 2) {
                 handleApiError(response)
             }

@@ -154,6 +154,10 @@
     "delete": "Delete",
     "status": "Status",
     "is_active": "Is Active",
+    "guard_list":"Guard List",
+    "site_list":"Site List",
+    "guard_details":"Guard Details",
+    "site_details":"Site Details",
     "name": "Name",
     "email": "Email",
     "password": "Password",
@@ -195,7 +199,11 @@
     "name_required": "Guard Type is required",
     "name_min": "Guard Type must be at least 2 characters long",
     "name_max": "Guard Type must be at most 100 characters long",
-    "name_alpha_only": "Guard Type may only contain letters."
+    "name_alpha_only": "Guard Type may only contain letters.",
+    "are_you_sure":"Are You Sure ?",
+    "delete_confirmation": "Do you want to delete \"{{title}}\" Guard Type?",
+    "delete_failed": "Failed to delete guard type",
+    "delete_success": "{{title}} Guard Type deleted successfully"
   },
   "guard_module": {
     "id": "Id",
@@ -336,7 +344,20 @@
     "statusSuccess": "This site has been {{status}} successfully",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this site?",
-    "deleteSuccess": "This site has been deleted successfully"
+    "deleteSuccess": "This site has been deleted successfully",
+    "site_details": "Site Details",
+    "site_information": "Site Information",
+    "basic_information": "Basic Information",
+    "quick_info": "Quick Info",
+    "location_information": "Location Information",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "type": "Type",
+    "main_site": "Main Site",
+    "full_address": "Full Address",
+    "back":"Back"
+
   },
   "shifting": {
     "shift_list": "Shifting List",

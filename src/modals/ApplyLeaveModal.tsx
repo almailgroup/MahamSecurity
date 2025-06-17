@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
-import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react"
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react"
 import { X, Loader2, Timer, Loader } from "lucide-react"
 import DateItem, { type LeaveDate } from "../pages/DateItem"
 import { Button } from "@/components/ui/button"
@@ -443,7 +443,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
 
     return (
-        <Dialog open={open} as="div" className="relative z-10 focus:outline-none" onClose={handleClose}>
+        <Dialog open={open} as="div" className="relative z-20 focus:outline-none !top-10" onClose={handleClose}>
+            <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto bg-black/40">
                 <div className="flex min-h-full items-center justify-center p-4">
                     <DialogPanel className="w-full max-w-md rounded-xl bg-white dark:bg-sidebar backdrop-blur-2xl">
