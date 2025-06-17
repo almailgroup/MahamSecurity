@@ -8,9 +8,9 @@ const complainValidator = (req: Request) =>
         required_error: req.t("complain.subject_name_required"),
         invalid_type_error: req.t("complain.subject_name_string"),
       })
-      .min(2, req.t("subject.subject_name_min"))
-      .max(50, req.t("subject.subject_name_max"))
-      .regex(/^[A-Za-z0-9\s]+$/, req.t("complain.subject_no_special_characters")),
+      .min(2, req.t("complain.subject_name_min"))
+      .max(50, req.t("complain.subject_name_max"))
+      .regex(/^[A-Za-z0-9]+$/, req.t("complain.subject_no_special_characters")),
     description: z
       .string({
         required_error: req.t("complain.description_required"),
@@ -32,9 +32,9 @@ const updateComplainValidator = (req: Request) =>
       .string({
         invalid_type_error: req.t("complain.subject_name_string"),
       })
-      .min(2, req.t("subject.subject_name_min"))
-      .max(50, req.t("subject.subject_name_max"))
-      .regex(/^[A-Za-z0-9\s]+$/, req.t("complain.subject_no_special_characters"))
+      .min(2, req.t("complain.subject_name_min"))
+      .max(50, req.t("complain.subject_name_max"))
+      .regex(/^[A-Za-z0-9]+$/, req.t("complain.subject_no_special_characters"))
       .optional(),
     description: z
       .string({
@@ -69,7 +69,7 @@ const statusUpdateComplainValidator = (req: Request) =>
       .string({
         invalid_type_error: req.t("complain.reply_string"),
       })
-      .min(1, req.t("complain.reply_min"))
+      .min(2, req.t("complain.reply_min"))
       .max(255, req.t("complain.reply_max"))
       .optional(),
   });

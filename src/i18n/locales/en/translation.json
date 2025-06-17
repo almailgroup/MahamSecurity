@@ -484,6 +484,9 @@
     "msgType_required": "Message Type is required",
     "subject_required": "Subject is required",
     "ticketId_required": "Ticket Id is required",
+    "subject_min_length": "Subject must be at least 5 characters.",
+    "subject_must_contain_letters": "Subject cannot contain special characters.",
+    "message_min": "Message must be at least 5 characters",
     "message_max": "Message cannot exceed 500 characters",
     "message_only_spaces": "Message cannot be only spaces",
 
@@ -975,7 +978,8 @@
     "role_deactivated_successfully": "Role deactivated successfully.",
     "role_activated": "Role is activated.",
     "role_deactivated": "Role is deactivated",
-    "no_special_characters": "Role name cannot contain special characters."
+    "no_special_characters": "Role name cannot contain special characters.",
+    "name_only_letters": "Name cannot contain special characters."
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",
@@ -992,7 +996,7 @@
     "description_min":"Description must be at least 2 characters long.",
     "description_max":"Description cannot exceed 255 characters.",
     "description_string":"Description must be a string.",
-    "subject_no_special_characters": "Subject name cannot contain special characters.",
+    "subject_no_special_characters": "Subject name cannot contain special characters and spaces.",
     "Complaint_created_successfully":"Complaint created successfully.",
     "complaint_id_required":"Complaint id is required.",
     "complaint_id_string":"Complaint id must be a string.",

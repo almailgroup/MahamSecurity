@@ -7,12 +7,17 @@ const createTicketValidator = (req: Request) =>
       msgType: z
         .number({ required_error: req.t("validation.msgType_required") })
         .int(),
-      subject: z.string({
-        required_error: req.t("validation.subject_required"),
-      }),
+      subject: z
+        .string({
+          required_error: req.t("validation.subject_required"),
+        })
+        .min(5, { message: req.t("validation.subject_min_length") })
+        .refine((val) => /[a-zA-Z]/.test(val), {
+          message: req.t("validation.subject_must_contain_letters"),
+        }),
       message: z
-        .string()
-        .min(1, { message: req.t("validation.message_required") })
+        .string({ required_error: req.t("validation.message_required") })
+        .min(5, { message: req.t("validation.message_min") })
         .max(500, { message: req.t("validation.message_max") })
         .refine(
           (val) => val === undefined || val === "" || val.trim().length > 0,

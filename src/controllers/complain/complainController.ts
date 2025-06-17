@@ -60,6 +60,7 @@ export const getComplain = async (req: Request, res: Response) => {
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
         const status = req.query.status as string;
+        const siteId = req.query.siteId as string;
         const userTypeFilter = req.query.userType as string;
 
         // Get company ID for filtering
@@ -89,6 +90,11 @@ export const getComplain = async (req: Request, res: Response) => {
         // Add status filter
         if (status && !isNaN(Number(status))) {
             matchStage.status = Number(status);
+        }
+
+        // Add siteId filter
+        if (siteId) {
+            matchStage.siteId = new mongoose.Types.ObjectId(siteId);
         }
 
         const pipeline: any[] = [
@@ -131,11 +137,11 @@ export const getComplain = async (req: Request, res: Response) => {
                     from: "documents",
                     localField: "_id",
                     foreignField: "complain",
-                    as: "documents",
+                    as: "allDocuments",
                     pipeline: [
                         {
                             $match: {
-                                type: UserDocumentType.COMPLAIN,
+                                type: { $in: [UserDocumentType.COMPLAIN, UserDocumentType.COMPLAIN_REPLY] },
                                 isDeleted: 0
                             }
                         },
@@ -146,10 +152,34 @@ export const getComplain = async (req: Request, res: Response) => {
                                 fileUrl: 1,
                                 fileType: 1,
                                 fileSize: 1,
-                                thumbnail: 1
+                                thumbnail: 1,
+                                type: 1
                             }
                         }
                     ]
+                }
+            },
+            {
+                $addFields: {
+                    documents: {
+                        $filter: {
+                            input: "$allDocuments",
+                            as: "doc",
+                            cond: { $eq: ["$$doc.type", UserDocumentType.COMPLAIN] }
+                        }
+                    },
+                    replyDocuments: {
+                        $filter: {
+                            input: "$allDocuments",
+                            as: "doc",
+                            cond: { $eq: ["$$doc.type", UserDocumentType.COMPLAIN_REPLY] }
+                        }
+                    }
+                }
+            },
+            {
+                $project: {
+                    allDocuments: 0
                 }
             },
             {
@@ -167,7 +197,8 @@ export const getComplain = async (req: Request, res: Response) => {
                                 createdAt: 1,
                                 updatedAt: 1,
                                 user: 1,
-                                documents: 1
+                                documents: 1,
+                                replyDocuments: 1
                             }
                         }
                     ],
@@ -415,7 +446,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
 
 export const statusUpdateComplain = async (req: Request, res: Response) => {
     try {
-        const { complainId, status, reply } = req.body;
+        const { complainId, status, reply, replyDocument, removereplyDocument } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
         // Check access rights
@@ -474,6 +505,26 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
             { $set: updateData },
             { new: true }
         ).populate('userId', 'name email mobile');
+
+        // Handle reply documents if provided
+        if (Array.isArray(replyDocument) && replyDocument.length > 0) {
+            await uploadHelper.createDocuments(
+                replyDocument,
+                userId,
+                UserDocumentType.COMPLAIN_REPLY,
+                undefined,
+                complainId
+            );
+        }
+
+        // Handle reply document removal if removereplyDocument array is provided
+        if (Array.isArray(removereplyDocument) && removereplyDocument.length > 0) {
+            await uploadHelper.removeDocuments(
+                removereplyDocument,
+                userId.toString(),
+                UserDocumentType.COMPLAIN_REPLY
+            );
+        }
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
