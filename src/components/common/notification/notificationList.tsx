@@ -208,8 +208,8 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
                         {
-                            notificationAllData?.map((notification: any) => (
-                                <Card className={`${!notification.isRead ? "bg-primary/10" : ""} p-3 cursor-pointer`} >
+                            notificationAllData?.map((notification: any, index: number) => (
+                                <Card className={`${!notification.isRead ? "bg-primary/10" : ""} p-3 cursor-pointer`} key={index}>
                                     <CardContent className="p-0 xl:p-0">
                                         <div className="flex items-start justify-between gap-4">
                                             <div className="flex items-start gap-4" onClick={() => handleNotificationClick(notification)}>
@@ -258,7 +258,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                             </div>
                         )
                     }
-                </Card> : !isNotificationsLoading && 
+                </Card> : !isNotificationsLoading &&
                 <div className="h-[calc(85vh-200px)] flex items-center justify-center p-4">
                     <div className="flex items-center justify-center flex-col gap-4">
                         <BellOff className="w-10 h-10 text-gray-500 mb-4" />

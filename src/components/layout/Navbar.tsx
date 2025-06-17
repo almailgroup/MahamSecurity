@@ -1,3 +1,4 @@
+"use client"
 import { ModeSwitch } from "@/components/common/moodSwitch";
 import UserMenu from "@/components/layout/userMenu";
 import SheetMenu from "@/components/layout/SheetMenu";
