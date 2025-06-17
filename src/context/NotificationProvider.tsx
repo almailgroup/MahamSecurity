@@ -3,9 +3,6 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { getMessaging, getToken, MessagePayload, onMessage } from "@firebase/messaging";
 import { authStore } from "./AuthProvider";
 import { useStore } from "zustand";
-import { DataResponse } from "@/actions/authAction";
-import { onMessageListener, requestPermissionAndToken } from "../../firebase";
-import { isNotificationSupported, requestNotificationPermission, setupMessageListener, showNotification } from "../../notification";
 import { app } from "../../firebase-config";
 import BrowserDetector from "browser-dtector";
 import { toast } from "react-toastify";
@@ -50,9 +47,9 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
         serviceWorkerRegistration: registration,
       });
+      console.log(token);
       if (token) {
-        console.log(token);
-        // await subscribeToken({ pushToken: token });
+        await subscribeToken({ pushToken: token });
       }
     }
 
