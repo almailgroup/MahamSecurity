@@ -91,6 +91,18 @@ export async function findCompanyGuardById(
   return guard && guard.user ? guard : null;
 }
 
+export async function findSupervisorsByCompany(
+  companyId: string | Types.ObjectId
+) {
+  const users = await User.find({
+    userType: UserType.SUPERVISOR,
+    companyId : new mongoose.Types.ObjectId(companyId),
+    isActive: 1,
+    isDeleted: 0,
+  }).lean();
+  return users;
+}
+
 export async function getCompanyIdFromUserType(req: Request) {
   const { _id: userId } = req.user;
 

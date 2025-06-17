@@ -8,6 +8,7 @@ import { Scheduling } from "../models/schedulingModel";
 import { TaskStatus } from "../utils/enum";
 import { User } from "../models/userModel";
 import { sendNotification } from "../controllers/notification/notificationController";
+import { findSupervisorsByCompany } from "../utils/helper/userHelper";
 
 // Function to check if a scheduled task already exists for the period
 async function scheduledTaskExists(
@@ -54,7 +55,29 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
         taskMongoId: savedTask?._id?.toString(),
         userType: UserType.GUARD,
         senderType: UserType.COMPANY,
+        taskStatus: TaskStatus.PENDING,
+        taskTitle: task?.title,
+        guardName: guard?.name,
     });
+
+    // send notification to supervisor
+    const supervisors = await findSupervisorsByCompany(guard?.companyId?.toString())
+    
+    if (supervisors.length > 0) {
+        for (const supervisor of supervisors) {
+            await sendNotification({
+                notificationType: NotificationType.TASK_SCHEDULED,
+                recipientId: supervisor?._id.toString(),
+                senderId: guard?.companyId?.toString(),
+                taskMongoId: savedTask?._id?.toString(),
+                userType: UserType.SUPERVISOR,
+                senderType: UserType.COMPANY,
+                taskStatus: TaskStatus.PENDING,
+                taskTitle: task?.title,
+                guardName: guard?.name,
+            });
+        }
+    }
 
     // Check for active schedules and notify site
     const activeSchedules = await Scheduling.find({
@@ -73,11 +96,14 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
         for (const schedule of activeSchedules) {
             await sendNotification({
                 notificationType: NotificationType.TASK_SCHEDULED,
-                recipientId: schedule.siteId.toString(),
+                recipientId: schedule?.siteId?.toString(),
                 senderId: guard?.companyId?.toString(),
                 taskMongoId: savedTask?._id?.toString(),
                 userType: UserType.SITES,
                 senderType: UserType.COMPANY,
+                taskStatus: TaskStatus.PENDING,
+                taskTitle: task?.title,
+                guardName: guard?.name,
             });
         }
     }

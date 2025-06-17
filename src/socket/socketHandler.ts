@@ -10,10 +10,8 @@ function socketConnectionHandler(io: Server) {
         try {
             const authToken = socket.handshake.auth.token || socket.handshake.headers.authorization;
             if (authToken) {
-                console.log(authToken);
                 const decodedToken = await verifyUserFromToken(authToken)
                 if (decodedToken) {
-                    console.log(decodedToken);
                     if (!mongoose.Types.ObjectId.isValid(decodedToken._id)) {
                         return throwError("AppString.token_miss_match")
                     } else {

@@ -113,7 +113,7 @@
     "shift_name_min_length": "Shift name must be at least 2 characters long",
     "shift_name_max_length": "Shift name cannot exceed 55 characters",
     "name_only_letters":"Name must contain only letters.",
-    "password_complexity":"Password must contain at least one uppercase letter, one lowercase letter, one number, one special character and minimum 6 characters.",
+    "password_complexity":"Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 6 characters and maximum 20 characters.",
     "height_format": "Height must be a number up to 3 digits with max 2 decimals.",
     "weight_format": "Weight must be a number up to 3 digits with max 2 decimals.",
 
@@ -1013,5 +1013,9 @@
     "reply_required_for_resolved_status": "Reply is required when status is 3 (RESOLVED) or 4 (CLOSED).",
     "Unauthorized_to_update_status":"You are not authorized to update the status of this complaint.",
     "status_invalid": "Invalid status value. Status must be a number between 1 and 4."
+  },  
+  "pushToken" : {
+    "add_push_token_success" : "Push token added successfully.",
+    "pushToken_required" : "Push token is required."
   }
 }

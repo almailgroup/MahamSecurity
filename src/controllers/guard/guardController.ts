@@ -548,13 +548,13 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        stateId: stateId || null,
-        cityId: cityId || null,
         location: { coordinates },
       }).filter(
         ([_, value]) => value !== undefined && value !== null && value !== ""
       )
     );
+    userUpdateData.stateId = stateId || null;
+    userUpdateData.cityId = cityId || null;
 
     // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(

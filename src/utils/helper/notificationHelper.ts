@@ -4,6 +4,38 @@ import { NotificationType, UserType } from "../../utils/enum";
 import mongoose from "mongoose";
 import { userMap } from "../../socket/socketProvider";
 import { io } from "../../server";
+import notification from "../firebase/firebaseConfig";
+
+export async function firebaseNotification(
+    title: string,
+    body: string,
+    data: any,
+    userId: string
+) {
+    const formattedData = Object.fromEntries(
+        Object.entries(data).map(([key, value]) => [key, String(value)])
+    );
+    const message = {
+        notification: {
+            title: title,
+            body: body,
+        },
+        data: {
+            notificationId: String(data?._id),
+            type: String(data?.notificationType),
+            isChatNotification: '1',
+            createdAt: new Date().toUTCString()
+        },
+        topic: userId.toString(),
+    };
+    try {
+        const response = await notification.messaging().send(message);
+        return { message: "Notification sent successfully", response };
+    } catch (error) {
+        console.error("Error in send notification :", error);
+        // throw error;
+    }
+}
 
 // Subscribe Notification Topic
 export async function subscribeNotificationTopic(
@@ -13,9 +45,9 @@ export async function subscribeNotificationTopic(
     const topic = topicName.toString();
     const registration_tokens = notificationTokens;
     try {
-        // const response = await notification
-        //     .messaging()
-        //     .subscribeToTopic(registration_tokens, topic);
+        const response = await notification
+            .messaging()
+            .subscribeToTopic(registration_tokens, topic);
     } catch (error) {
         console.error("Error subscribing to topic:", error);
     }
@@ -29,9 +61,9 @@ export async function unsubscribeNotificationTopic(
     const topic = topicName.toString();
     const registration_tokens = notificationTokens;
     try {
-        // const response = await notification
-        //     .messaging()
-        //     .unsubscribeFromTopic(registration_tokens, topic);
+        const response = await notification
+            .messaging()
+            .unsubscribeFromTopic(registration_tokens, topic);
     } catch (error) {
         console.error("Error unsubscribing from topic:", error);
     }
@@ -49,6 +81,11 @@ export async function deleteAndUnsubscribeNotifcation(userId: any) {
     }
 }
 
+export async function createAndSubscribeNotification(userId: any, pushToken: string) {
+    await PushToken.create({ userId, pushToken });
+    await subscribeNotificationTopic([pushToken], userId)
+}
+
 interface CreateNotificationParams {
     userId: string | mongoose.ObjectId;
     senderId: string | mongoose.ObjectId;
@@ -57,6 +94,7 @@ interface CreateNotificationParams {
     notificationType: NotificationType;
     userType: UserType;
     senderType: UserType;
+    taskStatus: number;
     address?: object;
     location?: object
 }
@@ -70,6 +108,7 @@ export async function createNotification({
     notificationType,
     userType,
     senderType,
+    taskStatus,
     address,
     location,
 }: CreateNotificationParams): Promise<INotification> {
@@ -84,6 +123,7 @@ export async function createNotification({
             isDeleted: 0,
             userType,
             senderType,
+            taskStatus,
             ...(address && { address }),
             ...(location && { location }),
         });

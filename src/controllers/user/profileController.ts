@@ -17,6 +17,7 @@ import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
+import { getUnreadNotificationCount } from "../../utils/helper/notificationHelper";
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -69,6 +70,8 @@ async function getProfile(req: Request, res: Response) {
                 break;
         }
 
+        const unreadNotificationCount = await getUnreadNotificationCount(_id.toString())
+        userData.notificationCount = unreadNotificationCount
         return await prepareSuccessResponse(StatusCodes.OK, req, res, null, userData);
     } catch (error: any) {
         return await prepareErrorResponse(

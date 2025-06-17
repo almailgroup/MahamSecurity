@@ -260,6 +260,11 @@ const changePasswordValidator = (req: Request) =>
       }
     });
 
+const pushtokenValidator = (req: Request) => z.object({
+  pushToken: z
+    .string({ required_error: req.t('pushToken.pushToken_required') })
+})
+
 export default {
   loginValidator,
   google2faCheckValidator,
@@ -269,4 +274,5 @@ export default {
   resendOtpValidator,
   resetPasswordValidator,
   changePasswordValidator,
+  pushtokenValidator
 };

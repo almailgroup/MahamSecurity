@@ -8,7 +8,6 @@ function addClientToUserMap(uId: string, clientId: string) {
         userMap.set(uId, []);
     }
     userMap.get(uId)?.push({ client_id: clientId });
-    console.log(userMap);
 }
 
 function removeClientFromUserMap(uId: string, clientId: string) {
