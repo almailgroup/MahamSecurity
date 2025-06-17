@@ -364,7 +364,7 @@
     "morning": "Morning",
     "afternoon": "Afternoon",
     "night": "Night",
-    "evening":"Evening"
+    "evening": "Evening"
   },
   "scheduling": {
     "scheduling": "Scheduling",
@@ -468,10 +468,7 @@
     "failedToApprove": "Failed to approve leave",
     "from": "From",
     "to": "To",
-    "days":"days"
-    
-    
-    
+    "days": "days"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -803,6 +800,8 @@
     "error": "Error",
     "select_date_range": "Select Date Range",
     "cancell": "cancel",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "submit": "Submit",
+    "update": "Update"
   }
 }

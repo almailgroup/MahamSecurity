@@ -523,7 +523,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                     {/* Submit Button */}
                                     <div className="p-0 xl:p-0 flex items-center justify-end">
                                         <Button type="submit" disabled={btnLoading} className="min-w-28">
-                                            {btnLoading ? <Loader className="animate-spin" /> : "Submit"}
+                                            {btnLoading ? <Loader className="animate-spin" /> : "Update"}
                                         </Button>
                                     </div>
                                 </form>

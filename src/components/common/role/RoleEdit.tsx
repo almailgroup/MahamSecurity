@@ -259,7 +259,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
                                     {/* Submit Button */}
                                     <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
                                         <Button disabled={btnLoading} type="submit" className="min-w-28">
-                                            {btnLoading ? <Loader /> : t("site.submit")}
+                                            {btnLoading ? <Loader /> : t("common.update")}
                                         </Button>
                                     </CardFooter>
                                 </form>

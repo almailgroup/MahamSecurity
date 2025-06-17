@@ -199,7 +199,7 @@ const GuardTypeModal: FC<Props> = ({
                                     </div>
                                     <div className="border-t border-border pt-4">
                                         <Button type="submit" disabled={btnLoading} className="w-full">
-                                            {btnLoading ? <Loader /> : "Submit"}
+                                            {btnLoading ? <Loader /> : editGuardTypeData ? t("common.update") : t("common.submit")}
                                         </Button>
                                     </div>
                                 </form>
