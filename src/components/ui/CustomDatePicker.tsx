@@ -1,7 +1,7 @@
 "use client"
 
 import { format, parse, isValid } from "date-fns"
-import { Calendar } from "lucide-react"
+import { Calendar, ChevronDown } from "lucide-react"
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { DayPicker } from "react-day-picker"
@@ -219,6 +219,50 @@ export function SingleDatePicker({
         }
     }
 
+    const getMonthOptions = () => {
+        const months = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ]
+        return months.map((month, index) => ({ value: index, label: month }))
+    }
+
+    const getYearOptions = () => {
+        const currentYear = new Date().getFullYear()
+        const startYear = minDate ? minDate.getFullYear() : currentYear - 100
+        const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10
+
+        const years = []
+        for (let year = startYear; year <= endYear; year++) {
+            years.push({ value: year, label: year.toString() })
+        }
+        return years.reverse()
+    }
+
+    const handleMonthChange = (monthIndex: number) => {
+        if (calendarMonth) {
+            const newDate = new Date(calendarMonth.getFullYear(), monthIndex, 1)
+            setCalendarMonth(newDate)
+        }
+    }
+
+    const handleYearChange = (year: number) => {
+        if (calendarMonth) {
+            const newDate = new Date(year, calendarMonth.getMonth(), 1)
+            setCalendarMonth(newDate)
+        }
+    }
+
     return (
         <div className="date-picker-container" ref={calendarRef}>
             <div className="relative w-full" ref={calendarContainerRef}>
@@ -250,52 +294,96 @@ export function SingleDatePicker({
 
                 {isCalendarVisible && !disabled && (
                     <div className={getCalendarClasses()}>
-                        <div className="p-4">
-                            <DayPicker
-                                mode="single"
-                                selected={dateObject}
-                                onSelect={(newDate) => {
-                                    if (newDate) {
-                                        // Fix: Ensure we preserve the exact date without timezone issues
-                                        const correctedDate = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
-                                        onDateChange(correctedDate)
-                                        setIsCalendarVisible(false)
-                                    }
-                                }}
-                                // Use the calculated calendar month
-                                defaultMonth={calendarMonth}
-                                onMonthChange={setCalendarMonth}
-                                fromDate={minDate}
-                                toDate={maxDate}
-                                showOutsideDays={false}
-                                disabled={getDisabledDates()}
-                                styles={{
-                                    root: { width: "100%" },
-                                }}
-                                modifiersClassNames={{
-                                    selected: "bg-teal-500 text-white hover:bg-teal-600",
-                                    today: "bg-purple-300",
-                                }}
-                                classNames={classNames}
-                                weekStartsOn={1} // Start week on Monday
-                                footer={
-                                    (<div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={handleClearDate}
-                                            className="text-primary border-gray-300 hover:border-gray-400"
-                                        >
-                                            Clear
-                                        </Button>
+                        <div className="flex flex-col sm:flex-row max-h-full overflow-hidden">
+                            <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px]">
+                                <DayPicker
+                                    mode="single"
+                                    selected={dateObject}
+                                    onSelect={(newDate) => {
+                                        if (newDate) {
+                                            // Fix: Ensure we preserve the exact date without timezone issues
+                                            const correctedDate = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
+                                            onDateChange(correctedDate)
+                                            setIsCalendarVisible(false)
+                                        }
+                                    }}
+                                    // Use the calculated calendar month
+                                    defaultMonth={calendarMonth}
+                                    onMonthChange={setCalendarMonth}
+                                    fromDate={minDate}
+                                    toDate={maxDate}
+                                    showOutsideDays={false}
+                                    disabled={getDisabledDates()}
+                                    styles={{
+                                        root: { width: "100%" },
+                                    }}
+                                    modifiersClassNames={{
+                                        selected: "bg-teal-500 text-white hover:bg-teal-600",
+                                        today: "bg-purple-300",
+                                    }}
+                                    classNames={classNames}
+                                    weekStartsOn={1} // Start week on Monday
+                                    footer={
+                                        (<div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={handleClearDate}
+                                                className="text-primary border-gray-300 hover:border-gray-400"
+                                            >
+                                                Clear
+                                            </Button>
+                                        </div>
+                                        )}
+                                />
+                            </div>
+
+                            <div className="border-t sm:border-t-0 sm:border-l border-gray-200 min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700 overflow-y-auto max-h-[300px]">
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Month</label>
+                                        <div className="relative">
+                                            <select
+                                                value={calendarMonth?.getMonth() || 0}
+                                                onChange={(e) => handleMonthChange(Number.parseInt(e.target.value))}
+                                                className="w-full appearance-none bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                                            >
+                                                {getMonthOptions().map((month) => (
+                                                    <option key={month.value} value={month.value}>
+                                                        {month.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown className="absolute right-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                                        </div>
                                     </div>
-                                    )}
-                            />
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Year</label>
+                                        <div className="relative">
+                                            <select
+                                                value={calendarMonth?.getFullYear() || new Date().getFullYear()}
+                                                onChange={(e) => handleYearChange(Number.parseInt(e.target.value))}
+                                                className="w-full appearance-none bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                                            >
+                                                {getYearOptions().map((year) => (
+                                                    <option key={year.value} value={year.value}>
+                                                        {year.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown className="absolute right-2 top-2.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                 )}
             </div>
         </div>
+    
     )
 }
