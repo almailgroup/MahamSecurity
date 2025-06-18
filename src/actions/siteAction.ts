@@ -14,6 +14,7 @@ export interface DataResponse {
 
 
 interface sitesListPayload {
+    companyId?: string;
     page?: number;
     limit?: number;
     search?: string

@@ -507,7 +507,15 @@ export async function updateGuardTypeStatusApi(payload: UpdateGuardTypeStatusPay
 
 
 // Guard Module
-export async function getGuardList(params: any) {
+
+interface guardListPayload {
+    companyId?: string;
+    page?: number;
+    limit?: number;
+    search?: string
+    isActive?: string;
+}
+export async function getGuardList(params: guardListPayload) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.guardList, { params: params, });
         const responseDataObject: DataResponse = response.data
