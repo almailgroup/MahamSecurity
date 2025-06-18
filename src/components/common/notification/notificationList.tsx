@@ -74,7 +74,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
 
 const groupedNotifications = useMemo(() => {
     const groups: Record<string, any[]> = {}
-    notifications?.forEach((notification: any) => {
+    notificationAllData?.forEach((notification: any) => {
       const groupKey = moment(notification.createdAt).calendar(null, {
         sameDay: `[${t("notification.group.today")}]`,
         nextDay: `[${t("notification.group.tomorrow")}]`,
@@ -88,7 +88,7 @@ const groupedNotifications = useMemo(() => {
       groups[groupKey].push(notification)
     })
     return groups
-  }, [notifications, t])
+  }, [notificationAllData, t])
 
   const handleDelete = async (data: any) => {
     const confirmed = await Swal.fire({
