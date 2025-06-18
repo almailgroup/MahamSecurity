@@ -97,18 +97,7 @@ export const packageUpdateValidator = (req: Request) =>
             })
                 .min(2, req.t("validation.title_min"))
                 .max(255, req.t("validation.title_max"))
-        )
-            .refine(async (title) => {
-                const packageId = req.body.packageId;
-                const existingTitle = await Package.findOne({
-                    title: { $regex: `^${title}$`, $options: "i" },
-                    isDeleted: 0,
-                    packageId: { $ne: packageId }
-                });
-                return !existingTitle;
-            }, {
-                message: req.t("package.Package_title_already_exists"),
-            }),
+        ),
 
         // interval: z.preprocess(
         //     Number,
@@ -156,7 +145,23 @@ export const packageUpdateValidator = (req: Request) =>
                 required_error: req.t("validation.coupon_applicable_required")
             })
         )
-    })
+    }).superRefine(async (data, ctx: any) => {
+        if (data.packageId && data.title) {
+            const titleNew = data.title.trim();
+            const existingTitle = await Package.findOne({
+                _id: { $ne: data.packageId },
+                title: { $regex: `^${titleNew}$`, $options: "i" },
+                isDeleted: 0
+            });
+            if (existingTitle) {
+                ctx.addIssue({
+                    path: ["title"],
+                    code: z.ZodIssueCode.custom,
+                    message: req.t("package.Package_title_already_exists"),
+                });
+            }
+        }
+    });
 
 export default {
     packageValidator,

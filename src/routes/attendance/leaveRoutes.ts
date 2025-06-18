@@ -18,7 +18,7 @@ const leaveRoutesArray: RouteProps[] = [
         method: "get",
         path: "/leave-list",
         handler: leaveController.getLeaveList,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES])]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES, UserType.SUPERVISOR])]
     },
     {
         method: "post",
