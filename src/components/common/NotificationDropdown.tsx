@@ -38,7 +38,7 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
   const [selectedNotification, setSelectedNotification] = useState<any | null>({})
 
   const [currentPage, setCurrentPage] = useState(1)
-  const [limit, setLimit] = useState(100)
+  const [limit, setLimit] = useState(10)
   const [total, setTotal] = useState(0)
   const { notificationCount, connected } = useContext(SocketContext);
   const queryClient = useQueryClient();
