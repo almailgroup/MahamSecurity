@@ -54,7 +54,7 @@ export function Menu({ isOpen }: MenuProps) {
         } else {
           const message = res?.message;
           removeAdminData();
-          route.push(`/${lng}/auth/login`);
+          route.push(`/auth/login`);
           toast.success(message);
         }
       },
@@ -187,7 +187,7 @@ export function Menu({ isOpen }: MenuProps) {
             <TooltipProvider disableHoverableContent>
               <Tooltip delayDuration={100}>
                 <TooltipTrigger asChild>
-                  <Button
+                  {/* <Button
                     onClick={() => { LogOutUser() }}
                     variant="default"
                     className="w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary"
@@ -203,7 +203,7 @@ export function Menu({ isOpen }: MenuProps) {
                     >
                       {t("general_module.sign_out")}
                     </p>
-                  </Button>
+                  </Button> */}
                 </TooltipTrigger>
                 {sidebarToogleFlag === false && (
                   <TooltipContent side="right">{t("general_module.sign_out")}</TooltipContent>

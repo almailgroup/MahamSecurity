@@ -360,6 +360,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             },
         },
     ]
+console.log(adminData?.userType);
 
     return (
         <>
@@ -401,18 +402,16 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                     </Select>
                 }
                 headerActions={
-                    adminData?.userType !== UserType.SITES ? (
-                        companyId ? (
-                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
-                                <ArrowLeft className="me-1" /> {t("general_module.back")}
-                            </Button>
-                        ) : (
-                            <Button type="button" onClick={() => router.push("add")}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("guard_module.add_guard")}
-                            </Button>
-                        )
-                    ) : null
+                    ![UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType) ? (
+                        <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <ArrowLeft className="me-1" /> {t("general_module.back")}
+                        </Button>
+                    ) : (
+                        <Button type="button" onClick={() => router.push("add")}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("guard_module.add_guard")}
+                        </Button>
+                    )
                 }
             />
             {imagePreviewModal && (

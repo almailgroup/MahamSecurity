@@ -18,6 +18,7 @@ import TaskTable from "@/components/common/dashboard/taskTable";
 import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
 import moment from "moment";
 import { UserType } from "@/actions/clientCommon";
+import { cn } from "@/lib/utils";
 
 const DashboardPage = ({ t }: { t: (key: string) => string }) => {
   const [loading, setLoading] = useState(false);
@@ -52,7 +53,6 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       refetchOnWindowFocus: false,
     }
   );
-
   const renderDashboardCards = () => {
     switch (userType) {
       case 1:
@@ -186,17 +186,19 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}
       </div>
-      <div className="mb-6">
-        {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
-          <AreaChartCompo
-            rightGraph={packageRevenueData}
-            selectedYear={packageRevenueYear}
-            onYearChange={(year) => setPackageRevenueYear(year)}
-          />
-        ) : null}
-      </div>
-      <div>
-        {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? <CompanyTable t={t} /> : [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? <SiteTable t={t} /> : [UserType.SITES].includes(userType) ? <TaskTable t={t} /> : null}
+      <div className={cn("",(userType === 1 || userType === 2) && 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6' )}>
+        <div className="mb-6">
+          {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
+            <AreaChartCompo
+              rightGraph={packageRevenueData}
+              selectedYear={packageRevenueYear}
+              onYearChange={(year) => setPackageRevenueYear(year)}
+            />
+          ) : null}
+        </div>
+        <div>
+          {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? <CompanyTable t={t} tableClass={'md:max-h-[440px] theme-scrollbar md:overflow-y-auto'} /> : [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? <SiteTable t={t} /> : [UserType.SITES].includes(userType) ? <TaskTable t={t} /> : null}
+        </div>
       </div>
     </ContentLayout>
   );

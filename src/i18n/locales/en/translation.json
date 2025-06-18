@@ -118,7 +118,8 @@
     "enter_zipcode": "Enter zip code",
     "na": "N/A",
     "downloading": "Downloading",
-    "supervisor": "Supervisor"
+    "supervisor": "Supervisor",
+    "joining_date" : "Guard Joining Date"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -902,7 +903,9 @@
     "account_no": "Account No :",
     "bank_name1": "Bank Name :",
     "payable_salary": "Payable Salary",
-    "security_guard": "Security Guard"
+    "security_guard": "Security Guard",
+    "no_salary_data": "No Salary Data",
+    "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available."
   },
   "dashboard": {
     "total_companies": "Total Companies",

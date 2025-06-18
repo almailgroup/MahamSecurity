@@ -56,7 +56,7 @@ const UserMenu = ({ }: userMenuProps) => {
         } else {
           const message = res?.message;
           removeAdminData();
-          route.push(`/${lng}/auth/login`);
+          route.push(`/auth/login`);
           toast.success(message);
           chatClient.disconnect();
         }

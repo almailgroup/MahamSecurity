@@ -15,7 +15,7 @@ type registerProps = {}
 
 export default function page({ }: registerProps) {
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3">
+        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div style={{ backgroundImage: `url(${ImagePath}/auth/login-bg.webp)` }} className="bg-cover bg-center h-full px-4 sm:px-6 py-10 lg:p-10 lg:flex flex-col lg:items-start lg:justify-between">
                     <Link href={"/dashboard"} className="lg:hidden block mb-6"><MainLogo className="h-10 text-primary dark:text-white" /></Link>

@@ -4,15 +4,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { authStore } from "./AuthProvider";
 import permissionProvider from "./PermissionProvider";
 import { routeArray } from "@/helpers/routeConfiguration";
-import { useTranslation } from "react-i18next";
-import { UserType } from "@/actions/clientCommon";
 // import { getRole } from "@/actions/authAction";
 
 const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   const path = usePathname();
   const route = useRouter();
-  const { i18n } = useTranslation();
-  const lang = i18n.language || "en";
 
   const { isAuthenticated, adminData } = authStore();
   const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
@@ -54,12 +50,12 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
     const pathSegments = path.split('/');
 
     if (!pathSegments.includes('auth') && !isAuthenticated) {
-      route.push(`/${lang}/auth/login`);
+      route.push(`/auth/login`);
       return;
     }
 
     if (pathSegments.includes('auth') && isAuthenticated) {
-      route.push(`/${lang}/dashboard`);
+      route.push(`/dashboard`);
       return;
     }
 
@@ -81,7 +77,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   };
   useEffect(() => {
     handleRoutePermissions();
-  }, [isAuthenticated, path, route, adminData, permissions, lang]);
+  }, [isAuthenticated, path, route, adminData, permissions]);
 
   return <>{children}</>;
 };
