@@ -143,7 +143,7 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
                <div className="flex items-center justify-end">
                     <Button 
                         variant="ghost" 
-                        onClick={handleBack}
+                        onClick={() => router.back()}
                         className="group hover:bg-white/80 dark:hover:bg-slate-800/80 shadow-sm border border-white/20 dark:border-slate-700/50 backdrop-blur-sm transition-all duration-300 hover:shadow-md hover:scale-105"
                     >
                         <ArrowLeft className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" />

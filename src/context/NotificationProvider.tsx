@@ -57,15 +57,21 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
       if (type == 0) {
         toast.error("Please enable notifications in your browser settings for better experience", {
           autoClose: 5000,
+          position: "bottom-right",
           onClose: () => {
-            toast.info("Go to Site Settings > Notifications to enable");
+            toast.info("Go to Site Settings > Notifications to enable", {
+              position: "bottom-right"
+            });
           }
         });
       } else if (type == 1) {
         toast.error("Please enable notifications in your browser settings for better experience", {
           autoClose: 5000,
+          position: "bottom-right",
           onClose: () => {
-            toast.info("Go to Site Settings > Privacy and security > Use Google services for push messaging to enable");
+            toast.info("Go to Site Settings > Privacy and security > Use Google services for push messaging to enable", {
+              position: "bottom-right",
+            });
           }
         });
       } else {

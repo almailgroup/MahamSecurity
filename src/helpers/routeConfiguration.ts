@@ -29,7 +29,7 @@ export const routeArray = [
     {
         routeName: "/guard/list",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/guard/add",
@@ -47,19 +47,9 @@ export const routeArray = [
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
-        routeName: "/guard-details",
-        permissionName: [""],
-        userType: [UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
-        routeName: "/site-details",
-        permissionName: [""],
-        userType: [UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
         routeName: "/site/list",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/add",

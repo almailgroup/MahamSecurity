@@ -489,7 +489,48 @@
     "failedToApprove": "Failed to approve leave",
     "from": "From",
     "to": "To",
-    "days": "days"
+    "duration_types": {
+      "1": "First Half",
+      "2": "Second Half",
+      "3": "Full Day"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "user_info": "User Information",
+    "user_email": "User Email",
+    "leave_detail": "Leave Information",
+    "status": "Leave Status",
+    "leave_date": "Leave Date",
+    "days": "days",
+    "no_available_leaves": "No leave dates available",
+    "applied_on": "Applied On",
+    "leave_reason": "Leave Reason",
+    "attachment": "Attachments",
+    "approval": "Approval",
+    "rejection": "Rejection",
+    "info": "Information ",
+    "approved_by": "Approved By:",
+    "rejected_by": "Rejected By:",
+    "approve_on": "Approved On:",
+    "reject_on": "Rejected On:",
+    "rejection_reason": "Rejection Reason",
+    "max_file_limit": "You can only upload a maximum of 5 files!",
+    "invalid_file_type": "Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!",
+    "cancel": "Cancel",
+    "upload_file": "Upload File",
+    "requesting_days": "You are requesting for {{count}} days of leave",
+    "full_days": "Full days",
+    "custom": "Custom",
+    "type": {
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "comp_offs": "Comp Offs",
+      "floater": "Floater"
+    },
+    "not_available": "Not available",
+    "unlimited_days": "∞ days available",
+    "insufficient_days": "Insufficient days ({{count}} available)",
+    "days_available": "{{count}} days available"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -917,7 +958,8 @@
     "pending": "Pending",
     "responded": "Responded",
     "select_user_type": "Select User Type",
-    "update": "Update"
+    "update": "Update",
+    "view_more": "View More"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
@@ -940,6 +982,35 @@
     "task_title": "Task Title",
     "task_description": "Task Description",
     "start_date": "Start Date",
-    "end_date": "End Date"
+    "end_date": "End Date",
+    "title": "Notifications",
+    "view_all": "View All",
+    "no_data": "No notifications found.",
+    "mark_read_failed": "Failed to mark notification as read",
+    "group": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "last_week": "Last Week"
+    },
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "last_week": "Last Week",
+    "no_notifications": "No notifications available.",
+    "read_all": "Read All",
+    "delete_all": "Delete All",
+    "delete_confirm_title": "Are you sure?",
+    "delete_confirm_text": "Do you want to delete notification?",
+    "delete_success": "Notification deleted successfully",
+    "delete_failed": "Failed to delete notification",
+    "delete_all_confirm_title": "Are you sure?",
+    "delete_all_confirm_text": "Do you want to delete all notifications?",
+    "delete_all_success": "All notifications deleted successfully",
+    "delete_all_failed": "Failed to delete all notifications",
+    "read_all_confirm_title": "Are you sure?",
+    "read_all_confirm_text": "Do you want to mark all notifications as read?",
+    "read_all_success": "All notifications marked as read",
+    "read_all_failed": "Failed to mark all notifications as read"
   }
-}
+} 

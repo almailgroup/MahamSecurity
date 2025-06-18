@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, EyeIcon, Trash2 } from "lucide-react"
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction"
@@ -15,7 +15,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import moment from "moment"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import { authStore } from "@/context/AuthProvider"
@@ -47,6 +47,8 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
     const { adminData } = authStore();
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
+    const companyId: any = searchParams.get("id");
 
     const [statusFilter, setStatusFilter] = useState("");
 
@@ -58,8 +60,8 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["guardList", currentPage, limit, searchText, statusFilter],
-            [currentPage, limit, searchText, statusFilter]
+            () => ["guardList", currentPage, limit, searchText, statusFilter, companyId],
+            [currentPage, limit, searchText, statusFilter, companyId]
         ),
         async () => {
 
@@ -68,6 +70,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             else if (statusFilter === "inactive") isActive = 2;
 
             const params = {
+                companyId: companyId,
                 search: searchText,
                 page: currentPage,
                 limit,
@@ -264,18 +267,34 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             header: t("guard_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                // const searchParams = useSearchParams();
+                // const companyId = searchParams.get("id");
+
+                // Create the badge element that's used in both cases
+                const badgeElement = (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? "Active" : "Inactive"}
+                    </Badge>
+                );
+
+                // If user type is SITES, return just the badge
                 if (adminData?.userType === UserType.SITES) {
+                    return badgeElement;
+                }
+
+                // If companyId exists, return disabled button
+                if (companyId) {
                     return (
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? "Active" : "Inactive"}
-                        </Badge>
+                        <button className="btn btn-link opacity-60 cursor-not-allowed">
+                            {badgeElement}
+                        </button>
                     );
                 }
+
+                // Otherwise return clickable button
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? "Active" : "Inactive"}
-                        </Badge>
+                        {badgeElement}
                     </button>
                 );
             },
@@ -299,35 +318,39 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                             </Tooltip>
                             {adminData?.userType !== UserType.SITES && (
                                 <>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                size="icon-sm"
-                                                variant="lightPrimary"
-                                                onClick={() => handleEditData(row.original)}
-                                            >
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("guard_module.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                    {!companyId && (
+                                        <>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        size="icon-sm"
+                                                        variant="lightPrimary"
+                                                        onClick={() => handleEditData(row.original)}
+                                                    >
+                                                        <Edit size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("guard_module.edit")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
 
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                size="icon-sm"
-                                                variant="lightDanger"
-                                                onClick={() => handleDelete(row.original)}
-                                            >
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("guard_module.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        size="icon-sm"
+                                                        variant="lightDanger"
+                                                        onClick={() => handleDelete(row.original)}
+                                                    >
+                                                        <Trash2 size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("guard_module.delete")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </>
+                                    )}
                                 </>
                             )}
 
@@ -379,14 +402,18 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                 }
                 headerActions={
                     adminData?.userType !== UserType.SITES ? (
-                        <Button type="button" onClick={() => router.push("add")}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("guard_module.add_guard")}
-                        </Button>
+                        companyId ? (
+                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
+                            </Button>
+                        ) : (
+                            <Button type="button" onClick={() => router.push("add")}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("guard_module.add_guard")}
+                            </Button>
+                        )
                     ) : null
                 }
-
-
             />
             {imagePreviewModal && (
                 <ImagePreviewModal
