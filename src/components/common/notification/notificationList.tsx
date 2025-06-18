@@ -229,8 +229,7 @@ const groupedNotifications = useMemo(() => {
                               </Avatar>
                               <div className="flex flex-col gap-1.5">
                                 <p className="font-medium text-base">{notification.sender.name}</p>
-                                <p className="flex items-center gap-2 text-secondary/80 dark:text-white/70">
-                                  <MessageSquareMore size={18} className="text-primary" />{" "}
+                                <p className="line-clamp-1 text-secondary/80 dark:text-white/70">
                                   <NotificationDescription notification={notification} />
                                 </p>
                                 <p className="text-sm flex items-center gap-2">
