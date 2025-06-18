@@ -123,14 +123,13 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   // Get status label and color
   const getStatusInfo = (status: number) => {
     const statusMap = {
-      1: { label: "PRESENT", color: "bg-green-100 text-green-800 border-green-200" },
-      2: { label: "ABSENT", color: "bg-red-100 text-red-800 border-red-200" },
-      3: { label: "LEAVE", color: "bg-yellow-100 text-yellow-800 border-yellow-200" },
-      4: { label: "HOLIDAY", color: "bg-blue-100 text-blue-800 border-blue-200" },
-      5: { label: "W-OFF", color: "bg-gray-200 text-gray-500 border-gray-300" },
-      6: { label: "SCHEDULED", color: "bg-purple-100 text-purple-800 border-purple-200" },
-
-    }
+      1: { label: t("attendance.status.present"), color: "bg-green-100 text-green-800 border-green-200" },
+      2: { label: t("attendance.status.absent"), color: "bg-red-100 text-red-800 border-red-200" },
+      3: { label: t("attendance.status.leave"), color: "bg-yellow-100 text-yellow-800 border-yellow-200" },
+      4: { label: t("attendance.status.holiday"), color: "bg-blue-100 text-blue-800 border-blue-200" },
+      5: { label: t("attendance.status.week_off"), color: "bg-gray-200 text-gray-500 border-gray-300" },
+      6: { label: t("attendance.status.scheduled"), color: "bg-purple-100 text-purple-800 border-purple-200" },
+    };
     return (
       statusMap[status as keyof typeof statusMap] || {
         label: "UNKNOWN",
@@ -168,31 +167,31 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
   const handleDelete = async (data: any) => {
     const confirmed = await Swal.fire({
-      title: "Are you sure?",
-      text: `You want to delete this attendance?`,
+      title: t("attendance.delete_confirm_title"), // "Are you sure?"
+      text: t("attendance.delete_confirm_text"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
-      confirmButtonText: "Yes",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("common.yes"),
+      cancelButtonText: t("common.cancel"),
       showLoaderOnConfirm: true,
       preConfirm: async () => {
         try {
           const response = await deleteAttendance(data?._id);
           if (response.status == 2) {
-            Swal.fire("Error", `${response.error.error}` || "Failed to delete attendance", "error");
+            Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
             return false
           } else {
             Swal.fire(
-              "Success",
-              `This attendance has been deleted successfully`,
+              t("common.success"),
+              t("attendance.delete_success"),
               "success"
             );
             return true
           }
         } catch (error: any) {
-          Swal.fire("Error", error.message || "Failed to delete site", "error")
+          Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
           return false
         }
       },
@@ -282,7 +281,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             // Show "Full Day Off" when no attendances but still show view button
             <>
               <div className="w-[44%] flex items-center justify-center py-3 col-span-2">
-                <span className="font-small">Full Day Off</span>
+                <span className="font-small">{t("attendance.full_day_off")}</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
@@ -370,7 +369,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       <span className="flex items-center gap-1">
                         <ArrowDownLeft className="text-green-400 h-4 w-4" />
                         <span className="text-sm">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>
-                        
+
                         {adminData?.userType !== UserType.SITES && (
                           <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
                             <Edit size={16} />
@@ -382,7 +381,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                         <ArrowUpRight className="text-red-400 h-4 w-4" />
                         {attendance.autoCheckedOut ? (
                           <>
-                            <span className="text-xs">MISSING</span>
+                            <span className="text-xs">{t("attendance.missing")}</span>
                           </>
                         ) : (
                           <>
@@ -417,8 +416,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             ) : (
               <div className="text-center text-gray-500 text-sm py-4">
                 {!attendanceData?.schedule ?
-                  "Schedule not found" :
-                  "No attendance records"
+                  t("attendance.schedule_not_found") :
+                  t("attendance.no_attendance_records")
                 }
               </div>
             )}

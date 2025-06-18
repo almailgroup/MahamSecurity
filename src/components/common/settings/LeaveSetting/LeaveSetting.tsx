@@ -80,14 +80,14 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                 <div className="space-y-4">
                                     <div>
                                         <label htmlFor="annualPaidLeave" className="block text-sm font-medium mb-2">
-                                            Annual Paid Leave Days
+                                            {t("leaveSettings.annualPaidLeave")}
                                         </label>
                                         <Input
                                             id="annualPaidLeave"
                                             type="text"
                                             inputMode="numeric"
                                             pattern="\d*"
-                                            placeholder="Enter annual paid leave days"
+                                            placeholder={t("leaveSettings.annualPaidLeavePlaceholder")}
                                             {...getFieldProps("annualPaidLeave")}
                                             onChange={(e) => {
                                                 const value = e.target.value;
@@ -102,14 +102,14 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
                                     <div>
                                         <label htmlFor="annualCompOffsLeave" className="block text-sm font-medium mb-2">
-                                            Annual Compensatory Off Leave Days
+                                            {t("leaveSettings.annualCompOffsLeave")}
                                         </label>
                                         <Input
                                             id="annualCompOffsLeave"
                                             type="text"
                                             inputMode="numeric"
                                             pattern="\d*"
-                                            placeholder="Enter annual compensatory off leave days"
+                                            placeholder={t("leaveSettings.annualCompOffsLeave")}
                                             {...getFieldProps("annualCompOffsLeave")}
                                             onChange={(e) => {
                                                 const value = e.target.value;
@@ -124,14 +124,14 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
 
                                     <div>
                                         <label htmlFor="annualFloaterLeave" className="block text-sm font-medium mb-2">
-                                            Annual Floater Leave Days
+                                            {t("leaveSettings.annualFloaterLeave")}
                                         </label>
                                         <Input
                                             id="annualFloaterLeave"
                                             type="text"
                                             inputMode="numeric"
                                             pattern="\d*"
-                                            placeholder="Enter annual floater leave days"
+                                            placeholder={t("leaveSettings.annualFloaterLeavePlaceholder")}
                                             {...getFieldProps("annualFloaterLeave")}
                                             onChange={(e) => {
                                                 const value = e.target.value;
@@ -145,7 +145,7 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                     <Button type="submit" disabled={btnLoading} className="w-full">
-                                        {btnLoading ? <Loader /> : "Save"}
+                                        {btnLoading ? <Loader /> : t("auth.save")}
                                     </Button>
 
                                 </div>

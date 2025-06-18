@@ -26,7 +26,9 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
 
     const handleViewModalClose = () => {
         setOpenViewModal(false)
-        setSelectedNotification(null)
+        setTimeout(() => {
+            setSelectedNotification(null)
+        }, 1000)
     }
 
     const handleNotificationClick = (notification: (typeof notifications)[0]) => {
@@ -84,20 +86,21 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const groupedNotifications = useMemo(() => {
         const groups: Record<string, any[]> = {};
         notificationAllData?.forEach((notification: any) => {
-          const groupKey = moment(notification.createdAt).calendar(null, {
-            sameDay: "[Today]",
-            nextDay: "[Tomorrow]",
-            lastDay: "[Yesterday]",
-            lastWeek: "[Last Week]",
-            sameElse: "MMMM D, YYYY",
-          });
-          if (!groups[groupKey]) {
-            groups[groupKey] = [];
-          }
-          groups[groupKey].push(notification);
+            const groupKey = moment(notification.createdAt).calendar(null, {
+                sameDay: "[Today]",
+                nextDay: "[Tomorrow]",
+                lastDay: "[Yesterday]",
+                lastWeek: "[Last Week]",
+                sameElse: "MMMM D, YYYY",
+            });
+            if (!groups[groupKey]) {
+                groups[groupKey] = [];
+            }
+            groups[groupKey].push(notification);
         });
         return groups;
-      }, [notifications]);
+    }, [notificationAllData]);
+    console.log({ groupedNotifications });
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
@@ -149,7 +152,6 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    console.log();
                     const response = await deleteAllNotification();
                     if (response.status == 2) {
                         Swal.fire("Error", `${response.error.error}` || "Failed to delete task", "error");
@@ -218,72 +220,101 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {notificationAllData?.length > 0 ?
                 <Card>
+            {notificationAllData?.length > 0 ? (
+                <>
                     <CardHeader className="flex-row items-center justify-end pb-0 xl:pb-0 gap-3">
-                        <Button className="" size={'sm'} variant={'lightPrimary'} onClick={handleReadAll}>Read All</Button>
-                        <Button className="" size={'sm'} variant={'lightDanger'} onClick={handleDeleteAll}>Delete All</Button>
+                        <Button size="sm" variant="lightPrimary" onClick={handleReadAll}>
+                            Read All
+                        </Button>
+                        <Button size="sm" variant="lightDanger" onClick={handleDeleteAll}>
+                            Delete All
+                        </Button>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
-                        {
-                            notificationAllData?.map((notification: any, index: number) => (
-                                <Card className={`${!notification.isRead ? "bg-primary/10" : ""} p-3 cursor-pointer`} key={index}>
-                                    <CardContent className="p-0 xl:p-0">
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div className="flex items-start gap-4" onClick={() => handleNotificationClick(notification)}>
-                                                <Avatar className="w-8 h-8">
-                                                    <AvatarImage
-                                                        src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
-                                                        alt={`${notification.sender.name}`}
-                                                    />
-                                                    <AvatarFallback className="bg-card border border-primary/20">
-                                                        {notification.sender.name?.charAt(0).toUpperCase()}
-                                                        {notification.sender.name?.charAt(1).toUpperCase()}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="flex flex-col gap-1.5">
-                                                    <p className="font-medium text-base">{notification.sender.name}</p>
-                                                    <p className="flex items-center gap-2 text-secondary/80 dark:text-white/70">
-                                                        <MessageSquareMore size={18} className="text-primary" />  <NotificationDescription notification={notification} />
-                                                    </p>
-                                                    <p className="text-sm flex items-center gap-2"><Clock size={17} className="text-secondary/50 dark:text-primary/50" />{formatTime(notification.createdAt)} <span className="text-secondary/50 dark:text-primary/50">{moment(notification.createdAt).format("MMMM D, YYYY")}</span></p>
+                    <CardContent className="grid grid-cols-1 gap-x-6 gap-y-4">
+                        {Object.entries(groupedNotifications).map(([groupLabel, notifications]) => (
+                            <div key={groupLabel} className="space-y-2">
+                                <p className="text-sm font-semibold text-primary">{groupLabel}</p>
+                                <div className="grid md:grid-cols-2 gap-x-6 gap-y-3">
+                                    {notifications.map((notification: any, index: number) => (
+                                        <Card
+                                            key={index}
+                                            className={`${!notification.isRead ? "bg-primary/10" : ""} p-3 cursor-pointer`}
+                                        >
+                                            <CardContent className="p-0 xl:p-0">
+                                                <div className="flex items-start justify-between gap-4">
+                                                    <div
+                                                        className="flex items-start gap-4"
+                                                        onClick={() => handleNotificationClick(notification)}
+                                                    >
+                                                        <Avatar className="w-8 h-8">
+                                                            <AvatarImage
+                                                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
+                                                                alt={`${notification.sender.name}`}
+                                                            />
+                                                            <AvatarFallback className="bg-card border border-primary/20">
+                                                                {notification.sender.name?.charAt(0).toUpperCase()}
+                                                                {notification.sender.name?.charAt(1).toUpperCase()}
+                                                            </AvatarFallback>
+                                                        </Avatar>
+                                                        <div className="flex flex-col gap-1.5">
+                                                            <p className="font-medium text-base">{notification.sender.name}</p>
+                                                            <p className="flex items-center gap-2 text-secondary/80 dark:text-white/70">
+                                                                <MessageSquareMore size={18} className="text-primary" />{" "}
+                                                                <NotificationDescription notification={notification} />
+                                                            </p>
+                                                            <p className="text-sm flex items-center gap-2">
+                                                                <Clock
+                                                                    size={17}
+                                                                    className="text-secondary/50 dark:text-primary/50"
+                                                                />
+                                                                {formatTime(notification.createdAt)}{" "}
+                                                                <span className="text-secondary/50 dark:text-primary/50">
+                                                                    {moment(notification.createdAt).format("MMMM D, YYYY")}
+                                                                </span>
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <Button
+                                                            className="p-0 size-8 hover:bg-red-600/90 hover:text-white"
+                                                            variant="lightDanger"
+                                                            onClick={() => handleDelete(notification)}
+                                                        >
+                                                            <Trash2 size={20} />
+                                                        </Button>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <div className="">
-                                                <Button className="p-0 size-8 hover:bg-red-600/90 hover:text-white" variant={'lightDanger'} onClick={() => handleDelete(notification)}>
-                                                    <Trash2 size={20} />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            )
-                            )
-                        }
-                    </CardContent>
-                    {
-                        notificationAllData?.length > 0 &&
-                        notificationAllData?.length < totalNotifications && (
-                            <div className="flex items-center justify-end space-x-2 py-4">
-                                <Button
-                                    size="sm"
-                                    variant="link"
-                                    className="flex mx-auto mt-1 mb-2 text-xs"
-                                    onClick={() => handleNext()}
-                                >
-                                    View More
-                                </Button>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
                             </div>
-                        )
-                    }
-                </Card> : !isNotificationsLoading && 
-                <div className="h-[calc(85vh-200px)] flex items-center justify-center p-4">
-                    <div className="flex items-center justify-center flex-col gap-4">
-                        <BellOff className="w-10 h-10 text-gray-500 mb-4" />
-                        <h3 className="text-xl font-semibold">No notifications available.</h3>
+                        ))}
+                    </CardContent>
+                    {notificationAllData?.length < totalNotifications && (
+                        <div className="flex items-center justify-end space-x-2 py-4">
+                            <Button
+                                size="sm"
+                                variant="link"
+                                className="flex mx-auto mt-1 mb-2 text-xs"
+                                onClick={handleNext}
+                            >
+                                View More
+                            </Button>
+                        </div>
+                    )}
+                    </>
+                ) : !isNotificationsLoading ? (
+                    <div className="h-[calc(85vh-50px)] flex items-center justify-center p-4">
+                        <div className="flex items-center justify-center flex-col gap-4">
+                            <BellOff className="w-10 h-10 text-gray-500 mb-4" />
+                            <h3 className="text-xl font-semibold">No notifications available.</h3>
+                        </div>
                     </div>
-                </div>}
-
+                ) : null}
+                </Card>
+    
             <NotificationViewModal
                 open={openViewModal}
                 close={handleViewModalClose}
@@ -291,7 +322,8 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                 t={t}
             />
         </>
-    )
+    );
+    
 };
 
 export default NotificationList;
