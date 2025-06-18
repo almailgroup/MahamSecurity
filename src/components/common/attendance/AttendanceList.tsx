@@ -17,22 +17,6 @@ import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
 import { authStore } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
 
-// All months in descending order (Dec to Jan)
-const allMonthList = [
-  { id: 12, name: "Dec" },
-  { id: 11, name: "Nov" },
-  { id: 10, name: "Oct" },
-  { id: 9, name: "Sep" },
-  { id: 8, name: "Aug" },
-  { id: 7, name: "Jul" },
-  { id: 6, name: "Jun" },
-  { id: 5, name: "May" },
-  { id: 4, name: "Apr" },
-  { id: 3, name: "Mar" },
-  { id: 2, name: "Feb" },
-  { id: 1, name: "Jan" },
-]
-
 // Generate year list dynamically (current year and previous years)
 const generateYearList = () => {
   const currentYear = new Date().getFullYear()
@@ -44,7 +28,24 @@ const generateYearList = () => {
   return years
 }
 
-const AttendanceList = ({ t }: { t: (key: string) => string }) => {
+const AttendanceList = ({ t }: { t: TranslationFunction }) => {
+
+  // All months in descending order (Dec to Jan)
+  const allMonthList = [
+    { id: 12, name: t("month.dec") },
+    { id: 11, name: t("month.nov") },
+    { id: 10, name: t("month.oct") },
+    { id: 9, name: t("month.sep") },
+    { id: 8, name: t("month.aug") },
+    { id: 7, name: t("month.jul") },
+    { id: 6, name: t("month.jun") },
+    { id: 5, name: t("month.may") },
+    { id: 4, name: t("month.apr") },
+    { id: 3, name: t("month.mar") },
+    { id: 2, name: t("month.feb") },
+    { id: 1, name: t("month.jan") },
+  ];
+
   const [searchText, setSearchText] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const [limit, setLimit] = useState(30)
@@ -249,7 +250,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
             onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
             disabled={currentPage === 1}
           >
-            Previous
+            {t("common.previous")}
           </Button>
 
           <div className="flex items-center gap-1">
@@ -285,7 +286,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
             onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
             disabled={currentPage === totalPages}
           >
-            Next
+            {t("common.next")}
           </Button>
         </div>
       </div>
@@ -312,7 +313,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="all">All Guards</SelectItem>
+                      <SelectItem value="all">{t("attendance.all_guards")}</SelectItem>
                       {guardData?.map((guard: any) => (
                         <SelectItem key={guard._id} value={guard._id} className="text-sm">
                           {guard.name}
@@ -335,7 +336,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="all">All Sites</SelectItem>
+                        <SelectItem value="all">{t("attendance.all_sites")}</SelectItem>
                         {siteData?.map((site: any) => (
                           <SelectItem key={site._id} value={site._id} className="text-sm">
                             {site.name}
@@ -366,7 +367,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                     )}
                     onClick={handle30DaysClick}
                   >
-                    30 DAYS
+                    {t("attendance.30_days")}
                   </Button>
                 )}
 
@@ -433,14 +434,15 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
               <div className="h-full flex flex-col min-w-[960px]">
                 {/* Table Header */}
                 <div className="header w-full flex bg-gray-50 text-gray-700 font-semibold text-sm py-3 border-b">
-                  <div className="w-[24%] px-3.5">Date</div>
-                  <div className="w-[18%] px-3.5">Guard Name</div>
-                  <div className="w-[15%] px-3.5">Site Name</div>
-                  <div className="w-[15%] text-center">Attendance Visual</div>
-                  <div className="w-[20%] text-center">Effective Hours</div>
-                  <div className="w-[20%] text-center">Gross Hours</div>
-                  <div className="w-[10%] text-center">Log</div>
+                  <div className="w-[24%] px-3.5">{t("attendance.date")}</div>
+                  <div className="w-[18%] px-3.5">{t("attendance.guard_name")}</div>
+                  <div className="w-[15%] px-3.5">{t("attendance.site_name")}</div>
+                  <div className="w-[15%] text-center">{t("attendance.visual")}</div>
+                  <div className="w-[20%] text-center">{t("attendance.effective_hours")}</div>
+                  <div className="w-[20%] text-center">{t("attendance.gross_hours")}</div>
+                  <div className="w-[10%] text-center">{t("attendance.log")}</div>
                 </div>
+
 
                 {/* Table Body */}
                 <div className="flex-grow overflow-y-auto">
@@ -454,7 +456,7 @@ const AttendanceList = ({ t }: { t: (key: string) => string }) => {
                     ))
                   ) : (
                     <div className="body w-full flex gap-2 text-muted border-b border-border cursor-pointer text-sm font-medium hover:bg-primary/5 relative justify-center items-center">
-                      <p className="text-xl font-bold text-gray-400 text-center mt-10 mb-10">No Attendance Found</p>
+                      <p className="text-xl font-bold text-gray-400 text-center mt-10 mb-10">{t("attendance.no_attendance_found")}</p>
                     </div>
                   )}
                 </div>

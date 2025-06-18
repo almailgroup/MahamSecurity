@@ -47,6 +47,16 @@ export const routeArray = [
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
+        routeName: "/guard-details",
+        permissionName: [""],
+        userType: [UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+    {
+        routeName: "/site-details",
+        permissionName: [""],
+        userType: [UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+    {
         routeName: "/site/list",
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
@@ -60,6 +70,11 @@ export const routeArray = [
         routeName: "/site/edit",
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/site/view",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/shifting",
