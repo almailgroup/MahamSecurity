@@ -22,15 +22,15 @@ const VisitorModel: FC<Props> = ({
 
   const getPurposeText = (purpose: number) => {
     const purposeMap: Record<number, string> = {
-      1: "Visitor",
-      2: "Meeting",
-      3: "Delivery",
-      4: "Interview",
-      5: "Maintenance",
-      6: "Other",
-    }
-    return purposeMap[purpose] || "-"
-  }
+      1: t("visitor.purpose_visitor"),
+      2: t("visitor.purpose_meeting"),
+      3: t("visitor.purpose_delivery"),
+      4: t("visitor.purpose_interview"),
+      5: t("visitor.purpose_maintenance"),
+      6: t("visitor.purpose_other"),
+    };
+    return purposeMap[purpose] || "-";
+  };
 
   const getStatusBadge = (checkIn: any, checkOut: any) => {
     if (checkIn && checkOut) {
@@ -61,7 +61,7 @@ const VisitorModel: FC<Props> = ({
                 as="h3"
                 className="text-lg font-semibold leading-none tracking-tight"
               >
-                Visitor Details
+                {t("visitor.visitor_details")}
               </DialogTitle>
               <Button
                 onClick={close}
@@ -75,28 +75,28 @@ const VisitorModel: FC<Props> = ({
               <div className="space-y-4 px-6 py-4">
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Visitor name
+                    {t("visitor.visitor_name")}
                   </div>
                   <div className="w-1/2">{editData?.name ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Visitor Mobile
+                    {t("visitor.visitor_mobile")}
                   </div>
                   <div className="w-1/2">{editData?.mobile ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Vehicle Number
+                    {t("visitor.vehicle_no")}
                   </div>
                   <div className="w-1/2">{editData?.vehicleNo ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Purpose
+                    {t("visitor.purpose")}
                   </div>
                   <div className="w-1/2">
                     {editData?.purpose !== undefined ? getPurposeText(editData.purpose) : "-"}
@@ -105,28 +105,28 @@ const VisitorModel: FC<Props> = ({
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Guard Name
+                    {t("visitor.guard_name")}
                   </div>
                   <div className="w-1/2">{editData?.guard?.name ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Site Name
+                    {t("visitor.site_name")}
                   </div>
                   <div className="w-1/2">{editData?.site?.name ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Check In
+                    {t("visitor.check_in")}
                   </div>
                   <div className="w-1/2">{editData?.checkIn ? moment(editData?.checkIn).format("DD-MM-YYYY, hh:mm A") : '-'}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    Check Out
+                    {t("visitor.check_out")}
                   </div>
                   <div className="w-1/2">{editData?.checkOut ? moment(editData?.checkOut).format("DD-MM-YYYY, hh:mm A") : '-'}</div>
                 </div>
@@ -134,7 +134,7 @@ const VisitorModel: FC<Props> = ({
                 {editData?.notes && (
                   <div className="flex">
                     <div className="text-sm font-medium w-1/2 text-muted">
-                      Notes
+                      {t("visitor.notes")}
                     </div>
                     <div className="w-1/2">{editData?.notes ?? "-"}</div>
                   </div>
@@ -143,7 +143,7 @@ const VisitorModel: FC<Props> = ({
                 {editData?.checkIn && editData?.checkOut && (
                   <div className="flex">
                     <div className="text-sm font-medium w-1/2 text-muted">
-                      Total Duration
+                      {t("visitor.total_duration")}
                     </div>
                     <div className="w-1/2">
                       {(() => {
