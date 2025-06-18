@@ -77,7 +77,7 @@ export async function findCompanyGuardById(
 ) {
   if (!Types.ObjectId.isValid(guardId)) return null;
   const guard = await Guard.findOne({
-    _id: guardId,
+    user: guardId,
   }).populate({
     path: "user",
     match: {

@@ -849,7 +849,8 @@
     "Already_exists_for_month": "Salary already exists for this month.",
     "Released_successfully": "Salary released successfully.",
     "List_fetched_successfully": "Salary list fetched successfully.",
-    "Salary_not_found": "Salary not found."
+    "Salary_not_found": "Salary not found.",
+    "Cannot_release_before_joinDate": "Can not released salary before joining."
   },
   "sos": {
     "sos_send": "Alert sent successfully."

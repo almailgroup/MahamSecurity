@@ -5,7 +5,7 @@ import {
   prepareErrorResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import { findCompanyGuardById, findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage, Types } from "mongoose";
 import {
   LeaveStatus,
@@ -1205,6 +1205,21 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     if (!guard) {
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
+    
+    const guardDetails = await findCompanyGuardById(guardId, companyId)
+    
+    // Check if salary month is before guard's joinDate
+    const paddedMonth = String(month).padStart(2, "0");
+    const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
+    const guardJoinDate = moment.utc(guardDetails.joinDate);
+
+    if (salaryMonthDate.isBefore(guardJoinDate, "month")) {
+      return throwError(
+        "salary.Cannot_release_before_joinDate",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
 
     // Check if salary already exists
     const existingSalary = await Salary.findOne({
