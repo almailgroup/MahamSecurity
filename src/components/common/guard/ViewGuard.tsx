@@ -31,11 +31,11 @@ import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight } from 'luci
 import ImagePreviewModal from "../ImagePreviewModal"
 
 
-const EditGuard = ({ t }: { t: (key: string) => string }) => {
+const ViewGuard = ({ t }: { t: (key: string) => string }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
-  
+
     const [limit, setLimit] = useState(10);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
@@ -74,7 +74,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
-            const response = await getGuardByIdApi(guardId); 
+            const response = await getGuardByIdApi(guardId);
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -84,7 +84,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             enabled: !!guardId,
             refetchOnWindowFocus: false,
         },
-    )
+    )   
 
     const FormField = ({ icon: Icon, label, value, className = "" }: {
         icon?: React.ComponentType<{ className?: string }>;
@@ -130,7 +130,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         {/* Header */}
                                         <div className="text-center mb-8">
                                             <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
-                                                <Users className="w-8 h-8 text-white" />
+                                                {guardData?.profileImage ? (
+                                                    <img
+                                                        src={`${BASE_URL || 'your-base-url'}/${guardData.profileImage}`}
+                                                        alt="Guard Profile"
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <Users className="w-8 h-8 text-white" />
+                                                )}
                                             </div>
                                             <h1 className="text-3xl font-bold mb-2">Guard Profile</h1>
                                             <p className="text-gray-500">Comprehensive guard information and details</p>
@@ -426,4 +434,4 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     );
 };
 
-export default EditGuard;
+export default ViewGuard;
