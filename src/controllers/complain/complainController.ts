@@ -298,33 +298,30 @@ export const updateComplain = async (req: Request, res: Response) => {
             { new: true },
         );
 
-        // Handle complaint documents if provided - this will replace existing documents
+        // Handle complaint documents if provided - this will update existing documents only
         if (Array.isArray(complainDocument)) {
-            // First, remove all existing complaint documents for this complaint
+            // Get existing complaint documents for this complaint
             const existingDocuments = await Document.find({
                 complain: complainId,
                 type: UserDocumentType.COMPLAIN,
                 isDeleted: 0
             });
 
-            if (existingDocuments.length > 0) {
-                const existingDocIds = existingDocuments.map(doc => doc._id.toString());
-                await uploadHelper.removeDocuments(
-                    existingDocIds,
-                    userId.toString(),
-                    UserDocumentType.COMPLAIN
-                );
-            }
-
-            // Then create new documents if provided
+            // Update existing documents only (don't add new ones)
             if (complainDocument.length > 0) {
-                await uploadHelper.createDocuments(
-                    complainDocument,
-                    userId,
-                    UserDocumentType.COMPLAIN,
-                    undefined,
-                    complainId
-                );
+                for (let i = 0; i < Math.min(existingDocuments.length, complainDocument.length); i++) {
+                    const newDoc = complainDocument[i];
+                    const existingDoc = existingDocuments[i];
+
+                    // Update existing document
+                    await Document.findByIdAndUpdate(existingDoc._id, {
+                        name: newDoc.name,
+                        fileUrl: newDoc.path,
+                        fileType: newDoc.type,
+                        fileSize: newDoc.size,
+                        thumbnail: newDoc.thumbnail
+                    });
+                }
             }
         }
 
