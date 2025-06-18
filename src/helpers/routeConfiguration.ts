@@ -49,12 +49,12 @@ export const routeArray = [
     {
         routeName: "/guard-details",
         permissionName: [""],
-        userType: [UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site-details",
         permissionName: [""],
-        userType: [UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/list",
