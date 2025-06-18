@@ -41,7 +41,7 @@ export enum LeaveDurationType {
     FULL_DAY = 3,
 }
 
-const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
+const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     const router = useRouter()
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const leaveId: any = searchParams.get("id")
@@ -61,28 +61,19 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
 
     // Helper functions
     const getLeaveTypeLabel = (type: number) => {
-        switch (type) {
-            case LeaveType.PAID: return 'Paid Leave'
-            case LeaveType.UNPAID: return 'Unpaid Leave'
-            case LeaveType.COMP_OFFS: return 'Comp Offs'
-            case LeaveType.FLOATER: return 'Floater'
-            default: return 'Unknown'
-        }
+        return t(`leave.types.${type}`, { defaultValue: "Unknown" });
     }
 
     const getLeaveStatusLabel = (status: number) => {
-        switch (status) {
-            case LeaveStatus.PENDING:
-                return 'Pending';
-            case LeaveStatus.APPROVED:
-                return 'Approved';
-            case LeaveStatus.REJECTED:
-                return 'Rejected';
-            case LeaveStatus.CANCELLED:
-                return 'Cancelled';
-            default:
-                return 'Unknown';
-        }
+        const keyMap: Record<number, string> = {
+            [LeaveStatus.PENDING]: "pending",
+            [LeaveStatus.APPROVED]: "approved",
+            [LeaveStatus.REJECTED]: "rejected",
+            [LeaveStatus.CANCELLED]: "cancelled",
+        };
+
+        const key = keyMap[status];
+        return t(`leave.${key}`, { defaultValue: "Unknown" });
     };
 
     const getBadgeClass = (status: number) => {
@@ -102,13 +93,8 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
 
 
     const getDurationTypeLabel = (durationType: number) => {
-        switch (durationType) {
-            case LeaveDurationType.FIRST_HALF: return 'First Half'
-            case LeaveDurationType.SECOND_HALF: return 'Second Half'
-            case LeaveDurationType.FULL_DAY: return 'Full Day'
-            default: return 'Unknown'
-        }
-    }
+        return t(`leave.duration_types.${durationType}`, { defaultValue: "Unknown" });
+    };
 
     // Get leave details
     const { data: leaveData, isFetching: leaveFetching, refetch } = useQuery(
@@ -132,34 +118,35 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
     )
 
     // approve leave
+    // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want approve this leave?`,
+            title: t("leave.approveConfirmTitle"),
+            text: t("leave.approveConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to approve leave", "error");
-                        return false
+                        Swal.fire(t("common.error"), response.error?.error || t("leave.failedToApprove"), "error");
+                        return false;
                     } else {
                         Swal.fire(
-                            "Success",
-                            `This leave has been approved successfully`,
+                            t("common.success"),
+                            t("leave.approveSuccess"),
                             "success"
                         );
-                        return true
+                        return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to approve leave", "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("leave.failedToApprove"), "error");
+                    return false;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
@@ -225,7 +212,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             className="flex items-center gap-2"
                         >
                             <ArrowLeft className="w-4 h-4" />
-                            Back
+                            {t("general_module.back")}
                         </Button>
 
                         {/* Right side - Approve & Reject */}
@@ -236,7 +223,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                     variant="lightPrimary"
                                     onClick={() => handleLeaveApplyData(leaveData)}
                                 >
-                                    Edit Leave
+                                    {t("leave.edit_leave")}
                                 </Button>
 
                                 <Button
@@ -244,17 +231,19 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                     variant="lightSuccess"
                                     onClick={() => handleLeaveApprovedData(leaveData)}
                                 >
-                                    Approve
+                                    {t("leave.approve")}
                                 </Button>
+
                                 <Button
                                     size="sm"
                                     variant="lightDanger"
                                     onClick={() => handleRejectData(leaveData)}
                                 >
-                                    Reject
+                                    {t("leave.reject")}
                                 </Button>
                             </div>
                         )}
+
                     </div>
 
                     <div className="grid gap-6">
@@ -263,73 +252,83 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             <CardHeader>
                                 <div className="flex items-center gap-2">
                                     <User className="w-5 h-5 text-primary" />
-                                    <h2 className="text-lg font-semibold">User Information</h2>
+                                    <h2 className="text-lg font-semibold">{t("leave.user_info")}</h2>
                                 </div>
                             </CardHeader>
                             <CardContent>
                                 <div className="grid xl:grid-cols-2 sm:grid-cols-1 gap-4">
                                     <div className="border border-border p-4 rounded-lg bg-background">
                                         <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">User Name:&nbsp;</span>
-                                            <span className="text-sm">{leaveData?.userId?.name || '-'}</span>
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">
+                                                {t("leave.user_name")}:&nbsp;
+                                            </span>
+                                            <span className="text-sm">{leaveData?.userId?.name || "-"}</span>
                                         </div>
                                     </div>
                                     <div className="border border-border p-4 rounded-lg bg-background">
                                         <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">User Email:&nbsp;</span>
-                                            <span className="text-sm">{leaveData?.userId?.email || '-'}</span>
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">
+                                                {t("leave.user_email")}:&nbsp;
+                                            </span>
+                                            <span className="text-sm">{leaveData?.userId?.email || "-"}</span>
                                         </div>
                                     </div>
                                 </div>
                             </CardContent>
                         </Card>
 
+
                         {/* Leave Information */}
                         <Card>
                             <CardHeader>
                                 <div className="flex items-center gap-2">
                                     <Calendar className="w-5 h-5 text-primary" />
-                                    <h2 className="text-lg font-semibold">Leave Information</h2>
+                                    <h2 className="text-lg font-semibold">{t("leave.leave_detail")}</h2>
                                 </div>
                             </CardHeader>
                             <CardContent>
                                 <div className="grid xl:grid-cols-4 lg:grid-cols-2 sm:grid-cols-2 grid-cols-1 gap-4 mb-4">
                                     <div className="border border-border p-4 rounded-lg bg-background">
                                         <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Leave Status:&nbsp;</span>
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">{t("leave.status")}:&nbsp;</span>
                                             <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
-                                                {getLeaveStatusLabel(leaveData?.status)}
+                                                {t(`leave.${getLeaveStatusLabel(leaveData?.status)?.toLowerCase()}`)}
                                             </Badge>
                                         </div>
                                     </div>
+
                                     <div className="border border-border p-4 rounded-lg bg-background">
                                         <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Leave Type:&nbsp;</span>
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">{t("leave.leave_type")}:&nbsp;</span>
                                             <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
-                                                {getLeaveTypeLabel(leaveData?.leaveType)}
+                                                {t(`leave.types.${leaveData?.leaveType}`)}
                                             </Badge>
                                         </div>
                                     </div>
+
                                     <div className="border border-border p-4 rounded-lg bg-background">
                                         <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Total Days:&nbsp;</span>
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">{t("leave.total_days")}:&nbsp;</span>
                                             <span className="text-sm text-green-700">
-                                                {leaveData?.totalDays || 0} day{leaveData?.totalDays !== 1 ? "s" : ""}
+                                                {leaveData?.totalDays || 0} {t("leave.days")}
                                             </span>
                                         </div>
                                     </div>
+
                                     <div className="border border-border p-4 rounded-lg bg-background">
                                         <div className="flex items-start">
-                                            <span className="text-primary text-sm font-medium whitespace-nowrap">Applied On:&nbsp;</span>
+                                            <span className="text-primary text-sm font-medium whitespace-nowrap">{t("leave.applied_on")}:&nbsp;</span>
                                             <span className="text-sm">
                                                 {leaveData?.createdAt ? moment(leaveData.createdAt).format("DD MMM YYYY") : "-"}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="m-3"> <h2>Leave Date</h2></div>
 
-                                {/* Leave Dates with Duration Types */}
+                                <div className="m-3">
+                                    <h2>{t("leave.leave_date")}</h2>
+                                </div>
+
                                 <div className="border border-border rounded-lg bg-background overflow-hidden w-30">
                                     <div className="divide-y divide-border">
                                         {leaveData?.leaveDate && leaveData.leaveDate.length > 0 ? (
@@ -342,21 +341,23 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                                     </div>
                                                     <Badge
                                                         className={`
-                                                        ${item.durationType === LeaveDurationType.FULL_DAY
+                                            ${item.durationType === LeaveDurationType.FULL_DAY
                                                                 ? "bg-purple-100 text-purple-800 border-purple-200"
                                                                 : item.durationType === LeaveDurationType.FIRST_HALF
                                                                     ? "bg-blue-100 text-blue-800 border-blue-200"
                                                                     : "bg-amber-100 text-amber-800 border-amber-200"
                                                             }
-                                                        text-xs
-                                                    `}
+                                            text-xs
+                                        `}
                                                     >
-                                                        {getDurationTypeLabel(item.durationType)}
+                                                        {t(`leave.duration_types.${item.durationType}`)}
                                                     </Badge>
                                                 </div>
                                             ))
                                         ) : (
-                                            <div className="p-4 text-center text-muted-foreground">No leave dates available</div>
+                                            <div className="p-4 text-center text-muted-foreground">
+                                                {t("leave.no_available_leaves")}
+                                            </div>
                                         )}
                                     </div>
                                 </div>
@@ -368,7 +369,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             <CardHeader>
                                 <div className="flex items-center gap-2">
                                     <FileText className="w-5 h-5 text-primary" />
-                                    <h2 className="text-lg font-semibold">Leave Reason</h2>
+                                    <h2 className="text-lg font-semibold">{t("leave.leave_reason")}</h2>
                                 </div>
                             </CardHeader>
                             <CardContent>
@@ -387,7 +388,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                     <div className="flex items-center gap-2">
                                         <Clock className="w-5 h-5 text-primary" />
                                         <h2 className="text-lg font-semibold">
-                                            {leaveData.status === LeaveStatus.APPROVED ? 'Approval' : 'Rejection'} Information
+                                            {leaveData.status === LeaveStatus.APPROVED ? t("leave.approval") : t("leave.rejection")} {t("leave.info")}
                                         </h2>
                                     </div>
                                 </CardHeader>
@@ -396,7 +397,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                         <div className="border border-border p-4 rounded-lg bg-background">
                                             <div className="flex items-start">
                                                 <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                                    {leaveData.status === LeaveStatus.APPROVED ? 'Approved By:' : 'Rejected By:'}&nbsp;
+                                                    {leaveData.status === LeaveStatus.APPROVED ? t("leave.approved_by") : t("leave.rejected_by")}&nbsp;
                                                 </span>
                                                 <span className="text-sm">{leaveData?.approvedBy?.name || '-'}</span>
                                             </div>
@@ -404,7 +405,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                         <div className="border border-border p-4 rounded-lg bg-background">
                                             <div className="flex items-start">
                                                 <span className="text-primary text-sm font-medium whitespace-nowrap">
-                                                    {leaveData.status === LeaveStatus.APPROVED ? 'Approved On:' : 'Rejected On:'}&nbsp;
+                                                    {leaveData.status === LeaveStatus.APPROVED ? t("leave.approve_on") : t("leave.reject_on")}&nbsp;
                                                 </span>
                                                 <span className="text-sm">{leaveData?.approvedAt ? moment(leaveData.approvedAt).format('DD MMM YYYY, hh:mm A') : '-'}</span>
                                             </div>
@@ -412,7 +413,7 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                     {leaveData?.rejectionReason && (
                                         <div className="mt-4">
-                                            <p className="text-primary text-sm mb-3 mt-5 font-medium">Rejection Reason:</p>
+                                            <p className="text-primary text-sm mb-3 mt-5 font-medium">{t("leave.rejection_reason")}:</p>
                                             <div className="border border-border p-4 rounded-lg bg-background">
                                                 <p className="text-sm">{leaveData.rejectionReason}</p>
                                             </div>
@@ -422,13 +423,14 @@ const LeaveDetails = ({ t }: { t: (key: string) => string }) => {
                             </Card>
                         )}
 
+
                         {/* Attachments */}
                         {leaveData?.document && leaveData.document.length > 0 && (
                             <Card>
                                 <CardHeader>
                                     <div className="flex items-center gap-2">
                                         <FileText className="w-5 h-5 text-primary" />
-                                        <h2 className="text-lg font-semibold">Attachments</h2>
+                                        <h2 className="text-lg font-semibold">{t("leave.attachment")}</h2>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
