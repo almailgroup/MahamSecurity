@@ -95,6 +95,19 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
+              href: "package",
+              label: t("package.package"),
+              active: pathname.includes("package"),
+              icon: <DashboardIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
               href: "",
               label: t("role.role_permission"),
               active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit") || pathname.includes("subadmin/list"),

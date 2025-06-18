@@ -37,9 +37,11 @@ const ADMIN_API_URL = {
   updateCompanyStatus: path(BASE_URL, "/company/update-status"),
 
 
-
   // Package Module
   getPackage: path(BASE_URL, "/package/get-package"),
+  addPackage: path(BASE_URL, "/package/add-package"),
+  editPackage: path(BASE_URL, "/package/update-package"),
+  deletePackage: path(BASE_URL, "/package/delete-package"),
 
 
   // GuardType Module

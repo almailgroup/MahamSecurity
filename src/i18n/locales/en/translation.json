@@ -1012,5 +1012,29 @@
     "read_all_confirm_text": "Do you want to mark all notifications as read?",
     "read_all_success": "All notifications marked as read",
     "read_all_failed": "Failed to mark all notifications as read"
+  },
+  "package": {
+    "package": "Package",
+    "package_list": "Package List",
+    "add_package": "Add Package",
+    "title": "Title",
+    "actions": "Actions",
+    "edit": "Edit",
+    "delete": "Delete",
+    "id": "ID",
+    "amount": "Amount",
+    "guardLimit": "Guard Limit",
+    "siteLimit": "Site Limit",
+    "interval": "Interval",
+    "title_required": "Title is required.",
+    "title_min": "Title must be at least 1 character.",
+    "title_max": "Title cannot be longer than 20 characters.",
+    "amount_required": "Amount is required.",
+    "amount_must_be_number": "Amount must be a number.",
+    "guard_limit_required": "Guard limit is required.",
+    "guard_limit_must_be_number": "Guard limit must be a number.",
+    "site_limit_required": "Site limit is required.",
+    "site_limit_must_be_number": "Site limit must be a number.",
+    "interval_must_be_number": "Interval must be a number."
   }
-} 
+}
