@@ -29,7 +29,7 @@ export const routeArray = [
     {
         routeName: "/guard/list",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/guard/add",
@@ -47,19 +47,9 @@ export const routeArray = [
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
-        routeName: "/guard-details",
-        permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
-        routeName: "/site-details",
-        permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
-    },
-    {
         routeName: "/site/list",
         permissionName: [""],
-        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/add",
@@ -108,6 +98,11 @@ export const routeArray = [
     },
     {
         routeName: "/payroll/list",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR]
+    },
+    {
+        routeName: "/payroll/run",
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
@@ -235,5 +230,11 @@ export const routeArray = [
         routeName: "/complain",
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
+
+    {
+        routeName: "/package",
+        permissionName: [""],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]
     },
 ];

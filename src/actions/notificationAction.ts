@@ -26,7 +26,8 @@ export interface NotificationPayload {
 }
 
 export interface PushNotification {
-  pushToken: string
+  pushToken: string;
+  deviceId: string;
 }
 
 export async function subscribeToken(payload: PushNotification) {

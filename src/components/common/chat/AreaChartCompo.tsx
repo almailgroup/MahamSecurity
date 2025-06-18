@@ -26,7 +26,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
     );
 
     return (
-        <Card className={cn("w-full", className)}>
+        <Card className={cn("w-full h-full", className)}>
             <CardHeader className="space-y-0">
                 <div className="flex justify-between items-center mb-2">
                     <CardTitle>Package Revenue</CardTitle>
@@ -48,8 +48,8 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                 </div>
                 <CardDescription>Jan - Dec {selectedYear}</CardDescription>
             </CardHeader>
-            <CardContent>
-                <ChartContainer className="" config={chartConfig}>
+            <CardContent className=''> 
+                <ChartContainer className="flex items-center justify-center h-full" config={chartConfig}>
                     <AreaChart
                         accessibilityLayer
                         data={rightGraph}
@@ -58,7 +58,7 @@ export function AreaChartCompo({ className, rightGraph, onYearChange, selectedYe
                             right: 10,
                         }}
                     >
-                        <CartesianGrid vertical={false} />
+                        <CartesianGrid stroke="#00000038" vertical={false} />
                         <XAxis
                             dataKey="month"
                             tickLine={false}

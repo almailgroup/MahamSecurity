@@ -24,6 +24,7 @@ import { Search, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useParams } from "next/navigation"
 import { useTranslation } from "@/i18n/client"
+import { cn } from "@/lib/utils"
 
 interface DataTableProps<TData, TValue> {
     title?: string
@@ -46,6 +47,7 @@ interface DataTableProps<TData, TValue> {
     loadingComponent?: React.ReactNode
     emptyState?: React.ReactNode
     className?: string
+    tableClass?: string
 }
 
 export function DataTable<TData, TValue>({
@@ -69,6 +71,7 @@ export function DataTable<TData, TValue>({
     loadingComponent,
     emptyState,
     className,
+    tableClass,
 }: DataTableProps<TData, TValue>) {
     const [sorting, setSorting] = useState<SortingState>([])
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -254,7 +257,7 @@ export function DataTable<TData, TValue>({
 
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="w-full">
-                    <div className="mb-4">
+                    <div className={cn("mb-4", tableClass)}>
                         {isLoading && loadingComponent ? (
                             loadingComponent
                         ) : (

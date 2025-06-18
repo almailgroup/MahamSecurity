@@ -25,6 +25,7 @@ import { ImagePath } from "@/Constant";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import LogoIcon from "@/components/icons/logoIcon";
 import Image from "next/image";
+import FingerprintJS from '@fingerprintjs/fingerprintjs';
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -51,8 +52,11 @@ const LoginForm = () => {
     validate: createZodValidator(schema),
     onSubmit: async (values) => {
       setBtnLoading(true);
+      const fp = await FingerprintJS.load();
+      const resultData = await fp.get();
       const payload: any = {
         password: values.password,
+        deviceId: resultData.visitorId,
         type: loginMethod === "email" ? 2 : 1,
         ...(loginMethod === "email"
           ? { email: values.email }
@@ -82,7 +86,7 @@ const LoginForm = () => {
             setAdminData(data?.data);
             toast.success(message);
             setBtnLoading(false);
-            router.push(`/${lng}/dashboard`);
+            router.push(`/dashboard`);
           }
         }
         setBtnLoading(false);
@@ -103,7 +107,7 @@ const LoginForm = () => {
       {google2fa ? (
         <Google2fa values={values} />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3">
+        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
           <div className="lg:col-span-3 xl:col-span-2 right-part">
             <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
               <Image src={'/assets/images/auth/auth.svg'} className="" alt="" height={680} width={680} />

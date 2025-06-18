@@ -42,6 +42,6 @@ export const handleApiError = (
     }
   } catch (err) {
     console.log(err);
-    toast.error("Unexpected error format.");
+    // toast.error("Unexpected error format.");
   }
 };

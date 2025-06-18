@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, EyeIcon, Trash2 } from "lucide-react"
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { sitesList, updateSiteStatus, deleteSite } from "@/actions/siteAction"
@@ -13,9 +13,12 @@ import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UserType } from "@/actions/clientCommon"
+import { authStore } from "@/context/AuthProvider"
+
 
 type Sites = {
     _id: string
@@ -25,6 +28,7 @@ type Sites = {
 }
 
 const SitesList = ({ t }: { t: TranslationFunction }) => {
+    const { adminData } = authStore();
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -34,12 +38,15 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
     const [viewData, setViewData] = useState<Sites | null>(null);
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
+    const companyId: any = searchParams.get("id");
 
 
     const { data: siteData, isFetching, refetch } = useQuery(
-        useMemo(() => ["SiteList", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
+        useMemo(() => ["SiteList", currentPage, limit, searchText, filterOption, companyId], [currentPage, limit, searchText, filterOption, companyId]),
         async () => {
             const response = await sitesList({
+                companyId: companyId,
                 search: searchText,
                 page: currentPage,
                 limit: limit,
@@ -226,11 +233,24 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                // const searchParams = useSearchParams();
+                // const companyId = searchParams.get("id");
+
+                const badgeElement = (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
+                );
+
+                // If companyId exists, return just the badge without button wrapper
+                if (companyId) {
+                    return badgeElement;
+                }
+
+                // If no companyId, return clickable button
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
-                        </Badge>
+                        {badgeElement}
                     </button>
                 );
             },
@@ -252,28 +272,31 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                                     <p>{t("guard_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+                            {!companyId && (
+                                <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </>
+                            )}
                         </div>
                     </TooltipProvider>
                 )
@@ -321,10 +344,16 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => router.push("add")}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("site.add_site")}
-                    </Button>
+                    ![UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType) ? (
+                        <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                            <ArrowLeft className="me-1" /> {t("general_module.back")}
+                        </Button>
+                    ) : (
+                        <Button type="button" onClick={() => router.push("add")}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("site.add_site")}
+                        </Button>
+                    )
                 }
             />
 

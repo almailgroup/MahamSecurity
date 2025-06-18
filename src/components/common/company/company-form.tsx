@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
+import { Edit, Globe, List, ListCheck, Plus, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
@@ -105,13 +105,25 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
         setCompanyModal(true)
     }
 
-    const handleGuardData = (data: Company) => {
-        router.push(`guard-details?id=${data?._id}`);
-    }
+    // const handleGuardData = (data: Company) => {
+    //     router.push(`guard-details?id=${data?._id}`);
+    // }
 
-     const handleSiteData = (data: Company) => {
-        router.push(`site-details?id=${data?._id}`);
-    }
+    //  const handleSiteData = (data: Company) => {
+    //     router.push(`/site/list?id=${data?._id}`);
+    // }
+
+     const handleGuardData = (data: Company) => {
+        const id = data._id;
+        const queryString = id ? `?id=${id}` : "";
+        router.push(`guard/list${queryString}`);
+    };
+
+    const handleSiteData = (data: Company) => {
+        const id = data._id;
+        const queryString = id ? `?id=${id}` : "";
+        router.push(`site/list${queryString}`);
+    };
 
     // Handle modal close
     const handleModalClose = () => {
@@ -287,10 +299,10 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                             <Tooltip>
+                            <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleGuardData(row.original)}>
-                                        <GuardIcon size={10} />
+                                        <List size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
@@ -298,10 +310,10 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                             <Tooltip>
+                            <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleSiteData(row.original)}>
-                                        <SitesIcon size={10} />
+                                        <Globe size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
@@ -357,7 +369,7 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                 headerActions={
                     <Button type="button" onClick={() => setCompanyModal(true)}>
                         <Plus className="mr-2 h-4 w-4" />
-                         {t("company_module.add_company")}
+                        {t("company_module.add_company")}
                     </Button>
                 }
             />

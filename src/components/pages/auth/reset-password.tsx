@@ -68,7 +68,7 @@ const ResetPassword = () => {
                     const message = data?.message;
                     toast.success(message);
                     setBtnLoading(false);
-                    router.push(`/${lng}/auth/login`);
+                    router.push(`/auth/login`);
                 }
                 setBtnLoading(false);
             },
@@ -80,7 +80,7 @@ const ResetPassword = () => {
 
     return (
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3">
+        <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
             <div className="lg:col-span-3 xl:col-span-2 right-part">
                 <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
                     <Image src={'/assets/images/auth/auth.svg'} className="" alt="" height={680} width={680} />

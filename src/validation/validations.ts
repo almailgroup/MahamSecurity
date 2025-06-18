@@ -1823,3 +1823,73 @@ export const ComplainValidationSchema = (t: any) =>
         message: t("complain.description_required"),
       }),
   });
+
+
+ export const packageValidationSchema = (t: any) => {
+    return z.object({
+      title: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("package.title_required"),
+      })
+      // title: z
+      //   .string({
+      //     required_error: t("package.title_required"),
+      //   })
+        .trim()
+        .min(2, { message: t("package.title_min") }) // min length = 1
+        .max(55, { message: t("package.title_max") }), // max length = 2
+    ),
+
+
+      amount: z
+        .union([
+          z.string().trim().refine(val => val !== "", {
+            message: t("package.amount_required"),
+          }),
+          z.number({
+            invalid_type_error: t("package.amount_must_be_number"),
+          }),
+        ])
+        .transform(val => Number(val))
+        .refine(val => !isNaN(val), {
+          message: t("package.amount_must_be_number"),
+        }),
+
+      guardLimit: z
+        .union([
+          z.string().trim().refine(val => val !== "", {
+            message: t("package.guard_limit_required"),
+          }),
+          z.number({
+            invalid_type_error: t("package.guard_limit_must_be_number"),
+          }),
+        ])
+        .transform(val => Number(val))
+        .refine(val => !isNaN(val), {
+          message: t("package.guard_limit_must_be_number"),
+        }),
+
+      siteLimit: z
+        .union([
+          z.string().trim().refine(val => val !== "", {
+            message: t("package.site_limit_required"),
+          }),
+          z.number({
+            invalid_type_error: t("package.site_limit_must_be_number"),
+          }),
+        ])
+        .transform(val => Number(val))
+        .refine(val => !isNaN(val), {
+          message: t("package.site_limit_must_be_number"),
+        }),
+
+      interval: z
+        .union([z.string(), z.number()])
+        .transform(val => (val === "" ? undefined : Number(val)))
+        .optional()
+        .refine(val => val === undefined || !isNaN(val), {
+          message: t("package.interval_must_be_number"),
+        }),
+    });
+  };

@@ -85,6 +85,19 @@ export function useMenuList(pathname: string): Group[] {
               href: "company",
               label: t("company_module.company"),
               active: pathname.includes("company"),
+              icon: <InstructionIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "package",
+              label: t("package.package"),
+              active: pathname.includes("package"),
               icon: <DashboardIcon className="size-5" />,
               submenus: []
             }

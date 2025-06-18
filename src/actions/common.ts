@@ -11,5 +11,4 @@ interface CommonErrorPayload {
 export async function deleteCookies() {
     cookies().delete('security')
     cookies().delete('forgot-data')
-
 }

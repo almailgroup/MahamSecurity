@@ -118,7 +118,8 @@
     "enter_zipcode": "Enter zip code",
     "na": "N/A",
     "downloading": "Downloading",
-    "supervisor": "Supervisor"
+    "supervisor": "Supervisor",
+    "joining_date": "Guard Joining Date"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -903,7 +904,9 @@
     "account_no": "Account No :",
     "bank_name1": "Bank Name :",
     "payable_salary": "Payable Salary",
-    "security_guard": "Security Guard"
+    "security_guard": "Security Guard",
+    "no_salary_data": "No Salary Data",
+    "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available."
   },
   "dashboard": {
     "total_companies": "Total Companies",
@@ -1030,6 +1033,30 @@
     "edit_complain": "Edit Complain",
     "invalid_file_type": "Only JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!",
     "enter_reply": "Enter your reply"
-
+  },
+  "package": {
+    "package": "Package",
+    "package_list": "Package List",
+    "add_package": "Add Package",
+    "edit_package": "Edit Package",
+    "title": "Title",
+    "actions": "Actions",
+    "edit": "Edit",
+    "delete": "Delete",
+    "id": "ID",
+    "amount": "Amount",
+    "guardLimit": "Guard Limit",
+    "siteLimit": "Site Limit",
+    "interval": "Interval",
+    "title_required": "Title is required.",
+    "title_min": "Title must be at least 2 character.",
+    "title_max": "Title cannot be longer than 55 characters.",
+    "amount_required": "Amount is required.",
+    "amount_must_be_number": "Amount must be a number.",
+    "guard_limit_required": "Guard limit is required.",
+    "guard_limit_must_be_number": "Guard limit must be a number.",
+    "site_limit_required": "Site limit is required.",
+    "site_limit_must_be_number": "Site limit must be a number.",
+    "interval_must_be_number": "Interval must be a number."
   }
 }
