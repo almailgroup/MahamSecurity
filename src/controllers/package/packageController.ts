@@ -29,6 +29,7 @@ export const getPackage = async (req: Request, res: Response) => {
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string || "").trim();
+        
 
         const filter: any = { isDeleted: 0 };
         if (search) {
@@ -38,11 +39,12 @@ export const getPackage = async (req: Request, res: Response) => {
         const totalCount = await Package.countDocuments(filter);
 
         if (totalCount === 0) {
-            return throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
+            return prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_not_found",{});
         }
 
         const packages = await Package.find(filter)
             .select("_id title interval amount guardLimit siteLimit showUserLoggedHistory couponApplicable")
+            .sort({ amount: -1 })
             .skip(skip)
             .limit(limit)
 

@@ -11,7 +11,7 @@ export const packageValidator = (req: Request) =>
                 required_error: req.t("validation.title_required")
             })
                 .min(2, req.t("validation.title_min"))
-                .max(255, req.t("validation.title_max"))
+                .max(50, req.t("validation.title_max"))
         )
             .superRefine(async (title, ctx: any) => {
                 title = title.trim();
@@ -96,7 +96,7 @@ export const packageUpdateValidator = (req: Request) =>
                 required_error: req.t("validation.title_required")
             })
                 .min(2, req.t("validation.title_min"))
-                .max(255, req.t("validation.title_max"))
+                .max(50, req.t("validation.title_max"))
         ),
 
         // interval: z.preprocess(
