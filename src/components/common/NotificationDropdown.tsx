@@ -100,7 +100,7 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
 
   const handleViewAll = () => {
     setIsDropdownOpen(false)
-    router.push("notification")
+    router.push("/notification")
   }
 
   const handleViewModalClose = () => {
