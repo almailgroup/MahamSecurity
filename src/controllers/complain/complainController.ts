@@ -15,13 +15,15 @@ import { User } from "../../models/userModel";
 export const createComplain = async (req: Request, res: Response) => {
     try {
         const { subject, description, complainDocument } = req.body;
+        const trimmedSubject = subject?.trim?.();
+        const trimmedDescription = description?.trim?.();   
         const { _id: userId } = req.user as UserPayload;
 
         // Create complaint
         const complainData = await complain.create({
             userId,
-            subject,
-            description,
+            subject: trimmedSubject,
+            description : trimmedDescription,
             status: 1, // PENDING
         });
 
@@ -286,25 +288,44 @@ export const updateComplain = async (req: Request, res: Response) => {
 
         // Prepare update data
         const updateData: any = {};
-        if (subject) updateData.subject = subject;
-        if (description) updateData.description = description;
+        if (subject) updateData.subject = subject.trim();
+        if (description) updateData.description = description.trim();
 
         // Update the complaint
         const updatedComplain = await complain.findByIdAndUpdate(
             complainId,
             { $set: updateData },
-            { new: true }
+            { new: true },
         );
 
-        // Handle complaint documents if provided
-        if (Array.isArray(complainDocument) && complainDocument.length > 0) {
-            await uploadHelper.createDocuments(
-                complainDocument,
-                userId,
-                UserDocumentType.COMPLAIN,
-                undefined,
-                complainId
-            );
+        // Handle complaint documents if provided - this will replace existing documents
+        if (Array.isArray(complainDocument)) {
+            // First, remove all existing complaint documents for this complaint
+            const existingDocuments = await Document.find({
+                complain: complainId,
+                type: UserDocumentType.COMPLAIN,
+                isDeleted: 0
+            });
+
+            if (existingDocuments.length > 0) {
+                const existingDocIds = existingDocuments.map(doc => doc._id.toString());
+                await uploadHelper.removeDocuments(
+                    existingDocIds,
+                    userId.toString(),
+                    UserDocumentType.COMPLAIN
+                );
+            }
+
+            // Then create new documents if provided
+            if (complainDocument.length > 0) {
+                await uploadHelper.createDocuments(
+                    complainDocument,
+                    userId,
+                    UserDocumentType.COMPLAIN,
+                    undefined,
+                    complainId
+                );
+            }
         }
 
         // Handle document removal if removecomplainDocument array is provided
