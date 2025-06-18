@@ -80,55 +80,93 @@ export const createCompany = async (req: Request, res: Response) => {
 // 2. Get All Company
 export const getAllCompany = async (req: Request, res: Response) => {
     try {
-        const pageNumber = parseInt(req.query.page as string) || 1;
-        const limitNumber = parseInt(req.query.limit as string) || 10;
+        let page = parseInt(req.query.page as string);
+        let limit = parseInt(req.query.limit as string);
+        const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
         const isActive = req.query.isActive as string;
         const currentUser = req.user;
         const isCompanyUser = currentUser?.userType === UserType.COMPANY;
 
-        // Base filter always filters companies that are not deleted
-        let baseFilter: any = {
+        const matchFilter: any = {
             isDeleted: 0,
             userType: UserType.COMPANY,
         };
 
-        // Add filter for company user to restrict them to their own record
         if (isCompanyUser) {
-            baseFilter = {
-                ...baseFilter,
-                _id: currentUser._id,
-            };
+            matchFilter._id = currentUser._id;
         }
 
-        // Add search filter if search is present
         if (search) {
-            baseFilter.$or = [
+            matchFilter.$or = [
                 { name: { $regex: search, $options: "i" } },
                 { email: { $regex: search, $options: "i" } },
                 { mobile: { $regex: search, $options: "i" } },
             ];
         }
+
         if (isActive === "1" || isActive === "2") {
-            baseFilter.isActive = Number(isActive);
+            matchFilter.isActive = Number(isActive);
         }
 
-        const totalCompanies = await User.countDocuments(baseFilter);
+        const aggregationPipeline: any[] = [
+            { $match: matchFilter },
+            {
+                $lookup: {
+                    from: "packages", // replace if actual collection name differs
+                    localField: "packageId",
+                    foreignField: "_id",
+                    as: "packageId",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$packageId",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1, _id: -1 } },
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                        {
+                            $project: {
+                                name: 1,
+                                email: 1,
+                                mobile: 1,
+                                isActive: 1,
+                                expiryDate: 1,
+                                guardLimit: 1,
+                                siteLimit: 1,
+                                profileImage: 1,
+                                companyId: 1,
+                                packageId: {
+                                    _id: "$packageId._id",
+                                    title: "$packageId.title",
+                                    amount: "$packageId.amount",
+                                    guardLimit: "$packageId.guardLimit",
+                                    siteLimit: "$packageId.siteLimit",
+                                },
+                            },
+                        },
+                    ],
+                    totalCount: [{ $count: "count" }],
+                },
+            },
+        ];
 
-        const companies = await User.find(baseFilter)
-            .select(
-                "-google2faSecret -google2faStatus -language -location -password -roleId -userType -lastLogin -walletBalance -createdAt -updatedAt -__v -isDeleted"
-            )
-            .sort({ createdAt: -1 })
-            .populate("packageId", "title amount guardLimit siteLimit")
-            .skip((pageNumber - 1) * limitNumber)
-            .limit(limitNumber);
+        const result = await User.aggregate(aggregationPipeline);
+        const companies = result[0]?.data || [];
+        const total = result[0]?.totalCount?.[0]?.count || 0;
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, companies, {
-            total: totalCompanies,
-            page: pageNumber,
-            limit: limitNumber,
-        });
+        const meta = {
+            total,
+            page: page || 1,
+            limit: limit || total,
+        };
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, companies, meta);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
