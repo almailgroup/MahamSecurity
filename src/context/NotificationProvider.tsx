@@ -8,13 +8,20 @@ import BrowserDetector from "browser-dtector";
 import { toast } from "react-toastify";
 import { subscribeToken } from "@/actions/notificationAction";
 import { UserType } from "@/actions/clientCommon";
+import FingerprintJS from '@fingerprintjs/fingerprintjs';
+import { isEmpty } from "lodash";
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated, adminData } = useStore(authStore);
   const hasFetchedToken = useRef(false);
-
   useEffect(() => {
-    if (!isAuthenticated || [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType)) return;
+    if (isEmpty(adminData)) {
+      hasFetchedToken.current = false;
+    }
+  }, [adminData]);
+  useEffect(() => {
+    if (!isAuthenticated || [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) || hasFetchedToken.current) return;
+    hasFetchedToken.current = true;
     const registerServiceWorker = async () => {
       if ("serviceWorker" in navigator) {
         try {
@@ -48,8 +55,10 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
         serviceWorkerRegistration: registration,
       });
+      const fp = await FingerprintJS.load();
+      const resultData = await fp.get();
       if (token) {
-        await subscribeToken({ pushToken: token });
+        await subscribeToken({ pushToken: token , deviceId : resultData?.visitorId });
       }
     }
 
@@ -90,12 +99,16 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
             return;
           }
           if (!granted) {
-            await subscribeToken({ pushToken: "" });
+            const fp = await FingerprintJS.load();
+            const resultData = await fp.get();
+            await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId });
             return;
           }
         } else if (permission === "denied") {
+          const fp = await FingerprintJS.load();
+          const resultData = await fp.get();
           await showPermissionDenied(0);
-          await subscribeToken({ pushToken: "" });
+          await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId });
           return;
         }
         if (permission === 'granted') {
@@ -122,7 +135,6 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
       }
     });
     return () => showMessageing();
-
   }, [isAuthenticated]);
 
   return <>{children}</>;

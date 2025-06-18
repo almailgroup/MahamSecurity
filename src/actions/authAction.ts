@@ -26,7 +26,7 @@ export async function login(payload: LoginPayload) {
         cookies().set('security', JSON.stringify({ accessToken: responseDataObject?.data?.accessToken, refreshToken: responseDataObject?.data?.refreshToken }))
         return responseDataObject
     } catch (error: any) {
-         return JSON.parse(JSON.stringify({
+        return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2,
             errorCode: error.response?.status
@@ -34,9 +34,9 @@ export async function login(payload: LoginPayload) {
     }
 }
 
-export async function logout() {
+export async function logout(deviceId: string) {
     try {
-        const response = await createAxiosPrivate().patch(AUTH_API_URL.logout)
+        const response = await createAxiosPrivate().patch(`${AUTH_API_URL.logout}?deviceId=${deviceId}`)
         const responseDataObject: DataResponse = response.data
         deleteCookies()
         return responseDataObject
@@ -290,7 +290,7 @@ export async function getCompany(params: any) {
         return responseDataObject
     } catch (error: any) {
         console.log(error, "error");
-        
+
         return JSON.parse(JSON.stringify({
             error: error.response?.data,
             status: 2,
@@ -351,7 +351,7 @@ export async function editCompanyApi(payload: editCompanyPayload) {
 
 export interface DeleteCompanyPayload {
     _id: string;
-    name : string;
+    name: string;
 }
 
 export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
@@ -373,7 +373,7 @@ export async function deleteCompanyApi(payload: DeleteCompanyPayload) {
 export interface UpdateCompanyStatusPayload {
     _id: string;
     isActive: number;
-    name : string;
+    name: string;
 }
 
 export async function updateCompanyStatusApi(payload: UpdateCompanyStatusPayload) {
@@ -448,8 +448,8 @@ export interface EditGuardTypePayload {
 
 export async function editGuardTypeApi(payload: EditGuardTypePayload) {
     try {
-        console.log("payload",payload);
-        
+        console.log("payload", payload);
+
         const response = await createAxiosPrivate().put(ADMIN_API_URL.editGuardType, payload);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
@@ -463,14 +463,14 @@ export async function editGuardTypeApi(payload: EditGuardTypePayload) {
 }
 
 export interface DeleteGuardTypePayload {
-  _id: string;
-  title: string;
+    _id: string;
+    title: string;
 }
 
 export async function deleteGuardTypeApi(payload: DeleteGuardTypePayload) {
     try {
         const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteGuardType, {
-             data: { _id: payload._id } // This sends body with DELETE
+            data: { _id: payload._id } // This sends body with DELETE
         });
         const responseDataObject: DataResponse = response.data
         return responseDataObject
@@ -484,9 +484,9 @@ export async function deleteGuardTypeApi(payload: DeleteGuardTypePayload) {
 }
 
 export interface UpdateGuardTypeStatusPayload {
-  _id: string;
-  title: string;
-  isActive: number;
+    _id: string;
+    title: string;
+    isActive: number;
 }
 
 export async function updateGuardTypeStatusApi(payload: UpdateGuardTypeStatusPayload) {
@@ -531,33 +531,33 @@ export async function getGuardList(params: guardListPayload) {
 
 
 export interface AddGuardPayload {
-  name: string;
-  email: string;
-  mobile: string;
-  password: string;
-  gender: string;
-  dateOfBirth: Date | null;
-  height: string;
-  weight: string;
-//   language: string;
-  guard: string;
-  guardType: string;
-  joinDate: Date | null;
-//   street: string;
-  city: string;
-  state: string;
-  country: string;
-//   zipcode: string;
-  address: string;
-  notes: string;
-  guardDocument: any[]; // you can replace `any` with a specific file/document type
-  location: {
-    type: "Point";
-    coordinates: [number, number];
-  };
-  countryId: string;
-  stateId: string;
-  cityId: string;
+    name: string;
+    email: string;
+    mobile: string;
+    password: string;
+    gender: string;
+    dateOfBirth: Date | null;
+    height: string;
+    weight: string;
+    //   language: string;
+    guard: string;
+    guardType: string;
+    joinDate: Date | null;
+    //   street: string;
+    city: string;
+    state: string;
+    country: string;
+    //   zipcode: string;
+    address: string;
+    notes: string;
+    guardDocument: any[]; // you can replace `any` with a specific file/document type
+    location: {
+        type: "Point";
+        coordinates: [number, number];
+    };
+    countryId: string;
+    stateId: string;
+    cityId: string;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -575,32 +575,32 @@ export async function addGuardApi(payload: AddGuardPayload) {
 }
 
 export interface UpdateGuardPayload {
-  name: string;
-  email: string;
-  mobile: string;
-  gender: string;
-  dateOfBirth: Date | null;
-  height: string;
-  weight: string;
-//   language: string;
-  guard: string;
-  guardType: string;
-  joinDate: Date | null;
-//   street: string;
-  city: string;
-  state: string;
-  country: string;
-//   zipcode: string;
-  address: string;
-  notes: string;
-  guardDocument: any[]; // you can replace `any` with a specific file/document type
-  location: {
-    type: "Point";
-    coordinates: [number, number];
-  };
-  countryId: string;
-  stateId: string;
-  cityId: string;
+    name: string;
+    email: string;
+    mobile: string;
+    gender: string;
+    dateOfBirth: Date | null;
+    height: string;
+    weight: string;
+    //   language: string;
+    guard: string;
+    guardType: string;
+    joinDate: Date | null;
+    //   street: string;
+    city: string;
+    state: string;
+    country: string;
+    //   zipcode: string;
+    address: string;
+    notes: string;
+    guardDocument: any[]; // you can replace `any` with a specific file/document type
+    location: {
+        type: "Point";
+        coordinates: [number, number];
+    };
+    countryId: string;
+    stateId: string;
+    cityId: string;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {
@@ -619,7 +619,7 @@ export async function editGuardApi(payload: UpdateGuardPayload) {
 
 export async function deleteGuardApi(guardId: string) {
     try {
-       const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteGuard}?guardId=${guardId}`);
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteGuard}?guardId=${guardId}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -726,33 +726,33 @@ export async function citiesList(id: any) {
 
 // Dashboard
 export const dashboardCards = async () => {
-  try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardCards);
-    const responseDataObject: DataResponse = response.data;
-    return responseDataObject;
-  } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
-  }
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardCards);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
 };
 
 interface PackageRevenueParams {
-  year: string;
+    year: string;
 }
 
 export const packageRevenue = async (params: PackageRevenueParams) => {
-  try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.packageRevenue, { params: params });
-    const responseDataObject: DataResponse = response.data;
-    return responseDataObject;
-  } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,    
-      errorCode: error.response?.status
-    }));
-  }
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.packageRevenue, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
 };
