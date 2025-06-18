@@ -296,10 +296,14 @@
     "name_format":"Name Special characters are not allowed.",
 
     "interval_required": "Interval is required.",
+    "interval_invalid": "Invalid interval.",
     "amount_required": "Amount is required.",
+    "amount_invalid": "Invalid amount.",
     "amount_gt_zero": "Amount must be greater than 0.",
     "guard_limit_required": "Guard Limit is required.",
+    "guard_limit_invalid": "Invalid guard limit.",
     "site_limit_required": "Site Limit is required.",
+    "site_limit_invalid": "Invalid site limit.",
     "guard_limit_gt_zero": "Guard limit must be greater than 0.",
     "site_limit_gt_zero": "Site limit must be greater than 0.",
     "show_user_logged_history_required": "Show User Logged History is required.",
@@ -671,7 +675,9 @@
     "Package_add_updated": "Package add successfully.",
     "Guard_limit_exceeded": "You have reached the maximum number of guards allowed in your package.",
     "Site_limit_exceeded": "You have reached the maximum number of sites allowed in your package.",
-    "Package_revenue_graph": "Package revenue graph fetched successfully."
+    "Package_revenue_graph": "Package revenue graph fetched successfully.",
+    "package_id_invalid": "Invalid package id.",
+    "package_id_not_exist": "Package id does not exist."
   },
   "visitor": {
     "Visitor_created": "Visitor created successfully.",

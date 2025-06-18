@@ -25,6 +25,7 @@ const packageRoutesArray: RouteProps[] = [
         method: "put",
         path: "/update-package",
         handler: packageController.updatePackage,
+        validation: validation("packageUpdateValidator"),
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
     },
     {

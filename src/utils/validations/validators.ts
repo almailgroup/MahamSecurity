@@ -73,6 +73,7 @@ export default {
 
   //package validator
   packageValidator: packageValidator.packageValidator,
+  packageUpdateValidator: packageValidator.packageUpdateValidator,
 
   // scheduling validator
   schedulingValidator: schedulingValidator.schedulingValidator,

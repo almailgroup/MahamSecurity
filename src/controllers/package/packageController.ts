@@ -68,40 +68,24 @@ export const updatePackage = async (req: Request, res: Response) => {
     try {
         const { packageId, title, interval, amount, guardLimit, siteLimit, showUserLoggedHistory, couponApplicable } = req.body;
 
-        if (!packageId || !mongoose.Types.ObjectId.isValid(packageId)) {
-            return throwError("package.Invalid_package_id", StatusCodes.UNPROCESSABLE_ENTITY);
-        }
-
         const trimmedTitle = title?.trim();
 
-        const existingPackage = await Package.findById(packageId);
-        if (!existingPackage) {
-            return throwError("package.Package_not_found", StatusCodes.NOT_FOUND);
-        }
-        const isSameData =
-            existingPackage.title.trim().toLowerCase() === trimmedTitle.toLowerCase() &&
-            existingPackage.interval === interval &&
-            existingPackage.amount === amount &&
-            existingPackage.guardLimit === guardLimit &&
-            existingPackage.siteLimit === siteLimit &&
-            existingPackage.showUserLoggedHistory === showUserLoggedHistory &&
-            existingPackage.couponApplicable === couponApplicable;
-
-        if (isSameData) {
-            return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_title_already_exists")
-        }
-        if (existingPackage.title.trim().toLowerCase() !== trimmedTitle.toLowerCase()) {
-            const titleConflict = await Package.findOne({
-                title: { $regex: `^${trimmedTitle}$`, $options: "i" },
-                isDeleted: 0,
-                _id: { $ne: packageId },
-            });
-
-            if (titleConflict) {
-                return throwError("package.Package_title_already_exists", StatusCodes.CONFLICT);
-            }
-        }
-        const updatedPackage = await Package.findOneAndUpdate({ _id: packageId, isDeleted: 0 }, { $set: { title: trimmedTitle, interval, amount, guardLimit, siteLimit, showUserLoggedHistory, couponApplicable, }, }, { new: true, runValidators: true });
+        const updatedPackage = await Package.findOneAndUpdate(
+            { _id: packageId }, 
+            { 
+                $set: { 
+                    title: trimmedTitle, 
+                    interval, 
+                    amount, 
+                    guardLimit, 
+                    siteLimit, 
+                    showUserLoggedHistory, 
+                    couponApplicable 
+                } 
+            }, 
+            { new: true, runValidators: true }
+        );
+        
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_updated");
     } catch (error: any) {
         return await prepareErrorResponse(
