@@ -356,10 +356,16 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                 //     </Select>
                 // }
                 headerActions={
-                    <Button type="button" onClick={() => router.push("add")}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("payroll.add_payroll")}
-                    </Button>
+                    <div className="flex items-center gap-3">
+                        <Button type="button" onClick={() => router.push("add")}>
+                            {/* <Plus className="mr-2 h-4 w-4" /> */}
+                            Run Payroll
+                        </Button>
+                        <Button type="button" onClick={() => router.push("add")}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("payroll.add_payroll")}
+                        </Button>
+                    </div>
                 }
 
             />
