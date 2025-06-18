@@ -49,7 +49,7 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
     isFetching: isNotificationsLoading,
     refetch,
   } = useQuery(
-    ["notifications", currentPage, limit],
+    ["notifications", currentPage, limit, isDropdownOpen],
     async () => {
       const response = await notificationList({
         page: currentPage,
@@ -62,7 +62,7 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
       return response.data || [];
     },
     {
-      enabled:  true,
+      enabled:  isDropdownOpen,
       refetchOnWindowFocus: false,
     }
   );
@@ -115,10 +115,10 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
 
   
   useEffect(() => {
-    if (connected) {
+    if (isDropdownOpen && connected) {
       refetch();
     }
-  }, [notificationCount, connected]);
+  }, [isDropdownOpen,notificationCount, connected]);
 
   return (
     <>

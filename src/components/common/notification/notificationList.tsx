@@ -100,7 +100,6 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         });
         return groups;
     }, [notificationAllData]);
-    console.log({ groupedNotifications });
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
