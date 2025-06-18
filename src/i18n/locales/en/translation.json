@@ -118,7 +118,8 @@
     "enter_zipcode": "Enter zip code",
     "na": "N/A",
     "downloading": "Downloading",
-    "supervisor": "Supervisor"
+    "supervisor": "Supervisor",
+    "joining_date" : "Guard Joining Date"
   },
   "authenticator": {
     "title": "Google Authenticator",
