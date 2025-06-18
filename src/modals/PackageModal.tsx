@@ -160,6 +160,24 @@ const PackageModal: FC<Props> = ({
         }
     };
 
+    const handleKeyDown = (e: any) => {
+        const allowedKeys = [
+            'Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete', 'Home', 'End', ' '
+        ];
+        if (allowedKeys.includes(e.key)) return;
+        if (!/^[a-zA-Z0-9]$/.test(e.key)) {
+            e.preventDefault();
+        }
+    };
+
+    const handleSiteLimitChange = (e: any) => {
+        const value = e.target.value;
+        const regex = /^\d{0,5}(\.\d{0,2})?$/;
+        if (regex.test(value)) {
+            setFieldValue("siteLimit", value);
+        }
+    };
+
     return (
         <Dialog
             open={open}
@@ -173,7 +191,7 @@ const PackageModal: FC<Props> = ({
                     <DialogPanel className="w-full max-w-xl max-h-[90vh] rounded-xl shadow-lg dark:shadow-secondary/30 bg-white dark:bg-card backdrop-blur-2xl flex flex-col">
                         <div className="flex justify-between items-center px-6 py-4 border-b border-border">
                             <DialogTitle as="h3" className="text-lg font-semibold tracking-tight">
-                                {editDeviceData ? t("company_module.edit_company") : t("company_module.add_company")}
+                                {editDeviceData ? t("package.edit_package") : t("package.add_package")}
                             </DialogTitle>
                             <Button
                                 onClick={close}
@@ -199,6 +217,7 @@ const PackageModal: FC<Props> = ({
                                                 type="text"
                                                 placeholder="Enter a title"
                                                 {...getFieldProps("title")}
+                                                onKeyDown={handleKeyDown}
                                             />
                                             <ErrorMessage
                                                 name="title"
@@ -222,7 +241,8 @@ const PackageModal: FC<Props> = ({
                                                 {...getFieldProps("amount")}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
+                                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
+                                                    if (regex.test(value)) {
                                                         setFieldValue("amount", value);
                                                     }
                                                 }}
@@ -234,28 +254,6 @@ const PackageModal: FC<Props> = ({
                                                 className="pt-1 text-red-600 text-sm"
                                             />
                                         </div>
-
-
-                                        <label
-                                            htmlFor="interval"
-                                            className="block text-sm font-medium"
-                                        >
-                                            {t("package.interval")}
-                                        </label>
-                                        <div>
-                                            <Input
-                                                id="interval"
-                                                type="text"
-                                                placeholder="Enter a Interval"
-                                                {...getFieldProps("interval")}
-                                            />
-                                            <ErrorMessage
-                                                name="interval"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                            />
-                                        </div>
-
 
                                         <label
                                             htmlFor="guardLimit"
@@ -271,7 +269,8 @@ const PackageModal: FC<Props> = ({
                                                 {...getFieldProps("guardLimit")}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
+                                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
+                                                    if (regex.test(value)) {
                                                         setFieldValue("guardLimit", value);
                                                     }
                                                 }}
@@ -299,7 +298,8 @@ const PackageModal: FC<Props> = ({
                                                 {...getFieldProps("siteLimit")}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
+                                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
+                                                    if (regex.test(value)) {
                                                         setFieldValue("siteLimit", value);
                                                     }
                                                 }}
