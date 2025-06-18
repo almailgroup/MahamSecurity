@@ -30,7 +30,7 @@ type ApplyLeaveModalProps = {
     open: boolean
     close: () => void
     editData: LeavePayload | null
-    t: (key: string) => string
+    t: TranslationFunction
 }
 
 const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData, t }) => {
@@ -350,18 +350,25 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     }, [editData])
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || [])
-        const selectedFiles = formik.values.attachments || []
-        const allowedTypes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]
+        const files = Array.from(e.target.files || []);
+        const selectedFiles = formik.values.attachments || [];
+        const allowedTypes = [
+            "application/pdf",
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        ]
+        // File validation logic
         if (files.length + selectedFiles.length > 5) {
-            toast.error("You can only upload a maximum of 5 files!")
-            return
+            toast.error(t("leave.max_file_limit"));
+            return;
         }
 
-        const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type))
+        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
-            toast.error("Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!")
-            return
+            toast.error(t("leave.invalid_file_type"));
+            return;
         }
 
         const uploadedDocs = files.map((file: File) => ({
@@ -489,7 +496,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <div className="flex items-start flex-col relative">
                                                 <label className="text-sm text-gray-500 mb-1">{t("leave.from")}</label>
                                                 <AdvanceDatePicker
-                                                    date={fromDate ? moment(fromDate).format("DD-MM-YYYY") : ""}
+                                                    // date={fromDate ? moment(fromDate).format("DD-MM-YYYY") : ""}
+                                                    date={fromDate ? moment(fromDate).toDate() : undefined}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     minDate={moment().startOf("day").toDate()}
@@ -502,7 +510,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <div className="flex items-end flex-col relative">
                                                 <label className="text-sm text-gray-500 mb-1">{t("leave.to")}</label>
                                                 <AdvanceDatePicker
-                                                    date={toDate ? moment(toDate).format("DD-MM-YYYY") : ""}
+                                                    // date={toDate ? moment(toDate).format("DD-MM-YYYY") : ""}
+                                                    date={toDate ? moment(toDate).toDate() : undefined}
                                                     onDateChange={handleToDateChange}
                                                     placeholder={t("leave.select_date")}
                                                     minDate={
@@ -520,8 +529,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                             <Select
                                                 value={String(getFieldProps("leaveType").value)}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("leaveType", value)
-                                                    setFieldTouched("leaveType", true)
+                                                    setFieldValue("leaveType", value);
+                                                    setFieldTouched("leaveType", true);
                                                 }}
                                                 disabled={!selectedGuardId}
                                             >
@@ -529,6 +538,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     <SelectValue placeholder={t("leave.select_leave_type")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
+                                                    {/* PAID LEAVE */}
                                                     <SelectItem
                                                         value="1"
                                                         disabled={
@@ -537,17 +547,21 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                                 daysDifference > leaveSettingData.remaining.annualPaidLeave)
                                                         }
                                                     >
-                                                        Paid (
+                                                        {t("leave.type.paid")} (
                                                         {leaveSettingData?.remaining?.annualPaidLeave === 0
-                                                            ? "Not available"
+                                                            ? t("leave.not_available")
                                                             : daysDifference > (leaveSettingData?.remaining?.annualPaidLeave || 0)
-                                                                ? `Insufficient days (${leaveSettingData?.remaining?.annualPaidLeave} available)`
-                                                                : `${leaveSettingData?.remaining?.annualPaidLeave} days available`}
+                                                                ? t("leave.insufficient_days", { count: leaveSettingData?.remaining?.annualPaidLeave })
+                                                                : t("leave.days_available", { count: leaveSettingData?.remaining?.annualPaidLeave })}
                                                         )
                                                     </SelectItem>
 
-                                                    <SelectItem value="2">Unpaid (∞ days available)</SelectItem>
+                                                    {/* UNPAID LEAVE */}
+                                                    <SelectItem value="2">
+                                                        {t("leave.type.unpaid")} ({t("leave.unlimited_days")})
+                                                    </SelectItem>
 
+                                                    {/* COMP OFFS */}
                                                     <SelectItem
                                                         value="3"
                                                         disabled={
@@ -556,15 +570,16 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                                 daysDifference > leaveSettingData.remaining.annualCompOffsLeave)
                                                         }
                                                     >
-                                                        Comps-Off (
+                                                        {t("leave.type.comp_offs")} (
                                                         {leaveSettingData?.remaining?.annualCompOffsLeave === 0
-                                                            ? "Not available"
+                                                            ? t("leave.not_available")
                                                             : daysDifference > (leaveSettingData?.remaining?.annualCompOffsLeave || 0)
-                                                                ? `Insufficient days (${leaveSettingData?.remaining?.annualCompOffsLeave} available)`
-                                                                : `${leaveSettingData?.remaining?.annualCompOffsLeave} days available`}
+                                                                ? t("leave.insufficient_days", { count: leaveSettingData?.remaining?.annualCompOffsLeave })
+                                                                : t("leave.days_available", { count: leaveSettingData?.remaining?.annualCompOffsLeave })}
                                                         )
                                                     </SelectItem>
 
+                                                    {/* FLOATER LEAVE */}
                                                     <SelectItem
                                                         value="4"
                                                         disabled={
@@ -573,16 +588,17 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                                 daysDifference > leaveSettingData.remaining.annualFloaterLeave)
                                                         }
                                                     >
-                                                        Floater (
+                                                        {t("leave.type.floater")} (
                                                         {leaveSettingData?.remaining?.annualFloaterLeave === 0
-                                                            ? "Not available"
+                                                            ? t("leave.not_available")
                                                             : daysDifference > (leaveSettingData?.remaining?.annualFloaterLeave || 0)
-                                                                ? `Insufficient days (${leaveSettingData?.remaining?.annualFloaterLeave} available`
-                                                                : `${leaveSettingData?.remaining?.annualFloaterLeave} days available`}
+                                                                ? t("leave.insufficient_days", { count: leaveSettingData?.remaining?.annualFloaterLeave })
+                                                                : t("leave.days_available", { count: leaveSettingData?.remaining?.annualFloaterLeave })}
                                                         )
                                                     </SelectItem>
                                                 </SelectContent>
                                             </Select>
+
                                             <ErrorMessage name="leaveType" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
@@ -593,14 +609,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Fullday" ? "bg-primary/50 dark:bg-primary/60 dark:text-white" : "bg-transparent"}`}
                                                     onClick={() => setStatus("Fullday")}
                                                 >
-                                                    Full days
+                                                    {t("leave.full_days")}
                                                 </Button>
                                                 <Button
                                                     type="button"
                                                     className={`p-1 px-3 border rounded text-sm h-auto text-gray-500 hover:text-white shadow-none ${status === "Custom" ? "bg-primary/50 dark:bg-primary/60 dark:text-white" : "bg-transparent"}`}
                                                     onClick={() => setStatus("Custom")}
                                                 >
-                                                    Custom
+                                                    {t("leave.custom")}
                                                 </Button>
                                             </div>
                                             <div className="mt-1.5">
@@ -618,7 +634,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     <span>
                                                         <Timer className="h-5 w-5 text-gray-500" />
                                                     </span>
-                                                    <p className="text-sm text-gray-500">You are requesting for {daysDifference} days of leave</p>
+                                                    <p className="text-sm text-gray-500">
+                                                        {t("leave.requesting_days", { count: daysDifference })}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </div>
@@ -636,7 +654,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                                         {/* File Upload */}
                                         <div className="mt-4">
-                                            <label className="block text-sm">Upload Images</label>
+                                            <label className="block text-sm">{t("leave.upload_file")}</label>
                                             <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
 
                                             <div className="flex flex-wrap mt-3 gap-2">
@@ -673,7 +691,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                     {/* Action Buttons */}
                                     <div className="px-4 py-2 border-t border-primary/50 flex items-center justify-end gap-2">
                                         <Button size={"sm"} variant="outline" type="button" onClick={handleClose}>
-                                            Cancel
+                                            {t("leave.cancel")}
                                         </Button>
                                         <Button type="submit" size={"sm"} disabled={btnLoading}>
                                             {btnLoading ? (
