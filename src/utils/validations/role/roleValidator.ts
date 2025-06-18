@@ -124,7 +124,7 @@ export const subAdminRoleValidator = (req: Request) =>
     mobile: z
       .string({ required_error: req.t("role.mobile_required") })
       .min(8, req.t("role.mobile_min"))
-      .max(14, req.t("role.mobile_max"))
+      .max(20, req.t("role.mobile_max"))
       .superRefine(async (mobile, ctx) => {
         const id = req.body.id;
         const escapedMobile = mobile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -200,7 +200,7 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
     mobile: z
       .string({ required_error: req.t("role.mobile_required") })
       .min(8, req.t("role.mobile_min"))
-      .max(14, req.t("role.mobile_max")),
+      .max(20, req.t("role.mobile_max")),
     name: z
       .string({ required_error: req.t("role.name_required") })
       .min(2, req.t("role.name_min"))

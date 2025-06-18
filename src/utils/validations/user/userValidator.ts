@@ -40,7 +40,7 @@ const changeCredentialValidator = (req: Request) =>
           message: req.t("validation.mobile_min"),
         });
       }
-      if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
+      if (data?.type == 1 && data?.mobile && data.mobile.length > 20) {
         ctx.addIssue({
           path: ["mobile"],
           message: req.t("validation.mobile_max"),
