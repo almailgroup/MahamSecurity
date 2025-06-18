@@ -154,10 +154,10 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
                             } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
                           >
                             <Avatar className="w-8 h-8">
-                              <AvatarImage
-                                src={notification.sender.profileImage || undefined}
-                                alt={`${notification.sender.name}`}
-                              />
+                            <AvatarImage
+                                  src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
+                                  alt={`${notification.sender.name}`}
+                                />
                               <AvatarFallback className="bg-card border border-primary/20">
                                 {notification.sender.name?.charAt(0).toUpperCase()}
                                 {notification.sender.name?.charAt(1).toUpperCase()}
