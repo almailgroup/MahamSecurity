@@ -503,7 +503,19 @@
     "check_out": "Check Out",
     "notes": "Notes",
     "actions": "Actions",
-    "visitor_details": "Visitor Details"
+    "visitor_details": "Visitor Details",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this visitor log?",
+    "deleteSuccess": "This visitor log has been deleted successfully",
+    "purpose_visitor": "Visitor",
+    "purpose_meeting": "Meeting",
+    "purpose_delivery": "Delivery",
+    "purpose_interview": "Interview",
+    "purpose_maintenance": "Maintenance",
+    "purpose_other": "Other",
+    "guard_name": "Guard Name",
+    "site_name": "Site Name",
+    "total_duration": "Total Duration"
   },
   "attendance": {
     "attendance": "Attendance",

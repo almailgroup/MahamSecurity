@@ -239,7 +239,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                     {notifications.map((notification: any, index: number) => (
                                         <Card
                                             key={index}
-                                            className={`${!notification.isRead ? "bg-primary/10" : ""} p-3 cursor-pointer`}
+                                            className={`${!notification.isRead ? "bg-primary/10" : ""} dark:border-white/10 p-3 cursor-pointer`}
                                         >
                                             <CardContent className="p-0 xl:p-0">
                                                 <div className="flex items-start justify-between gap-4">
