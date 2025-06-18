@@ -1804,13 +1804,20 @@ export const subadminEditValidationSchema = (t: any) =>
 
  export const packageValidationSchema = (t: any) => {
     return z.object({
-      title: z
-        .string({
-          required_error: t("package.title_required"),
-        })
+      title: z.preprocess(
+      (val) => val === "" ? undefined : val,
+      z.string({
+        required_error: t("package.title_required"),
+      })
+      // title: z
+      //   .string({
+      //     required_error: t("package.title_required"),
+      //   })
         .trim()
-        .min(1, { message: t("package.title_min") }) // min length = 1
-        .max(20, { message: t("package.title_max") }), // max length = 2
+        .min(2, { message: t("package.title_min") }) // min length = 1
+        .max(55, { message: t("package.title_max") }), // max length = 2
+    ),
+
 
       amount: z
         .union([
