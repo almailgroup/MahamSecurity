@@ -12,20 +12,14 @@ export async function firebaseNotification(
     data: any,
     userId: string
 ) {
-    const formattedData = Object.fromEntries(
-        Object.entries(data).map(([key, value]) => [key, String(value)])
-    );
+    const newData = data?.toObject?.() ?? data;
+    const formattedData = flattenAndStringify(newData);
     const message = {
         notification: {
             title: title,
             body: body,
         },
-        data: {
-            notificationId: String(data?._id),
-            type: String(data?.notificationType),
-            isChatNotification: '1',
-            createdAt: new Date().toUTCString()
-        },
+        data: formattedData,
         topic: userId.toString(),
     };
     try {
@@ -37,6 +31,25 @@ export async function firebaseNotification(
     }
 }
 
+function flattenAndStringify(obj: any, prefix = ''): Record<string, string> {
+    const result: Record<string, string> = {};
+  
+    for (const key in obj) {
+      if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+  
+      const value = obj[key];
+      const prefixedKey = prefix ? `${prefix}.${key}` : key;
+  
+      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        Object.assign(result, flattenAndStringify(value, prefixedKey));
+      } else {
+        result[prefixedKey] = String(value);
+      }
+    }
+  
+    return result;
+  }
+  
 // Subscribe Notification Topic
 export async function subscribeNotificationTopic(
     notificationTokens: any,
