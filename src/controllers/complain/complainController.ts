@@ -92,11 +92,6 @@ export const getComplain = async (req: Request, res: Response) => {
             matchStage.status = Number(status);
         }
 
-        // Add siteId filter
-        if (siteId) {
-            matchStage.siteId = new mongoose.Types.ObjectId(siteId);
-        }
-
         const pipeline: any[] = [
             { $match: matchStage },
             {
@@ -110,7 +105,8 @@ export const getComplain = async (req: Request, res: Response) => {
                             $match: {
                                 companyId: new mongoose.Types.ObjectId(companyId.toString()),
                                 isDeleted: 0,
-                                ...(userTypeFilter && !isNaN(Number(userTypeFilter)) && { userType: Number(userTypeFilter) })
+                                ...(userTypeFilter && !isNaN(Number(userTypeFilter)) && { userType: Number(userTypeFilter) }),
+                                ...(siteId && { _id: new mongoose.Types.ObjectId(siteId) })
                             }
                         },
                         {
