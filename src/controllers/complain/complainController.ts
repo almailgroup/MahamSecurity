@@ -16,14 +16,14 @@ export const createComplain = async (req: Request, res: Response) => {
     try {
         const { subject, description, complainDocument } = req.body;
         const trimmedSubject = subject?.trim?.();
-        const trimmedDescription = description?.trim?.();   
+        const trimmedDescription = description?.trim?.();
         const { _id: userId } = req.user as UserPayload;
 
         // Create complaint
         const complainData = await complain.create({
             userId,
             subject: trimmedSubject,
-            description : trimmedDescription,
+            description: trimmedDescription,
             status: 1, // PENDING
         });
 
@@ -322,6 +322,18 @@ export const updateComplain = async (req: Request, res: Response) => {
                         thumbnail: newDoc.thumbnail
                     });
                 }
+
+                // Create new documents for additional items
+                if (complainDocument.length > existingDocuments.length) {
+                    const newDocuments = complainDocument.slice(existingDocuments.length);
+                    await uploadHelper.createDocuments(
+                        newDocuments,
+                        userId,
+                        UserDocumentType.COMPLAIN,
+                        undefined,
+                        complainId
+                    );
+                }
             }
         }
 
@@ -434,7 +446,7 @@ export const deleteComplain = async (req: Request, res: Response) => {
 
         // Remove associated documents (soft delete)
         await Document.updateMany(
-            { 
+            {
                 complain: complainId,
                 type: UserDocumentType.COMPLAIN,
                 isDeleted: 0

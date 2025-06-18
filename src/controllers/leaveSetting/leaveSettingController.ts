@@ -46,10 +46,16 @@ export const getLeaveSetting = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const guardId = req.query.guardId as string;
 
-    const leaveSetting = await LeaveSetting.findOne({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
+    let leaveSetting = await LeaveSetting.findOne({ user: companyId }).select("-_id -user -createdAt -updatedAt -__v");
+
+    const defaultLeaveSetting = {
+      annualPaidLeave: 0,
+      annualCompOffsLeave: 0,
+      annualFloaterLeave: 0,
+    };
 
     if (!leaveSetting) {
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, "leaveSetting.Leave_setting_not_found", {});
+      leaveSetting = defaultLeaveSetting as any;
     }
 
     // If guardId is passed, validate it and show their data
