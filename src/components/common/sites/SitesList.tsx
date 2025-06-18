@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge"
 import { useRouter, useSearchParams } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UserType } from "@/actions/clientCommon"
+import { authStore } from "@/context/AuthProvider"
 
 
 type Sites = {
@@ -26,6 +28,7 @@ type Sites = {
 }
 
 const SitesList = ({ t }: { t: TranslationFunction }) => {
+    const { adminData } = authStore();
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -341,7 +344,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                     </Select>
                 }
                 headerActions={
-                    companyId ? (
+                    ![UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType) ? (
                         <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
