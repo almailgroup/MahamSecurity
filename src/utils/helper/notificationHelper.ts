@@ -85,15 +85,12 @@ export async function unsubscribeNotificationTopic(
 // Delete and UnSubscribe Notification Topic
 export async function deleteAndUnsubscribeNotifcation(userId: any) {
     const findData = await PushToken.find({ userId: userId });
-
-    let environment = process.env.NODE_ENV ?? '';
-    if (environment == 'production') {
         const pushTokens = findData.map(data => data.pushToken);
         if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
         await PushToken.deleteMany({ userId: userId });
-    }
 }
 
+// Create and Subscribe Notification Topic
 export async function createAndSubscribeNotification(userId: any, pushToken: string) {
     await PushToken.create({ userId, pushToken });
     await subscribeNotificationTopic([pushToken], userId)
