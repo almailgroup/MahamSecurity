@@ -24,9 +24,7 @@ const PackagerSchema = new Schema<Package>(
     {
         title: { type: String },
         interval: {
-            type: Number,
-            enum: Interval,
-            required: true
+            type: Number
         },
         amount: { type: Number },
         guardLimit: { type: Number },
