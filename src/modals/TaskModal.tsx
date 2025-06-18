@@ -555,11 +555,12 @@ const TaskModal: FC<Props> = ({
                                                         date={values.endDate ? new Date(values.endDate) : undefined}
                                                         onDateChange={handleEndDateChange}
                                                         placeholder="dd/mm/yyyy"
-                                                        minDate={
-                                                            values.startDate
-                                                                ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1))
-                                                                : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
-                                                        }
+                                                        // minDate={
+                                                        //     values.startDate
+                                                        //         ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1))
+                                                        //         : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
+                                                        // }
+                                                        minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                                         disabled={isEndDateDisabled('endDate')}
                                                     />
                                                     <ErrorMessage
