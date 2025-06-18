@@ -10,7 +10,7 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import 'react-time-picker/dist/TimePicker.css';
 import { Textarea } from "@/components/ui/textarea";
-import { ComplainValidationSchema } from "@/validation/validations";
+import { ComplainReplyValidationSchema, ComplainValidationSchema } from "@/validation/validations";
 import { ComplainPayload, ReplyComplainPayload, replyComplainStatus } from "@/actions/complainAction";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
@@ -36,7 +36,7 @@ const ComplainReplayModal: FC<Props> = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext))
-    const schema = ComplainValidationSchema(t);
+    const schema = ComplainReplyValidationSchema(t);
 
     const { mutateAsync: replyComplainApi } = useMutation(
         async (data: ReplyComplainPayload) => {
@@ -71,7 +71,7 @@ const ComplainReplayModal: FC<Props> = ({
             removereplyDocument: [],
         },
         validateOnBlur: false,
-        // validate: createZodValidator(schema),
+        validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
 
@@ -203,7 +203,7 @@ const ComplainReplayModal: FC<Props> = ({
                         >
                             <div className="flex flex-col space-y-1.5 text-center sm:text-left px-6 py-4 border-b border-border relative">
                                 <DialogTitle as="h3" className="text-lg font-semibold leading-none tracking-tight">
-                                    {editData ? t("complain.edit_complain") : t("complain.add_complain")}
+                                    {t("complain.reply_complain")}
                                 </DialogTitle>
 
                                 <Button onClick={close} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">

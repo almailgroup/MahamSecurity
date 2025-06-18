@@ -158,6 +158,10 @@
   "complain": {
     "description_min": "Description must be at least 5 characters.",
     "description_max": "Description must not exceed 500 characters.",
-    "description_required": "Description is required."
+    "description_required": "Description is required.",
+    "status_required": "Status is required.",
+    "reply_min": "Reply must be at least 5 characters long.",
+    "reply_max": "Reply must be at most 500 characters long.",
+    "reply_required": "Reply is required."
   }
 }

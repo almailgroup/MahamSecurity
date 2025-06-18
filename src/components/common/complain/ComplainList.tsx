@@ -168,10 +168,10 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
-        {
+        ...(adminData?.userType !== UserType.SITES ? [{
             accessorKey: "user.name",
             header: t("site.site_name"),
-        },
+        }] : []),
         {
             accessorKey: "subject",
             header: t("ticket.subject"),

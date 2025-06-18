@@ -154,5 +154,14 @@
         "name_required": "Name ist erforderlich.",
         "role_required": "Rolle ist erforderlich.",
         "name_must_include_letter": "Name muss mindestens einen Buchstaben enthalten."
+    },
+    "complain": {
+        "description_min": "Die Beschreibung muss mindestens 5 Zeichen lang sein.",
+        "description_max": "Die Beschreibung darf maximal 500 Zeichen lang sein.",
+        "description_required": "Die Beschreibung ist erforderlich.",
+        "status_required": "Status ist erforderlich.",
+        "reply_min": "Die Antwort muss mindestens 5 Zeichen lang sein.",
+        "reply_max": "Die Antwort darf maximal 500 Zeichen lang sein.",
+        "reply_required": "Antwort ist erforderlich."
     }
 }

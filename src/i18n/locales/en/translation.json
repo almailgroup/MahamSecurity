@@ -1032,7 +1032,8 @@
     "add_complain": "Add Complain",
     "edit_complain": "Edit Complain",
     "invalid_file_type": "Only JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!",
-    "enter_reply": "Enter your reply"
+    "enter_reply": "Enter your reply",
+    "reply_complain": "Reply Complain"
   },
   "package": {
     "package": "Package",
