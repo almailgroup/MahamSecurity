@@ -126,7 +126,7 @@ const OtpVerify = () => {
                 } else {
                     toast.success(data?.message);
                     setBtnLoading(false);
-                    router.push(`/${lng}/auth/reset-password?token=${data?.data?.token}`);
+                    router.push(`/auth/reset-password?token=${data?.data?.token}`);
                 }
                 setBtnLoading(false);
             },

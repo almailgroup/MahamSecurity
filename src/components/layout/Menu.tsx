@@ -54,7 +54,7 @@ export function Menu({ isOpen }: MenuProps) {
         } else {
           const message = res?.message;
           removeAdminData();
-          route.push(`/${lng}/auth/login`);
+          route.push(`/auth/login`);
           toast.success(message);
         }
       },

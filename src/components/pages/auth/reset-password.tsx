@@ -68,7 +68,7 @@ const ResetPassword = () => {
                     const message = data?.message;
                     toast.success(message);
                     setBtnLoading(false);
-                    router.push(`/${lng}/auth/login`);
+                    router.push(`/auth/login`);
                 }
                 setBtnLoading(false);
             },
