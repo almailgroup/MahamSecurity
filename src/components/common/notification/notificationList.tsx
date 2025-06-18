@@ -220,8 +220,9 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <>
-            {notificationAllData?.length > 0 ? (
                 <Card>
+            {notificationAllData?.length > 0 ? (
+                <>
                     <CardHeader className="flex-row items-center justify-end pb-0 xl:pb-0 gap-3">
                         <Button size="sm" variant="lightPrimary" onClick={handleReadAll}>
                             Read All
@@ -303,15 +304,16 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                             </Button>
                         </div>
                     )}
-                </Card>
-            ) : !isNotificationsLoading ? (
-                <div className="h-[calc(85vh-200px)] flex items-center justify-center p-4">
-                    <div className="flex items-center justify-center flex-col gap-4">
-                        <BellOff className="w-10 h-10 text-gray-500 mb-4" />
-                        <h3 className="text-xl font-semibold">No notifications available.</h3>
+                    </>
+                ) : !isNotificationsLoading ? (
+                    <div className="h-[calc(85vh-50px)] flex items-center justify-center p-4">
+                        <div className="flex items-center justify-center flex-col gap-4">
+                            <BellOff className="w-10 h-10 text-gray-500 mb-4" />
+                            <h3 className="text-xl font-semibold">No notifications available.</h3>
+                        </div>
                     </div>
-                </div>
-            ) : null}
+                ) : null}
+                </Card>
     
             <NotificationViewModal
                 open={openViewModal}
