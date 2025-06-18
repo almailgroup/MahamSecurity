@@ -34,13 +34,9 @@ export async function login(payload: LoginPayload) {
     }
 }
 
-interface logoutPayload {
-    deviceId: string
-}
-
-export async function logout(payload: logoutPayload) {
+export async function logout(deviceId: string) {
     try {
-        const response = await createAxiosPrivate().patch(AUTH_API_URL.logout, { payload })
+        const response = await createAxiosPrivate().patch(`${AUTH_API_URL.logout}?deviceId=${deviceId}`)
         const responseDataObject: DataResponse = response.data
         deleteCookies()
         return responseDataObject

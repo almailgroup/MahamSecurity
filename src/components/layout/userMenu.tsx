@@ -50,7 +50,7 @@ const UserMenu = ({ }: userMenuProps) => {
     async () => {
       const fp = await FingerprintJS.load();
       const resultData = await fp.get();
-      return await logout({deviceId: resultData.visitorId});
+      return await logout(resultData.visitorId);
     },
     {
       onSuccess: (res) => {

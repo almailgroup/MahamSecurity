@@ -52,7 +52,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
       const fp = await FingerprintJS.load();
       const resultData = await fp.get();
       if (token) {
-        await subscribeToken({ pushToken: token , deviceId : resultData?.visitorId ,notification : true });
+        await subscribeToken({ pushToken: token , deviceId : resultData?.visitorId });
       }
     }
 
@@ -95,14 +95,14 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
           if (!granted) {
             const fp = await FingerprintJS.load();
             const resultData = await fp.get();
-            await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId, notification: false });
+            await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId });
             return;
           }
         } else if (permission === "denied") {
           const fp = await FingerprintJS.load();
           const resultData = await fp.get();
           await showPermissionDenied(0);
-          await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId, notification: false });
+          await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId });
           return;
         }
         if (permission === 'granted') {
