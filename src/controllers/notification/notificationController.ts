@@ -363,10 +363,15 @@ async function deleteAllNotification(req: Request, res: Response) {
 async function addPushToken(req: Request, res: Response) {
   try {
     let userId = req.user._id;
-    let { pushToken, notification } = req.body;
+    let { pushToken, deviceId } = req.body;
+    const notification = pushToken ? true : false;
+    
     await User.updateOne({ _id: userId }, { $set: { notification } })
-    await deleteAndUnsubscribeNotifcation(userId);
-    await createAndSubscribeNotification(userId, pushToken);
+    if (notification) {
+      await createAndSubscribeNotification(userId, pushToken, deviceId);
+    } else {
+      await deleteAndUnsubscribeNotifcation(userId, deviceId);
+    }
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

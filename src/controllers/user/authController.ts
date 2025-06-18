@@ -94,12 +94,12 @@ async function loginUser(req: Request, res: Response) {
 
     // Generate access and refresh tokens
     const accessToken = generateJwtAccessToken(
-      { id: user._id, userType: user.userType },
+      { id: user._id, userType: user.userType, deviceId },
       true
     );
 
     const refreshToken = generateJwtRefreshToken(
-      { id: user._id, userType: user.userType },
+      { id: user._id, userType: user.userType, deviceId },
       true
     );
 
@@ -611,6 +611,7 @@ async function refreshToken(req: Request, res: Response) {
 // Logout
 async function logOut(req: Request, res: Response) {
   try {
+    const deviceId = req.query.deviceId as string;
     const ipAdd = req.ip.split(":").pop();
     const userAgent = req.get("User-Agent");
     const result = detector.detect(userAgent);
@@ -641,7 +642,7 @@ async function logOut(req: Request, res: Response) {
       `Successful logout from IP "${ipAdd}" and device is "${browserName}"`
     );
 
-    await deleteAndUnsubscribeNotifcation(userId);
+    await deleteAndUnsubscribeNotifcation(userId, deviceId);
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,

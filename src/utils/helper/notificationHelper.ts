@@ -33,23 +33,23 @@ export async function firebaseNotification(
 
 function flattenAndStringify(obj: any, prefix = ''): Record<string, string> {
     const result: Record<string, string> = {};
-  
+
     for (const key in obj) {
-      if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
-  
-      const value = obj[key];
-      const prefixedKey = prefix ? `${prefix}.${key}` : key;
-  
-      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-        Object.assign(result, flattenAndStringify(value, prefixedKey));
-      } else {
-        result[prefixedKey] = String(value);
-      }
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+
+        const value = obj[key];
+        const prefixedKey = prefix ? `${prefix}.${key}` : key;
+
+        if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+            Object.assign(result, flattenAndStringify(value, prefixedKey));
+        } else {
+            result[prefixedKey] = String(value);
+        }
     }
-  
+
     return result;
-  }
-  
+}
+
 // Subscribe Notification Topic
 export async function subscribeNotificationTopic(
     notificationTokens: any,
@@ -83,16 +83,17 @@ export async function unsubscribeNotificationTopic(
 }
 
 // Delete and UnSubscribe Notification Topic
-export async function deleteAndUnsubscribeNotifcation(userId: any) {
-    const findData = await PushToken.find({ userId: userId });
-        const pushTokens = findData.map(data => data.pushToken);
-        if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
-        await PushToken.deleteMany({ userId: userId });
+export async function deleteAndUnsubscribeNotifcation(userId: any, deviceId: string) {
+    const findData = await PushToken.find({ userId: userId, deviceId });
+    const pushTokens = findData.map(data => data.pushToken);
+    if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
+    await PushToken.deleteMany({ userId: userId,deviceId });
 }
 
 // Create and Subscribe Notification Topic
-export async function createAndSubscribeNotification(userId: any, pushToken: string) {
-    await PushToken.create({ userId, pushToken });
+export async function createAndSubscribeNotification(userId: any, pushToken: string, deviceId: string) {
+    await PushToken.deleteMany({ userId, deviceId })
+    await PushToken.create({ userId, pushToken, deviceId });
     await subscribeNotificationTopic([pushToken], userId)
 }
 

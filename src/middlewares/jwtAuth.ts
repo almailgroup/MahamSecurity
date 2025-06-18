@@ -9,6 +9,7 @@ import { throwError } from "../utils/handler/errorHandler";
 import { prepareErrorResponse } from "../utils/handler/responseHandler";
 import { checkCompanyPackage, PACKAGE_CHECK_USER_TYPES } from "./checkCompanyPackage";
 import { StatusCodes } from "http-status-codes";
+import { deleteAndUnsubscribeNotifcation, unsubscribeNotificationTopic } from "../utils/helper/notificationHelper";
 
 const JwtAuth = (allowedRoles: UserType[] = []) => {
     return async (req: Request, res: Response, next: NextFunction) => {
@@ -58,8 +59,13 @@ export const verifyUserFromToken = async (token: string) => {
     if (!userId) return throwError("auth.invalid_token_payload", StatusCodes.UNAUTHORIZED);
 
     // Check token exists in Redis
+    const deviceId = decodedToken?.deviceId;
     const tokenExists = await checkTokenInRedis(token, userId);
-    if (!tokenExists) return throwError("auth.token_expired_or_invalidated", StatusCodes.UNAUTHORIZED);
+    if (!tokenExists) {
+        // Token not found in Redis — remove push token using deviceId
+        if (deviceId)  await deleteAndUnsubscribeNotifcation(userId,deviceId)
+        return throwError("auth.token_expired_or_invalidated", StatusCodes.UNAUTHORIZED);
+    }
 
     // Fetch user
     const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 }).select(
