@@ -86,7 +86,7 @@ const LoginForm = () => {
             setAdminData(data?.data);
             toast.success(message);
             setBtnLoading(false);
-            router.push(`/${lng}/dashboard`);
+            router.push(`/dashboard`);
           }
         }
         setBtnLoading(false);
