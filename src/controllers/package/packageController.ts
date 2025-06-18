@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Package } from "../../models/packageModel";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
@@ -46,13 +46,10 @@ export const getPackage = async (req: Request, res: Response) => {
             .skip(skip)
             .limit(limit)
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "package.Package_retrieved", {
-            packages,
-            pagination: {
-                total: totalCount,
-                page : page || 1,
-                limit : limit || totalCount,
-            },
+        return await preparePaginationResponse(StatusCodes.OK, req, res, packages, {
+            total: totalCount,
+            page: page || 1,
+            limit: limit || totalCount,
         });
     } catch (error: any) {
         return await prepareErrorResponse(
