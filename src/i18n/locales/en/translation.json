@@ -154,10 +154,10 @@
     "delete": "Delete",
     "status": "Status",
     "is_active": "Is Active",
-    "guard_list":"Guard List",
-    "site_list":"Site List",
-    "guard_details":"Guard Details",
-    "site_details":"Site Details",
+    "guard_list": "Guard List",
+    "site_list": "Site List",
+    "guard_details": "Guard Details",
+    "site_details": "Site Details",
     "name": "Name",
     "email": "Email",
     "password": "Password",
@@ -200,7 +200,7 @@
     "name_min": "Guard Type must be at least 2 characters long",
     "name_max": "Guard Type must be at most 100 characters long",
     "name_alpha_only": "Guard Type may only contain letters.",
-    "are_you_sure":"Are You Sure ?",
+    "are_you_sure": "Are You Sure ?",
     "delete_confirmation": "Do you want to delete \"{{title}}\" Guard Type?",
     "delete_failed": "Failed to delete guard type",
     "delete_success": "{{title}} Guard Type deleted successfully"
@@ -356,8 +356,7 @@
     "type": "Type",
     "main_site": "Main Site",
     "full_address": "Full Address",
-    "back":"Back"
-
+    "back": "Back"
   },
   "shifting": {
     "shift_list": "Shifting List",
@@ -490,7 +489,7 @@
     "failedToApprove": "Failed to approve leave",
     "from": "From",
     "to": "To",
-    "days":"days"
+    "days": "days"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -504,7 +503,19 @@
     "check_out": "Check Out",
     "notes": "Notes",
     "actions": "Actions",
-    "visitor_details": "Visitor Details"
+    "visitor_details": "Visitor Details",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this visitor log?",
+    "deleteSuccess": "This visitor log has been deleted successfully",
+    "purpose_visitor": "Visitor",
+    "purpose_meeting": "Meeting",
+    "purpose_delivery": "Delivery",
+    "purpose_interview": "Interview",
+    "purpose_maintenance": "Maintenance",
+    "purpose_other": "Other",
+    "guard_name": "Guard Name",
+    "site_name": "Site Name",
+    "total_duration": "Total Duration"
   },
   "attendance": {
     "attendance": "Attendance",
@@ -518,7 +529,46 @@
     "schedule": "Schedule",
     "select_schedule": "Select Schedule",
     "no_schedule_found": "No Schedule Found",
-    "date": "Date"
+    "all_guards": "All Guards",
+    "all_sites": "All Sites",
+    "30_days": "30 DAYS",
+    "date": "Date",
+    "guard_name": "Guard Name",
+    "site_name": "Site Name",
+    "visual": "Attendance Visual",
+    "effective_hours": "Effective Hours",
+    "gross_hours": "Gross Hours",
+    "log": "Log",
+    "no_attendance_found": "No Attendance Found",
+    "status": {
+      "present": "PRESENT",
+      "absent": "ABSENT",
+      "leave": "LEAVE",
+      "holiday": "HOLIDAY",
+      "week_off": "W-OFF",
+      "scheduled": "SCHEDULED"
+    },
+    "delete_confirm_title": "Are you sure?",
+    "delete_confirm_text": "You want to delete this attendance?",
+    "delete_success": "This attendance has been deleted successfully",
+    "full_day_off": "Full Day Off",
+    "missing": "MISSING",
+    "no_attendance_records": "No attendance records",
+    "schedule_not_found": "Schedule not found"
+  },
+  "month": {
+    "jan": "Jan",
+    "feb": "Feb",
+    "mar": "Mar",
+    "apr": "Apr",
+    "may": "May",
+    "jun": "Jun",
+    "jul": "Jul",
+    "aug": "Aug",
+    "sep": "Sep",
+    "oct": "Oct",
+    "nov": "Nov",
+    "dec": "Dec"
   },
   "payroll": {
     "payroll": "Payroll",

@@ -119,31 +119,31 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
 
   const handleDelete = async (data: visitor) => {
     const confirmed = await Swal.fire({
-      title: "Are you sure?",
-      text: `You want to delete this visitor log?`,
+      title: t("visitor.deleteConfirmTitle"),
+      text: t("visitor.deleteConfirmText"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
-      confirmButtonText: "Yes",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("common.yes"),
+      cancelButtonText: t("common.cancel"),
       showLoaderOnConfirm: true,
       preConfirm: async () => {
         try {
           const response = await deleteVisitor(data?._id);
           if (response.status == 2) {
-            Swal.fire("Error", `${response.error.error}` || "Failed to delete visitor log", "error");
+            Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
             return false
           } else {
             Swal.fire(
-              "Success",
-              `This visitor log has been deleted successfully`,
+              t("common.success"),
+              t("visitor.deleteSuccess"),
               "success"
             );
             return true
           }
         } catch (error: any) {
-          Swal.fire("Error", error.message || "Failed to delete visitor log", "error")
+          Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
           return false
         }
       },
@@ -163,30 +163,30 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
     },
     {
       accessorKey: "guard.name",
-      header: t("guard_module.guard_name") || "Guard",
+      header: t("guard_module.guard_name"),
       cell: ({ row }) => row.original.guard?.name || "-",
     },
     {
       accessorKey: "site.name",
-      header: t("site.site_name") || "Site",
+      header: t("site.site_name"),
       cell: ({ row }) => row.original.site?.name || "-",
     },
     {
       accessorKey: "name",
-      header: t("visitor.visitor_name") || "Name",
+      header: t("visitor.visitor_name"),
     },
     {
       accessorKey: "purpose",
-      header: t("visitor.purpose") || "Purpose",
+      header: t("visitor.purpose"),
       cell: ({ getValue }) => {
         const purposeMap: Record<number, string> = {
-          1: "Visitor",
-          2: "Meeting",
-          3: "Delivery",
-          4: "Interview",
-          5: "Maintenance",
-          6: "Other",
-        }
+          1: t("visitor.purpose_visitor"),
+          2: t("visitor.purpose_meeting"),
+          3: t("visitor.purpose_delivery"),
+          4: t("visitor.purpose_interview"),
+          5: t("visitor.purpose_maintenance"),
+          6: t("visitor.purpose_other"),
+        };
         return purposeMap[getValue() as number] || "-"
       },
     },
@@ -248,7 +248,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         columns={columns}
         data={listData || []}
         searchKey="name mobile vehicleNo notes"
-        searchPlaceholder={t("general_module.search") || "Search visitors"}
+        searchPlaceholder={t("general_module.search")}
         onSearch={handleSearch}
         totalCount={total}
         currentPage={currentPage}
@@ -275,7 +275,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="all">{t("common.all")}</SelectItem>
                     {siteData?.map((site: any) => (
                       <SelectItem key={site._id} value={site._id} className="text-sm">
                         {site.name}
@@ -298,7 +298,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">{t("common.all")}</SelectItem>
                   {guardData?.map((guard: any) => (
                     <SelectItem key={guard._id} value={guard._id} className="text-sm">
                       {guard.name}
