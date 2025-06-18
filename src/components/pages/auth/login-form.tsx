@@ -25,6 +25,7 @@ import { ImagePath } from "@/Constant";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import LogoIcon from "@/components/icons/logoIcon";
 import Image from "next/image";
+import FingerprintJS from '@fingerprintjs/fingerprintjs';
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -51,8 +52,11 @@ const LoginForm = () => {
     validate: createZodValidator(schema),
     onSubmit: async (values) => {
       setBtnLoading(true);
+      const fp = await FingerprintJS.load();
+      const resultData = await fp.get();
       const payload: any = {
         password: values.password,
+        deviceId: resultData.visitorId,
         type: loginMethod === "email" ? 2 : 1,
         ...(loginMethod === "email"
           ? { email: values.email }
