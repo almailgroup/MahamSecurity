@@ -32,6 +32,8 @@ import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import { useContext } from "react";
 import { SocketContext } from "@/context/SocketProvider";
+import FingerprintJS from '@fingerprintjs/fingerprintjs';
+
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
@@ -46,7 +48,9 @@ const UserMenu = ({ }: userMenuProps) => {
 
   const { mutateAsync: logoutApi } = useMutation(
     async () => {
-      return await logout();
+      const fp = await FingerprintJS.load();
+      const resultData = await fp.get();
+      return await logout({deviceId: resultData.visitorId});
     },
     {
       onSuccess: (res) => {

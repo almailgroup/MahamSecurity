@@ -42,49 +42,49 @@ export function Menu({ isOpen }: MenuProps) {
   const [activeCollapseValue, setActiveCollaseValue] = useState<string | null>(null);
   const [activeInnerCollapseValue, setActiveInnerCollaseValue] = useState<string | null>(null);
 
-  const { mutateAsync: logoutApi } = useMutation(
-    async () => {
-      return await logout();
-    },
-    {
-      onSuccess: (res) => {
-        const errorStatus = res?.status;
-        if (errorStatus == 2) {
-          handleApiError(res?.error);
-        } else {
-          const message = res?.message;
-          removeAdminData();
-          route.push(`/auth/login`);
-          toast.success(message);
-        }
-      },
-      onError: (error: any) => {
-      },
-    }
-  );
+  // const { mutateAsync: logoutApi } = useMutation(
+  //   async () => {
+  //     return await logout();
+  //   },
+  //   {
+  //     onSuccess: (res) => {
+  //       const errorStatus = res?.status;
+  //       if (errorStatus == 2) {
+  //         handleApiError(res?.error);
+  //       } else {
+  //         const message = res?.message;
+  //         removeAdminData();
+  //         route.push(`/auth/login`);
+  //         toast.success(message);
+  //       }
+  //     },
+  //     onError: (error: any) => {
+  //     },
+  //   }
+  // );
 
-  const LogOutUser = async () => {
-    await Swal.fire({
-      title: t("general_module.logout_confirmation_title"),
-      text: t("general_module.logout_confirmation_message"),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes",
-      showLoaderOnConfirm: true,
-      allowOutsideClick: () => !Swal.isLoading(),
-      preConfirm: async () => {
-        try {
-          await logoutApi();
-        } catch (error: any) {
-          Swal.showValidationMessage(
-            error?.message || "Logout failed. Please try again."
-          );
-        }
-      },
-    });
-  };
+  // const LogOutUser = async () => {
+  //   await Swal.fire({
+  //     title: t("general_module.logout_confirmation_title"),
+  //     text: t("general_module.logout_confirmation_message"),
+  //     icon: "warning",
+  //     showCancelButton: true,
+  //     confirmButtonColor: "#3085d6",
+  //     cancelButtonColor: "#d33",
+  //     confirmButtonText: "Yes",
+  //     showLoaderOnConfirm: true,
+  //     allowOutsideClick: () => !Swal.isLoading(),
+  //     preConfirm: async () => {
+  //       try {
+  //         await logoutApi();
+  //       } catch (error: any) {
+  //         Swal.showValidationMessage(
+  //           error?.message || "Logout failed. Please try again."
+  //         );
+  //       }
+  //     },
+  //   });
+  // };
 
   // useEffect(() => {
   //   Dispatch({ type: GlobalActionType.TOGGLE_SIDEBAR, payload: { toogleValue: true } });

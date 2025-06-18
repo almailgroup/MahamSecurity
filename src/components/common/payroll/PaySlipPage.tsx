@@ -229,7 +229,6 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
   if (!paySlipData) {
     return <div>No data available</div>;
   }
-  console.log(monthsByYear, selectedYear);
 
   return (
     <>

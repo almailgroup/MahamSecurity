@@ -8,6 +8,7 @@ import BrowserDetector from "browser-dtector";
 import { toast } from "react-toastify";
 import { subscribeToken } from "@/actions/notificationAction";
 import { UserType } from "@/actions/clientCommon";
+import FingerprintJS from '@fingerprintjs/fingerprintjs';
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated, adminData } = useStore(authStore);
@@ -48,8 +49,10 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
         serviceWorkerRegistration: registration,
       });
+      const fp = await FingerprintJS.load();
+      const resultData = await fp.get();
       if (token) {
-        await subscribeToken({ pushToken: token });
+        await subscribeToken({ pushToken: token , deviceId : resultData?.visitorId ,notification : true });
       }
     }
 
@@ -90,12 +93,16 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
             return;
           }
           if (!granted) {
-            await subscribeToken({ pushToken: "" });
+            const fp = await FingerprintJS.load();
+            const resultData = await fp.get();
+            await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId, notification: false });
             return;
           }
         } else if (permission === "denied") {
+          const fp = await FingerprintJS.load();
+          const resultData = await fp.get();
           await showPermissionDenied(0);
-          await subscribeToken({ pushToken: "" });
+          await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId, notification: false });
           return;
         }
         if (permission === 'granted') {
