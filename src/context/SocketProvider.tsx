@@ -3,6 +3,7 @@ import socketio from "socket.io-client";
 import React, { createContext, useEffect, useRef, useState } from "react";
 import { authStore } from "@/context/AuthProvider";
 import { useQueryClient } from "react-query";
+import { isEmpty } from "lodash";
 
 interface SocketContextProps {
     chatClient: any;
@@ -60,6 +61,14 @@ const SocketContextProvider = ({ children }: any) => {
             };
         }
     }, [accessToken]);
+
+    useEffect(() => {
+        if (isEmpty(accessToken) && chatClient) {
+            chatClient.disconnect();
+            setChatClient(null);
+            setConnected(false);
+        }
+    }, [accessToken, chatClient])
 
 
     useEffect(() => {

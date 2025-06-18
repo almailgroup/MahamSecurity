@@ -72,7 +72,7 @@ const ForgotPassword = () => {
                     const message = data?.message;
                     toast.success(message);
                     setBtnLoading(false);
-                    router.push(`/${lng}/auth/otp-verification?token=${data?.data?.token}`);
+                    router.push(`/auth/otp-verification?token=${data?.data?.token}`);
                 }
                 setBtnLoading(false);
             },
