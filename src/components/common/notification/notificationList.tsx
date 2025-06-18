@@ -32,9 +32,6 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
 
   const handleViewModalClose = () => {
     setOpenViewModal(false);
-    setTimeout(() => {
-      setSelectedNotification(null);
-    }, 1000);
   };
 
   const handleNotificationClick = (notification: (typeof notifications)[0]) => {
