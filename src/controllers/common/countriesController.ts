@@ -54,7 +54,7 @@ async function getStateById(countryId: string, stateId: string) {
 }
 
 async function getCityById(countryId: string, stateId: string, cityId: string) {
-  const city = await City.findOne({ _id: cityId, stateId: stateId, countryId: countryId });
+  const city = await City.findOne({ _id: cityId, stateId: stateId });
   if (!city) { return throwError("common.City_not_found", StatusCodes.NOT_FOUND) }
   return city;
 }
