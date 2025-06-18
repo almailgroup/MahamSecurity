@@ -9,13 +9,19 @@ import { toast } from "react-toastify";
 import { subscribeToken } from "@/actions/notificationAction";
 import { UserType } from "@/actions/clientCommon";
 import FingerprintJS from '@fingerprintjs/fingerprintjs';
+import { isEmpty } from "lodash";
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated, adminData } = useStore(authStore);
   const hasFetchedToken = useRef(false);
-
   useEffect(() => {
-    if (!isAuthenticated || [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType)) return;
+    if (isEmpty(adminData)) {
+      hasFetchedToken.current = false;
+    }
+  }, [adminData]);
+  useEffect(() => {
+    if (!isAuthenticated || [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) || hasFetchedToken.current) return;
+    hasFetchedToken.current = true;
     const registerServiceWorker = async () => {
       if ("serviceWorker" in navigator) {
         try {
@@ -129,7 +135,6 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
       }
     });
     return () => showMessageing();
-
   }, [isAuthenticated]);
 
   return <>{children}</>;
