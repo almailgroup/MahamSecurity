@@ -13,13 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { NotificationSkeleton } from "./NotificationDropdownSkeleton"
-import { useQuery } from "react-query"
+import { useQuery, useQueryClient } from "react-query"
 import { notificationList, readNotification } from "@/actions/notificationAction"
 import { handleApiError } from "@/lib/validation"
 import moment from "moment"
 import NotificationDescription from "./NotificationDescription"
 import NotificationViewModal from "@/modals/notificationViewModal"
-import { useQueryClient } from "react-query";
 import { toast } from "react-toastify"
 import { useRouter } from "next/navigation"
 import { SocketContext } from "@/context/SocketProvider"
@@ -32,69 +31,65 @@ export function formatTime(dateString: string) {
     hour12: true,
   })
 }
+
 const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [openViewModal, setOpenViewModal] = useState(false)
   const [selectedNotification, setSelectedNotification] = useState<any | null>({})
-
   const [currentPage, setCurrentPage] = useState(1)
   const [limit, setLimit] = useState(10)
   const [total, setTotal] = useState(0)
-  const { notificationCount, connected } = useContext(SocketContext);
-  const queryClient = useQueryClient();
-  const router = useRouter();
+
+  const { notificationCount, connected } = useContext(SocketContext)
+  const queryClient = useQueryClient()
+  const router = useRouter()
 
   const {
     data: notifications,
     isFetching: isNotificationsLoading,
     refetch,
   } = useQuery(
-    ["notifications", currentPage, limit],
+    ["notifications", currentPage, limit, isDropdownOpen],
     async () => {
-      const response = await notificationList({
-        page: currentPage,
-        limit: limit,
-      });
-      if (response?.status == 2) {
+      const response = await notificationList({ page: currentPage, limit })
+      if (response?.status === 2) {
         handleApiError(response)
       }
-      setTotal(response.meta.total);
-      return response.data || [];
+      setTotal(response.meta.total)
+      return response.data || []
     },
     {
-      enabled:  true,
+      enabled: isDropdownOpen,
       refetchOnWindowFocus: false,
     }
-  );
+  )
 
   const markNotificationAsRead = async (notificationId: string) => {
     try {
-      const data = await readNotification(
-        notificationId
-      );
-      queryClient.invalidateQueries(["notifications"]);
+      await readNotification(notificationId)
+      queryClient.invalidateQueries(["notifications"])
     } catch (error) {
-      toast.error("Failed to mark notification as read");
+      toast.error(t("notification.mark_read_failed"))
     }
-  };
+  }
 
   const groupedNotifications = useMemo(() => {
-    const groups: Record<string, any[]> = {};
+    const groups: Record<string, any[]> = {}
     notifications?.forEach((notification: any) => {
       const groupKey = moment(notification.createdAt).calendar(null, {
-        sameDay: "[Today]",
-        nextDay: "[Tomorrow]",
-        lastDay: "[Yesterday]",
-        lastWeek: "[Last Week]",
+        sameDay: `[${t("notification.group.today")}]`,
+        nextDay: `[${t("notification.group.tomorrow")}]`,
+        lastDay: `[${t("notification.group.yesterday")}]`,
+        lastWeek: `[${t("notification.group.last_week")}]`,
         sameElse: "MMMM D, YYYY",
-      });
+      })
       if (!groups[groupKey]) {
-        groups[groupKey] = [];
+        groups[groupKey] = []
       }
-      groups[groupKey].push(notification);
-    });
-    return groups;
-  }, [notifications]);
+      groups[groupKey].push(notification)
+    })
+    return groups
+  }, [notifications, t])
 
   const handleNotificationClick = (notification: (typeof notifications)[0]) => {
     setIsDropdownOpen(false)
@@ -113,12 +108,11 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
     setSelectedNotification(null)
   }
 
-  
   useEffect(() => {
-    if (connected) {
-      refetch();
+    if (isDropdownOpen && connected) {
+      refetch()
     }
-  }, [notificationCount, connected]);
+  }, [isDropdownOpen, notificationCount, connected])
 
   return (
     <>
@@ -130,14 +124,14 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
           >
             <Bell className="size-[18px]" />
             {connected && notificationCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] size-4 font-bold rounded-full flex items-center justify-center px-0.5">
-              {notificationCount > 99 ? "99+" : notificationCount}
-            </span>
-          )}
+              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] size-4 font-bold rounded-full flex items-center justify-center px-0.5">
+                {notificationCount > 99 ? "99+" : notificationCount}
+              </span>
+            )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-[320px]" align="end">
-          <DropdownMenuLabel >Notifications</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("notification.title")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {isNotificationsLoading ? (
             <NotificationSkeleton />
@@ -155,14 +149,15 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
                           className="cursor-pointer"
                         >
                           <div
-                            className={`flex items-start gap-2 ${!notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
-                              } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
+                            className={`flex items-start gap-2 ${
+                              !notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
+                            } p-2 rounded-lg border border-border dark:border-background/50 overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
                           >
                             <Avatar className="w-8 h-8">
-                              <AvatarImage
-                                src={notification.sender.profileImage || undefined}
-                                alt={`${notification.sender.name}`}
-                              />
+                            <AvatarImage
+                                  src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
+                                  alt={`${notification.sender.name}`}
+                                />
                               <AvatarFallback className="bg-card border border-primary/20">
                                 {notification.sender.name?.charAt(0).toUpperCase()}
                                 {notification.sender.name?.charAt(1).toUpperCase()}
@@ -170,11 +165,11 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
                             </Avatar>
                             <div className="overflow-hidden flex-1">
                               <h5 className="text-xs mb-1 leading-[1.6] truncate">
-                                <span className="font-medium">
-                                </span>{" "}
                                 <NotificationDescription notification={notification} />
                               </h5>
-                              <h6 className="text-[10px] text-muted-foreground">{formatTime(notification.createdAt)}</h6>
+                              <h6 className="text-[10px] text-muted-foreground">
+                                {formatTime(notification.createdAt)}
+                              </h6>
                             </div>
                             {!notification.isRead && (
                               <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 mt-1" />
@@ -187,11 +182,18 @@ const NotificationDropdown = ({ t }: { t: TranslationFunction }) => {
                 ))}
               </DropdownMenuGroup>
               {notifications?.length > 0 ? (
-                <Button size="sm" variant="link" className="flex mx-auto mt-1 mb-2 text-xs" onClick={handleViewAll}>
-                  View All
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="flex mx-auto mt-1 mb-2 text-xs"
+                  onClick={handleViewAll}
+                >
+                  {t("notification.view_all")}
                 </Button>
               ) : (
-                <div className="flex items-center justify-center h-32 text-muted-foreground">No notifications found.</div>
+                <div className="flex items-center justify-center h-32 text-muted-foreground">
+                  {t("notification.no_data")}
+                </div>
               )}
             </>
           )}

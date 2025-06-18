@@ -45,6 +45,8 @@ const SocketContextProvider = ({ children }: any) => {
             });
             client.on("disconnect", function (reason: any) {
                 setConnected(false);
+                hasEffectRun.current = false;
+                console.log("socket disconnected successfully!!!!!!!!!")
                 if (reason === "io server disconnect") {
                     client.connect();
                 }

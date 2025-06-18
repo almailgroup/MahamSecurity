@@ -17,6 +17,7 @@ import SiteTable from "@/components/common/dashboard/siteTable";
 import TaskTable from "@/components/common/dashboard/taskTable";
 import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
 import moment from "moment";
+import { UserType } from "@/actions/clientCommon";
 
 const DashboardPage = ({ t }: { t: (key: string) => string }) => {
   const [loading, setLoading] = useState(false);
@@ -47,10 +48,11 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       return response?.data;
     },
     {
-      enabled: true,
+      enabled: [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType),
       refetchOnWindowFocus: false,
     }
-  ); 
+  );
+
   const renderDashboardCards = () => {
     switch (userType) {
       case 1:
@@ -185,7 +187,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
         {renderDashboardCards()}
       </div>
       <div className="mb-6">
-        {userType === 1 || userType === 2 ? (
+        {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
           <AreaChartCompo
             rightGraph={packageRevenueData}
             selectedYear={packageRevenueYear}
@@ -194,7 +196,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
         ) : null}
       </div>
       <div>
-        {userType === 1 || userType === 2 ? <CompanyTable t={t} /> : userType === 3 || userType === 4 ? <SiteTable t={t} /> : userType === 8 ? <TaskTable t={t} /> : null}
+        {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? <CompanyTable t={t} /> : [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? <SiteTable t={t} /> : [UserType.SITES].includes(userType) ? <TaskTable t={t} /> : null}
       </div>
     </ContentLayout>
   );

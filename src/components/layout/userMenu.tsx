@@ -30,6 +30,8 @@ import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
 import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
+import { useContext } from "react";
+import { SocketContext } from "@/context/SocketProvider";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
@@ -40,6 +42,7 @@ const UserMenu = ({ }: userMenuProps) => {
   const route = useRouter();
   const { removeAdminData, adminData } = authStore();
   const { admin, permissions } = permissionProvider();
+  const { chatClient } = useContext(SocketContext);
 
   const { mutateAsync: logoutApi } = useMutation(
     async () => {
@@ -55,6 +58,7 @@ const UserMenu = ({ }: userMenuProps) => {
           removeAdminData();
           route.push(`/${lng}/auth/login`);
           toast.success(message);
+          chatClient.disconnect();
         }
       },
       onError: (error: any) => {
