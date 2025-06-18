@@ -19,8 +19,6 @@ const SchedulingViewModal: FC<Props> = ({
     close,
     editData, t
 }) => {
-    console.log(editData, "editData");
-
     const start = editData?.shift?.startTime;
     const end = editData?.shift?.endTime;
     const formattedStart = moment(start, "HH:mm").format("hh:mm A");
@@ -45,7 +43,7 @@ const SchedulingViewModal: FC<Props> = ({
                                 as="h3"
                                 className="text-lg font-semibold leading-none tracking-tight"
                             >
-                                Scheduling Details
+                                {t("scheduling.scheduling_details")}
                             </DialogTitle>
                             <Button
                                 onClick={close}
@@ -84,7 +82,7 @@ const SchedulingViewModal: FC<Props> = ({
                                     </div>
                                     <div className="w-1/2">
                                         {editData?.instructions?.length
-                                            ? editData.instructions.map((item:any) => item?.title).join(", ")
+                                            ? editData.instructions.map((item: any) => item?.title).join(", ")
                                             : "-"}
                                     </div>
                                 </div>

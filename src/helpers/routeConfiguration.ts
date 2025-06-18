@@ -230,4 +230,10 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
+    // Complain
+    {
+        routeName: "/complain",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
 ];

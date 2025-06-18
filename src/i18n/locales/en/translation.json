@@ -408,7 +408,8 @@
     "statusSuccess": "This scheduling has been {{status}} successfully",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this scheduling?",
-    "deleteSuccess": "This scheduling has been deleted successfully"
+    "deleteSuccess": "This scheduling has been deleted successfully",
+    "scheduling_details": "Scheduling Details"
   },
   "instruction": {
     "instruction_list": "Instruction List",
@@ -515,7 +516,7 @@
     "reject_on": "Rejected On:",
     "rejection_reason": "Rejection Reason",
     "max_file_limit": "You can only upload a maximum of 5 files!",
-    "invalid_file_type": "Only PDF, JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!",
+    "invalid_file_type": "Only PDF, JPEG, JPG, PNG, WEBP files are allowed!",
     "cancel": "Cancel",
     "upload_file": "Upload File",
     "requesting_days": "You are requesting for {{count}} days of leave",
@@ -1012,5 +1013,23 @@
     "read_all_confirm_text": "Do you want to mark all notifications as read?",
     "read_all_success": "All notifications marked as read",
     "read_all_failed": "Failed to mark all notifications as read"
+  },
+  "complain": {
+    "complain_list": "Complain List",
+    "complain": "Complain",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this complain?",
+    "deleteSuccess": "This complain has been deleted successfully",
+    "pending": "Pending",
+    "in_progress": "In Progress",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "unknown": "Unknown",
+    "reply": "Reply",
+    "add_complain": "Add Complain",
+    "edit_complain": "Edit Complain",
+    "invalid_file_type": "Only JPEG, JPG, PNG, WEBP, MP4, AVI, MOV, MKV files are allowed!",
+    "enter_reply": "Enter your reply"
+
   }
-} 
+}

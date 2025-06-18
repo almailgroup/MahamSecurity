@@ -1799,3 +1799,27 @@ export const subadminEditValidationSchema = (t: any) =>
       .string()
       .nonempty({ message: t("subadmin.role_required") }),
   });
+
+export const ComplainValidationSchema = (t: any) =>
+  z.object({
+    subject: z.string()
+      .min(5, { message: t("ticket.subject_min") })
+      .max(100, { message: t("ticket.subject_max") })
+      .regex(/^[a-zA-Z0-9 ]+$/, {
+        message: t("ticket.subject_invalid_format"),
+      })
+      .refine((value) => /[a-zA-Z]/.test(value), {
+        message: t("ticket.subject_must_include_letter"),
+      })
+      .refine((value) => value.trim().length > 0, {
+        message: t("ticket.subject_required"),
+      }),
+    description: z
+      .string()
+      .trim()
+      .min(5, { message: t("complain.description_min") })
+      .max(500, { message: t("complain.description_max") })
+      .refine((value) => value.trim().length > 0, {
+        message: t("complain.description_required"),
+      }),
+  });

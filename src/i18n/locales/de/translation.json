@@ -408,7 +408,8 @@
     "statusSuccess": "Diese Terminplanung wurde erfolgreich {{status}}",
     "deleteConfirmTitle": "Sind Sie sicher?",
     "deleteConfirmText": "Möchten Sie diese Terminplanung löschen?",
-    "deleteSuccess": "Diese Terminplanung wurde erfolgreich gelöscht"
+    "deleteSuccess": "Diese Terminplanung wurde erfolgreich gelöscht",
+    "scheduling_details": "Planungsdetails"
   },
   "instruction": {
     "instruction_list": "Anweisungsliste",

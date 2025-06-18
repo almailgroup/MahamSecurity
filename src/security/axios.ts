@@ -196,6 +196,13 @@ const ADMIN_API_URL = {
   deleteNotification: path(BASE_URL, "/notification/delete"),
   deleteAllNotification: path(BASE_URL, "/notification/delete-all"),
 
+  // complain
+  complainAdd: path(BASE_URL, "/complain/add-complain"),
+  complainList: path(BASE_URL, "/complain/get-complain"),
+  complainEdit: path(BASE_URL, "/complain/update-complain"),
+  complainDelete: path(BASE_URL, "/complain/delete-complain"),
+  complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
+
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

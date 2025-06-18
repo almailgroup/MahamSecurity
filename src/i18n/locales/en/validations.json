@@ -74,7 +74,7 @@
     "shift_name_required": "Shift name is required",
     "shift_name_min": "Shift name must be at least 2 characters",
     "shift_name_max": "Shift name cannot exceed 100 characters",
-    "shift_name_no_special_chars": "Only letters and numbers  are allowed",
+    "shift_name_no_special_chars": "Only letters and numbers are allowed",
     "start_time_required": "Start time is required",
     "end_time_required": "End time is required",
     "start_end_time_not_same": "Start time and end time cannot be same.",
@@ -154,5 +154,10 @@
     "name_required": "Name is required.",
     "role_required": "Role is required.",
     "name_must_include_letter": "Name must include at least one character."
+  },
+  "complain": {
+    "description_min": "Description must be at least 5 characters.",
+    "description_max": "Description must not exceed 500 characters.",
+    "description_required": "Description is required."
   }
 }
