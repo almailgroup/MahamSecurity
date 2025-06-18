@@ -50,7 +50,7 @@ const siteValidator = (req: Request) =>
         required_error: req.t("validation.phone_required"),
         invalid_type_error: req.t("validation.phone_string"),
       })
-      .min(5, req.t("validation.phone_min"))
+      .min(8, req.t("validation.phone_min"))
       .max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
         const existingMobile = await mobileExistsForOtherUser(mobile);
@@ -152,7 +152,7 @@ const siteUpdateValidator = (req: Request) =>
         .string({
           invalid_type_error: req.t("validation.phone_string"),
         })
-        .min(5, req.t("validation.phone_min"))
+        .min(8, req.t("validation.phone_min"))
         .max(20, req.t("validation.phone_max"))
         .optional(),
 

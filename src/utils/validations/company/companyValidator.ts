@@ -44,7 +44,7 @@ export const companyValidator = (req: Request) =>
     mobile: z.string({
       required_error: req.t("validation.phone_required"),
       invalid_type_error: req.t("validation.phone_string"),
-    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
+    }).min(8, req.t("validation.phone_min")).max(20, req.t("validation.phone_max"))
       .superRefine(async (mobile, ctx: any) => {
         const existingMobile = await mobileExistsForOtherUser(mobile)
         if (existingMobile) {
@@ -109,7 +109,7 @@ export const updatedcompanyValidator = (req: Request) =>
     mobile: z.string({
       required_error: req.t("validation.phone_required"),
       invalid_type_error: req.t("validation.phone_string"),
-    }).min(5, req.t("validation.phone_min")).max(20, req.t("validation.phone_max")),
+    }).min(8, req.t("validation.phone_min")).max(20, req.t("validation.phone_max")),
     expiryDate: z.preprocess(
       (val) => {
         if (typeof val === "string" || val instanceof Date) {

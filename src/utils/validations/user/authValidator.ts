@@ -39,7 +39,7 @@ const loginValidator = (req: Request) =>
           message: req.t("validation.mobile_min"),
         });
       }
-      if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
+      if (data?.type == 1 && data?.mobile && data.mobile.length > 20) {
         ctx.addIssue({
           path: ["mobile"],
           message: req.t("validation.mobile_max"),
@@ -91,7 +91,7 @@ const google2faCheckLoginTimeValidator = (req: Request) =>
           message: req.t("validation.mobile_min"),
         });
       }
-      if (data?.type == 1 && data?.mobile && data.mobile.length > 14) {
+      if (data?.type == 1 && data?.mobile && data.mobile.length > 20) {
         ctx.addIssue({
           path: ["mobile"],
           message: req.t("validation.mobile_max"),
@@ -129,7 +129,7 @@ const forgotPasswordValidator = (req: Request) =>
           message: req.t("validation.mobile_min"),
         });
       }
-      if (data.mobile?.length > 14) {
+      if (data.mobile?.length > 20) {
         ctx.addIssue({
           path: ["mobile"],
           message: req.t("validation.mobile_max"),
