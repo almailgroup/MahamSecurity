@@ -1,6 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Plus, Trash2 } from "lucide-react"
+import { Edit, Globe, List, ListCheck, Plus, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
@@ -290,7 +290,7 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                              <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleGuardData(row.original)}>
-                                        <GuardIcon size={10} />
+                                        <List size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
@@ -301,7 +301,7 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                              <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleSiteData(row.original)}>
-                                        <SitesIcon size={10} />
+                                        <Globe size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>

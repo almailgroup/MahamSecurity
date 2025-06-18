@@ -17,9 +17,15 @@ type Company = {
     profileImage?: string
     name: string
     email: string
+    tableClass?: any
 }
 
-const CompanyTable = ({ t }: { t: (key: string) => string }) => {
+type CompanyTableProps = {
+    t: (key: string) => string;
+    tableClass?: string;
+};
+
+const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -180,6 +186,7 @@ const CompanyTable = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <DataTable
+                tableClass={tableClass}
                 title={t("company_module.company_list")}
                 columns={columns}
                 data={companyData || []}

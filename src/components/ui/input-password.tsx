@@ -7,7 +7,7 @@ import { forwardRef, InputHTMLAttributes, ReactNode, useState } from "react"
 
 
 const inputPasswordVariants = cva(
-  "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-border outline-0 bg-background disabled:cursor-not-allowed disabled:opacity-50 gap-2",
+  "flex items-center w-full rounded-md text-secondary dark:text-white/80 border border-border outline-0 bg-background dark:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 gap-2",
   {
     variants: {
       variant: {
