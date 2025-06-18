@@ -979,7 +979,8 @@
     "role_activated": "Role is activated.",
     "role_deactivated": "Role is deactivated",
     "no_special_characters": "Role name cannot contain special characters.",
-    "name_only_letters": "Name cannot contain special characters."
+    "name_only_letters": "Name cannot contain special characters.",
+    "role_already_in_use_status": "This role is currently in use and cannot be inactivated."
   },
   "dashboard":{
     "Data_fetched_successfully":"Admin Dashboard data fetched successfully",

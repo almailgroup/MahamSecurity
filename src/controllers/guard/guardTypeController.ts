@@ -159,8 +159,17 @@ export const deleteGuardType = async (req: Request, res: Response) => {
         if (guardType.isDeleted === 1) {
             return throwError("guardType.GuardType_already_deleted", StatusCodes.BAD_REQUEST);
         }
-        const guardsUsingType = await Guard.findOne({ guardType: _id });
-        if (guardsUsingType) {
+        const guardsUsingType = await Guard.findOne({ guardType: _id }).populate({
+            path: "user",
+            match: {
+                companyId,
+                isDeleted: 0,
+                isActive: 1,
+            },
+            select: "_id isActive isDeleted",
+        });
+
+        if (guardsUsingType && guardsUsingType?.user) {
             return throwError(
                 "guardType.Can_not_delete_GuardType",
                 StatusCodes.BAD_REQUEST
@@ -207,10 +216,20 @@ export const activeGuardTypes = async (req: Request, res: Response) => {
 
         // Check if the guard type is in use by any guard
         if (newStatus === 2) {
-            const guardsUsingType = await Guard.findOne({ guardType: guardTypeId });
-            if (guardsUsingType) {
+            const guardsUsingType = await Guard.findOne({ guardType: guardTypeId }).populate({
+                path: "user",
+                match: {
+                    companyId: companyId,
+                    isDeleted: 0,
+                    isActive: 1,
+                },
+                select: "_id isActive isDeleted",
+            });
+
+
+            if (guardsUsingType && guardsUsingType.user) {
                 return throwError(
-                    "guardType.Can_not_deactivate_GuardType",
+                    "guardType.Can_not_delete_GuardType",
                     StatusCodes.BAD_REQUEST
                 );
             }

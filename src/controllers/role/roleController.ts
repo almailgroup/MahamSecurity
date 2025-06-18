@@ -256,6 +256,14 @@ async function updateRoleStatus(req: Request, res: Response) {
     }
 
     const newStatus = role.status === 1 ? 2 : 1;
+    const statusWithRole = await User.findOne({
+      roleId: id,
+      isDeleted: 0,
+      isActive: 1,
+    })
+    if (statusWithRole) {
+      return throwError("role.role_already_in_use_status", StatusCodes.BAD_REQUEST);
+    }
     role.status = newStatus;
     await role.save();
     const message =
@@ -291,7 +299,7 @@ async function deleteRole(req: Request, res: Response) {
 
     const { userId } = await getUserId(req);
 
-    const adminsWithRole = await User.findOne({ roleId: id });
+    const adminsWithRole = await User.findOne({ roleId: id, isDeleted: 0 });
     if (adminsWithRole) {
       return throwError(
         "role.role_already_assign",
