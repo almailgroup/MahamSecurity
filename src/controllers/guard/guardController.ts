@@ -156,20 +156,21 @@ async function getAllGuards(req: Request, res: Response) {
     if (isActive === "1" || isActive === "2") {
       matchStage.isActive = +isActive;
     }
-
-    if (search) {
-      const regex = { $regex: search, $options: "i" };
-      matchStage["$or"] = [
-        { name: regex },
-        { email: regex },
-        { mobile: regex },
-        { "address.fullAddress": regex },
-        { "address.city": regex },
-        { "address.state": regex },
-        { "address.country": regex },
-        { "address.street": regex },
-      ];
-    }
+    const regex = search ? { $regex: search, $options: "i" } : null;
+    // if (search) {
+    //   const regex = { $regex: search, $options: "i" };
+    //   matchStage["$or"] = [
+    //     { name: regex },
+    //     { email: regex },
+    //     { mobile: regex },
+    //     { "address.fullAddress": regex },
+    //     { "address.city": regex },
+    //     { "address.state": regex },
+    //     { "address.country": regex },
+    //     { "address.street": regex },
+    //     { "guardType.title": regex },
+    //   ];
+    // }
 
     if (userType === UserType.SITES) {
       const activeSchedules = await Scheduling.find({
@@ -207,6 +208,24 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guardType", preserveNullAndEmptyArrays: true } },
+      // Add search on guardType.title after lookup/unwind
+      ...(search
+        ? [{
+          $match: {
+            $or: [
+              { name: regex },
+              { email: regex },
+              { mobile: regex },
+              { "address.fullAddress": regex },
+              { "address.city": regex },
+              { "address.state": regex },
+              { "address.country": regex },
+              { "address.street": regex },
+              { "guardType.title": regex },
+            ]
+          }
+        }]
+        : []),
 
       // Lookup documents associated with the user
       {

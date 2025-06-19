@@ -39,6 +39,12 @@ const complainRoutesArray: RouteProps[] = [
         handler: complainController.statusUpdateComplain,
         validation: validation("statusUpdateComplainValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "get",
+        path: "/get-complain-one-details",
+        handler: complainController.getComplainOneDetails,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     }
 ];
 

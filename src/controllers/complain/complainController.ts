@@ -568,11 +568,117 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
     }
 };
 
+export const getComplainOneDetails = async (req: Request, res: Response) => {
+    try {
+        const complainId = req.query.complainId as string;
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        if (!complainId || !mongoose.Types.ObjectId.isValid(complainId)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Invalid_complaint_id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        // Fetch the complaint
+        const existingComplain = await complain.findOne({
+            _id: complainId,
+            isDeleted: 0
+        });
+
+        if (!existingComplain) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Complaint_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        // Check access control
+        if (userType === UserType.SITES) {
+            if (existingComplain.userId.toString() !== userId.toString()) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.Unauthorized_to_view_complaint",
+                    StatusCodes.FORBIDDEN
+                );
+            }
+        } else if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            const companyId = await getCompanyId(req);
+
+            const complaintUser = await User.findOne({
+                _id: existingComplain.userId,
+                companyId,
+                isDeleted: 0
+            });
+
+            if (!complaintUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.Unauthorized_to_view_complaint",
+                    StatusCodes.FORBIDDEN
+                );
+            }
+        } else {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "complain.Unauthorized_user",
+                StatusCodes.FORBIDDEN
+            );
+        }
+
+        // Fetch related documents
+        const documents = await Document.find({
+            complain: complainId,
+            isDeleted: 0,
+            type: { $in: [UserDocumentType.COMPLAIN, UserDocumentType.COMPLAIN_REPLY] }
+        }).select("_id name fileUrl fileType fileSize thumbnail type");
+
+        const complainUser = await User.findById(existingComplain.userId).select(
+            "_id name email mobile profileImage userType"
+        );
+
+        const responseData = {
+            _id: existingComplain._id,
+            subject: existingComplain.subject,
+            description: existingComplain.description,
+            status: existingComplain.status,
+            reply: existingComplain.reply,
+            user: complainUser,
+            documents: documents.filter(doc => doc.type === UserDocumentType.COMPLAIN),
+            replyDocuments: documents.filter(doc => doc.type === UserDocumentType.COMPLAIN_REPLY)
+        };
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "complain.Complaint_details_fetched_successfully",
+            responseData
+        );
+
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 
 export default {
     createComplain,
     getComplain,
     updateComplain,
     deleteComplain,
-    statusUpdateComplain
+    statusUpdateComplain,
+    getComplainOneDetails
 }

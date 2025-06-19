@@ -1018,13 +1018,17 @@
     "Cannot_delete_resolved_complaint": "Cannot delete a resolved complaint.",
     "status_required":"Status is required.",
     "status_number":"Status must be a number.",
-    "Complaint_status_updated_successfully":"Complaint status updated successfully.",
+    "Complaint_status_updated_successfully":"Complaint Unauthorized_to_view_complaint updated successfully.",
     "reply_string": "Reply must be a string.",
     "reply_min": "Reply must be at least 2 characters long.",
     "reply_max": "Reply cannot exceed 255 characters.",
     "reply_required_for_resolved_status": "Reply is required when status is 3 (RESOLVED) or 4 (CLOSED).",
     "Unauthorized_to_update_status":"You are not authorized to update the status of this complaint.",
-    "status_invalid": "Invalid status value. Status must be a number between 1 and 4."
+    "status_invalid": "Invalid status value. Status must be a number between 1 and 4.",
+    "Complaint_details_fetched_successfully":"Complaint details fetched successfully.",
+    "Invalid_complaint_id":"Invalid complaint id.",
+    "Unauthorized_to_view_complaint":"You are not authorized to view this complaint.",
+    "Unauthorized_user": "Unauthorized user."
   },  
   "pushToken" : {
     "add_push_token_success" : "Push token added successfully.",
