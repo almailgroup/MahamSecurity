@@ -24,12 +24,14 @@ import { useState } from "react";
 import Swal from "sweetalert2";
 import { useTranslation } from "@/i18n/client";
 import { handleApiError } from "@/lib/validation";
+import { UserType } from "@/actions/clientCommon";
 
 interface MenuProps {
   isOpen?: boolean
 }
 
 export function Menu({ isOpen }: MenuProps) {
+  const { adminData } = authStore();
   const params = useParams() as { lng: string };
   const { lng } = params;
   const { t } = useTranslation(lng);
@@ -183,34 +185,37 @@ export function Menu({ isOpen }: MenuProps) {
               )}
             </li>
           ))}
-          <li className="w-full grow flex items-end">
-            <TooltipProvider disableHoverableContent>
-              <Tooltip delayDuration={100}>
-                <TooltipTrigger asChild>
-                  <Button
-                    onClick={() => { LogOutUser() }}
-                    variant="default"
-                    className="w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary"
-                  >
-                    <span className={cn(sidebarToogleFlag === false ? "" : "me-4")}>
-                      <Trash2 size={18} />
-                    </span>
-                    <p
-                      className={cn(
-                        "whitespace-nowrap",
-                        sidebarToogleFlag === false ? "opacity-0 hidden" : "opacity-100"
-                      )}
+          {
+            [UserType.COMPANY, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
+            <li className="w-full grow flex items-end">
+              <TooltipProvider disableHoverableContent>
+                <Tooltip delayDuration={100}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      onClick={() => { LogOutUser() }}
+                      variant="default"
+                      className="w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary"
                     >
-                      {t("general_module.delete_acoount")}
-                    </p>
-                  </Button>
-                </TooltipTrigger>
-                {sidebarToogleFlag === false && (
-                  <TooltipContent side="right">{t("general_module.delete_acoount")}</TooltipContent>
-                )}
-              </Tooltip>
-            </TooltipProvider>
-          </li>
+                      <span className={cn(sidebarToogleFlag === false ? "" : "me-4")}>
+                        <Trash2 size={18} />
+                      </span>
+                      <p
+                        className={cn(
+                          "whitespace-nowrap",
+                          sidebarToogleFlag === false ? "opacity-0 hidden" : "opacity-100"
+                        )}
+                      >
+                        {t("general_module.delete_acoount")}
+                      </p>
+                    </Button>
+                  </TooltipTrigger>
+                  {sidebarToogleFlag === false && (
+                    <TooltipContent side="right">{t("general_module.delete_acoount")}</TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
+            </li>
+          }
         </ul>
       </nav>
     </ScrollArea>
