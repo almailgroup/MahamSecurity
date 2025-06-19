@@ -393,7 +393,7 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                             </div>
                             <div className="mt-2">
                               <p className="text-sm text-muted-foreground">{t("salary.loss_of_pay_days")}</p>
-                              <p className="text-foreground text-base font-medium">{paySlipData?.summary?.totalLeaves}</p>
+                              <p className="text-foreground text-base font-medium">{paySlipData?.summary?.leaves?.unpaid}</p>
                             </div>
                             <div className="mt-2">
                               <p className="text-sm text-muted-foreground">{t("salary.holidays")}</p>
