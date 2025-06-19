@@ -31,6 +31,12 @@ const roleRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES])]
     },
     {
+        method: "get",
+        path: "/permission-list",
+        handler: roleController.getPermission,
+        middleware: [JwtAuth([UserType.SUB_ADMIN, UserType.SUPERVISOR])]
+    },
+    {
         method: "put",
         path: "/edit",
         handler: roleController.editRole,

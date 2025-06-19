@@ -77,9 +77,9 @@ async function listRole(req: Request, res: Response) {
     const { userId } = await getUserId(req);
 
     const isAll = parseInt(req.query.isAll as string);
-    
+
     if (isAll === 1) {
-      const roleList = await Role.find({ isDeleted: 0,userId, status: 1 }).select(
+      const roleList = await Role.find({ isDeleted: 0, userId, status: 1 }).select(
         "roleName"
       );
       return await prepareSuccessResponse(
@@ -186,6 +186,36 @@ async function getRoleDetail(req: Request, res: Response) {
   }
 }
 
+// Get Permissions
+async function getPermission(req: Request, res: Response) {
+  try {
+    const { userType, _id: userId } = req.user as UserPayload;
+    const user = await User.findById(userId).select("roleId");
+    const roles = await Role.findOne({ _id: user?.roleId }).populate("permissionIds", "permissionName")
+    const permission =
+      roles.permissionIds?.length > 0
+        ? roles.permissionIds?.map(
+          (permission: any) => permission.permissionName
+        )
+        : [];
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "role.Role_detail",
+      permission
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 // Edit role
 async function editRole(req: Request, res: Response) {
   try {
@@ -253,13 +283,18 @@ async function updateRoleStatus(req: Request, res: Response) {
     }
 
     const newStatus = role.status === 1 ? 2 : 1;
-    const statusWithRole = await User.findOne({
+    const statusWithRoles = await User.find({
       roleId: id,
       isDeleted: 0,
       isActive: 1,
     })
-    if (statusWithRole) {
-      return throwError("role.role_already_in_use_status", StatusCodes.BAD_REQUEST);
+
+    if (statusWithRoles.length > 0) {
+      const promises = statusWithRoles.map(async (user) => {
+        await emitForceLogout(user._id.toString(), "Your Role has been deactivated");
+        await invalidateAllUserTokens(user._id.toString());
+      });
+      await Promise.all(promises);
     }
     role.status = newStatus;
     await role.save();
@@ -638,10 +673,10 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
     const newStatus = user.isActive === 1 ? 2 : 1;
     user.isActive = newStatus;
     await user.save();
-    if (newStatus === 2){
-       // Invalidate tokens and emit logout
-       await invalidateAllUserTokens(id);
-       await emitForceLogout(id, "Your account has been deactivated");
+    if (newStatus === 2) {
+      // Invalidate tokens and emit logout
+      await emitForceLogout(id, "Your account has been deactivated");
+      await invalidateAllUserTokens(id);
     }
     // Log the activity
     // await adminActivity(
@@ -671,6 +706,7 @@ export default {
   addRole,
   listRole,
   getRoleDetail,
+  getPermission,
   editRole,
   updateRoleStatus,
   deleteRole,
