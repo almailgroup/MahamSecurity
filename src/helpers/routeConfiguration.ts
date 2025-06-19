@@ -231,6 +231,11 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
+    {
+        routeName: "/complain/details",
+        permissionName: [""],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
 
     {
         routeName: "/package",

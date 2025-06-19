@@ -16,6 +16,7 @@ import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { usePathname, useRouter } from "next/navigation";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 
@@ -34,6 +35,9 @@ const ComplainReplayModal: FC<Props> = ({
 
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+    const pathname = usePathname()
+    const router = useRouter()
+
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext))
     const schema = ComplainReplyValidationSchema(t);
@@ -51,7 +55,12 @@ const ComplainReplayModal: FC<Props> = ({
                     const message = data?.message;
                     toast.success(message);
                     handleClose();
-                    queryClient.invalidateQueries(['complain-list']);
+
+                    if (pathname?.includes("/complain/details")) {
+                        router.push("/complain")
+                    } else {
+                        queryClient.invalidateQueries(["complain-list"])
+                    }
                 }
                 setBtnLoading(false);
             },
