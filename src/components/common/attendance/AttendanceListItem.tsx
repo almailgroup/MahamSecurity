@@ -93,7 +93,9 @@ interface AttendanceListItemProps {
 const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData, t }) => {
   const [isPopupOpen, setIsPopupOpen] = useState(false)
   const [isMapModalOpen, setIsMapModalOpen] = useState(false)
+  const [popupPosition, setPopupPosition] = useState({ top: 0, showAbove: false })
   const popupRef = useRef<HTMLDivElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const [openModal, setOpenModal] = useState(false)
   const [editData, setEditData] = useState<AttendanceData | null>(null)
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
@@ -111,6 +113,32 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [isPopupOpen])
+
+  // Calculate popup position based on available space
+  const calculatePopupPosition = () => {
+    if (!buttonRef.current) return
+
+    const buttonRect = buttonRef.current.getBoundingClientRect()
+    const viewportHeight = window.innerHeight
+    const popupHeight = 300 // Approximate popup height
+    const spaceBelow = viewportHeight - buttonRect.bottom
+    const spaceAbove = buttonRect.top
+
+    // If there's not enough space below but enough space above, show popup above
+    const showAbove = spaceBelow < popupHeight && spaceAbove > popupHeight
+
+    setPopupPosition({
+      top: showAbove ? -popupHeight : buttonRect.height + 20,
+      showAbove
+    })
+  }
+
+  const handlePopupToggle = () => {
+    if (!isPopupOpen) {
+      calculatePopupPosition()
+    }
+    setIsPopupOpen((prev) => !prev)
+  }
 
   // Convert minutes to hours format
   const convertMinutesToHours = (minutes: number): string => {
@@ -268,10 +296,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
               <div className="w-[8%] py-3 flex items-center justify-center">
                 <Button
+                  ref={buttonRef}
                   className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
-                  onClick={(e) => {
-                    setIsPopupOpen((prev) => !prev)
-                  }}
+                  onClick={handlePopupToggle}
                 >
                   <Eye className="h-4 w-4 text-primary group-hover:text-white" />
                 </Button>
@@ -287,10 +314,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
               <div className="w-[8%] py-3 flex items-center justify-center">
                 <Button
+                  ref={buttonRef}
                   className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
-                  onClick={(e) => {
-                    setIsPopupOpen((prev) => !prev)
-                  }}
+                  onClick={handlePopupToggle}
                 >
                   <Eye className="h-4 w-4 text-primary group-hover:text-white" />
                 </Button>
@@ -329,10 +355,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             {/* Log Button */}
             <div className="w-[8%] py-3 flex items-center justify-center">
               <Button
+                ref={buttonRef}
                 className="p-0 h-7 w-7 shadow-none rounded-full bg-transparent border border-primary hover:bg-primary group"
-                onClick={(e) => {
-                  setIsPopupOpen((prev) => !prev)
-                }}
+                onClick={handlePopupToggle}
               >
                 <Eye className="h-4 w-4 text-primary group-hover:text-white" />
               </Button>
@@ -340,14 +365,21 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           </>
         )}
 
-        {/* Popup */}
+        {/* Popup with dynamic positioning */}
         {isPopupOpen && (
           <div
             ref={popupRef}
-            className="absolute right-4 top-full mt-1 w-auto bg-white dark:bg-background shadow-lg rounded-lg p-2.5 z-10 border"
+            className="absolute right-10 w-auto bg-white dark:bg-background shadow-lg rounded-lg p-2.5 z-10 border"
+            style={{
+              top: `${popupPosition.top}px`,
+              ...(popupPosition.showAbove && {
+                transform: 'translateY(-100%)',
+                top: '0px'
+              })
+            }}
           >
 
-            <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg flex justify-between items-center">
+            <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg flex justify-between items-center gap-2">
               <div>
                 <p className="text-sm font-semibold">{attendanceData?.site?.name}</p>
                 <p className="text-sm">{attendanceData?.guard?.name}</p>

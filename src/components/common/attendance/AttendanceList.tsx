@@ -295,7 +295,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
   return (
     <Card className="border-solid shadow-sm">
-      <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex flex-col h-full">
         <CardContent className="p-0">
           {/* Filter Section */}
           <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
@@ -407,7 +407,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                     anchor="bottom"
                     transition
                     className={clsx(
-                      "w-[150px] rounded-xl shadow-custom border bg-white p-1",
+                      "w-[150px] rounded-xl shadow-custom border space-y-1 bg-white dark:bg-secondary p-1",
                       "transition duration-100 ease-in",
                     )}
                   >
@@ -415,7 +415,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       <ListboxOption
                         key={year.id}
                         value={year.name}
-                        className="group text-dark bg-white flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
+                        className="group text-dark bg-white dark:bg-card dark:hover:bg-white/20 flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
                       >
                         <div className="flex items-center gap-1.5">
                           <div className="text-xs font-medium">{year.name}</div>
@@ -429,11 +429,11 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
             </div>
           </div>
 
-          <div className="flex-grow overflow-hidden">
-            <div className="h-full overflow-auto">
+          <div className="flex-grow">
+            <div className="h-full">
               <div className="h-full flex flex-col min-w-[960px]">
                 {/* Table Header */}
-                <div className="header w-full flex bg-gray-50 text-gray-700 font-semibold text-sm py-3 border-b">
+                <div className="header w-full flex bg-gray-50 dark:bg-gray-800 rounded-md text-gray-700 dark:text-gray-100 font-semibold text-sm py-3 border-b">
                   <div className="w-[24%] px-3.5">{t("attendance.date")}</div>
                   <div className="w-[18%] px-3.5">{t("attendance.guard_name")}</div>
                   <div className="w-[15%] px-3.5">{t("attendance.site_name")}</div>
@@ -445,7 +445,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
 
 
                 {/* Table Body */}
-                <div className="flex-grow overflow-y-auto">
+                <div className="flex-grow">
                   {isFetching ? (
                     <div className="flex justify-center items-center py-10">
                       <Loading2 />
