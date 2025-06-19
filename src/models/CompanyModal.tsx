@@ -73,13 +73,13 @@ const CompanyModal: FC<Props> = ({
     const todayDate = new Date().toISOString().split("T")[0];
 
     const { data: packageData, isFetching: isLoading, refetch } = useQuery(
-        useMemo(() => ["packageList", currentPage, limit, searchText], [currentPage, limit, searchText]),
+        useMemo(() => ["packageList", searchText], [searchText]),
         async () => {
             const response = await getPackageApi();
             if (response?.status == 2) {
                 handleApiError(response)
             }
-            return response.data.packages;
+            return response.data;
         },
         {
             enabled: true,
@@ -326,7 +326,7 @@ const CompanyModal: FC<Props> = ({
                                                         </SelectGroup>
                                                     ) : (
                                                         <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_guards_found")}
+                                                            {t("general_module.no_packages_found")}
                                                         </div>
                                                     )}
                                                 </SelectContent>

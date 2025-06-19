@@ -186,7 +186,7 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}
       </div>
-      <div className={cn("",(userType === 1 || userType === 2) && 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6' )}>
+      <div className={cn("",[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) && 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6' )}>
         <div className="mb-6">
           {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
             <AreaChartCompo

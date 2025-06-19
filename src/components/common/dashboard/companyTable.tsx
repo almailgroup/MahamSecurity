@@ -1,9 +1,8 @@
 "use client"
 import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
-import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
+import { getCompany } from "@/actions/authAction"
 import Loading from "../loader"
-import Swal from "sweetalert2"
 import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -26,11 +25,8 @@ type CompanyTableProps = {
 };
 
 const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
-    const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
-    const [statusFilter, setStatusFilter] = useState<string>("all");
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
 
@@ -38,19 +34,13 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
     const {
         data: companyData,
         isFetching,
-        refetch,
     } = useQuery(
         useMemo(
-            () => ["companyList", currentPage, limit, searchText, statusFilter],
-            [currentPage, limit, searchText, statusFilter]
+            () => ["companyList", currentPage, limit],
+            [currentPage, limit]
         ),
         async () => {
-            let isActive;
-            if (statusFilter === "active") isActive = 1;
-            else if (statusFilter === "inactive") isActive = 2;
-
             const params: any = {
-                search: searchText,
                 page: currentPage,
                 limit: limit,
                 isActive: 1,
@@ -60,7 +50,6 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
             if (response?.status == 2) {
                 handleApiError(response)
             }
-            setTotal(response.meta.total);
             return response.data;
         },
         {
@@ -69,17 +58,6 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
             keepPreviousData: true,
         }
     );
-
-    // Handle page change
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
-
-    // Handle rows per page change
-    const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -93,47 +71,12 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
         setImagePreviewModal(false)
     }
 
-    // Handle delete company
-    const handleDelete = async (data: DeleteCompanyPayload) => {
-        const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.name}" company?`,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    const response = await deleteCompanyApi(data)
-                    if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
-                        return false;
-                    } else {
-                        Swal.fire("Success", `${data.name} company deleted successfully`, "success")
-                        return true
-                    }
-                } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete company", "error")
-                    return false
-                }
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        })
-
-        if (confirmed.isConfirmed) {
-            refetch() // Refresh data after deletion
-        }
-    }
-
     // Define table columns
     const columns: ColumnDef<Company>[] = [
         {
             accessorKey: "id",
             header: t("company_module.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
+            cell: ({ row }) => <div>{row.index + 1 + limit * (1 - 1)}</div>,
         },
         {
             accessorKey: "profileImage",
@@ -190,8 +133,6 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
                 title={t("company_module.company_list")}
                 columns={columns}
                 data={companyData || []}
-                onPageChange={handlePageChange}
-                handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={false}
                 isLoading={isFetching}
