@@ -39,7 +39,7 @@ interface PackageData {
 interface Props {
     open: boolean;
     close: () => void;
-    editDeviceData: PackageData | null;
+    editDeviceData: any;
     t: (key: string) => string
 }
 
@@ -95,7 +95,7 @@ const PackageModal: FC<Props> = ({
             return await addPackageApi(data);
         },
         {
-            onSuccess: async (data) => {
+            onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
