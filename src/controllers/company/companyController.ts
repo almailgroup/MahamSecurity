@@ -44,7 +44,7 @@ export const createCompany = async (req: Request, res: Response) => {
         const hashedPassword = bcryptPassword(password);
 
         const company = await User.create({
-            name,
+            name : name.trim(),
             email,
             password: hashedPassword,
             mobile,
@@ -229,7 +229,7 @@ export const updateCompany = async (req: Request, res: Response) => {
         }
 
         // Update other fields
-        company.name = name || company.name;
+        company.name = name.trim() || company.name.trim();
         company.email = email || company.email;
         company.mobile = mobile || company.mobile;
 
