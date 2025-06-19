@@ -72,10 +72,12 @@ async function loginUser(req: Request, res: Response) {
     const ipAdd = req.ip.split(":").pop();
     const userAgent = req.get("User-Agent") || "";
     const result = detector.detect(userAgent);
-    console.log(result);
     const browserName = `${result.os.name} ${result.client.name}`;
     const systemData = Os.type();
-
+    const isReactNative = userAgent.includes("okhttp") || userAgent.includes("ReactNative");
+    const isFlutter = userAgent.includes("Dart");
+    const isBrowser = userAgent.includes("Mozilla") || userAgent.includes("Chrome") || userAgent.includes("Safari");
+    console.log({ isReactNative, isFlutter, isBrowser });
     const user = await User.findOne({ ...filter }).select(
       "_id password name mobile email profileImage google2faStatus userType isActive companyId"
     );
