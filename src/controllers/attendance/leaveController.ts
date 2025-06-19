@@ -336,7 +336,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
-    const { status, startDate, endDate } = req.query;
+    const { status, startDate, endDate, leaveType } = req.query;
 
     const user = req.user as UserPayload;
 
@@ -358,6 +358,11 @@ const getLeaveList = async (req: Request, res: Response) => {
     // Status filter
     if (status) {
       matchFilter.status = Number(status);
+    }
+
+    // Leave Type filtering (New!)
+    if (leaveType) {
+      matchFilter.leaveType = Number(leaveType);
     }
 
     // Date range filter
@@ -449,28 +454,78 @@ const getLeaveList = async (req: Request, res: Response) => {
     // Use $facet to get both total count and paginated data
     aggregationPipeline.push({
       $facet: {
-        metadata: [
-          { $count: "total" }
-        ],
         data: [
-          { $sort: { createdAt: -1 } },
-          { $skip: skip },
-          { $limit: limit }
-        ]
+          { $sort: { createdAt: -1, _id: -1 } },
+          ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+          {
+            $project: {
+              _id: 1,
+              leaveType: 1,
+              leaveDate: {
+                $map: {
+                  input: "$leaveDate",
+                  as: "dateObj",
+                  in: {
+                    _id: "$$dateObj._id",
+                    date: "$$dateObj.date",
+                    durationType: "$$dateObj.durationType"
+                  }
+                }
+              },
+              totalDays: 1,
+              reason: 1,
+              status: 1,
+              userId: {
+                _id: "$userId._id",
+                name: "$userId.name",
+                email: "$userId.email",
+                companyId: "$userId.companyId"
+              },
+              approvedBy: {
+                $cond: {
+                  if: { $ifNull: ["$approvedBy._id", false] },
+                  then: {
+                    _id: "$approvedBy._id",
+                    name: "$approvedBy.name",
+                    email: "$approvedBy.email"
+                  },
+                  else: {}
+                }
+              },
+              approvedAt: 1,
+              rejectionReason: 1,
+              documents: {
+                $map: {
+                  input: "$documents",
+                  as: "doc",
+                  in: {
+                    _id: "$$doc._id",
+                    name: "$$doc.name",
+                    fileUrl: "$$doc.fileUrl",
+                    fileType: "$$doc.fileType",
+                    fileSize: "$$doc.fileSize",
+                    thumbnail: "$$doc.thumbnail"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        totalCount: [{ $count: "count" }]
       }
     });
 
     // Execute aggregation
-    const [result] = await Leave.aggregate(aggregationPipeline);
-
-    const total = result?.metadata?.[0]?.total || 0;
+    const result = await Leave.aggregate(aggregationPipeline);
+    const leaves = result[0]?.data || [];
+    const total = result[0]?.totalCount?.[0]?.count || 0;
     const meta = {
       total,
-      page,
-      limit
+      page: page || 1,
+      limit: limit || total,
     };
 
-    return preparePaginationResponse(StatusCodes.OK, req, res, result?.data || [], meta);
+    return preparePaginationResponse(StatusCodes.OK, req, res, leaves, meta);
   } catch (error: any) {
     return prepareErrorResponse(
       req,
