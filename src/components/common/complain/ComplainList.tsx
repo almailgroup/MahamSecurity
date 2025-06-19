@@ -17,7 +17,6 @@ import { sitesList } from "@/actions/siteAction"
 import { UserType } from "@/actions/clientCommon"
 import { authStore } from "@/context/AuthProvider"
 import { complainListApi, ComplainPayload, deleteComplain } from "@/actions/complainAction"
-import ComplainViewModal from "@/modals/ComplainViewModal"
 import ComplainModal from "@/modals/ComplainModal"
 import ComplainReplayModal from "@/modals/ComplainReplayModal"
 
@@ -31,8 +30,6 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
     const [filterOption, setFilterOption] = useState("");
     const [siteId, setSiteId] = useState<string>("");
     const router = useRouter();
-    const [openViewModal, setViewOpenModal] = useState(false)
-    const [viewData, setViewData] = useState<ComplainPayload | null>(null);
     const [openReplyModal, setOpenReplyModal] = useState(false)
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const { adminData } = authStore();
@@ -103,13 +100,7 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
     }
 
     const handleViewData = (data: ComplainPayload) => {
-        setViewData(data)
-        setViewOpenModal(true)
-    }
-
-    const handleViewModalClose = () => {
-        setViewOpenModal(false)
-        setViewData(null)
+        router.push(`complain/details?id=${data?._id}`);
     }
 
     const handleEditReplyData = (data: ComplainPayload) => {
@@ -383,14 +374,6 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
                 />
             )}
 
-            {openViewModal && (
-                <ComplainViewModal
-                    open={openViewModal}
-                    close={handleViewModalClose}
-                    editData={viewData}
-                    t={t}
-                />
-            )}
         </>
     )
 }

@@ -1903,9 +1903,9 @@ export const ComplainReplyValidationSchema = (t: any) =>
     reply: z
       .string()
       .trim()
-      .min(5, { message: t("complain.reply_min") })
       .max(500, { message: t("complain.reply_max") })
-      .refine((value) => value.trim().length > 0, {
-        message: t("complain.reply_required"),
-      }),
+      .refine((val) => val === "" || val.length >= 5, {
+        message: t("complain.reply_min"),
+      })
+      .optional()
   });
