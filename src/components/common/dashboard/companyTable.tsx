@@ -43,7 +43,6 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
             const params: any = {
                 page: currentPage,
                 limit: limit,
-                isActive: 1,
             };
 
             const response = await getCompany(params);

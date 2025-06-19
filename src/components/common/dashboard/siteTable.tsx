@@ -25,7 +25,6 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
             const response = await sitesList({
                 page: currentPage,
                 limit: limit,
-                isActive: "1",
             })
             if (response?.status == 2) {
                 handleApiError(response)

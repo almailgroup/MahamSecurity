@@ -48,7 +48,6 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
             const response = await getScheduledTask({
                 page: currentPage,
                 limit: limit,
-                isActive: 1,
             })
             if (response?.status == 2) {
                 handleApiError(response)
