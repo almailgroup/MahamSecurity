@@ -372,7 +372,7 @@ export const createSubAdmin = async (req: Request, res: Response) => {
     // Create user
     const hashedPassword = await bcrypt.hash(password, 10);
     await User.create([{
-      name,
+      name: name.trim(),
       email,
       mobile,
       password: hashedPassword,
@@ -448,7 +448,7 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
     }
 
     const updateData: any = {
-      name,
+      name: name.trim(),
       email,
       mobile,
       isActive: 1,

@@ -677,7 +677,7 @@
     "Site_limit_exceeded": "You have reached the maximum number of sites allowed in your package.",
     "Package_revenue_graph": "Package revenue graph fetched successfully.",
     "package_id_invalid": "Invalid package id.",
-    "package_id_not_exist": "Package id does not exist."
+    "package_id_not_exist": "Package not exist."
   },
   "visitor": {
     "Visitor_created": "Visitor created successfully.",
@@ -986,7 +986,7 @@
     "role_activated": "Role is activated.",
     "role_deactivated": "Role is deactivated",
     "no_special_characters": "Role name cannot contain special characters.",
-    "name_only_letters": "Name cannot contain special characters.",
+    "name_only_letters": "Name must include at least one character.",
     "role_already_in_use_status": "This role is currently in use and cannot be inactivated."
   },
   "dashboard":{

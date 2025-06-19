@@ -164,23 +164,24 @@ export const subAdminRoleValidator = (req: Request) =>
     //   }),
 
     password: z
-    .string({
-      required_error: req.t("validation.password_required"),
-      invalid_type_error: req.t("validation.password_string"),
-    })
-    .min(8, req.t("validation.password_min"))
-    .max(20, req.t("validation.password_max"))
-    .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
-      req.t("validation.password_complexity")
-    ).optional(),
-    
+      .string({
+        required_error: req.t("validation.password_required"),
+        invalid_type_error: req.t("validation.password_string"),
+      })
+      .min(8, req.t("validation.password_min"))
+      .max(20, req.t("validation.password_max"))
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/,
+        req.t("validation.password_complexity")
+      ).optional(),
+
     name: z
       .string({ required_error: req.t("role.name_required") })
+      .trim()
       .min(2, req.t("role.name_min"))
       .max(50, req.t("role.name_max"))
-      .refine((val)=> /[a-zA-Z]/.test(val),{
-        message:req.t("role.name_only_letters"),
+      .refine((val) => /[a-zA-Z]/.test(val), {
+        message: req.t("role.name_only_letters"),
       })
   });
 
@@ -203,8 +204,12 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
       .max(20, req.t("role.mobile_max")),
     name: z
       .string({ required_error: req.t("role.name_required") })
+      .trim()
       .min(2, req.t("role.name_min"))
-      .max(50, req.t("role.name_max")),
+      .max(50, req.t("role.name_max"))
+      .refine((val) => /[a-zA-Z]/.test(val), {
+        message: req.t("role.name_only_letters"),
+      }),
   }).superRefine(async (data, ctx) => {
     const id = req.body.id;
     const { userType, _id: currentUserId } = req.user as UserPayload;
