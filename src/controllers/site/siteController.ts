@@ -253,6 +253,8 @@ async function deleteSite(req: Request, res: Response) {
         }
 
         site.isDeleted = 1;
+        await emitForceLogout(siteId.toString(), "Your account has been deactivated");
+        await invalidateAllUserTokens(siteId.toString());
         await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
@@ -303,8 +305,8 @@ async function updateSiteStatus(req: Request, res: Response) {
             // }
 
             // Invalidate tokens and emit logout
-            await invalidateAllUserTokens(siteId);
             await emitForceLogout(siteId, "Your account has been deactivated");
+            await invalidateAllUserTokens(siteId);
         }
 
         site.isActive = newStatus;

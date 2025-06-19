@@ -37,6 +37,12 @@ const profileRoutesArray: RouteProps[] = [
     },
     {
         method: 'delete',
+        path: '/delete-account',
+        handler: profileController.deleteAccount,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES]),]
+    },
+    {
+        method: 'delete',
         path: '/remove-file',
         handler: uploadHelper.removeFile,
     },

@@ -68,7 +68,7 @@ export const verifyUserFromToken = async (token: string) => {
     }
 
     // Fetch user
-    const user = await User.findOne({ _id: userId, isDeleted: 0, isActive: 1 }).select(
+    const user = await User.findOne({ _id: userId }).select(
         "_id name mobile email userType isActive"
     );
     if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);

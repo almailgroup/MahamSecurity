@@ -270,8 +270,23 @@ export const deleteCompany = async (req: Request, res: Response) => {
         }
 
         company.isDeleted = 1;
-        await company.save();
 
+        const relatedUsers = await User.find({
+            $or: [
+                { _id: company._id },
+                { companyId: company._id, },
+            ],
+            // userType: { $in: [UserType.SUPERVISOR,UserType.GUARD, UserType.SITES] },
+            isDeleted: 0,
+        }).select("_id");
+
+        // Invalidate tokens and emit logout
+        const promises = relatedUsers.map(async (user) => {
+            await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
+            await invalidateAllUserTokens(user._id.toString());
+        });
+        await Promise.all(promises);
+        await company.save();
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_deleted");
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -321,8 +336,8 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
 
             // Invalidate tokens and emit logout
             const promises = relatedUsers.map(async (user) => {
-                await invalidateAllUserTokens(user._id.toString());
                 await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
+                await invalidateAllUserTokens(user._id.toString());
             });
             await Promise.all(promises);
         }

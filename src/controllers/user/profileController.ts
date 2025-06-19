@@ -11,13 +11,14 @@ import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
 import { checkAvailable } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
-import { ChangeCredentialPayload } from "../../utils/interface/user";
-import redisClient from "../../utils/helper/redisHelper";
+import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
+import redisClient, { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { UserType } from "../../utils/enum";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { getUnreadNotificationCount } from "../../utils/helper/notificationHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
 
 // Get user profile
 async function getProfile(req: Request, res: Response) {
@@ -53,7 +54,7 @@ async function getProfile(req: Request, res: Response) {
         // Get additional data based on user type
         switch (userType) {
             case UserType.COMPANY:
-                const company = await Company.findOne({ company: _id})
+                const company = await Company.findOne({ company: _id })
                     .select('-isDeleted -__v -updatedAt')
                     .lean();
                 if (company) userData.companyDetails = company;
@@ -63,9 +64,9 @@ async function getProfile(req: Request, res: Response) {
                 const guard = await Guard.findOne({ user: _id })
                     .select('-isDeleted -__v -updatedAt')
                     .lean();
-                
-                const lastSalary = await Salary.findOne({guard: _id},"month year").sort({createdAt: -1}).lean();
-                if(lastSalary) userData.lastSalary = lastSalary;
+
+                const lastSalary = await Salary.findOne({ guard: _id }, "month year").sort({ createdAt: -1 }).lean();
+                if (lastSalary) userData.lastSalary = lastSalary;
                 if (guard) userData.guardDetails = guard;
                 break;
         }
@@ -296,6 +297,74 @@ async function changeCredential(req: Request, res: Response) {
     }
 }
 
+// Delete Account
+async function deleteAccount(req: Request, res: Response) {
+    try {
+        const { _id: userId } = req.user as UserPayload;
+        const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
+
+        if (!user) {
+            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        switch (user.userType) {
+            case UserType.COMPANY:
+                const relatedUsers = await User.find({
+                    $or: [
+                        { _id: user._id },
+                        { companyId: user._id },
+                    ],
+                    isDeleted: 0,
+                }).select("_id");
+
+                // Deactivate all related users
+                await User.updateMany(
+                    {
+                        _id: { $in: relatedUsers.map(u => u._id) }
+                    },
+                    {
+                        $set: {
+                            isActive: 2,
+                        }
+                    }
+                );
+
+                // Invalidate tokens and emit force logout for all
+                await Promise.all(
+                    relatedUsers.map(async (u) => {
+                        await emitForceLogout(u._id.toString(), "Your company account has been deleted");
+                        await invalidateAllUserTokens(u._id.toString());
+                    })
+                );
+                break;
+
+            case UserType.SITES:
+            case UserType.GUARD:
+                // Deactivate single site/guard user
+                user.isActive = 2;
+                await user.save();
+
+                await emitForceLogout(user._id.toString(), "Your account has been deleted");
+                await invalidateAllUserTokens(user._id.toString());
+                break;
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "user.account_deleted"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 function validateTokenData(
     tokenType: number,
     requestType: number,
@@ -324,4 +393,5 @@ export default {
     updatePersonalDetails,
     sendOtpToOldCredential,
     changeCredential,
+    deleteAccount
 };

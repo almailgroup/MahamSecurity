@@ -43,6 +43,7 @@ import { ENV } from "../../utils/config/envConfig";
 import { StatusCodes } from "http-status-codes";
 import { tokenVerificationType, UserType } from "../../utils/enum";
 import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPackage";
+import { Role } from "../../models/roleModel";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -79,9 +80,9 @@ async function loginUser(req: Request, res: Response) {
     const isBrowser = userAgent.includes("Mozilla") || userAgent.includes("Chrome") || userAgent.includes("Safari");
     const clientType = req.headers["x-client-type"] == "PT";
     const user = await User.findOne({ ...filter }).select(
-      "_id password name mobile email profileImage google2faStatus userType isActive companyId"
+      "_id password name mobile email profileImage google2faStatus userType isActive companyId roleId"
     );
-    if (isEmpty(user))
+    if (!user)
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
@@ -90,9 +91,14 @@ async function loginUser(req: Request, res: Response) {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType) && (isReactNative || isFlutter)) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
     }
-
+    
     if (user.isActive !== 1)
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
+
+    if([UserType.SUB_ADMIN,UserType.SUPERVISOR].includes(user.userType)){
+      const role = await Role.findOne({_id : user.roleId,isDeleted: 0})
+      if(role?.status == 2) return throwError("role.role_inactive", StatusCodes.NOT_FOUND);
+    }
 
     const isPasswordMatch = await compare(password, user.password);
     if (!isPasswordMatch)

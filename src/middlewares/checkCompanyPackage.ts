@@ -26,18 +26,18 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   const company = await User.findOne({
     _id: companyId,
     userType: UserType.COMPANY,
-    isActive: 1,
-    isDeleted: 0,
+    isDeleted: 0
   });
-
-  // if (!company)
-  //   throw throwError("company.Company_not_found", StatusCodes.UNAUTHORIZED);
+  
+  if (company?.isActive !== 1) {
+    throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
+  }
 
   // if (!company.packageId)
   //   throw throwError("package.Package_not_found", StatusCodes.FORBIDDEN);
 
   const currentDate = new Date();
-  if (company.expiryDate && currentDate > company.expiryDate) {
+  if (company?.expiryDate && currentDate > company?.expiryDate) {
     const errorKey = [UserType.COMPANY, UserType.SUPERVISOR].includes(
       user.userType
     )
@@ -59,7 +59,7 @@ export const checkCompanyPackage = async (requestUser: any) => {
     isDeleted: 0,
   });
 
-  if (!user) throw throwError("user.User_not_found", StatusCodes.FORBIDDEN);
+  if (!user) throw throwError("user.user_not_found", StatusCodes.FORBIDDEN);
 
   await validateCompanyPackage(user, true);
 };

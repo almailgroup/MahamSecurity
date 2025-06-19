@@ -39,7 +39,8 @@
     "profile_updated": "Profile updated successfully.",
     "inactive_account": "Your account is inactive",
     "user_not_login_app": "This user has not logged in through the app",
-    "user_not_login_web": "This user has not logged in through the web"
+    "user_not_login_web": "This user has not logged in through the web",
+    "account_deleted" : "Your account has been deleted"
   },
   "common": {
     "mobile": "mobile",
@@ -990,7 +991,8 @@
     "role_deactivated": "Role is deactivated",
     "no_special_characters": "Role name cannot contain special characters.",
     "name_only_letters": "Name must include at least one character.",
-    "role_already_in_use_status": "This role is currently in use and cannot be inactivated."
+    "role_already_in_use_status": "This role is currently in use and cannot be inactivated.",
+    "role_inactive" : "Your role is inactive."
   },
   "dashboard": {
     "Data_fetched_successfully": "Admin Dashboard data fetched successfully",
