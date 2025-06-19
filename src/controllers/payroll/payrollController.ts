@@ -1117,7 +1117,7 @@ const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails:
       name: guardDetails?.name || "",
       email: guardDetails?.email || "",
       mobile: guardDetails?.mobile || "",
-      countryId: guardDetails?.countryId || "",
+      countryId: guardDetails?.countryId || null,
       guardDetails: guardModelDetails ? {
         _id: guardModelDetails._id,
         gender: guardModelDetails.gender,

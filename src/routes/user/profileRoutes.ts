@@ -6,7 +6,6 @@ import { UserType } from "../../utils/enum";
 import profileController from "../../controllers/user/profileController";
 import { validation } from "../../utils/validations/validateRequest";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { use } from "i18next";
 
 const profileRoutesArray: RouteProps[] = [
     {
@@ -39,7 +38,7 @@ const profileRoutesArray: RouteProps[] = [
         method: 'delete',
         path: '/delete-account',
         handler: profileController.deleteAccount,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES]),]
+        middleware: [JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES])]
     },
     {
         method: 'delete',

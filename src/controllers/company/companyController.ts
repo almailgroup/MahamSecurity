@@ -17,6 +17,7 @@ import { Package } from "../../models/packageModel";
 import { PackageSummary } from "../../models/packageSummuryModel";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
+import countriesController from "../common/countriesController";
 dotenv.config();
 
 
@@ -276,9 +277,21 @@ export const deleteCompany = async (req: Request, res: Response) => {
                 { _id: company._id },
                 { companyId: company._id, },
             ],
-            // userType: { $in: [UserType.SUPERVISOR,UserType.GUARD, UserType.SITES] },
             isDeleted: 0,
         }).select("_id");
+
+         // Deactivate all related users
+         await User.updateMany(
+            {
+                _id: { $in: relatedUsers.map(u => u._id) }
+            },
+            {
+                $set: {
+                    isActive: 2,
+                    isDeleted : 1
+                }
+            }
+        );
 
         // Invalidate tokens and emit logout
         const promises = relatedUsers.map(async (user) => {
@@ -393,19 +406,28 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
         const userId = (req.user as UserPayload)._id;
         const { companyName, address, city, state, country, street, zipcode, countryId, stateId, cityId, clientNumberPrefix, logo } = req.body;
         const findData = await Company.findOne({ company: userId });
+        if (countryId) await countriesController.getCountryById(countryId);
+        if (stateId) await countriesController.getStateById(countryId, stateId);
+        if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
         const update = await Company.findOneAndUpdate(
             { company: userId, isDeleted: 0 },
             {
                 $set: {
-                    companyName, address: {
+                    companyName, 
+                    address: {
                         fullAddress: address,
                         city,
                         state,
                         country,
                         street,
                         zipCode: zipcode,
-                    }, countryId, stateId, cityId, clientNumberPrefix, logo
+                    },
+                    countryId: countryId || null,
+                    stateId: stateId || null,
+                    cityId: cityId || null,
+                    clientNumberPrefix,
+                    logo
                 }
             }, { new: true, upsert: true, runValidators: true });
 
