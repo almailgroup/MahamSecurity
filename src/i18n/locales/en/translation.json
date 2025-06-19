@@ -115,7 +115,7 @@
     "shift_name_min_length": "Shift name must be at least 2 characters long",
     "shift_name_max_length": "Shift name cannot exceed 55 characters",
     "name_only_letters": "Name must contain only letters.",
-    "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 6 characters and maximum 20 characters.",
+    "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 8 characters and maximum 20 characters.",
     "height_format": "Height must be a number up to 3 digits with max 2 decimals.",
     "weight_format": "Weight must be a number up to 3 digits with max 2 decimals.",
 
@@ -150,6 +150,7 @@
     "guard_type_id_invalid": "Invalid guard type id.",
     "join_date_invalid": "Invalid date format for joinDate",
     "title_alpha_only": "Title must contain only alphabetic characters.",
+    "name_no_special_characters": "Name must not contain special characters.",
 
     "language_required": "Language is required.",
     "language_string": "Language must be a string.",
