@@ -63,7 +63,7 @@ async function ping(req: Request, res: Response) {
 // Login User
 async function loginUser(req: Request, res: Response) {
   try {
-    const { type, email, mobile, password, pushToken, deviceId, deviceType } = <SignInBodyPayload>req.body;
+    const { type, email, mobile, password, pushToken, deviceId } = <SignInBodyPayload>req.body;
 
     const filter: any = { isDeleted: 0 };
     if (type === 1) filter.mobile = mobile;
@@ -77,18 +77,20 @@ async function loginUser(req: Request, res: Response) {
     const isReactNative = userAgent.includes("okhttp") || userAgent.includes("ReactNative");
     const isFlutter = userAgent.includes("Dart");
     const isBrowser = userAgent.includes("Mozilla") || userAgent.includes("Chrome") || userAgent.includes("Safari");
-    console.log({ isReactNative, isFlutter, isBrowser });
+    const clientType = req.headers["x-client-type"] == "PT";
     const user = await User.findOne({ ...filter }).select(
       "_id password name mobile email profileImage google2faStatus userType isActive companyId"
     );
-    // if(deviceType)
-    // if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType)) {
-
-    // }
-    console.log(user);
-
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    if ([UserType.GUARD].includes(user.userType) && isBrowser) {
+      return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
+    }
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType) && (isReactNative || isFlutter)) {
+      return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
+    }
+
     if (user.isActive !== 1)
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
 

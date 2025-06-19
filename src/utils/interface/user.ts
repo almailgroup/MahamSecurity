@@ -7,7 +7,6 @@ export interface SignInBodyPayload {
   password: string;
   pushToken: string;
   deviceId: string;
-  deviceType?: string
 }
 
 export interface UserPayload {
