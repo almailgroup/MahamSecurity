@@ -179,6 +179,7 @@ export const getChangePasswordSchema = (t: any) => {
       path: ["newPassword"],
     });
 };
+const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
 
 export const companyValidationSchema = (t: any, isEdit = false) =>
   z.object({
@@ -202,15 +203,21 @@ export const companyValidationSchema = (t: any, isEdit = false) =>
         .email({ message: t("company_module.email_invalid") })
     ),
 
+
     password: z.preprocess(
-      (val) => val === "" ? undefined : val,
+      (val) => (val === "" ? undefined : val),
       isEdit
-        ? z.string().max(200, { message: t("company_module.password_max") }).optional()
-        : z.string({
-          required_error: t("company_module.password_required"),
-        })
+        ? z.string()
+          .max(200, { message: t("company_module.password_max") })
+          .optional()
+        : z
+          .string({
+            required_error: t("company_module.password_required"),
+            invalid_type_error: t("company_module.password_string"),
+          })
           .min(8, { message: t("company_module.password_min") })
           .max(20, { message: t("company_module.password_max") })
+          .regex(passwordRegex, { message: t("company_module.password_complexity") })
     ),
 
     mobile: z.preprocess(

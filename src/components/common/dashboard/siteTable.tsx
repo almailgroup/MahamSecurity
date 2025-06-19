@@ -16,16 +16,13 @@ type Sites = {
 }
 
 const SiteTable = ({ t }: { t: (key: string) => string }) => {
-    const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0)
 
-    const { data: siteData, isFetching, refetch } = useQuery(
-        useMemo(() => ["SiteList", currentPage, limit, searchText], [currentPage, limit, searchText]),
+    const { data: siteData, isFetching } = useQuery(
+        useMemo(() => ["SiteList", currentPage, limit], [currentPage, limit]),
         async () => {
             const response = await sitesList({
-                search: searchText,
                 page: currentPage,
                 limit: limit,
                 isActive: "1",
@@ -33,7 +30,6 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
             if (response?.status == 2) {
                 handleApiError(response)
             }
-            setTotal(response.meta.total)
             return response.data
         },
         {
@@ -41,17 +37,6 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
             refetchOnWindowFocus: false,
         }
     );
-
-    // Handle page change
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page)
-    }
-
-    // Handle rows per page change
-    const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1) // Reset to first page when changing limit
-    }
 
     // Define table columns
     const columns: ColumnDef<Sites>[] = [
@@ -92,8 +77,6 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
                 title={t("site.site_list")}
                 columns={columns}
                 data={siteData || []}
-                onPageChange={handlePageChange}
-                handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={false}
                 isLoading={isFetching}
