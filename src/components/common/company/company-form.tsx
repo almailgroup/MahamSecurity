@@ -165,7 +165,7 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
                     } else {
                         Swal.fire(
                             "Success",
-                            `${data?.name} ${newStatus === 1 ? "activated" : "deactivated"} successfully`,
+                            `${data?.name} ${newStatus === 1 ? "has activated" : "has deactivated"} successfully`,
                             "success"
                         );
                         refetch();
