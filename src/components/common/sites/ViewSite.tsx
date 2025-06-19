@@ -11,6 +11,8 @@ import { citiesList, countriesList, stateList } from "@/actions/authAction"
 import { getOneSite } from "@/actions/siteAction"
 import Loading from "../loader"
 import Error404Container from "@/components/Other/Error/Error404"
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
 
 const ViewSite = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter()
@@ -140,15 +142,15 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
             <div className="container mx-auto py-8 px-4 space-y-8">
-               <div className="flex items-center justify-end">
-                    <Button 
-                        variant="ghost" 
-                        onClick={() => router.back()}
-                        className="group hover:bg-white/80 dark:hover:bg-slate-800/80 shadow-sm border border-white/20 dark:border-slate-700/50 backdrop-blur-sm transition-all duration-300 hover:shadow-md hover:scale-105"
-                    >
-                        <ArrowLeft className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" />
-                        {t("site.back")}
-                    </Button>
+                <div className="flex items-center justify-end">
+                    <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
+                        {/* <CardTitle>{t("site.edit_site")}</CardTitle> */}
+                        <div className="flex justify-end items-center gap-2">
+                            <Button className={"ps-2"} size={"sm"} onClick={() => router.back()}>
+                                <ArrowLeft className="me-1" /> {t("general_module.back")}
+                            </Button>
+                        </div>
+                    </CardHeader>
                 </div>
 
                 {/* Hero Header Card with Gradient Background */}
@@ -159,17 +161,25 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
                             <div className="relative group">
                                 <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-75 group-hover:opacity-100 transition-opacity"></div>
                                 <div className="relative w-20 h-20 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-xl">
-                                    <Building2 className="w-10 h-10 text-white" />
+                                    {site?.profileImage ? (
+                                        <img
+                                            src={`${BASE_URL || 'your-base-url'}/${site.profileImage}`}
+                                            alt="Site Profile"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <Building2 className="w-8 h-8 text-white" />
+                                    )}
                                 </div>
                             </div>
                             <div className="flex-1 space-y-2">
                                 <CardTitle className="text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
                                     {site?.name || t("site.site_details")}
                                 </CardTitle>
-                                <p className="text-lg text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                                {/* <p className="text-lg text-slate-600 dark:text-slate-400 flex items-center gap-2">
                                     <Star className="w-4 h-4 text-yellow-500" />
                                     {t("site.site_information")}
-                                </p>
+                                </p> */}
                                 <div className="flex items-center gap-4 pt-2">
                                     <div className="flex items-center gap-2 px-3 py-1 bg-green-100 dark:bg-green-900/30 rounded-full">
                                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
@@ -287,7 +297,7 @@ const ViewSite = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                 </div>
                             </div>
-                            
+
                             {/* Type Card */}
                             {/* <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 border border-blue-200/50 dark:border-blue-700/50 group-hover:scale-105 transition-transform duration-300">
                                 <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full -translate-y-8 translate-x-8"></div>

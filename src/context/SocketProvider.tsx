@@ -4,6 +4,9 @@ import React, { createContext, useEffect, useRef, useState } from "react";
 import { authStore } from "@/context/AuthProvider";
 import { useQueryClient } from "react-query";
 import { isEmpty } from "lodash";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import Cookies from "js-cookie";
 
 interface SocketContextProps {
     chatClient: any;
@@ -17,13 +20,16 @@ export const SocketContext = createContext<SocketContextProps>({
 });
 
 const SocketContextProvider = ({ children }: any) => {
-    const { accessToken } = authStore();
+    const { removeAdminData } = authStore();
     const SocketURL: any = process.env.NEXT_PUBLIC_SOCKET_URL;
     const [connected, setConnected] = useState<boolean>(false);
     const [chatClient, setChatClient] = useState<any>(null);
     const [notificationCount, setNotificationCount] = useState(0);
     const hasEffectRun = useRef(false);
     const queryClient = useQueryClient();
+    const tokenCookie = Cookies.get("security");
+    const accessToken = tokenCookie ? JSON.parse(tokenCookie)?.accessToken : null;
+    const router = useRouter();
 
     useEffect(() => {
         if (accessToken && !hasEffectRun.current) {
@@ -79,6 +85,15 @@ const SocketContextProvider = ({ children }: any) => {
 
             chatClient.on("notification", function () {
                 queryClient.invalidateQueries(["notifications"]);
+            });
+
+            chatClient.on("forceLogout", async function (message: any) {
+                Cookies.remove('forgot-data')
+                Cookies.remove('security')
+                removeAdminData();
+                router.push(`/auth/login`);
+                toast.success(message);
+                chatClient.disconnect();
             });
 
             chatClient.on("createTicket", (data: any) => {

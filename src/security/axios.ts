@@ -205,6 +205,8 @@ const ADMIN_API_URL = {
   complainEdit: path(BASE_URL, "/complain/update-complain"),
   complainDelete: path(BASE_URL, "/complain/delete-complain"),
   complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
+  complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
+
 
 };
 

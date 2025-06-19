@@ -5,7 +5,7 @@ import { FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X } from "lucide-react";
+import { Loader, Play, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import 'react-time-picker/dist/TimePicker.css';
@@ -32,9 +32,44 @@ const ComplainModal: FC<Props> = ({
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+    const [uploadingFiles, setUploadingFiles] = useState(false);
+    const schema = ComplainValidationSchema(t);
+
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext))
-    const schema = ComplainValidationSchema(t);
+    const isVideo = (filename: string) =>
+        [".mp4", ".mov", ".avi", ".mkv", ".webm"].some((ext) => filename?.toLowerCase().endsWith(ext))
+
+    // Function to generate video thumbnail
+    const generateVideoThumbnail = (file: File): Promise<string> => {
+        return new Promise((resolve, reject) => {
+            const video = document.createElement("video")
+            const canvas = document.createElement("canvas")
+            const ctx = canvas.getContext("2d")
+
+            video.crossOrigin = "anonymous"
+            video.currentTime = 1 // Capture frame at 1 second
+
+            video.onloadedmetadata = () => {
+                canvas.width = video.videoWidth
+                canvas.height = video.videoHeight
+            }
+
+            video.onseeked = () => {
+                if (ctx) {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+                    const thumbnailDataUrl = canvas.toDataURL("image/jpeg", 0.8)
+                    resolve(thumbnailDataUrl)
+                }
+            }
+
+            video.onerror = () => {
+                reject(new Error("Failed to generate video thumbnail"))
+            }
+
+            video.src = URL.createObjectURL(file)
+        })
+    }
 
     const { mutateAsync: addComplainApi } = useMutation(
         async (data: AddComplainPayload) => {
@@ -118,7 +153,7 @@ const ComplainModal: FC<Props> = ({
                             size: filesToUpload[index].size,
                             type: filesToUpload[index].type,
                             path: uploaded.path, // This should be the relative path like 'document/filename.jpg'
-                            thumbnail: null,
+                            thumbnail: uploaded.thumbnail || null,
                         }))
 
                         uploadedFileObjects = [...uploadedFileObjects, ...uploadedFileData]
@@ -138,7 +173,9 @@ const ComplainModal: FC<Props> = ({
                     path: file.path.startsWith('http')
                         ? file.path.replace(`${BASE_URL}/`, '') // Remove base URL to get relative path
                         : file.path,
-                    thumbnail: file.thumbnail,
+                    thumbnail: file.thumbnail.startsWith('http')
+                        ? file.thumbnail.replace(`${BASE_URL}/`, '')
+                        : file.thumbnail,
                     _id: file._id // This is crucial for identifying existing files
                 }))
 
@@ -163,10 +200,12 @@ const ComplainModal: FC<Props> = ({
         if (editData?.documents && editData?.documents.length > 0) {
             const formattedImages = editData?.documents.map((doc: any) => {
                 const imagePath = `${BASE_URL}/${doc.fileUrl}`
+                const videoPath = `${BASE_URL}/${doc.thumbnail}`
                 return {
                     path: imagePath,
                     name: doc.name,
                     _id: doc._id,
+                    thumbnail: videoPath || null,
                 }
             })
 
@@ -178,11 +217,15 @@ const ComplainModal: FC<Props> = ({
         const files = Array.from(e.target.files || []);
         const selectedFiles = formik.values.complainDocument || [];
         const allowedTypes = [
-            "application/pdf",
             "image/jpeg",
             "image/jpg",
             "image/png",
             "image/webp",
+            "video/mp4",
+            "video/mov",
+            "video/avi",
+            "video/mkv",
+            "video/webm",
         ]
         // File validation logic
         if (files.length + selectedFiles.length > 5) {
@@ -196,16 +239,46 @@ const ComplainModal: FC<Props> = ({
             return;
         }
 
-        const uploadedDocs = files.map((file: File) => ({
-            file, // include actual File object here for uploading
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            path: URL.createObjectURL(file), // only for preview
-            thumbnail: null,
-        }))
+        // Show loading state for video processing
+        setUploadingFiles(true);
 
-        formik.setFieldValue("complainDocument", [...(formik.values.complainDocument || []), ...uploadedDocs])
+        try {
+            const processedFiles = await Promise.all(
+                files.map(async (file: File) => {
+                    let thumbnail = null
+
+                    // Generate thumbnail for video files
+                    if (isVideo(file.name)) {
+                        try {
+                            thumbnail = await generateVideoThumbnail(file)
+                        } catch (error) {
+                            console.error("Failed to generate video thumbnail:", error)
+                            // Continue without thumbnail if generation fails
+                        }
+                    }
+
+                    return {
+                        file, // include actual File object here for uploading
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        path: URL.createObjectURL(file), // only for preview
+                        thumbnail,
+                        isProcessing: false, // Add processing state for individual files
+                    }
+                }),
+            )
+
+            formik.setFieldValue("complainDocument", [...(formik.values.complainDocument || []), ...processedFiles])
+        } catch (error) {
+            console.error("Error processing files:", error);
+            toast.error("Failed to process files");
+        } finally {
+            setUploadingFiles(false);
+        }
+
+        // Clear the input value to allow re-selecting the same file
+        e.target.value = '';
     }
 
     const handleRemoveImage = (removeIndex: number) => {
@@ -229,6 +302,7 @@ const ComplainModal: FC<Props> = ({
         close();
         resetForm();
         setBtnLoading(false);
+        setUploadingFiles(false);
     };
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values } = formik;
@@ -299,31 +373,72 @@ const ComplainModal: FC<Props> = ({
 
                                         {/* File Upload */}
                                         <div className="mt-4">
-                                            <label className="block text-sm">{t("leave.upload_file")}</label>
-                                            <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
+                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                {t("leave.upload_file")}
+                                            </label>
 
-                                            <div className="flex flex-wrap mt-3 gap-2">
+                                            <input
+                                                type="file"
+                                                accept="image/*,video/*"
+                                                multiple
+                                                onChange={handleFileChange}
+                                                disabled={uploadingFiles}
+                                                className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 disabled:opacity-50"
+                                            />
+
+                                            {/* Show loading message when processing files */}
+                                            {uploadingFiles && (
+                                                <div className="flex items-center gap-2 mt-2 text-sm text-blue-600 dark:text-blue-400">
+                                                    <Loader className="w-4 h-4 animate-spin" />
+                                                    <span>Processing video files...</span>
+                                                </div>
+                                            )}
+
+                                            <div className="flex flex-wrap gap-2 mt-3">
                                                 {formik.values.complainDocument.map((file: any, index: number) => (
-                                                    <div key={index} className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                                                    <div
+                                                        key={index}
+                                                        className="relative w-24 h-24 border rounded-lg bg-gray-50 dark:bg-gray-800 overflow-hidden"
+                                                    >
+                                                        {/* Image Preview */}
                                                         {isImage(file.name) ? (
                                                             <Image
                                                                 src={file.path || "/placeholder.svg"}
                                                                 alt={`preview-${index}`}
-                                                                className="object-cover w-full h-full rounded-lg"
+                                                                className="object-cover w-full h-full"
                                                                 fill
                                                                 sizes="96px"
                                                             />
-                                                        ) : (
-                                                            <div className="flex flex-col items-center justify-center h-full p-2">
-                                                                <IconPdf className="w-100" />
-                                                            </div>
-                                                        )}
+                                                        ) : isVideo(file.name) ? (
+                                                            <div className="relative w-full h-full">
+                                                                {file.thumbnail ? (
+                                                                    <Image
+                                                                        src={file.thumbnail}
+                                                                        alt={`video-thumbnail-${index}`}
+                                                                        className="object-cover w-full h-full"
+                                                                        fill
+                                                                        sizes="96px"
+                                                                    />
+                                                                ) : (
+                                                                    <div className="flex items-center justify-center w-full h-full bg-gray-200 dark:bg-gray-700">
+                                                                        <Play className="w-8 h-8 text-gray-500" />
+                                                                    </div>
+                                                                )}
 
-                                                        {/* Remove button */}
+                                                                {/* Centered Video Play Icon Overlay */}
+                                                                <div className="absolute inset-0 flex items-center justify-center">
+                                                                    <div className="bg-black bg-opacity-60 rounded-full p-2 hover:bg-opacity-80 transition-all duration-200">
+                                                                        <Play className="w-6 h-6 text-white fill-white" />
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        ) : null}
+
+                                                        {/* Remove Button */}
                                                         <button
                                                             type="button"
                                                             onClick={() => handleRemoveImage(index)}
-                                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors z-10"
                                                         >
                                                             <X className="w-3 h-3" />
                                                         </button>
@@ -332,9 +447,20 @@ const ComplainModal: FC<Props> = ({
                                             </div>
                                         </div>
 
+
                                         <div className="border-t border-border pt-4">
-                                            <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : editData ? t("common.update") : t("common.submit")}
+                                            <Button
+                                                type="submit"
+                                                disabled={btnLoading || uploadingFiles}
+                                                className="w-full"
+                                            >
+                                                {btnLoading ? (
+                                                    <><Loader className="w-4 h-4 animate-spin mr-2" /> {editData ? t("common.update") : t("common.submit")}</>
+                                                ) : uploadingFiles ? (
+                                                    <><Loader className="w-4 h-4 animate-spin mr-2" /> Processing...</>
+                                                ) : (
+                                                    editData ? t("common.update") : t("common.submit")
+                                                )}
                                             </Button>
                                         </div>
                                     </form>

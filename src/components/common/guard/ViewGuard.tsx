@@ -84,7 +84,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
             enabled: !!guardId,
             refetchOnWindowFocus: false,
         },
-    )   
+    )
 
     const FormField = ({ icon: Icon, label, value, className = "" }: {
         icon?: React.ComponentType<{ className?: string }>;
@@ -343,12 +343,13 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                     }}
                                                                                 />
                                                                             ) : (
-                                                                                <div className="flex flex-col items-center justify-center text-gray-400 px-3 text-center select-none">
+                                                                                <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none">
                                                                                     <div className="mb-1">
                                                                                         {isPdfOrDoc ? (
+                                                                                            // PDF Icon
                                                                                             <svg
                                                                                                 xmlns="http://www.w3.org/2000/svg"
-                                                                                                className="h-10 w-10 text-indigo-400"
+                                                                                                className="h-10 w-10 text-red-500"
                                                                                                 fill="none"
                                                                                                 viewBox="0 0 24 24"
                                                                                                 stroke="currentColor"
@@ -357,13 +358,14 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                                     strokeLinecap="round"
                                                                                                     strokeLinejoin="round"
                                                                                                     strokeWidth={2}
-                                                                                                    d="M12 4v16m8-8H4"
+                                                                                                    d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h9l7 7v9a2 2 0 01-2 2z"
                                                                                                 />
                                                                                             </svg>
                                                                                         ) : (
+                                                                                            // DOC Icon
                                                                                             <svg
                                                                                                 xmlns="http://www.w3.org/2000/svg"
-                                                                                                className="h-10 w-10 text-gray-300"
+                                                                                                className="h-10 w-10 text-blue-500"
                                                                                                 fill="none"
                                                                                                 viewBox="0 0 24 24"
                                                                                                 stroke="currentColor"
@@ -372,16 +374,18 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                                     strokeLinecap="round"
                                                                                                     strokeLinejoin="round"
                                                                                                     strokeWidth={2}
-                                                                                                    d="M10 14l2-2m0 0l2-2m-2 2v6m8-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2v-6z"
+                                                                                                    d="M7 7h10M7 11h10M7 15h7"
                                                                                                 />
                                                                                             </svg>
                                                                                         )}
                                                                                     </div>
-                                                                                    <span className="text-sm font-medium">
-                                                                                        {isPdfOrDoc ? 'Click to view document' : 'Unsupported file'}
+                                                                                    <span className="text-sm font-semibold">
+                                                                                        {isPdfOrDoc ? "PDF Document" : "DOC File"}
                                                                                     </span>
+                                                                                    <span className="text-xs text-gray-400 break-all">{file.fileName || `Document ${idx + 1}`}</span>
                                                                                 </div>
                                                                             )}
+
 
                                                                             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
                                                                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">

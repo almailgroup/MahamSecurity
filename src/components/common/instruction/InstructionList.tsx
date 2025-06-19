@@ -191,6 +191,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+    // Base columns without actions
     const baseColumns: ColumnDef<guardType>[] = [
         {
             accessorKey: "id",
@@ -207,61 +208,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         },
     ];
 
-
-    const columns: ColumnDef<guardType>[] = [
-        {
-            accessorKey: "id",
-            header: t("instruction.id"),
-            cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
-        },
-        {
-            accessorKey: "site.name",
-            header: t("instruction.site"),
-        },
-        {
-            accessorKey: "title",
-            header: t("instruction.title"),
-        },
-
-        {
-            id: "actions",
-            header: t("instruction.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {adminData?.userType !== UserType.SITES && (
-                                <>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("instruction.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("instruction.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </>
-                            )}
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
-    ]
-
+    // Actions column definition
     const actionsColumn: ColumnDef<guardType> = {
         id: "actions",
         header: t("instruction.actions"),
@@ -295,6 +242,14 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             )
         },
     };
+
+    // Conditionally include actions column based on user type
+    const columns: ColumnDef<guardType>[] = useMemo(() => {
+        if (adminData?.userType !== UserType.SITES) {
+            return [...baseColumns, actionsColumn];
+        }
+        return baseColumns;
+    }, [adminData?.userType, currentPage, limit]);
 
     return (
         <>
