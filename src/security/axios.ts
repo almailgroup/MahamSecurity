@@ -174,6 +174,7 @@ const ADMIN_API_URL = {
   roleDetails: path(BASE_URL, "/role/details"),
   updateRoleStatus: path(BASE_URL, "/role/update-status"),
   permissionList: path(BASE_URL, "/permission/list"),
+  assignPermissionList: path(BASE_URL, "/role/permission-list"),
 
   // Subadmin
   subadminList: path(BASE_URL, "/role/get-sub-admin"),

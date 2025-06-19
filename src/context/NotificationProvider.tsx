@@ -131,7 +131,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
     const showMessageing = onMessage(messaging, (payload: any) => {
       const notificationDes = payload?.notification?.body
       if (notificationDes) {
-        toast.success(notificationDes);
+        toast(notificationDes);
       }
     });
     return () => showMessageing();
