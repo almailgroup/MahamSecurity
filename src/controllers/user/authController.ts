@@ -72,9 +72,11 @@ async function loginUser(req: Request, res: Response) {
     const ipAdd = req.ip.split(":").pop();
     const userAgent = req.get("User-Agent") || "";
     const result = detector.detect(userAgent);
-    const isMobile = /mobile|android|iphone|ipad|phone/i.test(userAgent);
-    const clientType = isMobile ? "Mobile" : "Web";
-    console.log({ clientType });
+    const ua = req.headers["user-agent"] || "";
+    const isReactNative = ua.includes("okhttp") || ua.includes("ReactNative");
+    const isFlutter = ua.includes("Dart");
+    const isBrowser = ua.includes("Mozilla") || ua.includes("Chrome") || ua.includes("Safari");
+    console.log({ isReactNative, isFlutter, isBrowser });
     console.log(result);
 
     const browserName = `${result.os.name} ${result.client.name}`;
