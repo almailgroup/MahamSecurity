@@ -30,7 +30,8 @@
     "reset_password_description": "Please reset your password.",
     "enter_confirm_password": "Enter your confirm password",
     "save": "Save",
-    "resend_otp_in": "Resend OTP in"
+    "resend_otp_in": "Resend OTP in",
+    "user_not_login_web": "This user has not logged in through the web"
   },
   "general_module": {
     "dashboard": "Dashboard",

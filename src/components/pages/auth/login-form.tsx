@@ -26,6 +26,9 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import LogoIcon from "@/components/icons/logoIcon";
 import Image from "next/image";
 import FingerprintJS from '@fingerprintjs/fingerprintjs';
+import Security from "@/security/security";
+import axios from "axios";
+import { UserType } from "@/actions/clientCommon";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
@@ -71,30 +74,44 @@ const LoginForm = () => {
   // React Query login mutation
   const { mutateAsync: loginApi } = useMutation(
     async (data: any) => {
-      return await login(data);
-    },
-    {
-      onSuccess: async (data) => {
-        const errorStatus = data?.status;
-        if (errorStatus == 2) {
-          handleApiError(data?.error, setFieldError);
-        } else {
-          const message = data?.message;
+      const encryptedData = new Security().encrypt(data);
+      console.log(encryptedData);
+      let config = {
+        method: 'post',
+        maxBodyLength: Infinity,
+        url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/user/auth/login`,
+        headers: {
+          'lang': 'en',
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Cookie': 'i18next=en'
+        },
+        data: encryptedData
+      };
+      await axios.request(config)
+        .then((response) => {
+          setBtnLoading(false);
+          const decryptedData = new Security().decrypt(response.data);
+          const message = decryptedData?.message;
           if (message === "2fa_enable") {
             setGoogle2fa(true);
           } else {
-            setAdminData(data?.data);
-            toast.success(message);
-            setBtnLoading(false);
-            router.push(`/dashboard`);
+            if ([UserType.GUARD].includes(decryptedData?.data?.user?.userType)) {
+              toast.error(t("auth.user_not_login_web"))
+            } else {
+              Cookies.set('security', JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
+              setAdminData(decryptedData?.data);
+              toast.success(message);
+              setBtnLoading(false);
+              router.push("/dashboard");
+            }
           }
-        }
-        setBtnLoading(false);
-      },
-      onError: (error: any) => {
-        setBtnLoading(false);
-      },
-    }
+        })
+        .catch((error) => {
+          setBtnLoading(false);
+          handleApiError(error?.response?.data, setFieldError);
+        });
+    },
   );
 
   const toggleLoginMethod = () => {
