@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { userMap } from "../../socket/socketProvider";
 import { io } from "../../server";
 import notification from "../firebase/firebaseConfig";
+import { emitNotificationCount } from "./socketHelper";
 
 export async function firebaseNotification(
     title: string,
@@ -151,21 +152,4 @@ export async function createNotification({
 
 export async function getUnreadNotificationCount(userId: string) {
     return await Notification.countDocuments({ userId, isRead: false });
-}
-
-export async function emitNotificationCount(userId: string) {
-    let count: any = await getUnreadNotificationCount(userId);
-    const userClients = userMap.get((new mongoose.Types.ObjectId(userId)).toString());
-    if (userClients) {
-        userClients.forEach((data: any) => {
-            const socketClientID = data?.client_id;
-            if (socketClientID) {
-                const socket = io.sockets.sockets.get(socketClientID);
-                if (socket) {
-                    socket.emit("notificationCount", { count });
-                    socket.emit("notification", {});
-                }
-            }
-        });
-    }
 }

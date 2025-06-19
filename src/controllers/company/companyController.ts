@@ -15,6 +15,8 @@ import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
 import { Package } from "../../models/packageModel";
 import { PackageSummary } from "../../models/packageSummuryModel";
+import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
 dotenv.config();
 
 
@@ -281,6 +283,68 @@ export const deleteCompany = async (req: Request, res: Response) => {
     }
 };
 
+
+export const updateCompanyStatus = async (req: Request, res: Response) => {
+    try {
+        const userId = req.query.userId as string;
+
+        // Validate userId
+        if (!userId || !Types.ObjectId.isValid(userId)) {
+            return throwError("company.Invalid_userId", StatusCodes.BAD_REQUEST);
+        }
+
+        // Find company
+        const company = await User.findOne({
+            _id: userId,
+            isDeleted: 0,
+        });
+
+        if (!company) {
+            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Toggle active status
+        const newStatus = company.isActive === 1 ? 2 : 1;
+        company.isActive = newStatus;
+        await company.save();
+
+        // 🚨 If deactivating company, logout all related users
+        if (newStatus === 2) {
+            const relatedUsers = await User.find({
+                $or: [
+                    { _id: company._id },
+                    { companyId: company._id, },
+                ],
+                // userType: { $in: [UserType.SUPERVISOR,UserType.GUARD, UserType.SITES] },
+                isDeleted: 0,
+            }).select("_id");
+
+            // Invalidate tokens and emit logout
+            const promises = relatedUsers.map(async (user) => {
+                await invalidateAllUserTokens(user._id.toString());
+                await emitForceLogout(user._id.toString(), "Your company account has been deactivated");
+            });
+            await Promise.all(promises);
+        }
+
+        // Prepare success message
+        const message =
+            newStatus === 1
+                ? "company.Company_activated_successfully"
+                : "company.Company_deactivated_successfully";
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
+    } catch (error: any) {
+        console.error("Error updating company status:", error);
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export const createGeneralSetting = async (req: Request, res: Response) => {
     try {
         const userId = (req.user as UserPayload)._id;
@@ -432,54 +496,12 @@ export const getDateFormats = async (req: Request, res: Response) => {
 };
 
 
-export const updateCompanyStatus = async (req: Request, res: Response) => {
-    try {
-        const userId = req.query.userId as string;
-
-        // Validate userId
-        if (!userId || !Types.ObjectId.isValid(userId)) {
-            return throwError("company.Invalid_userId", StatusCodes.BAD_REQUEST);
-        }
-
-        // Find company
-        const company = await User.findOne({
-            _id: userId,
-            isDeleted: 0,
-        });
-
-        if (!company) {
-            return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        // Toggle active status
-        const newStatus = company.isActive === 1 ? 2 : 1;
-        company.isActive = newStatus;
-        await company.save();
-
-        // Prepare success message
-        const message =
-            newStatus === 1
-                ? "company.Company_activated_successfully"
-                : "company.Company_deactivated_successfully";
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
-    } catch (error: any) {
-        console.error("Error updating company status:", error);
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-};
-
-
 export default {
     createCompany,
     getAllCompany,
     updateCompany,
     deleteCompany,
+    updateCompanyStatus,
     createGeneralSetting,
     // getGeneralSetting,
     createCompanySettigs,
@@ -487,5 +509,4 @@ export default {
     getTimezones,
     getTimeFormats,
     getDateFormats,
-    updateCompanyStatus
 };

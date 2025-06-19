@@ -8,10 +8,11 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { createAndSubscribeNotification, createNotification, deleteAndUnsubscribeNotifcation, emitNotificationCount, firebaseNotification } from "../../utils/helper/notificationHelper";
+import { createAndSubscribeNotification, createNotification, deleteAndUnsubscribeNotifcation, firebaseNotification } from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { User } from "../../models/userModel";
+import { emitNotificationCount } from "../../utils/helper/socketHelper";
 
 // Send notification
 export const sendNotification = async (data: any) => {

@@ -4,21 +4,9 @@ import { Router } from "express";
 import { RouteProps } from "../../utils/interface/common";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
-import multer from "multer";
-import { commonFileStorage, fileFilter } from "../../utils/common";
 import companyController from "../../controllers/company/companyController";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
-
-// Configure multer for file uploads (e.g., general settings logos)
-const upload = multer({
-  storage: commonFileStorage("./uploads"),
-  fileFilter: fileFilter,
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-    files: 3,
-  },
-});
 
 // Define route configurations
 const companyRoutesArray: RouteProps[] = [
@@ -55,6 +43,14 @@ const companyRoutesArray: RouteProps[] = [
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
     ],
+  },
+  {
+    method: "patch",
+    path: "/update-status",
+    handler: companyController.updateCompanyStatus,
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+    ] 
   },
   {
     method: "post",
@@ -96,15 +92,7 @@ const companyRoutesArray: RouteProps[] = [
     method: "get",
     path: "/get-date-format",
     handler: companyController.getDateFormats
-  },
-  {
-    method: "patch",
-    path: "/update-status",
-    handler: companyController.updateCompanyStatus,
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-    ] 
-  },
+  }
 ];
 
 

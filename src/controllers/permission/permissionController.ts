@@ -24,6 +24,26 @@ async function addPermission(req: Request, res: Response) {
     }
 }
 
+// export const bulkAddPermissions = async (req: Request, res: Response) => {
+//     try {
+//         // Optional: prevent duplicate permissionName entries
+//         const existing = await Permission.find({ permissionName: { $in: companyPermissions.map(p => p.permissionName) } }).lean();
+//         const existingNames = new Set(existing.map(e => e.permissionName));
+//         const toInsert = companyPermissions.filter(p => !existingNames.has(p.permissionName));
+
+//         if (toInsert.length === 0) return await prepareSuccessResponse(StatusCodes.OK, req, res, "All permissions already exist.");
+//         await Permission.insertMany(toInsert);
+//         return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "Permissions inserted successfully.");
+//     } catch (error: any) {
+//         return await prepareErrorResponse(
+//             req,
+//             res,
+//             error?.message || "error.internal_server_error",
+//             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+//         );
+//     }
+// };
+
 async function listPermission(req: Request, res: Response) {
     try {
         const { userType } = req.user as UserPayload;

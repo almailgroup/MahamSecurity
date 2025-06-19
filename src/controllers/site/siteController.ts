@@ -9,6 +9,8 @@ import mongoose, { Types } from "mongoose";
 import { findUserByCompany, getCompanyId, checkSiteActiveSchedules } from "../../utils/helper/userHelper";
 import { Shifting } from "../../models/shiftingModel";
 import { UserPayload } from "../../utils/interface/user";
+import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -289,16 +291,20 @@ async function updateSiteStatus(req: Request, res: Response) {
             }
 
             // Add this: Check if site has any active shifts assigned
-            const activeShifts = await Shifting.findOne({
-                siteId: siteId,
-                isActive: 1,
-                isDeleted: 0,
-                companyId: companyIdFromUser
-            });
+            // const activeShifts = await Shifting.findOne({
+            //     siteId: siteId,
+            //     isActive: 1,
+            //     isDeleted: 0,
+            //     companyId: companyIdFromUser
+            // });
 
-            if (activeShifts) {
-                return throwError("site.Cannot_deactivate_site_with_active_shifts", StatusCodes.BAD_REQUEST);
-            }
+            // if (activeShifts) {
+            //     return throwError("site.Cannot_deactivate_site_with_active_shifts", StatusCodes.BAD_REQUEST);
+            // }
+
+            // Invalidate tokens and emit logout
+            await invalidateAllUserTokens(siteId);
+            await emitForceLogout(siteId, "Your account has been deactivated");
         }
 
         site.isActive = newStatus;

@@ -21,4 +21,13 @@ export async function checkTokenInRedis(
   }
 }
 
+export const invalidateAllUserTokens = async (userId: string) => {
+  try {
+    await redisClient.del(String(userId)); // Delete all tokens for user
+  } catch (err) {
+    console.error(`Failed to invalidate tokens for user ${userId}:`, err);
+  }
+};
+
+
 export default redisClient

@@ -14,15 +14,12 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { User } from "../../models/userModel";
-import {
-  describeStatusChanges,
-  getDifferencesStatus,
-  getDifferencesValue,
-} from "../../utils/helper/diffHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { RolePermissionType, UserType } from "../../utils/enum";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
+import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
 
 export async function getUserId(req: Request) {
   const { userType } = req.user as UserPayload;
@@ -613,7 +610,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
 
 export const updateSubAdminStatus = async (req: Request, res: Response) => {
   try {
-    const { id } = req.query;
+    const id = req.query.id as string;
     if (!id || !mongoose.Types.ObjectId.isValid(id as string)) {
       return throwError("role.roleId_required", StatusCodes.BAD_REQUEST);
     }
@@ -638,8 +635,14 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
       return throwError("role.sub_admin_not_found", StatusCodes.NOT_FOUND);
     }
     // Toggle the user's active status
-    user.isActive = user.isActive === 1 ? 2 : 1;
+    const newStatus = user.isActive === 1 ? 2 : 1;
+    user.isActive = newStatus;
     await user.save();
+    if (newStatus === 2){
+       // Invalidate tokens and emit logout
+       await invalidateAllUserTokens(id);
+       await emitForceLogout(id, "Your account has been deactivated");
+    }
     // Log the activity
     // await adminActivity(
     //   req.user._id,

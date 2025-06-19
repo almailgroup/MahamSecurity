@@ -23,6 +23,8 @@ import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import countriesController from "../common/countriesController";
+import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
+import { emitForceLogout } from "../../utils/helper/socketHelper";
 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
@@ -706,6 +708,10 @@ async function updateGaurdStatus(req: Request, res: Response) {
           StatusCodes.BAD_REQUEST
         );
       }
+
+      // Invalidate tokens and emit logout
+      await invalidateAllUserTokens(guardId);
+      await emitForceLogout(guardId, "Your account has been deactivated");
     }
 
     // Update status
