@@ -47,6 +47,7 @@ export interface leaveListPayload {
     status?: string;
     startDate?: Date | string;
     endDate?: Date | string;
+    leaveType?: string;
 }
 
 export async function leaveList(params: leaveListPayload) {
@@ -70,6 +71,7 @@ export interface siteLeaveListPayload {
     status?: string;
     startDate?: Date | string;
     endDate?: Date | string;
+    leaveType?: string;
 }
 
 export async function siteLeaveList(params: siteLeaveListPayload) {

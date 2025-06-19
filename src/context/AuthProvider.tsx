@@ -37,8 +37,8 @@ const authStore = middleware_((set: any, get: any) => ({
   setAdminData: async (data: any) => {
     try {
       set({
-        accessToken: data?.accessToken,
-        refreshToken: data?.refreshToken,
+        // accessToken: data?.accessToken,
+        // refreshToken: data?.refreshToken,
         adminData: {
           id: data?.user?._id,
           name: data?.user?.name,
