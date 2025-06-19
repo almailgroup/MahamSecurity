@@ -29,12 +29,14 @@ import FingerprintJS from '@fingerprintjs/fingerprintjs';
 import Security from "@/security/security";
 import axios from "axios";
 import { UserType } from "@/actions/clientCommon";
+import { assignPermissionList } from "@/actions/roleAction";
+import permissionProvider from "@/context/PermissionProvider";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
   const [google2fa, setGoogle2fa] = useState(false);
   const [loginMethod, setLoginMethod] = useState("email"); // "email" or "mobile"
-
+  const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
   const { setAdminData } = authStore();
   const router = useRouter();
   const params = useParams() as { lng: string };
@@ -75,7 +77,6 @@ const LoginForm = () => {
   const { mutateAsync: loginApi } = useMutation(
     async (data: any) => {
       const encryptedData = new Security().encrypt(data);
-      console.log(encryptedData);
       let config = {
         method: 'post',
         maxBodyLength: Infinity,
@@ -89,7 +90,7 @@ const LoginForm = () => {
         data: encryptedData
       };
       await axios.request(config)
-        .then((response) => {
+        .then(async (response) => {
           setBtnLoading(false);
           const decryptedData = new Security().decrypt(response.data);
           const message = decryptedData?.message;
@@ -101,6 +102,12 @@ const LoginForm = () => {
             } else {
               Cookies.set('security', JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
               setAdminData(decryptedData?.data);
+              if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(decryptedData?.data?.user?.userType)) {
+                const response = await assignPermissionList();
+                if (response?.data && response?.data?.length != 0) {
+                  setPermissions(response?.data);
+                }
+              }
               toast.success(message);
               setBtnLoading(false);
               router.push("/dashboard");

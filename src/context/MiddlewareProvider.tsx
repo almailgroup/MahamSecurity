@@ -4,6 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { authStore } from "./AuthProvider";
 import permissionProvider from "./PermissionProvider";
 import { routeArray } from "@/helpers/routeConfiguration";
+import { assignPermissionList } from "@/actions/roleAction";
+import { useQuery } from "react-query";
+import { UserType } from "@/actions/clientCommon";
 // import { getRole } from "@/actions/authAction";
 
 const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
@@ -12,30 +15,23 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
 
   const { isAuthenticated, adminData } = authStore();
   const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
+  console.log(adminData.userType);
 
-  // const queryKey: [string] = useMemo(() => ["roleDataApi"], []);
-  // const { data: roleData, isFetching } = useQuery(
-  //   queryKey,
-  //   async () => {
-  //     const response = await getRole();
-  //     if (response?.data) {
-  //       const permission =
-  //         response.data.allPermission?.permissions?.length > 0
-  //           ? response.data.allPermission.permissions.map(
-  //             (permission: any) => permission.permissionName
-  //           )
-  //           : [];
-
-  //       setPermissions(permission);
-  //       setAdmin(response.data.hasSubAdmin, true);
-  //     }
-  //     return response?.data;
-  //   },
-  //   {
-  //     enabled: !!isAuthenticated,
-  //     refetchOnWindowFocus: false,
-  //   }
-  // );
+  const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
+  const { data: roleData, isFetching } = useQuery(
+    queryKey,
+    async () => {
+      const response = await assignPermissionList();
+      if (response?.data && response?.data?.length != 0) {
+        setPermissions(response?.data);
+      }
+      return response?.data;
+    },
+    {
+      enabled: !!isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
+      refetchOnWindowFocus: false,
+    }
+  );
 
   const cleanPathname = useMemo(() => {
     const locale = ["en", "de", "fr", "hi"];

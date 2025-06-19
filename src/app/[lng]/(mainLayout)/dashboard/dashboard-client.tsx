@@ -6,17 +6,19 @@ import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 
 export default function DashboardClient() {
-  const { admin, permissions } = permissionProvider();
+  const { permissions } = permissionProvider();
   const [hideShow, setHideShow] = useState(true);
   const params = useParams() as { lng: string };
   const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
-  useEffect(() => {
-    if (admin == 1 && !permissions.includes("dashboard_view")) {
-      setHideShow(false);
-    }
-  }, [admin, permissions]);
+  console.log(permissions);
 
-  return <>{hideShow ? <DashboardPage t={t}/> : null}</>;
+  // useEffect(() => {
+  //   if (admin == 1 && !permissions.includes("dashboard_view")) {
+  //     setHideShow(false);
+  //   }
+  // }, [admin, permissions]);
+
+  return <>{hideShow ? <DashboardPage t={t} /> : null}</>;
 }
