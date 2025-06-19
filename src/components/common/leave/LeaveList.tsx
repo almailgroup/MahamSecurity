@@ -38,8 +38,11 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
     const { adminData } = authStore();
 
+    const [filterLeave, setFilterLeave] = useState("");
+    const [filterLeaveSite, setFilterLeaveSite] = useState("");
+
     const { data: listData, isFetching, refetch } = useQuery(
-        useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, endDate], [currentPage, limit, searchText, filterOption, endDate]),
+        useMemo(() => ["leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeave], [currentPage, limit, searchText, filterOption, endDate, filterLeave]),
         async () => {
             const response = await leaveList({
                 search: searchText,
@@ -47,7 +50,8 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 limit: limit,
                 status: filterOption,
                 startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+                leaveType: filterLeave
             })
 
             if (response?.status == 2) {
@@ -64,7 +68,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
 
 
     const { data: listSiteData } = useQuery(
-        useMemo(() => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate], [currentPage, limit, searchText, filterOption, endDate]),
+        useMemo(() => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeaveSite], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]),
         async () => {
             const response = await siteLeaveList({
                 search: searchText,
@@ -72,7 +76,8 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 limit: limit,
                 status: filterOption,
                 startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+                leaveType: filterLeaveSite
             })
 
             if (response?.status == 2) {
@@ -336,6 +341,53 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
+
+                        {adminData?.userType !== UserType.SITES && (
+                            <Select
+                                value={filterOption}
+                                onValueChange={(value) => {
+                                    setFilterLeave(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectValue placeholder={t("leave.select_leave_type")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="1">{t("leavePolicy.paid_leave")}</SelectItem>
+                                        <SelectItem value="2">{t("leavePolicy.unpaid_leave")}</SelectItem>
+                                        <SelectItem value="3">{t("leavePolicy.compoff_leave")}</SelectItem>
+                                        <SelectItem value="4">{t("leavePolicy.floater_leave")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        {adminData?.userType === UserType.SITES && (
+                            <Select
+                                value={filterOption}
+                                onValueChange={(value) => {
+                                    setFilterLeaveSite(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectValue placeholder={t("leave.select_leave_type")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="1">{t("leavePolicy.paid_leave")}</SelectItem>
+                                        <SelectItem value="2">{t("leavePolicy.unpaid_leave")}</SelectItem>
+                                        <SelectItem value="3">{t("leavePolicy.compoff_leave")}</SelectItem>
+                                        <SelectItem value="4">{t("leavePolicy.floater_leave")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
                         <div>
                             <DatePickerRange
                                 noMaxDate={true}
