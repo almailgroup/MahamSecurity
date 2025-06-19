@@ -17,6 +17,11 @@ import { ticketDetails } from "@/actions/supportTicketAction";
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { UserType } from "@/actions/clientCommon";
+import LeaveIcon from "../icons/sidebar/LeaveIcon";
+import PayrollIcon from "../icons/sidebar/PayrollIcon";
+import TaskIcon from "../icons/sidebar/TaskIcon";
+import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
+import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 
 type Submenu = {
   href: string;
@@ -244,7 +249,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "leave",
               label: t("leave.leave"),
               active: pathname.includes("/leave") && !pathname.includes("/leave-policy") && !pathname.includes("/leave-setting"),
-              icon: <DashboardIcon className="size-5" />,
+              icon: <LeaveIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -256,7 +261,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "payroll/list",
               label: t("payroll.payroll"),
               active: pathname.includes("/payroll/list"),
-              icon: <DashboardIcon className="size-5" />,
+              icon: <PayrollIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -268,7 +273,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "task/",
               label: t("task.task"),
               active: pathname.includes("/task"),
-              icon: <DashboardIcon className="size-5" />,
+              icon: <TaskIcon className="size-5" />,
               submenus: []
             }
           ]
@@ -349,7 +354,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "",
               label: t("role.role_permission"),
               active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit") || pathname.includes("supervisor/list"),
-              icon: <SitesIcon className="size-5" />,
+              icon: <RolePermissionIcon className="size-5" />,
               submenus: [
                 {
                   href: "/supervisor/list",
@@ -375,7 +380,7 @@ export function useMenuList(pathname: string): Group[] {
               href: "",
               label: t("general_module.support_ticket"),
               active: pathname.includes("support-ticket/admin") || pathname.includes("support-ticket/guard") || pathname.includes("support-ticket/chat") || pathname.includes("support-ticket/site"),
-              icon: <SettingsIcon className="size-5" />,
+              icon: <SupportTicketIcon className="size-5" />,
               submenus: [
                 {
                   href: "/support-ticket/admin",
