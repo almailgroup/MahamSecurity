@@ -805,7 +805,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
-    const { status, startDate, endDate } = req.query;
+    const { status, startDate, endDate,leaveType } = req.query;
     const siteId = req.user._id;
 
     const schedulingData = await Scheduling.find({
@@ -837,6 +837,12 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     if (status) {
       query.status = Number(status);
     }
+
+     // Leave Type filtering (New!)
+    if (leaveType) {
+      query.leaveType = Number(leaveType);
+    }
+
 
     if (startDate && endDate) {
       const startDateUTC = moment(startDate as string).startOf('day').utc().toDate();
