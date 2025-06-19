@@ -41,7 +41,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { verify } from "jsonwebtoken";
 import { ENV } from "../../utils/config/envConfig";
 import { StatusCodes } from "http-status-codes";
-import { tokenVerificationType } from "../../utils/enum";
+import { tokenVerificationType, UserType } from "../../utils/enum";
 import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPackage";
 
 const detector = new DeviceDetector({
@@ -63,15 +63,31 @@ async function ping(req: Request, res: Response) {
 // Login User
 async function loginUser(req: Request, res: Response) {
   try {
-    const { type, email, mobile, password, pushToken, deviceId } = <SignInBodyPayload>req.body;
+    const { type, email, mobile, password, pushToken, deviceId, deviceType } = <SignInBodyPayload>req.body;
 
     const filter: any = { isDeleted: 0 };
     if (type === 1) filter.mobile = mobile;
     else if (type === 2) filter.email = email;
+    // Get user's IP and browser details
+    const ipAdd = req.ip.split(":").pop();
+    const userAgent = req.get("User-Agent") || "";
+    const result = detector.detect(userAgent);
+    const isMobile = /mobile|android|iphone|ipad|phone/i.test(userAgent);
+    const clientType = isMobile ? "Mobile" : "Web";
+    console.log({ clientType });
+    console.log(result);
+
+    const browserName = `${result.os.name} ${result.client.name}`;
+    const systemData = Os.type();
 
     const user = await User.findOne({ ...filter }).select(
       "_id password name mobile email profileImage google2faStatus userType isActive companyId"
     );
+    // if(deviceType)
+    // if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType)) {
+
+    // }
+    console.log(user);
 
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
@@ -84,15 +100,6 @@ async function loginUser(req: Request, res: Response) {
 
     // check compnay package
     await checkCompanyPackageWithoutAuth(user)
-
-    // Get user's IP and browser details
-    const ipAdd = req.ip.split(":").pop();
-    const userAgent = req.get("User-Agent") || "";
-    const result = detector.detect(userAgent);
-    console.log(result);
-    
-    const browserName = `${result.os.name} ${result.client.name}`;
-    const systemData = Os.type();
 
     // Generate access and refresh tokens
     const accessToken = generateJwtAccessToken(
