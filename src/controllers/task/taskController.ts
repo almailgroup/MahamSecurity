@@ -579,7 +579,21 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                         }
                     ]
                 }));
-            match.$or = guardDateConditions;
+            if (guardDateConditions.length > 0) {
+                match.$or = guardDateConditions;
+            } else {
+                return preparePaginationResponse(
+                    StatusCodes.OK,
+                    req,
+                    res,
+                    [],
+                    {
+                        total: 0,
+                        page: page || 1,
+                        limit: limit || 0,
+                    }
+                );
+            }
         } else if (userType === UserType.GUARD) {
             match.guardId = new mongoose.Types.ObjectId(userId);
         }
