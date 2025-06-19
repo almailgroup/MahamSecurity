@@ -308,26 +308,53 @@ export const updateComplain = async (req: Request, res: Response) => {
             });
 
             // Update existing documents only (don't add new ones)
-            if (complainDocument.length > 0) {
-                for (let i = 0; i < Math.min(existingDocuments.length, complainDocument.length); i++) {
-                    const newDoc = complainDocument[i];
-                    const existingDoc = existingDocuments[i];
+            // if (complainDocument.length > 0) {
+            //     for (let i = 0; i < Math.min(existingDocuments.length, complainDocument.length); i++) {
+            //         const newDoc = complainDocument[i];
+            //         const existingDoc = existingDocuments[i];
 
-                    // Update existing document
-                    await Document.findByIdAndUpdate(existingDoc._id, {
+            //         // Update existing document
+            //         await Document.findByIdAndUpdate(existingDoc._id, {
+            //             name: newDoc.name,
+            //             fileUrl: newDoc.path,
+            //             fileType: newDoc.type,
+            //             fileSize: newDoc.size,
+            //             thumbnail: newDoc.thumbnail
+            //         });
+            //     }
+
+            //     // Create new documents for additional items
+            //     if (complainDocument.length > existingDocuments.length) {
+            //         const newDocuments = complainDocument.slice(existingDocuments.length);
+            //         await uploadHelper.createDocuments(
+            //             newDocuments,
+            //             userId,
+            //             UserDocumentType.COMPLAIN,
+            //             undefined,
+            //             complainId
+            //         );
+            //     }
+            // }
+            // Track which existing documents were updated
+            const updatedDocIds: string[] = [];
+
+            for (const newDoc of complainDocument) {
+                const match = existingDocuments.find(doc => doc.fileUrl === newDoc.path);
+
+                if (match) {
+                    await Document.findByIdAndUpdate(match._id, {
                         name: newDoc.name,
                         fileUrl: newDoc.path,
                         fileType: newDoc.type,
                         fileSize: newDoc.size,
                         thumbnail: newDoc.thumbnail
                     });
-                }
 
-                // Create new documents for additional items
-                if (complainDocument.length > existingDocuments.length) {
-                    const newDocuments = complainDocument.slice(existingDocuments.length);
+                    updatedDocIds.push(match._id.toString());
+                } else {
+                    // New document - create it
                     await uploadHelper.createDocuments(
-                        newDocuments,
+                        [newDoc],
                         userId,
                         UserDocumentType.COMPLAIN,
                         undefined,
