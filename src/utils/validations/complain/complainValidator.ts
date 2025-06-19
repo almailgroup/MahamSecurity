@@ -73,9 +73,16 @@ const statusUpdateComplainValidator = (req: Request) =>
       .string({
         invalid_type_error: req.t("complain.reply_string"),
       })
-      .min(2, req.t("complain.reply_min"))
-      .max(255, req.t("complain.reply_max"))
-      .optional(),
+      .transform((val) => val.trim() === "" ? undefined : val.trim())
+      .optional()
+      .refine(
+        (val) => val === undefined || val.length >= 2,
+        { message: req.t("complain.reply_min") }
+      )
+      .refine(
+        (val) => val === undefined || val.length <= 255,
+        { message: req.t("complain.reply_max") }
+      )
   });
 
 export default {
