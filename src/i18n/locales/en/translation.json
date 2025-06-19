@@ -1018,7 +1018,7 @@
     "Cannot_delete_resolved_complaint": "Cannot delete a resolved complaint.",
     "status_required":"Status is required.",
     "status_number":"Status must be a number.",
-    "Complaint_status_updated_successfully":"Complaint Unauthorized_to_view_complaint updated successfully.",
+    "Complaint_status_updated_successfully":"Complaint status updated successfully.",
     "reply_string": "Reply must be a string.",
     "reply_min": "Reply must be at least 2 characters long.",
     "reply_max": "Reply cannot exceed 255 characters.",
