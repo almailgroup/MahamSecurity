@@ -121,7 +121,9 @@
     "na": "N/A",
     "downloading": "Downloading",
     "supervisor": "Supervisor",
-    "joining_date": "Guard Joining Date"
+    "joining_date": "Guard Joining Date",
+    "account_delete_confirmation_message" : "You want to delete account?",
+    "delete_acoount" : "Delete Account"
   },
   "authenticator": {
     "title": "Google Authenticator",

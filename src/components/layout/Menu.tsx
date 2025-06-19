@@ -1,6 +1,6 @@
 "use client";
 
-import { logout } from "@/actions/authAction";
+import { deleteAccount, logout } from "@/actions/authAction";
 import { useMenuList } from "@/components/data/menuData";
 import { CollapseMenuButton } from "@/components/layout/CollapseMenuButton";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useGlobalContext } from "@/providers/GlobalContextProvider";
-import { Ellipsis, LogOut } from "lucide-react";
+import { Ellipsis, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
@@ -42,49 +42,49 @@ export function Menu({ isOpen }: MenuProps) {
   const [activeCollapseValue, setActiveCollaseValue] = useState<string | null>(null);
   const [activeInnerCollapseValue, setActiveInnerCollaseValue] = useState<string | null>(null);
 
-  // const { mutateAsync: logoutApi } = useMutation(
-  //   async () => {
-  //     return await logout();
-  //   },
-  //   {
-  //     onSuccess: (res) => {
-  //       const errorStatus = res?.status;
-  //       if (errorStatus == 2) {
-  //         handleApiError(res?.error);
-  //       } else {
-  //         const message = res?.message;
-  //         removeAdminData();
-  //         route.push(`/auth/login`);
-  //         toast.success(message);
-  //       }
-  //     },
-  //     onError: (error: any) => {
-  //     },
-  //   }
-  // );
+  const { mutateAsync: logoutApi } = useMutation(
+    async () => {
+      return await deleteAccount();
+    },
+    {
+      onSuccess: (res) => {
+        const errorStatus = res?.status;
+        if (errorStatus == 2) {
+          handleApiError(res?.error);
+        } else {
+          const message = res?.message;
+          removeAdminData();
+          route.push(`/auth/login`);
+          toast.success(message);
+        }
+      },
+      onError: (error: any) => {
+      },
+    }
+  );
 
-  // const LogOutUser = async () => {
-  //   await Swal.fire({
-  //     title: t("general_module.logout_confirmation_title"),
-  //     text: t("general_module.logout_confirmation_message"),
-  //     icon: "warning",
-  //     showCancelButton: true,
-  //     confirmButtonColor: "#3085d6",
-  //     cancelButtonColor: "#d33",
-  //     confirmButtonText: "Yes",
-  //     showLoaderOnConfirm: true,
-  //     allowOutsideClick: () => !Swal.isLoading(),
-  //     preConfirm: async () => {
-  //       try {
-  //         await logoutApi();
-  //       } catch (error: any) {
-  //         Swal.showValidationMessage(
-  //           error?.message || "Logout failed. Please try again."
-  //         );
-  //       }
-  //     },
-  //   });
-  // };
+  const LogOutUser = async () => {
+    await Swal.fire({
+      title: t("general_module.logout_confirmation_title"),
+      text: t("general_module.account_delete_confirmation_message"),
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes",
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !Swal.isLoading(),
+      preConfirm: async () => {
+        try {
+          await logoutApi();
+        } catch (error: any) {
+          Swal.showValidationMessage(
+            error?.message || "Logout failed. Please try again."
+          );
+        }
+      },
+    });
+  };
 
   // useEffect(() => {
   //   Dispatch({ type: GlobalActionType.TOGGLE_SIDEBAR, payload: { toogleValue: true } });
@@ -187,13 +187,13 @@ export function Menu({ isOpen }: MenuProps) {
             <TooltipProvider disableHoverableContent>
               <Tooltip delayDuration={100}>
                 <TooltipTrigger asChild>
-                  {/* <Button
+                  <Button
                     onClick={() => { LogOutUser() }}
                     variant="default"
                     className="w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary"
                   >
                     <span className={cn(sidebarToogleFlag === false ? "" : "me-4")}>
-                      <LogOut size={18} />
+                      <Trash2 size={18} />
                     </span>
                     <p
                       className={cn(
@@ -201,12 +201,12 @@ export function Menu({ isOpen }: MenuProps) {
                         sidebarToogleFlag === false ? "opacity-0 hidden" : "opacity-100"
                       )}
                     >
-                      {t("general_module.sign_out")}
+                      {t("general_module.delete_acoount")}
                     </p>
-                  </Button> */}
+                  </Button>
                 </TooltipTrigger>
                 {sidebarToogleFlag === false && (
-                  <TooltipContent side="right">{t("general_module.sign_out")}</TooltipContent>
+                  <TooltipContent side="right">{t("general_module.delete_acoount")}</TooltipContent>
                 )}
               </Tooltip>
             </TooltipProvider>
