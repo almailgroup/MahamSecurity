@@ -7,10 +7,10 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
 import { findUserByCompany, getCompanyId, checkSiteActiveSchedules } from "../../utils/helper/userHelper";
-import { Shifting } from "../../models/shiftingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
+import countriesController from "../common/countriesController";
 
 // Create site
 async function createSite(req: Request, res: Response) {
@@ -19,6 +19,10 @@ async function createSite(req: Request, res: Response) {
         // const { name, email, mobile, password, address, city, state, country, street, zipcode, countryId, stateId, cityId, coordinates } = req.body;
         const { name, email, mobile, password, address, city, state, country, countryId, stateId, cityId } = req.body;
 
+        if (countryId) await countriesController.getCountryById(countryId);
+        if (stateId) await countriesController.getStateById(countryId, stateId);
+        if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
+
         const hashedPassword = bcryptPassword(password);
         // User creation payload
         const userPayload = {
@@ -26,7 +30,9 @@ async function createSite(req: Request, res: Response) {
             userType: UserType.SITES,
             password: hashedPassword,
             companyId: companyIdFromUser,
-            countryId, stateId, cityId,
+            countryId,
+            stateId: stateId || null,
+            cityId: cityId || null,
             // coordinates,
             // location: { type: "Point", coordinates },
             // address: { fullAddress: address, city, state, country, street, zipCode: zipcode, },
@@ -193,6 +199,10 @@ async function updateSite(req: Request, res: Response) {
         const site = await findUserByCompany(siteId, companyIdFromUser, UserType.SITES)
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
+        if (countryId) await countriesController.getCountryById(countryId);
+        if (stateId) await countriesController.getStateById(countryId || site.countryId, stateId);
+        if (cityId) await countriesController.getCityById(countryId || site.countryId, stateId || site.stateId, cityId);
+
         // Build address object
         const addressFields: any = {};
         if (address !== undefined) addressFields.fullAddress = address;
@@ -211,10 +221,12 @@ async function updateSite(req: Request, res: Response) {
         const updateData = Object.fromEntries(
             Object.entries({
                 // name, email, mobile, ...mergedAddress, countryId, stateId, cityId, location: { type: "Point", coordinates },
-                name, email, mobile, ...mergedAddress, countryId, stateId, cityId,
+                name, email, mobile, ...mergedAddress, countryId
 
             }).filter(([_, v]) => v !== undefined && v !== null && v !== "")
         );
+        updateData.stateId = stateId || null;
+        updateData.cityId = cityId || null;
 
         if (Object.keys(updateData).length) {
             await User.findByIdAndUpdate(siteId, { $set: updateData });
