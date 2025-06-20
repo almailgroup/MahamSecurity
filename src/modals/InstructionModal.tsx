@@ -66,6 +66,7 @@ const InstructionModal: FC<Props> = ({
                 // search: searchText,
                 // page: currentPage,
                 // limit: limit,
+                isActive: "1"
             })
             if (response?.status == 2) {
                 handleApiError(response)
