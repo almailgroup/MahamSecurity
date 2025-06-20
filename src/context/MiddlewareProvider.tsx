@@ -15,7 +15,6 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
 
   const { isAuthenticated, adminData } = authStore();
   const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
-  console.log(adminData.userType);
 
   const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
   const { data: roleData, isFetching } = useQuery(
