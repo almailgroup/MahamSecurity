@@ -19,6 +19,8 @@ import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
 import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
 import moment from "moment";
+import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
+import { UserPayload } from "../../utils/interface/user";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -26,7 +28,7 @@ async function createScheduling(req: Request, res: Response) {
     const companyId: any = await getCompanyId(req);
     const { shiftId, guardId, siteId, fromDate, toDate, instructions } =
       req.body;
-    const assignedBy = req.user._id;
+    const { _id: assignedBy, userType } = req.user as UserPayload
 
     // Convert dates to UTC start of day
     const utcFromDate = moment(fromDate).startOf('day').utc().toDate();
@@ -73,6 +75,24 @@ async function createScheduling(req: Request, res: Response) {
       utcFromDate,
       utcToDate
     );
+
+    await Promise.all([
+      sendSchedulingNotification({
+        recipientId: guardId,
+        recipientType: UserType.GUARD,
+        senderId: assignedBy.toString(),
+        senderType: userType,
+        schedulingId: scheduling._id.toString(),
+      }),
+      sendSchedulingNotification({
+        recipientId: siteId,
+        recipientType: UserType.SITES,
+        senderId: assignedBy.toString(),
+        senderType: userType,
+        schedulingId: scheduling._id.toString(),
+      }),
+    ]);
+
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -510,7 +530,7 @@ async function validateRunningSchedulingUpdate(
 // Update Scheduling
 async function updateScheduling(req: Request, res: Response) {
   try {
-    const { schedulingId,siteId, shiftId, guardId, fromDate, toDate, instructions } =
+    const { schedulingId, siteId, shiftId, guardId, fromDate, toDate, instructions } =
       req.body;
     const companyId: any = await getCompanyId(req);
 

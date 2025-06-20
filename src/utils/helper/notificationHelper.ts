@@ -1,11 +1,13 @@
 import { PushToken } from "../../models/pushTokenModel";
-import { Notification, INotification } from "../../models/notificationModel";
+import { Notification } from "../../models/notificationModel";
 import { NotificationType, UserType } from "../../utils/enum";
-import mongoose from "mongoose";
-import { userMap } from "../../socket/socketProvider";
-import { io } from "../../server";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationCount } from "./socketHelper";
+import { LeaveDecisionNotificationOptions, LeaveNotificationOptions, SchedulingNotificationOptions } from "../interface/notification";
+import { User } from "../../models/userModel";
+import { sendNotification } from "../../controllers/notification/notificationController";
+import { Scheduling } from "../../models/schedulingModel";
+import moment from "moment";
 
 export async function firebaseNotification(
     title: string,
@@ -88,7 +90,7 @@ export async function deleteAndUnsubscribeNotifcation(userId: any, deviceId: str
     const findData = await PushToken.find({ userId: userId, deviceId });
     const pushTokens = findData.map(data => data.pushToken);
     if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
-    await PushToken.deleteMany({ userId: userId,deviceId });
+    await PushToken.deleteMany({ userId: userId, deviceId });
 }
 
 // Create and Subscribe Notification Topic
@@ -98,50 +100,12 @@ export async function createAndSubscribeNotification(userId: any, pushToken: str
     await subscribeNotificationTopic([pushToken], userId)
 }
 
-interface CreateNotificationParams {
-    userId: string | mongoose.ObjectId;
-    senderId: string | mongoose.ObjectId;
-    message: string;
-    taskId?: string | mongoose.ObjectId;
-    notificationType: NotificationType;
-    userType: UserType;
-    senderType: UserType;
-    taskStatus: number;
-    address?: object;
-    location?: object
-}
-
 // Create notification
-export async function createNotification({
-    userId,
-    senderId,
-    message,
-    taskId,
-    notificationType,
-    userType,
-    senderType,
-    taskStatus,
-    address,
-    location,
-}: CreateNotificationParams): Promise<INotification> {
+export async function createNotification(data: any) {
     try {
-        const notification = new Notification({
-            userId,
-            senderId,
-            message,
-            taskId,
-            notificationType,
-            isRead: false,
-            isDeleted: 0,
-            userType,
-            senderType,
-            taskStatus,
-            ...(address && { address }),
-            ...(location && { location }),
-        });
-
+        const notification = new Notification(data);
         await notification.save();
-        await emitNotificationCount(userId.toString());
+        await emitNotificationCount(data?.userId.toString());
         return notification;
     } catch (error) {
         console.error("Error creating notification:", error);
@@ -152,4 +116,176 @@ export async function createNotification({
 
 export async function getUnreadNotificationCount(userId: string) {
     return await Notification.countDocuments({ userId, isRead: false });
+}
+
+// Send leave notification
+export const sendLeaveNotifications = async ({
+    guard,
+    companyId,
+    leave,
+    totalDays,
+    reason
+}: LeaveNotificationOptions) => {
+    try {
+        const message = `${guard.name} has requested leave for ${totalDays} days. Reason provided: "${reason}". Please review and take necessary action.`;
+        const baseNotification = {
+            notificationType: NotificationType.LEAVE_APPLIED,
+            senderId: guard._id,
+            guardName: guard.name,
+            totalDays,
+            leaveId: leave._id,
+            message,
+            senderType: guard.userType,
+        };
+        // Notify Company
+        const companyUser = await User.findOne({ _id: companyId, isDeleted: 0 });
+
+        if (companyUser) {
+            await sendNotification({
+                ...baseNotification,
+                recipientId: companyUser._id,
+                userType: UserType.COMPANY,
+            });
+        }
+
+        // Notify all Supervisors in the company
+        const supervisors = await User.find({
+            companyId,
+            userType: UserType.SUPERVISOR,
+            isDeleted: 0,
+        }).select("_id");
+        for (const supervisor of supervisors) {
+            await sendNotification({
+                ...baseNotification,
+                recipientId: supervisor._id,
+                userType: UserType.SUPERVISOR,
+            });
+        }
+
+        // Get leave dates as moment UTC days
+        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) =>
+            moment(ld.date).startOf("day").utc().format("YYYY-MM-DD")
+        );
+
+        // Find active schedules for the guard overlapping with leave dates
+        const schedules = await Scheduling.find({
+            guardId: guard._id,
+            isDeleted: 0,
+            isCancel: 1,
+        }).select("siteId fromDate toDate");
+
+        const notifiedSiteIds = new Set<string>();
+
+        for (const schedule of schedules) {
+            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
+            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
+
+            for (const leaveDateStr of leaveDateStrings) {
+                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
+
+                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
+                    const siteIdStr = String(schedule.siteId);
+                    if (!notifiedSiteIds.has(siteIdStr)) {
+                        await sendNotification({
+                            ...baseNotification,
+                            recipientId: schedule.siteId,
+                            userType: UserType.SITES,
+                        });
+                        notifiedSiteIds.add(siteIdStr);
+                    }
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Error sending leave notifications:", error);
+    }
+}
+
+export const sendLeaveDecisionNotifications = async ({
+    guard,
+    leave,
+    decisionBy,
+    isApproved,
+    rejectionReason,
+}: LeaveDecisionNotificationOptions) => {
+    try {
+        const message = isApproved
+            ? `${guard?.name || "A guard"}'s leave has been approved by ${decisionBy?.name}.`
+            : `${guard?.name || "A guard"}'s leave has been rejected by ${decisionBy?.name}. Reason: ${rejectionReason || "N/A"}`;
+
+        const baseNotification = {
+            notificationType: isApproved ? NotificationType.APPROVE_LEAVE : NotificationType.REJECT_LEAVE,
+            senderId: decisionBy._id,
+            senderType: decisionBy.userType,
+            leaveId: leave._id,
+            message,
+        };
+
+        // Notify guard
+        await sendNotification({
+            ...baseNotification,
+            recipientId: guard._id,
+            userType: UserType.GUARD,
+        });
+
+        // Notify relevant sites with scheduled shifts during leave
+        const leaveDateStrings = (leave.leaveDate || []).map((ld: any) =>
+            moment(ld.date).startOf("day").utc().format("YYYY-MM-DD")
+        );
+
+        const schedules = await Scheduling.find({
+            guardId: guard._id,
+            isDeleted: 0,
+            isCancel: 1,
+        }).select("siteId fromDate toDate");
+
+        const notifiedSiteIds = new Set<string>();
+
+        for (const schedule of schedules) {
+            const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
+            const scheduleTo = moment(schedule.toDate).endOf("day").utc();
+
+            for (const leaveDateStr of leaveDateStrings) {
+                const leaveDay = moment(leaveDateStr, "YYYY-MM-DD").startOf("day").utc();
+
+                if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
+                    const siteIdStr = String(schedule.siteId);
+                    if (!notifiedSiteIds.has(siteIdStr)) {
+                        await sendNotification({
+                            ...baseNotification,
+                            recipientId: schedule.siteId,
+                            userType: UserType.SITES,
+                        });
+                        notifiedSiteIds.add(siteIdStr);
+                    }
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Error sending leave decision notifications:", error);
+    }
+}
+
+// utils/sendNotification.ts
+export async function sendSchedulingNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    senderType,
+    schedulingId,
+}: SchedulingNotificationOptions) {
+    const assignTo = recipientType === UserType.SITES ? "Guard" : "you";
+    const body = `A new scheduling has been assigned to ${assignTo}. Please check schedule.`;
+
+    const baseNotification = {
+        notificationType: NotificationType.SCHEDULING_CREATED,
+        senderId: senderId,
+        senderType: senderType,
+        recipientId: recipientId,
+        userType: recipientType,
+        schedulingId: schedulingId,
+        message:body,
+    };
+
+    await sendNotification(baseNotification);
 }

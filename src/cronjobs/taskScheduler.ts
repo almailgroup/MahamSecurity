@@ -47,6 +47,8 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
     const guard = await User.findById(task.guardId).select('companyId name');
     if (!guard) return savedTask;
 
+    const company = await User.findById({_id: guard?.companyId}).select('name')
+
     // Send notification to guard
     await sendNotification({
         notificationType: NotificationType.TASK_SCHEDULED,
@@ -58,6 +60,8 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
         taskStatus: TaskStatus.PENDING,
         taskTitle: task?.title,
         guardName: guard?.name,
+        companyName: company?.name,
+        task: savedTask
     });
 
     // send notification to supervisor
@@ -75,6 +79,8 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
                 taskStatus: TaskStatus.PENDING,
                 taskTitle: task?.title,
                 guardName: guard?.name,
+                companyName: company?.name,
+                task: savedTask
             });
         }
     }
@@ -104,6 +110,8 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
                 taskStatus: TaskStatus.PENDING,
                 taskTitle: task?.title,
                 guardName: guard?.name,
+                companyName: company?.name,
+                task: savedTask
             });
         }
     }
@@ -115,7 +123,7 @@ async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
 async function processDailyTasks() {
     try {
         // Get tomorrow's date range
-        const today = moment().startOf("day").utc().toDate();
+        const today = moment("2025-06-21").startOf("day").utc().toDate();
         const endOfDay = moment(today).endOf("day").utc().toDate();
         console.log("Generating attendance for UTC date:", today, endOfDay);
 
@@ -221,7 +229,8 @@ async function processWeeklyTasks() {
 export const initializeTaskSchedulerCron = () => {
     // Daily cron job - runs at midnight UTC every day
     cron.schedule(
-        "0 0 * * *",
+        // "0 0 * * *",
+        "*/10 * * * * *",
         () => {
             processDailyTasks();
         },

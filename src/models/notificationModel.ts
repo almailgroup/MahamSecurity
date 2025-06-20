@@ -23,6 +23,8 @@ export interface INotification {
     zipCode: string;
   };
   taskId?: string | mongoose.ObjectId;
+  leaveId?: string | mongoose.ObjectId;
+  schedulingId?: string | mongoose.ObjectId;
   taskStatus?: number
   isRead?: Boolean;
 }
@@ -46,6 +48,14 @@ const notificationSchema = new Schema<INotification>(
     taskId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.scheduledTaskModel
+    },
+    leaveId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.LeaveModel
+    },
+    schedulingId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.SchedulingModel
     },
     taskStatus: {
       type: Number

@@ -746,7 +746,7 @@ export const updateTask = async (req: Request, res: Response) => {
             isDeleted: 0,
             guardId: userId,
         })
-            .populate({ path: 'guardId', select: 'companyId' })
+            .populate({ path: 'guardId', select: 'companyId name' })
             .populate({ path: 'taskId' });
 
         if (!task) {
@@ -769,7 +769,8 @@ export const updateTask = async (req: Request, res: Response) => {
                     userType: UserType.COMPANY,
                     senderType: UserType.GUARD,
                     taskStatus: status,
-                    taskTitle
+                    taskTitle,
+                    guardName: task?.guardId?.name
                 });
             }
 
@@ -786,7 +787,8 @@ export const updateTask = async (req: Request, res: Response) => {
                         userType: UserType.SUPERVISOR,
                         senderType: UserType.GUARD,
                         taskStatus: status,
-                        taskTitle
+                        taskTitle,
+                        guardName: task?.guardId?.name
                     });
                 }
             }
@@ -812,7 +814,9 @@ export const updateTask = async (req: Request, res: Response) => {
                     userType: UserType.SITES,
                     senderType: UserType.GUARD,
                     taskStatus: status,
-                    taskTitle
+                    taskTitle,
+                    guardName: task?.guardId?.name
+
                 });
             }
         } else if (type === 2) {

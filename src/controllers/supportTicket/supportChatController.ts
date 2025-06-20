@@ -102,7 +102,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
     return searchQuery;
 }
 
-async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, field: string) {
+export async function getRunningSchedules(userId: string | mongoose.Types.ObjectId, field: string) {
     const activeSchedules = await Scheduling.find({
         siteId: userId,
         isDeleted: 0,

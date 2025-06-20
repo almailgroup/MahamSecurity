@@ -13,23 +13,11 @@ import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { User } from "../../models/userModel";
 import { emitNotificationCount } from "../../utils/helper/socketHelper";
+import moment from "moment";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const {
-    notificationType,
-    recipientId,
-    senderId,
-    taskMongoId,
-    userType,
-    senderType,
-    message,
-    address,
-    location,
-    taskStatus,
-    taskTitle,
-    guardName
-  } = data;
+  const { notificationType, recipientId, senderId, taskMongoId, userType, senderType, message, address, location, taskStatus, taskTitle,task, guardName,companyName, leaveId, schedulingId } = data;
 
   let title = "";
   let body = "";
@@ -47,7 +35,7 @@ export const sendNotification = async (data: any) => {
               : "Canceled";
 
       title = "Task Status Updated";
-      body = `Task ${taskTitle} status has been updated to ${statusText}`;
+      body = `Task ${taskTitle} updated to ${statusText} by ${guardName}`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -63,8 +51,9 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.TASK_SCHEDULED: {
-      title = "New Task Assigned";
-      body = userType === UserType.GUARD ? `You have been assigned a new task: ${taskTitle}` : `A new task ${taskTitle} has been assigned to guard ${guardName}`
+      const schedulingDate = moment(task?.startDate).format('DD MMMM, HH:MM A')
+      title = "Task Scheduled";
+      body =  `${companyName} has been scheduled for ${schedulingDate}. Assigned to Guard ${guardName}.`
       notification = await createNotification({
         userId: recipientId,
         senderId,
@@ -79,8 +68,8 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.SOS_NOTIFICATION: {
-      title = "SOS Alert!";
-      body = message || "A guard has raised an SOS alert.";
+      title = "SOS Alert Triggered!";
+      body = `Guard ${guardName} sent an emergency alert at ${address?.fullAddress}.` + (message ? ` Message: ${message}` : "");
 
       notification = await createNotification({
         userId: recipientId,
@@ -93,6 +82,70 @@ export const sendNotification = async (data: any) => {
         taskStatus,
         address,
         location,
+      });
+      break;
+    }
+
+    case NotificationType.LEAVE_APPLIED: {
+      title = "New Leave Request Received";
+      body = message;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_APPLIED,
+        userType,
+        senderType,
+        leaveId
+      });
+      break;
+    }
+
+    case NotificationType.APPROVE_LEAVE: {
+      title = "Leave Application Submitted";
+      body = message;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.APPROVE_LEAVE,
+        userType,
+        senderType,
+        leaveId
+      });
+      break;
+    }
+
+    case NotificationType.REJECT_LEAVE: {
+      title = "Leave Application Submitted";
+      body = message;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.REJECT_LEAVE,
+        userType,
+        senderType,
+        leaveId
+      });
+      break;
+    }
+
+    case NotificationType.SCHEDULING_CREATED: {
+      title = "New Scheduling Assigned";
+      body = message;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.SCHEDULING_CREATED,
+        userType,
+        senderType,
+        schedulingId
       });
       break;
     }
@@ -177,12 +230,34 @@ async function notificationList(req: Request, res: Response) {
               },
             },
             {
+              $lookup: {
+                from: "users",
+                localField: "guardId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "guard",
+              },
+            },
+            {
+              $unwind: {
+                path: "$guard",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
               $project: {
                 _id: 1,
                 startDate: 1,
                 endDate: 1,
                 status: 1,
                 task: 1,
+                guard:1
               },
             },
           ],
@@ -192,6 +267,78 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$scheduledTask",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup:{
+          from: "schedulings",
+          localField: "schedulingId",
+          foreignField: "_id",
+          as:"schedulings"
+        }
+      },
+      {
+        $unwind: {
+          path: "$schedulings",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup:{
+          from: "leaves",
+          localField: "leaveId",
+          foreignField: "_id",
+          pipeline:[
+            {
+              $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "guard",
+              },
+            },
+            {
+              $unwind: {
+                path: "$guard",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $lookup: {
+                from: "users",
+                localField: "approvedBy",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "approvedBy",
+              },
+            },
+            {
+              $unwind: {
+                path: "$approvedBy",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+          ],
+          as:"leaves"
+        }
+      },
+      {
+        $unwind: {
+          path: "$leaves",
           preserveNullAndEmptyArrays: true,
         },
       },
@@ -366,7 +513,7 @@ async function addPushToken(req: Request, res: Response) {
     let userId = req.user._id;
     let { pushToken, deviceId } = req.body;
     const notification = pushToken ? true : false;
-    
+
     await User.updateOne({ _id: userId }, { $set: { notification } })
     if (notification) {
       await createAndSubscribeNotification(userId, pushToken, deviceId);

@@ -16,7 +16,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
       _id: senderId,
       userType: UserType.GUARD,
       isDeleted: 0
-    }).select('companyId')
+    }).select('companyId name')
 
     if (!senderGuard?.companyId) {
       return throwError("notification.Sender_guard_not_found", StatusCodes.NOT_FOUND)
@@ -106,6 +106,7 @@ export const sosAlertNotification = async (req: Request, res: Response) => {
               zipCode: zipcode,
             },
             location: { coordinates: coordinates },
+            guardName: senderGuard?.name
           })
         )
       );
