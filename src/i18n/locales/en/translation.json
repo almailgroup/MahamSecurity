@@ -980,6 +980,20 @@
     "sos_details": "SOS Alert Details",
     "task_scheduled_details": "Task Scheduled Details",
     "task_status_details": "Task Status Update Details",
+    
+    "leave_applied_details": "Leave Applied Details",
+    "leave_status_update_details": "Leave Status Update Details",
+    "scheduling_created_details": "Scheduling Created Details",
+    
+    "leave_type": "Leave Type",
+    "leave_dates": "Leave Dates",
+    "total_days": "Total Days",
+    "reason": "Reason",
+    "status": "Status",
+    "rejection_reason": "Rejection Reason",
+    "from_date": "From Date",
+    "to_date": "To Date",
+    
     "details": "Notification Details",
     "message": "Message",
     "address": "Address",
@@ -1073,5 +1087,22 @@
     "site_limit_required": "Site limit is required.",
     "site_limit_must_be_number": "Site limit must be a number.",
     "interval_must_be_number": "Interval must be a number."
+  },
+  "leave_status": {
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "canceled": "Canceled"
+  },
+  "leave_duration": {
+    "first_half": "First Half",
+    "second_half": "Second Half",
+    "full_day": "Full Day"
+  },
+  "leave_type": {
+    "paid": "Paid Leave",
+    "unpaid": "Unpaid Leave",
+    "comp_offs": "Comp Offs",
+    "floater": "Floater Leave"
   }
 }

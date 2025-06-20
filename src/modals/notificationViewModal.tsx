@@ -10,6 +10,9 @@ enum NotificationType {
     SOS_NOTIFICATION = 1,
     TASK_SCHEDULED = 2,
     TASK_STATUS_UPDATE = 3,
+    LEAVE_APPLIED = 4,
+    LEAVE_STATUS_UPDATE = 5,
+    SCHEDULING_CREATED = 6
 }
 
 const taskStatusMap: Record<number, string> = {
@@ -18,7 +21,6 @@ const taskStatusMap: Record<number, string> = {
     3: "Completed",
     4: "Canceled",
 };
-
 
 interface Props {
     open: boolean;
@@ -37,6 +39,24 @@ const NotificationViewModal: FC<Props> = ({
     const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
     const statusText = taskStatusMap[statusCode] || "Updated";
 
+    // Move these inside the component:
+    const LeaveStatusMap: Record<number, string> = {
+        1: t("leave_status.pending"),
+        2: t("leave_status.approved"),
+        3: t("leave_status.rejected"),
+        4: t("leave_status.canceled"),
+    };
+    const LeaveDurationTypeMap: Record<number, string> = {
+        1: t("leave_duration.first_half"),
+        2: t("leave_duration.second_half"),
+        3: t("leave_duration.full_day"),
+    };
+    const LeaveTypeMap: Record<number, string> = {
+        1: t("leave_type.paid"),
+        2: t("leave_type.unpaid"),
+        3: t("leave_type.comp_offs"),
+        4: t("leave_type.floater"),
+    };
 
     const renderSOSContent = () => (
         <>
@@ -196,6 +216,179 @@ const NotificationViewModal: FC<Props> = ({
         </>
     );
 
+    const renderLeaveAppliedContent = () => (
+        <>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.sender")}
+                </div>
+                <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.message")}
+                </div>
+                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.leave_type")}
+                </div>
+                <div className="w-1/2">{LeaveTypeMap[notificationData?.leaves?.leaveType] || "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.leave_dates")}
+                </div>
+                <div className="w-1/2">
+                    {notificationData?.leaves?.leaveDate?.length > 0
+                        ? notificationData.leaves.leaveDate.map((d: any, idx: number) => (
+                            <div key={d._id || idx}
+                                className="flex items-center gap-2"
+                            >
+                                {moment(d.date).format("DD-MM-YYYY")}<span className="ml-2">({LeaveDurationTypeMap[d.durationType] || "-"})</span>
+                            </div>
+                        ))
+                        : "-"}
+                </div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.total_days")}
+                </div>
+                <div className="w-1/2">{notificationData?.leaves?.totalDays ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.reason")}
+                </div>
+                <div className="w-1/2">{notificationData?.leaves?.reason ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.createdAt")}
+                </div>
+                <div className="w-1/2">
+                    {formatTime(notificationData?.createdAt)}{" "}<span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                </div>
+            </div>
+        </>
+    );
+
+    const renderLeaveStatusUpdateContent = () => (
+        <>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.sender")}
+                </div>
+                <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.message")}
+                </div>
+                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.leave_type")}
+                </div>
+                <div className="w-1/2">{LeaveTypeMap[notificationData?.leaves?.leaveType] || "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.leave_dates")}
+                </div>
+                <div className="w-1/2">
+                    {notificationData?.leaves?.leaveDate?.length > 0
+                        ? notificationData.leaves.leaveDate.map((d: any, idx: number) => (
+                            <div key={d._id || idx}
+                                className="flex items-center gap-2"
+                            >
+                                {moment(d.date).format("DD-MM-YYYY")}<span className="ml-2">({LeaveDurationTypeMap[d.durationType] || "-"})</span>
+                            </div>
+                        ))
+                        : "-"}
+                </div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.total_days")}
+                </div>
+                <div className="w-1/2">{notificationData?.leaves?.totalDays ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.reason")}
+                </div>
+                <div className="w-1/2">{notificationData?.leaves?.reason ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.status")}
+                </div>
+                <div className="w-1/2">{LeaveStatusMap[notificationData?.leaves?.status] || "-"}</div>
+            </div>
+            {notificationData?.leaves?.rejectionReason && (
+                <div className="flex">
+                    <div className="text-sm font-medium w-1/2 text-muted">
+                        {t("notification.rejection_reason")}
+                    </div>
+                    <div className="w-1/2">{notificationData.leaves.rejectionReason}</div>
+                </div>
+            )}
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.createdAt")}
+                </div>
+                <div className="w-1/2">
+                    {formatTime(notificationData?.createdAt)}{" "}<span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                </div>
+            </div>
+        </>
+    );
+
+    const renderSchedulingCreatedContent = () => (
+        <>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.sender")}
+                </div>
+                <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.message")}
+                </div>
+                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.from_date")}
+                </div>
+                <div className="w-1/2">
+                    {notificationData?.schedulings?.fromDate ? moment(notificationData.schedulings.fromDate).format("DD-MM-YYYY") : "-"}
+                </div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.to_date")}
+                </div>
+                <div className="w-1/2">
+                    {notificationData?.schedulings?.toDate ? moment(notificationData.schedulings.toDate).format("DD-MM-YYYY") : "-"}
+                </div>
+            </div>
+            <div className="flex">
+                <div className="text-sm font-medium w-1/2 text-muted">
+                    {t("notification.createdAt")}
+                </div>
+                <div className="w-1/2">
+                    {formatTime(notificationData?.createdAt)}{" "}<span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                </div>
+            </div>
+        </>
+    );
+
     const getModalTitle = () => {
         switch (notificationData?.notificationType) {
             case NotificationType.SOS_NOTIFICATION:
@@ -204,6 +397,12 @@ const NotificationViewModal: FC<Props> = ({
                 return t("notification.task_scheduled_details");
             case NotificationType.TASK_STATUS_UPDATE:
                 return t("notification.task_status_details");
+            case NotificationType.LEAVE_APPLIED:
+                return t("notification.leave_applied_details");
+            case NotificationType.LEAVE_STATUS_UPDATE:
+                return t("notification.leave_status_update_details");
+            case NotificationType.SCHEDULING_CREATED:
+                return t("notification.scheduling_created_details");
             default:
                 return t("notification.details");
         }
@@ -217,6 +416,12 @@ const NotificationViewModal: FC<Props> = ({
                 return renderTaskScheduledContent();
             case NotificationType.TASK_STATUS_UPDATE:
                 return renderTaskStatusUpdateContent();
+            case NotificationType.LEAVE_APPLIED:
+                return renderLeaveAppliedContent();
+            case NotificationType.LEAVE_STATUS_UPDATE:
+                return renderLeaveStatusUpdateContent();
+            case NotificationType.SCHEDULING_CREATED:
+                return renderSchedulingCreatedContent();
             default:
                 return <div>Unknown notification type</div>;
         }

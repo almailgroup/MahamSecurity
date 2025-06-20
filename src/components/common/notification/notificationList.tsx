@@ -187,7 +187,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         setClickNextPage(true);
         setCurrentPage(currentPage + 1);
     };
-
+    
     return (
         <>
             <Card>
