@@ -773,10 +773,10 @@
     "Leave_already_cancelled": "Leave already cancelled successfully.",
     "Invalid_leave_id": "Invalid leave id.",
     "Only_pending_can_be_updated": "Only pending leave can be updated.",
-    "Duplicate_leave_date": "Leave for the date {{date}} has already been added. Please select a different date.",
+    "Duplicate_leave_date": "Leave for the date has already been added. Please select a different date.",
     "No_scheduling_found": "No scheduling found",
-    "Cannot_apply_on_holiday": "Cannot apply leave on a holiday: {{date}}",
-    "Cannot_apply_on_unavailable_day": "Cannot apply leave on an unavailable working day: {{date}}"
+    "Cannot_apply_on_holiday": "Cannot apply leave on a holiday",
+    "Cannot_apply_on_unavailable_day": "Leave can't be applied – no availability set for this day"
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",
