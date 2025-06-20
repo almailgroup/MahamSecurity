@@ -600,7 +600,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder="Select Guard Type" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectGroup>
+                                            {/* <SelectGroup>
                                                 <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                 {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
                                                 {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
@@ -611,6 +611,30 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 {pkg.title}
                                                             </SelectItem>
                                                         ))
+                                                ) : (
+                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                        {t("general_module.no_guards_found")}
+                                                    </div>
+                                                )}
+                                            </SelectGroup> */}
+                                            <SelectGroup>
+                                                <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
+                                                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
+                                                    (() => {
+                                                        const activeGuardTypes = guardTypeData.data.filter((pkg: any) => pkg.isActive == 1);
+                                                        return activeGuardTypes.length > 0 ? (
+                                                            activeGuardTypes.map((pkg: any) => (
+                                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                                    {pkg.title}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_data_found")}
+                                                            </div>
+                                                        );
+                                                    })()
                                                 ) : (
                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
                                                         {t("general_module.no_guards_found")}
