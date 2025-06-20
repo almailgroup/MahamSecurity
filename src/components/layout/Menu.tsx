@@ -186,7 +186,7 @@ export function Menu({ isOpen }: MenuProps) {
             </li>
           ))}
           {
-            [UserType.COMPANY, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
+            [UserType.COMPANY,UserType.SUPERVISOR, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
             <li className="w-full grow flex items-end">
               <TooltipProvider disableHoverableContent>
                 <Tooltip delayDuration={100}>
