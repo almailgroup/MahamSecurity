@@ -34,3 +34,18 @@ export async function emitForceLogout(userId: string, reason = "Account deactiva
         });
     }
 }
+
+export async function emitRoleUpdated(userId: string) {
+    const userClients = userMap.get(userId.toString());
+    if (userClients) {
+        userClients.forEach((data: any) => {
+            const socketClientID = data?.client_id;
+            if (socketClientID) {
+                const socket = io.sockets.sockets.get(socketClientID);
+                if (socket) {
+                    socket.emit("roleUpdated", {});
+                }
+            }
+        });
+    }
+}

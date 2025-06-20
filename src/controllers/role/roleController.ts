@@ -19,7 +19,7 @@ import { RolePermissionType, UserType } from "../../utils/enum";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
-import { emitForceLogout } from "../../utils/helper/socketHelper";
+import { emitForceLogout, emitRoleUpdated } from "../../utils/helper/socketHelper";
 
 export async function getUserId(req: Request) {
   const { userType } = req.user as UserPayload;
@@ -241,6 +241,14 @@ async function editRole(req: Request, res: Response) {
       { roleName, permissionIds },
       { new: true }
     ).select("roleName permissionIds");
+
+    // Emit socket logout to all users having this role
+    const usersWithRole = await User.find({
+      roleId,
+      isDeleted: 0,
+      isActive: 1,
+    }).select("_id");
+    await Promise.all(usersWithRole.map((user) => emitRoleUpdated(user._id.toString())));
 
     // const differences = await getDifferencesValue(isAvailable, updatedRole);
     // if (Object.keys(differences).length !== 0) {
