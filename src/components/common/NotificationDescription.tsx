@@ -63,7 +63,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
         const sched = notification?.schedulings;
         const fromDate = sched?.fromDate ? moment(sched.fromDate).format("DD MMM YYYY") : "";
         const toDate = sched?.toDate ? moment(sched.toDate).format("DD MMM YYYY") : "";
-        return `A new scheduling has been assigned to you from ${fromDate} to ${toDate}.`;
+        return `A new scheduling has been assigned to ${sched?.guard?.name} from ${fromDate} to ${toDate}.`;
       }
 
       default:

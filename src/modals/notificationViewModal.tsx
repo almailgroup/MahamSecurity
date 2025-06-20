@@ -11,8 +11,9 @@ enum NotificationType {
     TASK_SCHEDULED = 2,
     TASK_STATUS_UPDATE = 3,
     LEAVE_APPLIED = 4,
-    LEAVE_STATUS_UPDATE = 5,
-    SCHEDULING_CREATED = 6
+    APPROVE_LEAVE = 5,
+    REJECT_LEAVE = 6,
+    SCHEDULING_CREATED = 7
 }
 
 const taskStatusMap: Record<number, string> = {
@@ -399,7 +400,9 @@ const NotificationViewModal: FC<Props> = ({
                 return t("notification.task_status_details");
             case NotificationType.LEAVE_APPLIED:
                 return t("notification.leave_applied_details");
-            case NotificationType.LEAVE_STATUS_UPDATE:
+            case NotificationType.APPROVE_LEAVE:
+                return t("notification.leave_status_update_details");
+            case NotificationType.REJECT_LEAVE:
                 return t("notification.leave_status_update_details");
             case NotificationType.SCHEDULING_CREATED:
                 return t("notification.scheduling_created_details");
@@ -418,7 +421,9 @@ const NotificationViewModal: FC<Props> = ({
                 return renderTaskStatusUpdateContent();
             case NotificationType.LEAVE_APPLIED:
                 return renderLeaveAppliedContent();
-            case NotificationType.LEAVE_STATUS_UPDATE:
+            case NotificationType.APPROVE_LEAVE:
+                return renderLeaveStatusUpdateContent();
+            case NotificationType.REJECT_LEAVE:
                 return renderLeaveStatusUpdateContent();
             case NotificationType.SCHEDULING_CREATED:
                 return renderSchedulingCreatedContent();
