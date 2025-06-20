@@ -252,7 +252,7 @@ async function deleteSite(req: Request, res: Response) {
             _id: siteId,
             companyId: companyIdFromUser,
             userType: UserType.SITES,
-            isActive: 1
+            // isActive: 1
         });
 
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);

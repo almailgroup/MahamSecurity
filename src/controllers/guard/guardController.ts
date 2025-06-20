@@ -641,7 +641,7 @@ async function deleteGuard(req: Request, res: Response) {
       _id: guardId,
       companyId: companyIdFromUser,
       userType: UserType.GUARD,
-      isActive: 1,
+      // isActive: 1,
     });
     if (!guard)
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
