@@ -489,17 +489,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder={t("site.select_state")} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {/* {statesData && statesData.length > 0 ? (
-                                                statesData?.map((state: any) => (
-                                                    <SelectItem key={state._id} value={state._id} className="text-md">
-                                                        {state.name}
-                                                    </SelectItem>
-                                                ))
-                                            ) : (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_state_found")}</div>
-                                            )} */}
-
-
+                                            
                                             {statesData?.length == 0 ? (
                                                 <div className="px-3 py-2 text-sm text-muted-foreground">
                                                     {t("site.this_country_has_not_state")}
@@ -541,16 +531,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder={t("site.select_city")} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {/* {citiesData && citiesData.length > 0 ? (
-                                                citiesData?.map((city: any) => (
-                                                    <SelectItem key={city._id} value={city._id} className="text-md">
-                                                        {city.name}
-                                                    </SelectItem>
-                                                ))
-                                            ) : (
-                                                <div className="px-3 py-2 text-sm text-muted-foreground">{t("general_module.no_city_found")}</div>
-                                            )} */}
-
                                             {
                                                 stateFetching ? (
                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
