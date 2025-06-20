@@ -533,7 +533,7 @@ async function updateGuard(req: Request, res: Response) {
       companyId: companyIdFromUser,
       userType: UserType.GUARD,
       isDeleted: 0,
-      isActive: 1,
+      // isActive: 1,
     });
     if (!guard) {
       throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
@@ -641,7 +641,7 @@ async function deleteGuard(req: Request, res: Response) {
       _id: guardId,
       companyId: companyIdFromUser,
       userType: UserType.GUARD,
-      isActive: 1,
+      // isActive: 1,
     });
     if (!guard)
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);

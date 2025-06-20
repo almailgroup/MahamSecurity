@@ -31,16 +31,16 @@ export const companyValidator = (req: Request) =>
       }),
 
     password: z
-    .string({
-      required_error: req.t("validation.password_required"),
-      invalid_type_error: req.t("validation.password_string"),
-    })
-    .min(8, req.t("validation.password_min"))
-    .max(20, req.t("validation.password_max"))
-    .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
-      req.t("validation.password_complexity")
-    ),
+      .string({
+        required_error: req.t("validation.password_required"),
+        invalid_type_error: req.t("validation.password_string"),
+      })
+      .min(8, req.t("validation.password_min"))
+      .max(20, req.t("validation.password_max"))
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/,
+        req.t("validation.password_complexity")
+      ),
 
     mobile: z.string({
       required_error: req.t("validation.phone_required"),
@@ -179,16 +179,13 @@ export const companySettingsValidator = (req: Request) =>
       .string({
         invalid_type_error: req.t("validation.city_string"),
       })
-      .min(2, req.t("validation.city_min"))
-      .max(50, req.t("validation.city_max"))
       .optional(),
+
 
     state: z
       .string({
         invalid_type_error: req.t("validation.state_string"),
       })
-      .min(2, req.t("validation.state_min"))
-      .max(50, req.t("validation.state_max"))
       .optional(),
 
     country: z
@@ -198,7 +195,7 @@ export const companySettingsValidator = (req: Request) =>
       })
       .min(2, req.t("validation.country_min"))
       .max(50, req.t("validation.country_max")),
-     zipcode: z
+    zipcode: z
       .string({
         required_error: req.t("validation.zipcode_required"),
         invalid_type_error: req.t("validation.zipcode_string"),
@@ -208,7 +205,7 @@ export const companySettingsValidator = (req: Request) =>
       .regex(/^[0-9A-Za-z\s-]+$/, {
         message: req.t("validation.zipcode_format"),
       }),
-    
+
     countryId: objectIdValidator(req, "countryId"),
     stateId: objectIdValidator(req, "stateId", true).optional(),
     cityId: objectIdValidator(req, "cityId", true).optional(),

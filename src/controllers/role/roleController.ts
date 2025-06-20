@@ -491,7 +491,7 @@ export const updateSubAdmin = async (req: Request, res: Response) => {
       name: name.trim(),
       email,
       mobile,
-      isActive: 1,
+      // isActive: 1,
       roleId: role._id,
     };
 

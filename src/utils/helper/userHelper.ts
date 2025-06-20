@@ -51,7 +51,7 @@ export async function findUserByCompany(
     _id: new Types.ObjectId(_id),
     userType: type,
     companyId,
-    isActive: 1,
+    // isActive: 1,
     isDeleted: 0,
   })
     .select("_id mobile email name userType countryId")
@@ -66,7 +66,7 @@ export const findShiftByCompany = async (
   return await Shifting.findOne({
     _id: shiftId,
     companyId,
-    isActive: 1,
+    // isActive: 1,
     isDeleted: 0,
   });
 };

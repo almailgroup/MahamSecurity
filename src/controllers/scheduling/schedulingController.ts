@@ -545,7 +545,7 @@ async function updateScheduling(req: Request, res: Response) {
     const scheduling = await Scheduling.findOne({
       _id: new Types.ObjectId(schedulingId),
       companyId: new Types.ObjectId(companyId),
-      isCancel: 1,
+      // isCancel: 1,
       isDeleted: 0,
     });
 
