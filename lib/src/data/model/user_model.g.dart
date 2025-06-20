@@ -23,6 +23,9 @@ UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
       joinDate: json['joinDate'] == null
           ? null
           : DateTime.parse(json['joinDate'] as String),
+      guardDetails: json['guardDetails'] == null
+          ? null
+          : GuardData.fromJson(json['guardDetails'] as Map<String, dynamic>),
       isActive: (json['isActive'] as num?)?.toInt(),
       google2faStatus: (json['google2faStatus'] as num?)?.toInt(),
       google2faSecret: json['google2faSecret'],
@@ -54,6 +57,7 @@ Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
       'language': instance.language,
       'guardType': instance.guardType,
       'joinDate': instance.joinDate?.toIso8601String(),
+      'guardDetails': instance.guardDetails,
       'isActive': instance.isActive,
       'google2faStatus': instance.google2faStatus,
       'google2faSecret': instance.google2faSecret,

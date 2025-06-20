@@ -126,12 +126,14 @@ class _SupervisorListViewState extends State<_SupervisorListView> with TickerPro
                                   onDeleteSupervisor(
                                     context,
                                     onTap: () {
-                                      context.read<SupervisorListBloc>().add(DeleteSupervisor(list[index].id ?? '',() {
-                                        showSuccessMessage(
-                                          context: context,
-                                          content: localizations.supervisorDeletedSuccessfully,
-                                        );
-                                      },));
+                                      context.read<SupervisorListBloc>().add(
+                                        DeleteSupervisor(list[index].id ?? '', () {
+                                          showSuccessMessage(
+                                            context: context,
+                                            content: localizations.supervisorDeletedSuccessfully,
+                                          );
+                                        }),
+                                      );
                                       context.pop();
                                     },
                                   );

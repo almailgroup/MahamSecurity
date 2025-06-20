@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
@@ -42,7 +43,7 @@ class _TicketListView extends StatefulWidget {
 }
 
 class _TicketListViewState extends State<_TicketListView> {
-  TicketListCubit get cubit => BlocProvider.of<TicketListCubit>(context);
+  TicketListCubit get cubit => context.read<TicketListCubit>();
 
   @override
   void initState() {
@@ -54,99 +55,92 @@ class _TicketListViewState extends State<_TicketListView> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
+    final localizations = AppLocalizations.of(context);
+    final mediaQueryPadding = context.mediaQueryPadding;
+
     return Scaffold(
       appBar: CustomAppBar(
-        title: AppLocalizations.of(context).support,
+        title: localizations.support,
         action: [
           GestureDetector(
             onTap: () {
               context.push('${context.currentPath}/create-ticket').then((value) {
                 if (value == true && context.mounted) {
-                  return context.read<TicketListCubit>().onRefresh();
+                  cubit.onRefresh();
                 }
               });
             },
-            child: SvgImageFromAsset(SvgIcons.icnAddCircle, color: colorScheme.primary),
+            child: SvgImageFromAsset(SvgIcons.icnAddCircle, color: context.colorScheme.primary),
           ),
           const Gap(Spacing.large),
         ],
       ),
       body: BlocBuilder<TicketListCubit, TicketListState>(
         builder: (context, state) {
-          if (state.list.isEmpty) {
-            if (state.isLoading) {
-              return ListView.separated(
-                padding: PaddingValue.large,
-                itemCount: 20,
-                physics: const NeverScrollableScrollPhysics(),
-                shrinkWrap: true,
-                itemBuilder: (_, __) {
-                  return const SupportTicketShimmer();
-                },
-                separatorBuilder: (context, index) {
-                  return const Gap(Spacing.large);
-                },
-              );
-            }
-            return const Center(child: NoTicketsView());
-          }
           final ticketList = state.list;
-          return SafeArea(
-            bottom: true,
-            child: PaginationListener(
-              onRefresh: (context) => cubit.onRefresh(),
-              onScrollToEnd: cubit.scrollToEnd,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (ticketList.isEmpty && !state.isLoading) ...[
-                    const NoTicketsView(),
-                  ] else ...[
-                    Expanded(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: ticketList.length,
-                        padding: PaddingValue.normal,
-                        separatorBuilder: (context, index) => const Gap(Spacing.normal),
-                        itemBuilder: (context, index) {
-                          final loadMoreData = state.isLoading && state.list.length == index;
-                          if (loadMoreData) {
-                            return const Center(child: LoadingIndicator());
-                          }
-                          TicketListModel ticketData = ticketList[index];
-                          return _TicketCardView(
-                            ticketData: ticketData,
-                            onPressed: () {
-                              context.push(
-                                '${context.currentPath}/ticket-conversation',
-                                extra: TicketConversationArgument(
-                                  subject: ticketData.subject,
-                                  status: ticketData.status,
-                                  ticketId: ticketData.ticketId,
-                                  userType: ticketData.userType,
-                                ),
-                              );
-                            },
+          if (state.isLoading) {
+            return ListView.separated(
+              padding: PaddingValue.large,
+              itemCount: 8,
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: true,
+              itemBuilder: (_, __) => const SupportTicketShimmer(),
+              separatorBuilder: (_, __) => const Gap(Spacing.normal),
+            );
+          }
+          return (ticketList.isEmpty)
+              ? EmptyStateView<TicketListCubit>(
+                loadingWidget: ListView.separated(
+                  padding: PaddingValue.large,
+                  itemCount: 8,
+                  physics: const NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (_, __) => const SupportTicketShimmer(),
+                  separatorBuilder: (_, __) => const Gap(Spacing.normal),
+                ),
+                onRetry: () => cubit.onRefresh(),
+                placeholder: SafeArea(
+                  minimum: const EdgeInsets.all(Spacing.xLarge),
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200),
+                    title: localizations.noTicketsFound,
+                    description: localizations.pleaseAddTicketsUsingTheTopRightButton,
+                  ),
+                ),
+              )
+              : SafeArea(
+                bottom: true,
+                child: PaginationListener(
+                  onRefresh: (_) => cubit.onRefresh(),
+                  onScrollToEnd: cubit.scrollToEnd,
+                  child: ListView.separated(
+                    itemCount: ticketList.length + (state.isLoading ? 1 : 0),
+                    padding: PaddingValue.normal.copyWith(bottom: mediaQueryPadding.bottom + Spacing.large),
+                    separatorBuilder: (_, __) => const Gap(Spacing.normal),
+                    itemBuilder: (context, index) {
+                      if (index == ticketList.length) {
+                        return const Center(child: LoadingIndicator());
+                      }
+
+                      final ticket = ticketList[index];
+                      return _TicketCardView(
+                        ticketData: ticket,
+                        onPressed: () {
+                          context.push(
+                            '${context.currentPath}/ticket-conversation',
+                            extra: TicketConversationArgument(
+                              subject: ticket.subject,
+                              status: ticket.status,
+                              ticketId: ticket.ticketId,
+                              userType: ticket.userType,
+                            ),
                           );
                         },
-                      ),
-                    ),
-                    Builder(
-                      builder: (context) {
-                        final loadMoreData = state.isLoading && state.list.isNotEmpty;
-                        if (loadMoreData) {
-                          return const Center(child: CircularProgressIndicator());
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
+                      );
+                    },
+                  ),
+                ),
+              );
         },
       ),
     );
@@ -235,7 +229,7 @@ class _TicketCardView extends StatelessWidget {
                         DateTime.parse(ticketData.createdAt.toString()).toLocalString('d MMM yy'),
                         style: theme.textTheme.labelSmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
                       ),
-                      if (userType?.value == UserType.company.value) ...[
+                      if (userType?.value == UserType.company.value || userType?.value == UserType.supervisor.value) ...[
                         if (ticketData.userData?.userType == UserType.guard.value) ...[
                           // const Gap(Spacing.medium),
                           LinkText(

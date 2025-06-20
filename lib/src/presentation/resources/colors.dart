@@ -12,4 +12,10 @@ abstract interface class AppColors {
   static const lightDarkBlueColor = Color(0XFF2563EB);
   static const green = Colors.green;
   static const orange = Colors.orange;
+  static const purple = Colors.purple;
+  static const blue = Colors.blue;
+  static const dashboard1 = Color(0xFFEFF6FF);
+  static const dashboard2 = Color(0xFFF0FFF4);
+  static const dashboard3 = Color(0xFFF9F5FF);
+
 }

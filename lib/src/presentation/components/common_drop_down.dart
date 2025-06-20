@@ -153,7 +153,10 @@ class _CustomDropDownState<T> extends State<CustomDropDown<T>> {
             return Visibility(
               visible: (isVisible && (!(widget.isReadOnly ?? false))),
               child: Padding(
-                padding: const EdgeInsets.only(bottom: Spacing.normal, top: Spacing.small),
+                padding: EdgeInsets.only(
+                  bottom: widget.dropDownPadding ? Spacing.normal : Spacing.none,
+                  top: Spacing.small,
+                ),
                 child: Material(
                   elevation: 0,
                   color: context.colorScheme.onPrimary,

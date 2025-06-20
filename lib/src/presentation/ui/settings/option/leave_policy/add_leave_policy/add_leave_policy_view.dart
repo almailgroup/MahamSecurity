@@ -92,11 +92,9 @@ class _AddLeavePolicyViewState extends State<_AddLeavePolicyView> {
               onPressed:
                   !value.isValid
                       ? null
-                      : () async {
-                        await context.read<AddLeavePolicyCubit>().addLeavePolicy(
-                          value.args?.leaveType ?? LeavePolicy.paid.value,
-                        );
-                      },
+                      : () async => await context.read<AddLeavePolicyCubit>().addLeavePolicy(
+                        value.args?.leaveType ?? LeavePolicy.paid.value,
+                      ),
               child: Text(localizations.continueLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
             );
           },

@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/resources/resources.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/logic/security_attendance_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
 import 'logic/security_attendance_bloc.dart';
@@ -44,18 +46,45 @@ class _SecurityAttendanceViewState extends State<_SecurityAttendanceView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.localizations;
-    final monthsList = context.select<SecurityAttendanceBloc, List<String>>((value) => value.state.monthsList ?? []);
-    final attendanceList = context.select<SecurityAttendanceBloc, List<GuardAttendanceData>>(
-      (value) => value.state.guardAttendanceList ?? [],
-    );
-    final selectMonthTab = context.select<SecurityAttendanceBloc, int>((value) => value.state.selectMonthTab);
+
     return Scaffold(
       appBar: CustomAppBar(title: l10n.attendance),
       body: SafeArea(
-        child: SecurityAttendanceContainView(
-          monthList: monthsList,
-          attendanceList: attendanceList,
-          selectMonthTab: selectMonthTab,
+        child: BlocBuilder<SecurityAttendanceBloc, SecurityAttendanceState>(
+          builder: (context, state) {
+            final monthsList = state.monthsList ?? [];
+            final attendanceList = state.guardAttendanceList ?? [];
+            final selectMonthTab = state.selectMonthTab;
+            final isNull = state.guardAttendanceList == null;
+            if (state.isLoading) {
+              return const Center(child: LoadingIndicator());
+            }
+            if (isNull) {
+              return EmptyStateView<SecurityAttendanceBloc>(
+                loadingWidget: const LoadingIndicator(),
+                onRetry:
+                    () => context.read<SecurityAttendanceBloc>().add(
+                      GuardAttendanceEvent(
+                        fromDate: DateTime.now().subtract(const Duration(days: 30)).toLocalString('yyyy-MM-dd'),
+                        toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+                      ),
+                    ),
+                placeholder: Padding(
+                  padding: const EdgeInsets.all(Spacing.xLarge),
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: l10n.noAttendanceDataFoundForThisMonth,
+                  ),
+                ),
+              );
+            }
+            return SecurityAttendanceContainView(
+              monthList: monthsList,
+              attendanceList: attendanceList,
+              selectMonthTab: selectMonthTab,
+              //isLoading: state.isLoading,
+            );
+          },
         ),
       ),
     );

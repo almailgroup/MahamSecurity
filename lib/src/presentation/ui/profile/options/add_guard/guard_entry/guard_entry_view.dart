@@ -63,7 +63,6 @@ class _GuardEntryView extends StatefulWidget {
 class _GuardEntryViewState extends State<_GuardEntryView> {
   @override
   void initState() {
-    // TODO: implement initState
     final cubit = context.read<GuardEntryCubit>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cubit.getGuardTypeData();
@@ -81,13 +80,12 @@ class _GuardEntryViewState extends State<_GuardEntryView> {
 
     return Scaffold(
       bottomNavigationBar: BottomButtonView(
-        child: BlocSelector<GuardEntryCubit, GuardEntryState, bool>(
-          selector: (state) => state.isValid,
-          builder: (context, isValid) {
+        child: BlocBuilder<GuardEntryCubit, GuardEntryState>(
+          builder: (context, state) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
               onPressed:
-                  !isValid
+                  !state.isValid
                       ? null
                       : () async {
                         if (state.args?.moduleType == FormActionType.add.value) {

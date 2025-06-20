@@ -12,11 +12,11 @@ import 'package:security_saas/src/utils/quill_read_more_view.dart';
 
 Widget iconTextRow({required IconData icon, required String text, required Color color, required Color textColor}) {
   return Padding(
-    padding: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.only(top: Spacing.xSmall),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: 16, color: color),
+        Icon(icon, size: Spacing.normal, color: color),
         const Gap(Spacing.small),
         Expanded(child: Text(text, style: TextStyle(color: textColor))),
       ],
@@ -113,7 +113,10 @@ class InstructionItemView extends StatelessWidget {
                             if (data.description?.isNotEmpty == true)
                               IgnorePointer(
                                 ignoring: true,
-                                child: QuillReadMoreViewer(rawDescription: data.description!),
+                                child: QuillReadMoreViewer(
+                                  key: ValueKey(data.description),
+                                  rawDescription: data.description!,
+                                ),
                               ),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             iconTextRow(

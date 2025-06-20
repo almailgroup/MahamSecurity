@@ -33,20 +33,6 @@ class CompanyVisitorListView extends StatelessWidget {
   }
 }
 
-class _CompanyVisitorListView extends StatefulWidget {
-  const _CompanyVisitorListView();
-
-  @override
-  State<_CompanyVisitorListView> createState() => _CompanyVisitorListViewState();
-}
-
-class _CompanyVisitorListViewState extends State<_CompanyVisitorListView> {
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold();
-  }
-}
-
 class _SecurityVisitorListView extends StatelessWidget {
   const _SecurityVisitorListView();
 
@@ -111,12 +97,14 @@ class _SecurityVisitorListView extends StatelessWidget {
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id,() {
-                                            showSuccessMessage(
-                                              context: context,
-                                              content: context.localizations.visitorDeletedSuccessfully,
-                                            );
-                                          },));
+                                          context.read<VisitorListBloc>().add(
+                                            DeleteVisitor(list[index].id, () {
+                                              showSuccessMessage(
+                                                context: context,
+                                                content: context.localizations.visitorDeletedSuccessfully,
+                                              );
+                                            }),
+                                          );
                                         },
                                       );
                                     },

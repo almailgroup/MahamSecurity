@@ -60,18 +60,27 @@ class _CreateTicketViewState extends State<_CreateTicketView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar:  CustomAppBar(title: AppLocalizations.of(context).createNewTicket),
+      appBar: CustomAppBar(title: AppLocalizations.of(context).createNewTicket),
       bottomNavigationBar: BottomButtonView(
         child: BlocSelector<TicketConversationCubit, TicketConversationState, bool>(
           selector: (state) => state.isValid,
           builder: (context, isValid) {
             return ElevatedButton(
-          style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid ? () {
-            cubit.onCreateTicket(subject: titleController.text);
-            // cubit.submitSupportTicket
-              } : null,
-              child: Text(AppLocalizations.of(context).submit, style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onPrimary, fontWeight: FontWeight.w600),),
+              style: ElevatedButtonPrimaryStyle(context),
+              onPressed:
+                  isValid
+                      ? () {
+                        cubit.onCreateTicket(subject: titleController.text);
+                        // cubit.submitSupportTicket
+                      }
+                      : null,
+              child: Text(
+                AppLocalizations.of(context).submit,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: context.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             );
           },
         ),
@@ -112,16 +121,16 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                         Text(AppLocalizations.of(context).ticketTitle),
+                        Text(AppLocalizations.of(context).ticketTitle),
                         const Gap(Spacing.medium),
                         BlocSelector<TicketConversationCubit, TicketConversationState, ExtraInput>(
                           selector: (state) => state.title,
                           builder: (context, title) {
                             return CommonTextField(
-                          controller: widget.titleController,
-                          hintText: AppLocalizations.of(context).pleaseEnterTicketTitle,
-                          textInputAction: TextInputAction.next,
-                          maxLength: 100,
+                              controller: widget.titleController,
+                              hintText: AppLocalizations.of(context).pleaseEnterTicketTitle,
+                              textInputAction: TextInputAction.next,
+                              maxLength: 100,
                               onChanged: (p0) => cubit.titleOnChange(p0),
                               errorText: title.getErrorMessage(context),
                             );
@@ -136,17 +145,17 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Gap(Spacing.normal),
-                         Text(AppLocalizations.of(context).writeMessage),
+                        Text(AppLocalizations.of(context).writeMessage),
                         const Gap(Spacing.medium),
                         BlocSelector<TicketConversationCubit, TicketConversationState, ExtraInput>(
                           selector: (state) => state.subTitle,
                           builder: (context, subTitle) {
                             return CommonTextField(
-                          textInputAction: TextInputAction.done,
-                          controller: widget.messageController,
-                          hintText: AppLocalizations.of(context).pleaseEnterMessageHere,
-                          maxLines: 8,
-                          maxLength: 500,
+                              textInputAction: TextInputAction.done,
+                              controller: widget.messageController,
+                              hintText: AppLocalizations.of(context).pleaseEnterMessageHere,
+                              maxLines: 8,
+                              maxLength: 500,
                               onChanged: (p0) => cubit.subTitleOnChange(p0),
                               errorText: subTitle.getErrorMessage(context),
                             );
@@ -166,11 +175,13 @@ class _CreateTicketContentState extends State<_CreateTicketContent> {
                             context: context,
                             allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'mp4', 'mov', 'mkv'],
                             allowMultiple: true,
-                            maxFilesCount: 6,
+                            maxFilesCount: 5,
                             maxFileSizeMb: 30,
+                            currentFileCount: state.filePathList.length,
                           );
-                          if (context.mounted) {
+                          if (context.mounted && (files).isNotEmpty) {
                             context.read<TicketConversationCubit>().addToFiles(files);
+                            FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                           }
                         });
                       },
@@ -197,7 +208,7 @@ class BuildFileGrid extends StatelessWidget {
     return BlocBuilder<TicketConversationCubit, TicketConversationState>(
       builder: (context, state) {
         return SliverGrid.builder(
-          itemCount: state.filePathList.length >= 6 ? 6 : state.filePathList.length + 1,
+          itemCount: state.filePathList.length >= 5 ? 5 : state.filePathList.length + 1,
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 150,
             crossAxisSpacing: 16,
@@ -205,7 +216,7 @@ class BuildFileGrid extends StatelessWidget {
             childAspectRatio: 1,
           ),
           itemBuilder: (context, index) {
-            if (index == state.filePathList.length && state.filePathList.length < 6) {
+            if (index == state.filePathList.length && state.filePathList.length < 5) {
               return AddMoreFileButton(
                 onSubmitPressed: () {
                   storagePermission(context, () async {
@@ -213,11 +224,13 @@ class BuildFileGrid extends StatelessWidget {
                       context: context,
                       allowedExtensions: ['pdf', 'jpeg', 'jpg', 'png', 'webp', 'mp4', 'mov', 'mkv'],
                       allowMultiple: true,
-                      maxFilesCount: 6,
+                      maxFilesCount: 5,
                       maxFileSizeMb: 30,
+                      currentFileCount: state.filePathList.length,
                     );
-                    if (context.mounted) {
+                    if (context.mounted && (files).isNotEmpty) {
                       context.read<TicketConversationCubit>().addToFiles(files);
+                      FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                     }
                   });
                 },
@@ -318,7 +331,7 @@ class AddMoreFileButton extends StatelessWidget {
               color: context.colorScheme.onSurface,
             ),
             const Gap(Spacing.small),
-             Text(AppLocalizations.of(context).uploadFile, maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(AppLocalizations.of(context).uploadFile, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
@@ -343,7 +356,10 @@ class UploadFileButton extends StatelessWidget {
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.normal, vertical: Spacing.xSmall),
         leading: SvgImageFromAsset(SvgIcons.icnPdfUpload, color: context.colorScheme.primary),
-        title: Text(AppLocalizations.of(context).uploadFile, style: context.textTheme.bodyMedium?.copyWith(fontSize: 16)),
+        title: Text(
+          AppLocalizations.of(context).uploadFile,
+          style: context.textTheme.bodyMedium?.copyWith(fontSize: 16),
+        ),
         subtitle: Padding(
           padding: const EdgeInsetsDirectional.only(top: Spacing.xSmall),
           child: Text(

@@ -37,7 +37,18 @@ class PayrollRequest extends Equatable {
 
   @override
   List<Object?> get props => [
-    payrollSettingId, guardId, basicWage, grossWage, netWage, hourlyWage, overTimeWage, accountNumber, accountHolderName, bankName, swiftCode, ];
+    payrollSettingId,
+    guardId,
+    basicWage,
+    grossWage,
+    netWage,
+    hourlyWage,
+    overTimeWage,
+    accountNumber,
+    accountHolderName,
+    bankName,
+    swiftCode,
+  ];
 
   PayrollRequest copyWith({
     String? payrollSettingId,
@@ -82,4 +93,49 @@ class MonthlyPayrollRequest extends Equatable {
   factory MonthlyPayrollRequest.fromJson(Map<String, dynamic> json) => _$MonthlyPayrollRequestFromJson(json);
 
   Map<String, dynamic> toJson() => _$MonthlyPayrollRequestToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+class ReleasePayrollRequest extends Equatable {
+  final int? month;
+  final int? year;
+  final String? guardId;
+  final int? overtimeMinutes;
+  final String? notes;
+  final int? bonus;
+  final String? accountNumber;
+  final String? accountHolderName;
+  final String? bankName;
+  final String? swiftCode;
+
+  @override
+  List<Object?> get props => [
+    month,
+    year,
+    guardId,
+    overtimeMinutes,
+    notes,
+    bonus,
+    accountNumber,
+    accountHolderName,
+    bankName,
+    swiftCode,
+  ];
+
+  factory ReleasePayrollRequest.fromJson(Map<String, dynamic> json) => _$ReleasePayrollRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ReleasePayrollRequestToJson(this);
+
+  const ReleasePayrollRequest({
+    this.month,
+    this.year,
+    this.guardId,
+    this.overtimeMinutes,
+    this.notes,
+    this.bonus,
+    this.accountNumber,
+    this.accountHolderName,
+    this.bankName,
+    this.swiftCode,
+  });
 }

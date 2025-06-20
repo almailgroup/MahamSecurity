@@ -56,15 +56,15 @@ class CompanyLeaveItemView extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(
-                    top: Spacing.normal,
-                    left: Spacing.normal,
-                    right: Spacing.normal,
+                    top: Spacing.medium,
+                    left: Spacing.medium,
+                    right: Spacing.medium,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           CircleAvatar(
                             backgroundColor: status?.color.applyOpacity(0.2),
@@ -77,117 +77,116 @@ class CompanyLeaveItemView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(guardName, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                                const Gap(Spacing.xSmall),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        localizations.leaveType,
-                                        style: textTheme.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                        leaveType,
-                                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        localizations.dateRange,
-                                        style: textTheme.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                        dateRange,
-                                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'Total Days',
-                                        style: textTheme.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                        totalDays.toString(),
-                                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if ((data.reason ?? '').trim().isNotEmpty) ...[
-                                  const Gap(Spacing.xSmall),
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        flex: 2,
-                                        child: Text(
-                                          localizations.reason,
-                                          style: textTheme.bodyMedium?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        flex: 3,
-
-                                        child: ReadMoreText(
-                                          data.reason ?? '',
-                                          trimMode: TrimMode.Line,
-                                          trimLines: 2,
-                                          trimCollapsedText: localizations.readMore,
-                                          trimExpandedText: localizations.readLess,
-                                          style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                                          lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                                          moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
                               ],
                             ),
                           ),
                           StatusContainer(status: data.status ?? LeaveRequestStatus.pending),
                         ],
                       ),
-                      const Gap(Spacing.medium),
-
+                      const Gap(Spacing.xMedium),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              localizations.leaveType,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              leaveType,
+                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Gap(Spacing.xSmall),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              localizations.dateRange,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              dateRange,
+                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Gap(Spacing.xSmall),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              localizations.totalDays,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              totalDays.toString(),
+                              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Gap(Spacing.xSmall),
+                      if ((data.reason ?? '').trim().isNotEmpty) ...[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                localizations.reason,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: ReadMoreText(
+                                data.reason ?? '',
+                                trimMode: TrimMode.Line,
+                                trimLines: 2,
+                                trimCollapsedText: localizations.readMore,
+                                trimExpandedText: localizations.readLess,
+                                style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                                lessStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                                moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       /// Rejection Reason (only if rejected)
                       if (data.status == LeaveRequestStatus.rejected &&
                           (data.rejectionReason?.toString().trim().isNotEmpty ?? false)) ...[
@@ -201,13 +200,13 @@ class CompanyLeaveItemView extends StatelessWidget {
                           lessStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
                           moreStyle: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
                         ),
-                        const Gap(Spacing.small),
                       ],
                     ],
                   ),
                 ),
 
                 if (data.status == LeaveRequestStatus.pending) ...[
+                  const Gap(Spacing.xMedium),
                   const CommonDivider(paddingSize: Spacing.none),
                   Row(
                     children: [
@@ -229,6 +228,7 @@ class CompanyLeaveItemView extends StatelessWidget {
                     ],
                   ),
                 ],
+                if (data.status != LeaveRequestStatus.pending) const Gap(Spacing.medium),
               ],
             ),
           ),
@@ -248,12 +248,17 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
         constraints: LayoutConstraints.medium,
         child: const CommonCard(
           child: Padding(
-            padding: EdgeInsets.only(top: Spacing.normal, left: Spacing.normal, right: Spacing.normal),
+            padding: EdgeInsets.only(
+              top: Spacing.medium,
+              left: Spacing.medium,
+              right: Spacing.medium,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                /// Avatar + Name + Status row
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     IconShimmer(size: 48),
                     Gap(Spacing.normal),
@@ -261,19 +266,46 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextShimmer(width: 140), // Guard name
-                          Gap(Spacing.xSmall),
-                          TextShimmer(width: 100), // Leave type
-                          TextShimmer(width: 180), // Date range
-                          TextShimmer(width: 120), // Total days
+                          TextShimmer(width: 140), // Name
                         ],
                       ),
                     ),
+                    TextShimmer(width: 80), // Simulated status container
                   ],
                 ),
-                Gap(Spacing.medium),
+                Gap(Spacing.xMedium),
 
-                /// Reason section
+                /// Leave Type
+                Row(
+                  children: [
+                    Expanded(child: TextShimmer(width: 80)),
+                    Gap(Spacing.small),
+                    Expanded(flex: 2, child: TextShimmer(width: 120)),
+                  ],
+                ),
+                Gap(Spacing.xSmall),
+
+                /// Date Range
+                Row(
+                  children: [
+                    Expanded(child: TextShimmer(width: 80)),
+                    Gap(Spacing.small),
+                    Expanded(flex: 2, child: TextShimmer(width: 160)),
+                  ],
+                ),
+                Gap(Spacing.xSmall),
+
+                /// Total Days
+                Row(
+                  children: [
+                    Expanded(child: TextShimmer(width: 80)),
+                    Gap(Spacing.small),
+                    Expanded(flex: 2, child: TextShimmer(width: 60)),
+                  ],
+                ),
+                Gap(Spacing.xSmall),
+
+                /// Reason (1–2 lines)
                 TextShimmer(width: double.infinity),
                 Gap(Spacing.xSmall),
                 TextShimmer(width: double.infinity),
@@ -292,6 +324,7 @@ class CompanyLeaveItemShimmer extends StatelessWidget {
                     ),
                   ],
                 ),
+                Gap(Spacing.medium),
               ],
             ),
           ),
@@ -431,6 +464,27 @@ class StatusContainer extends StatelessWidget {
       decoration: BoxDecoration(borderRadius: ShapeBorderRadius.small, color: backgroundColor),
       padding: PaddingValue.small,
       child: Text(status.name.capitalize, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
+    );
+  }
+}
+
+class LeaveColumn extends StatelessWidget {
+  const LeaveColumn({super.key, required this.label, required this.value, this.textStyle});
+
+  final String label;
+  final String? value;
+  final TextStyle? textStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    if (value == null) return const SizedBox.shrink();
+
+    return Column(
+      children: [
+        Text(label, style: textStyle),
+        const Gap(Spacing.xSmall),
+        Text(value!, style: context.textTheme.bodySmall),
+      ],
     );
   }
 }

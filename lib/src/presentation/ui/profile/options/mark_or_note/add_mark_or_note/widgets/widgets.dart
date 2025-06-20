@@ -52,49 +52,54 @@ class _AddMarkNoteFromState extends State<AddMarkNoteFrom> {
     return AutofillGroup(
       child: Column(
         children: [
-          BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
-            selector: (state) => state.title,
-            builder: (context, title) {
-              return CommonTextField(
-                controller: _titleController,
-                hintText: l10n.pleaseEnterTitle,
-                inputFieldLabel: l10n.title,
-                onChanged: (value) => context.read<AddMarkOrNoteCubit>().onTitleChanged(value),
-                errorText: title.getErrorMessage(context),
-              );
-            },
+          InputFieldDecoration(
+            labelText: l10n.title,
+            child: BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
+              selector: (state) => state.title,
+              builder: (context, title) {
+                return CommonTextField(
+                  controller: _titleController,
+                  hintText: l10n.pleaseEnterTitle,
+                  onChanged: (value) => context.read<AddMarkOrNoteCubit>().onTitleChanged(value),
+                  errorText: title.getErrorMessage(context),
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
-          BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
-            selector: (state) => state.description,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _descriptionController,
-                hintText: l10n.pleaseEnterDescription,
-                inputFieldLabel: l10n.description,
-                maxLines: 5,
-                onChanged: (value) => context.read<AddMarkOrNoteCubit>().onDescriptionChanged(value),
-                errorText: description.getErrorMessage(context),
-                maxLength: 500,
-              );
-            },
+          InputFieldDecoration(
+            labelText: l10n.description,
+            child: BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
+              selector: (state) => state.description,
+              builder: (context, description) {
+                return CommonTextField(
+                  controller: _descriptionController,
+                  hintText: l10n.pleaseEnterDescription,
+                  maxLines: 5,
+                  onChanged: (value) => context.read<AddMarkOrNoteCubit>().onDescriptionChanged(value),
+                  errorText: description.getErrorMessage(context),
+                  maxLength: 500,
+                );
+              },
+            ),
           ),
-          const Gap(Spacing.medium),
-          BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
-            selector: (state) => state.date,
-            builder: (context, date) {
-              return CommonTextField(
-                controller: _dateController,
-                hintText: l10n.pleaseSelectDate,
-                inputFieldLabel: l10n.date,
-                suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
-                readOnly: true,
-                onTap: () {
-                  onDateTimePickerOpen(_dateController, context);
-                },
-                errorText: date.getErrorMessage(context),
-              );
-            },
+          InputFieldDecoration(
+            labelText: l10n.date,
+            child: BlocSelector<AddMarkOrNoteCubit, AddMarkOrNoteState, ExtraInput>(
+              selector: (state) => state.date,
+              builder: (context, date) {
+                return CommonTextField(
+                  controller: _dateController,
+                  hintText: l10n.pleaseSelectDate,
+                  suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                  readOnly: true,
+                  onTap: () {
+                    onDateTimePickerOpen(_dateController, context);
+                  },
+                  errorText: date.getErrorMessage(context),
+                );
+              },
+            ),
           ),
         ],
       ),

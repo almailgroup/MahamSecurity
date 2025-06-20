@@ -22,44 +22,39 @@ class GuardDetailsView extends StatelessWidget {
     final address = guardDetails?.address;
     final guardType = guardDetails?.guardType;
     final filePathList = guardDetails?.guardDocuments?.map((e) => e.fileUrl).toList();
-    final localizations=context.localizations;
+    final localizations = context.localizations;
 
     return Scaffold(
-      appBar:  CustomAppBar(title: localizations.guardDetails,),
+      appBar: CustomAppBar(title: localizations.guardDetails),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Spacing.medium),
+          padding: PaddingValue.large.copyWith(bottom: context.bottomPadding),
           child: Column(
             children: [
               Center(
                 child: ClipOval(
-                  child: (guardDetails?.profileImage != null &&
-                      guardDetails!.profileImage.toString().isNotEmpty)
-                      ? NetworkImageBuilder(
-                    imageUrl:
-                    '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${guardDetails!.profileImage}',
-                    height: 96,
-                    width: 96,
-                    fit: BoxFit.cover,
-                    placeholderBuilder: (context) => const SizedBox(
-                      height: 96,
-                      width: 96,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  )
-                      : Container(
-                    height: 96,
-                    width: 96,
-                    color: Theme.of(context).colorScheme.primary,
-                    alignment: Alignment.center,
-                    child: Text(
-                      (guardDetails?.name ?? 'G').toDefaultProfile(),
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
-                    ),
-                  ),
+                  child:
+                      (guardDetails?.profileImage != null && guardDetails!.profileImage.toString().isNotEmpty)
+                          ? NetworkImageBuilder(
+                            imageUrl:
+                                '${AppEnvironment.fromDartEnvironment().apiBaseUrl}/uploads/${guardDetails!.profileImage}',
+                            height: 96,
+                            width: 96,
+                            fit: BoxFit.cover,
+                            placeholderBuilder: (context) => const UserAvatar(),
+                          )
+                          : Container(
+                            height: 96,
+                            width: 96,
+                            color: Theme.of(context).colorScheme.primary,
+                            alignment: Alignment.center,
+                            child: Text(
+                              (guardDetails?.name ?? 'G').toDefaultProfile(),
+                              style: Theme.of(
+                                context,
+                              ).textTheme.headlineMedium?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
+                            ),
+                          ),
                 ),
               ),
               const Gap(Spacing.xLarge),
@@ -77,7 +72,10 @@ class GuardDetailsView extends StatelessWidget {
                     DetailsWidget(title: '${localizations.email}:', subTitle: guardDetails?.email ?? '-'),
                     DetailsWidget(title: '${localizations.phoneNumber}:', subTitle: guardDetails?.mobile ?? '-'),
                     DetailsWidget(title: '${localizations.gender}:', subTitle: guard?.gender ?? '-'),
-                    DetailsWidget(title: '${localizations.dateOfBirth}:', subTitle: guard?.dateOfBirth?.toLocalString('MMMM dd, yyyy') ?? '-'),
+                    DetailsWidget(
+                      title: '${localizations.dateOfBirth}:',
+                      subTitle: guard?.dateOfBirth?.toLocalString('MMMM dd, yyyy') ?? '-',
+                    ),
                     DetailsWidget(title: '${localizations.height}:', subTitle: guard?.height ?? '-'),
                     DetailsWidget(title: '${localizations.weight}:', subTitle: guard?.weight ?? '-'),
                   ],
@@ -119,9 +117,18 @@ class GuardDetailsView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _sectionHeader(context, localizations.accountDetails),
-                    DetailsWidget(title: '${localizations.joinDate}:', subTitle: guard?.joinDate?.toLocalString('MMMM dd, yyyy') ?? '-'),
-                    DetailsWidget(title: '${localizations.createdAt}:', subTitle: guardDetails?.createdAt?.toLocalString('MMMM dd, yyyy') ?? '-'),
-                    DetailsWidget(title: '${localizations.accountStatus}:', subTitle: guardDetails?.isActive == 1 ? localizations.active : localizations.inactive),
+                    DetailsWidget(
+                      title: '${localizations.joinDate}:',
+                      subTitle: guard?.joinDate?.toLocalString('MMMM dd, yyyy') ?? '-',
+                    ),
+                    DetailsWidget(
+                      title: '${localizations.createdAt}:',
+                      subTitle: guardDetails?.createdAt?.toLocalString('MMMM dd, yyyy') ?? '-',
+                    ),
+                    DetailsWidget(
+                      title: '${localizations.accountStatus}:',
+                      subTitle: guardDetails?.isActive == 1 ? localizations.active : localizations.inactive,
+                    ),
                     DetailsWidget(title: '${localizations.guardType}:', subTitle: guardType?.title ?? '-'),
                   ],
                 ),

@@ -26,9 +26,7 @@ class _ForgotPasswordFormState extends State<ForgotPasswordForm> {
   @override
   void initState() {
     super.initState();
-    final state = context
-        .read<ForgotPasswordCubit>()
-        .state;
+    final state = context.read<ForgotPasswordCubit>().state;
     _mobileNumberController = MobileNumberController(text: state.emailMobileInput.value);
     _emailFocusNode = FocusNode();
   }
@@ -76,8 +74,7 @@ class _ForgotPasswordFormState extends State<ForgotPasswordForm> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.done,
                   onChanged:
-                      (value) =>
-                      context.read<ForgotPasswordCubit>().onEmailAddressChanged(
+                      (value) => context.read<ForgotPasswordCubit>().onEmailAddressChanged(
                         value,
                         _mobileNumberController.country.phoneDetail,
                       ),

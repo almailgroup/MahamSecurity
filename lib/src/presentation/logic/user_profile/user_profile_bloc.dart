@@ -4,7 +4,6 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'package:security_saas/src/utils/subscription_mixin.dart' show StreamSubscriptionMixin;
 
 import 'user_profile_event.dart';
@@ -18,7 +17,6 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
         UserProfileState(isUserAuthorized: userRepository.isUserAuthorized(), data: userRepository.getCurrentUser()),
       ) {
     hydrate();
-    Log.debug('==============> ${userRepository.getCurrentUser()}');
     on<FetchUserProfile>(_onFetchUserProfile, transformer: droppable());
     on<UserProfileUpdated>(_onUserProfileUpdated, transformer: sequential());
     on<UserLoggedIn>(_onUserLoggedIn, transformer: droppable());
@@ -68,7 +66,6 @@ final class UserProfileBloc extends BaseBloc<UserProfileEvent, UserProfileState>
   FutureOr<void> _onUserLoggedOut(UserLoggedOut event, Emitter<UserProfileState> emit) async {
     HydratedBloc.storage.clear();
     await processRequest<void>(_userRepository.userUnauthorized);
-
     emit(const UserProfileState(isUserAuthorized: false));
   }
 

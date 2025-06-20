@@ -12,7 +12,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/role_permissio
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
-
 class AddSupervisorForm extends StatefulWidget {
   final SupervisorResponseData args;
 
@@ -52,7 +51,7 @@ class _AddSupervisorFormState extends State<AddSupervisorForm> {
   }
 
   void _setEditData(AddSupervisorCubit cubit, SupervisorResponseData args) {
-     final data = _parsePhoneNumber(args.mobile ?? '');
+    final data = _parsePhoneNumber(args.mobile ?? '');
     cubit.setData(
       fullName: args.name ?? '',
       emailAddress: args.email ?? '',
@@ -121,128 +120,123 @@ class _AddSupervisorFormState extends State<AddSupervisorForm> {
     final localizations = context.localizations;
     return AutofillGroup(
       child: Column(
-        spacing: Spacing.xLarge,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Spacing.medium,
         children: [
-          Column(
-            spacing: Spacing.normal,
-            children: [
-              ///first name
-              InputFieldDecoration(
-                labelText: localizations.fullName,
-                child: BlocSelector<AddSupervisorCubit, AddSupervisorState, UserNameInput>(
-                  selector: (state) => state.fullName,
-                  builder: (context, userName) {
-                    return CommonTextField(
-                      controller: _fullNameController,
-                      focusNode: _fullNameFocusNode,
-                      hintText: localizations.enterFirstName,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<AddSupervisorCubit>().onFullNameChanged(value),
-                      onEditingComplete: () => _emailFocusNode.requestFocus(),
-                      errorText: userName.displayError?.getErrorMessage(context),
+          ///first name
+          InputFieldDecoration(
+            labelText: localizations.fullName,
+            child: BlocSelector<AddSupervisorCubit, AddSupervisorState, UserNameInput>(
+              selector: (state) => state.fullName,
+              builder: (context, userName) {
+                return CommonTextField(
+                  controller: _fullNameController,
+                  focusNode: _fullNameFocusNode,
+                  hintText: localizations.enterFirstName,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddSupervisorCubit>().onFullNameChanged(value),
+                  onEditingComplete: () => _emailFocusNode.requestFocus(),
+                  errorText: userName.displayError?.getErrorMessage(context),
+                );
+              },
+            ),
+          ),
+
+          ///email address
+          InputFieldDecoration(
+            labelText: localizations.emailAddress,
+            child: BlocSelector<AddSupervisorCubit, AddSupervisorState, EmailAddressInput>(
+              selector: (state) => state.emailAddress,
+              builder: (context, emailAddress) {
+                return CommonTextField(
+                  controller: _emailController,
+                  focusNode: _emailFocusNode,
+                  hintText: localizations.enterYourEmailAddress,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddSupervisorCubit>().onEmailChanged(value),
+                  onEditingComplete: () => _mobileFocusNode.requestFocus(),
+                  errorText: emailAddress.displayError?.getErrorMessage(context),
+                );
+              },
+            ),
+          ),
+
+          ///mobile number
+          InputFieldDecoration(
+            labelText: localizations.mobileNumber,
+            child: BlocSelector<AddSupervisorCubit, AddSupervisorState, MobileInput>(
+              selector: (state) => state.mobile,
+              builder: (context, mobileInput) {
+                return MobileNumberField(
+                  isMobileField: true,
+                  controller: _mobileNumberController,
+                  mobileFocus: _mobileFocusNode,
+                  keyboardType: TextInputType.number,
+                  hintText: localizations.enterMobileNumber,
+                  onEditingComplete: () => _passwordFocusNode.requestFocus(),
+                  onChanged: (value) {
+                    context.read<AddSupervisorCubit>().onMobileChanged(
+                      value,
+                      _mobileNumberController.country.phoneDetail,
                     );
                   },
-                ),
+                  isoCode: _mobileNumberController.country.isoCode,
+                  errorText: mobileInput.displayError?.getErrorMessage(context),
+                  inputFormatter: [FilteringTextInputFormatter.digitsOnly],
+                );
+              },
+            ),
+          ),
+          if (widget.args.id.isNullOrEmpty) ...[
+            ///password
+            InputFieldDecoration(
+              labelText: localizations.password,
+              child: BlocSelector<AddSupervisorCubit, AddSupervisorState, PasswordInput>(
+                selector: (state) => state.password,
+                builder: (context, password) {
+                  return PasswordTextField(
+                    controller: _passwordController,
+                    focusNode: _passwordFocusNode,
+                    hintText:
+                        context.read<AddSupervisorCubit>().state.args?.moduleType == FormActionType.add.value
+                            ? localizations.enterPassword
+                            : localizations.enterPasswordLeaveEmptyIfUnchanged,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (value) => context.read<AddSupervisorCubit>().onPasswordChanged(value),
+                    onEditingComplete: () => _roleFocusNode.requestFocus(),
+                    errorText: password.displayError?.getErrorMessage(context),
+                  );
+                },
               ),
+            ),
+          ],
 
-              ///email address
-              InputFieldDecoration(
-                labelText: localizations.emailAddress,
-                child: BlocSelector<AddSupervisorCubit, AddSupervisorState, EmailAddressInput>(
-                  selector: (state) => state.emailAddress,
-                  builder: (context, emailAddress) {
-                    return CommonTextField(
-                      controller: _emailController,
-                      focusNode: _emailFocusNode,
-                      hintText: localizations.enterYourEmailAddress,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<AddSupervisorCubit>().onEmailChanged(value),
-                      onEditingComplete: () => _mobileFocusNode.requestFocus(),
-                      errorText: emailAddress.displayError?.getErrorMessage(context),
-                    );
-                  },
-                ),
-              ),
+          ///guardType
+          InputFieldDecoration(
+            labelText: localizations.role,
+            child:
+                BlocSelector<AddSupervisorCubit, AddSupervisorState, ({ExtraInput role, List<dynamic> roleList})>(
+                  selector: (state) => (role: state.role, roleList: state.roleList),
 
-              ///mobile number
-              InputFieldDecoration(
-                labelText: localizations.mobileNumber,
-                child: BlocSelector<AddSupervisorCubit, AddSupervisorState, MobileInput>(
-                  selector: (state) => state.mobile,
-                  builder: (context, mobileInput) {
-                    return MobileNumberField(
-                      isMobileField: true,
-                      controller: _mobileNumberController,
-                      mobileFocus: _mobileFocusNode,
-                      keyboardType: TextInputType.number,
-                      hintText: localizations.enterMobileNumber,
-                      onEditingComplete: () => _passwordFocusNode.requestFocus(),
+                  builder: (context, value) {
+                    final role = value.role;
+                    final roleList = value.roleList;
+                    final items =
+                        roleList
+                            .map((e) => e.roleName?.toString() ?? '')
+                            .where((title) => title.isNotEmpty)
+                            .toList();
+                    return CustomDropDown(
+                      key: ValueKey(items.length),
+                      items: items,
+                      focus: _roleFocusNode,
+                      value: role.value,
                       onChanged: (value) {
-                        context.read<AddSupervisorCubit>().onMobileChanged(
-                          value,
-                          _mobileNumberController.country.phoneDetail,
-                        );
+                        context.read<AddSupervisorCubit>().onRoleChanged(value ?? '');
                       },
-                      errorText: mobileInput.displayError?.getErrorMessage(context),
-                      inputFormatter: [FilteringTextInputFormatter.digitsOnly],
+                      hintText: localizations.selectRole,
                     );
                   },
                 ),
-              ),
-              if (widget.args.id.isNullOrEmpty) ...[
-                ///password
-                InputFieldDecoration(
-                  labelText: localizations.password,
-                  child: BlocSelector<AddSupervisorCubit, AddSupervisorState, PasswordInput>(
-                    selector: (state) => state.password,
-                    builder: (context, password) {
-                      return PasswordTextField(
-                        controller: _passwordController,
-                        focusNode: _passwordFocusNode,
-                        hintText:
-                            context.read<AddSupervisorCubit>().state.args?.moduleType == FormActionType.add.value
-                                ? localizations.enterPassword
-                                : localizations.enterPasswordLeaveEmptyIfUnchanged,
-                        textInputAction: TextInputAction.next,
-                        onChanged: (value) => context.read<AddSupervisorCubit>().onPasswordChanged(value),
-                        onEditingComplete: () => _roleFocusNode.requestFocus(),
-                        errorText: password.displayError?.getErrorMessage(context),
-                      );
-                    },
-                  ),
-                ),
-              ],
-
-              ///guardType
-              InputFieldDecoration(
-                labelText: localizations.role,
-                child:
-                    BlocSelector<AddSupervisorCubit, AddSupervisorState, ({ExtraInput role, List<dynamic> roleList})>(
-                      selector: (state) => (role: state.role, roleList: state.roleList),
-
-                      builder: (context, value) {
-                        final role = value.role;
-                        final roleList = value.roleList;
-                        final items =
-                            roleList
-                                .map((e) => e.roleName?.toString() ?? '')
-                                .where((title) => title.isNotEmpty)
-                                .toList();
-                        return CustomDropDown(
-                          key: ValueKey(items.length),
-                          items: items,
-                          focus: _roleFocusNode,
-                          value: role.value,
-                          onChanged: (value) {
-                            context.read<AddSupervisorCubit>().onRoleChanged(value ?? '');
-                          },
-                          hintText: localizations.selectRole,
-                        );
-                      },
-                    ),
-              ),
-            ],
           ),
         ],
       ),

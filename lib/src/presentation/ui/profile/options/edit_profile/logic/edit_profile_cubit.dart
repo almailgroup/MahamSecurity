@@ -1,5 +1,4 @@
 import 'package:country_picker/country_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
@@ -17,7 +16,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
   final UserRepository _userRepository;
   final LoadingHandler _loadingHandler;
 
-  Future<void> onPickImageRequested(ImageSource source, String profileImage, VoidCallback callback) async {
+  Future<void> onPickImageRequested(ImageSource source, String profileImage) async {
     Log.debug('this is called');
     try {
       emit(state.copyWith(isLoading: true));
@@ -30,9 +29,6 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
           uiSettings: [
             AndroidUiSettings(
               toolbarTitle: 'Crop Image',
-              statusBarColor: const Color(0xFFF2F4F7),
-              // toolbarColor: context.mounted ? context.colorScheme.primary : null,
-              // toolbarWidgetColor: context.mounted ? context.colorScheme.onPrimary : null,
               initAspectRatio: CropAspectRatioPreset.original,
               lockAspectRatio: false,
             ),
@@ -47,7 +43,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
             onRemovePreviousProfilePicture(profileImage);
           }
           emit(state.copyWith(selectedImage: croppedFile.path));
-          await uploadProfilePicture(croppedFile.path, callback);
+          await uploadProfilePicture(croppedFile.path);
         }
         emit(state.copyWith(isLoading: false));
       } else {
@@ -76,8 +72,8 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
   }
 
   Future<void> updateProfile(String path) async {
+    emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
-      emit(state.copyWith(status: const ProgressStatus.processing()));
       await processRequest(
         () => _userRepository.updateProfile(profileImage: path),
         loadingHandler: _loadingHandler.handleLoading,
@@ -89,7 +85,7 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
     }
   }
 
-  Future<void> uploadProfilePicture(String path, VoidCallback callback) async {
+  Future<void> uploadProfilePicture(String path) async {
     try {
       final result = await processRequest(
         () => _userRepository.uploadFiles(type: 'profile', upload: XFile(path)),
@@ -97,7 +93,6 @@ base class EditProfileCubit extends BaseCubit<EditProfileState> {
       );
       if (result != null) {
         await updateProfile(result.first.path);
-        callback.call();
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

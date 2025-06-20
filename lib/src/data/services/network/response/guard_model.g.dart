@@ -8,6 +8,7 @@ part of 'guard_model.dart';
 
 GuardData _$GuardDataFromJson(Map<String, dynamic> json) => GuardData(
       name: json['name'] as String?,
+      user: json['user'] as String?,
       email: json['email'] as String?,
       mobile: json['mobile'] as String?,
       password: json['password'] as String?,
@@ -47,6 +48,7 @@ Map<String, dynamic> _$GuardDataToJson(GuardData instance) => <String, dynamic>{
       if (instance.id case final value?) '_id': value,
       if (instance.name case final value?) 'name': value,
       if (instance.email case final value?) 'email': value,
+      if (instance.user case final value?) 'user': value,
       if (instance.mobile case final value?) 'mobile': value,
       if (instance.password case final value?) 'password': value,
       if (instance.gender case final value?) 'gender': value,

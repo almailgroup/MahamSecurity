@@ -194,13 +194,14 @@ class RoleItemView extends StatelessWidget {
                     child: TextButton(
                       style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                       onPressed:
-                          data.status == ActiveStatus.active.value
-                              ? () {
-                                onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete);
-                              }
-                              : () {
-                                showErrorMessage(context: context, content: l10n.pleaseActiveRoleToDelete);
-                              },
+                          () => onDeleteRole(
+                            l10n: l10n,
+                            context: context,
+                            onTap: onTapDelete,
+                            /*data.status == ActiveStatus.active.value
+                              ? () => onDeleteRole(l10n: l10n, context: context, onTap: onTapDelete)
+                              : () => showErrorMessage(context: context, content: l10n.pleaseActiveRoleToDelete*/
+                          ),
                       child: Text(l10n.delete, style: textTheme.bodyMedium?.copyWith(color: colorScheme.error)),
                     ),
                   ),

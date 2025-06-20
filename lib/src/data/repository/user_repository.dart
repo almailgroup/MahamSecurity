@@ -9,6 +9,7 @@ import 'package:path/path.dart' as path;
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
+import 'package:security_saas/src/data/model/slips_details_model.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
 import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
@@ -242,6 +243,49 @@ final class UserRepository extends BaseRepository {
     try {
       if (kIsWeb) return null;
       final responseData = await _apiClientService.monthlyPayrollSummary(MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year));
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> releasePayroll({
+    required String guardId,
+    required int month,
+    required int year,
+    required int overtimeMinutes,
+    required String notes,
+    required int bonus,
+    required String accountNumber,
+    required String accountHolderName,
+    required String bankName,
+    required String swiftCode,
+  }) async {
+    try {
+      await _apiClientService.releasePayroll(
+        ReleasePayrollRequest(
+          guardId: guardId,
+          month: month,
+          year: year,
+          overtimeMinutes: overtimeMinutes,
+          notes: notes,
+          bonus: bonus,
+          accountNumber: accountNumber,
+          accountHolderName: accountHolderName,
+          bankName: bankName,
+          swiftCode: swiftCode,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<SlipsDetailsData?> getOneSalary({String? guardId, int? month, int? year}) async {
+    try {
+      if (kIsWeb) return null;
+      final responseData = await _apiClientService.getOneSalary(MonthlyPayrollRequest(guardId: guardId ?? '', month: month, year: year));
       return responseData;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

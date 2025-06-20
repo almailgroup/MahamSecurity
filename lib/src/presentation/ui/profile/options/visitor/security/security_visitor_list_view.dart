@@ -84,6 +84,7 @@ class _SecurityVisitorListView extends StatelessWidget {
                       onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMorePaginationList()),
                       child: Builder(
                         builder: (context) {
+
                           return CustomScrollView(
                             slivers: [
                               const SliverGap(Spacing.large),
@@ -119,12 +120,14 @@ class _SecurityVisitorListView extends StatelessWidget {
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<VisitorListBloc>().add(DeleteVisitor(list[index].id,() {
-                                            showSuccessMessage(
-                                              context: context,
-                                              content: localizations.visitorDeletedSuccessfully,
-                                            );
-                                          },),);
+                                          context.read<VisitorListBloc>().add(
+                                            DeleteVisitor(list[index].id, () {
+                                              showSuccessMessage(
+                                                context: context,
+                                                content: localizations.visitorDeletedSuccessfully,
+                                              );
+                                            }),
+                                          );
                                         },
                                       );
                                     },

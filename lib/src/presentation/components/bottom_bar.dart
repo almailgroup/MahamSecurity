@@ -48,7 +48,8 @@ class AppBottomBar extends StatelessWidget {
                   currentDrawerOption: state.destination,
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
-              ],if (userType == UserType.guard) ...[
+              ],
+              if (userType == UserType.guard) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.shift,
                   selectIcon: SvgIcons.shift,
@@ -57,7 +58,7 @@ class AppBottomBar extends StatelessWidget {
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              if (userType == UserType.company) ...[
+              if (userType == UserType.company || userType == UserType.supervisor) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.icnShifting,
                   selectIcon: SvgIcons.icnShiftingFill,
@@ -66,7 +67,7 @@ class AppBottomBar extends StatelessWidget {
                   onPressed: (mainDrawerOption) => mainCubit.add(MainNavigationDestinationChanged(mainDrawerOption)),
                 ),
               ],
-              if (userType == UserType.company) ...[
+              if (userType == UserType.company || userType == UserType.supervisor) ...[
                 BottomBarMenuGroup(
                   icon: SvgIcons.instruction,
                   selectIcon: SvgIcons.instructionFill,

@@ -157,61 +157,66 @@ class _EditProfileFromState extends State<EditProfileFrom> {
     // _mobileController = TextEditingController(text: userData?.mobile ?? '');
     return Column(
       children: [
-        BlocSelector<EditProfileCubit, EditProfileState, UserNameInput>(
-          selector: (state) => state.firstName,
-          builder: (context, firstName) {
-            return CommonTextField(
-              controller: _firstNameController,
-              inputFieldLabel: l10n.firstName,
-              hintText: l10n.pleaseEnterFirstName,
-              textInputAction: TextInputAction.next,
-              inputFormatters: [LengthLimitingTextInputFormatter(20)],
-              errorText: firstName.displayError?.getErrorMessage(context),
-              onChanged: (value) => context.read<EditProfileCubit>().onFirstNameChanged(value),
-            );
-          },
+        InputFieldDecoration(
+          labelText: l10n.firstName,
+          child: BlocSelector<EditProfileCubit, EditProfileState, UserNameInput>(
+            selector: (state) => state.firstName,
+            builder: (context, firstName) {
+              return CommonTextField(
+                controller: _firstNameController,
+                hintText: l10n.pleaseEnterFirstName,
+                textInputAction: TextInputAction.next,
+                inputFormatters: [LengthLimitingTextInputFormatter(20)],
+                errorText: firstName.displayError?.getErrorMessage(context),
+                onChanged: (value) => context.read<EditProfileCubit>().onFirstNameChanged(value),
+              );
+            },
+          ),
         ),
         const Gap(Spacing.medium),
-        BlocSelector<EditProfileCubit, EditProfileState, UserNameInput>(
-          selector: (state) => state.lastName,
-          builder: (context, lastName) {
-            return CommonTextField(
-              controller: _lastNameController,
-              inputFieldLabel: l10n.lastName,
-              hintText: l10n.pleaseEnterLastName,
-              textInputAction: TextInputAction.next,
-              inputFormatters: [LengthLimitingTextInputFormatter(20)],
-              errorText: lastName.displayError?.getErrorMessage(context),
-              onChanged: (value) => context.read<EditProfileCubit>().onLastNameChanged(value),
-            );
-          },
+        InputFieldDecoration(
+          labelText: l10n.lastName,
+          child: BlocSelector<EditProfileCubit, EditProfileState, UserNameInput>(
+            selector: (state) => state.lastName,
+            builder: (context, lastName) {
+              return CommonTextField(
+                controller: _lastNameController,
+                hintText: l10n.pleaseEnterLastName,
+                textInputAction: TextInputAction.next,
+                inputFormatters: [LengthLimitingTextInputFormatter(20)],
+                errorText: lastName.displayError?.getErrorMessage(context),
+                onChanged: (value) => context.read<EditProfileCubit>().onLastNameChanged(value),
+              );
+            },
+          ),
         ),
         const Gap(Spacing.medium),
-        BlocSelector<EditProfileCubit, EditProfileState, EmailAddressInput>(
-          selector: (state) => state.emailInput,
-          builder: (context, emailInput) {
-            return CommonTextField(
-              controller: _emailController,
-              inputFieldLabel: l10n.emailAddress,
-              hintText: l10n.pleaseEnterEmailAddress,
-              contentPadding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.normal),
-              readOnly: true,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              errorText: emailInput.displayError?.getErrorMessage(context),
-              onChanged: (value) => context.read<EditProfileCubit>().onEmailChanged(value),
-            );
-          },
+        InputFieldDecoration(
+          labelText: l10n.emailAddress,
+          child: BlocSelector<EditProfileCubit, EditProfileState, EmailAddressInput>(
+            selector: (state) => state.emailInput,
+            builder: (context, emailInput) {
+              return CommonTextField(
+                controller: _emailController,
+                hintText: l10n.pleaseEnterEmailAddress,
+                contentPadding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.normal),
+                readOnly: true,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                errorText: emailInput.displayError?.getErrorMessage(context),
+                onChanged: (value) => context.read<EditProfileCubit>().onEmailChanged(value),
+              );
+            },
+          ),
         ),
         const Gap(Spacing.medium),
-        BlocSelector<EditProfileCubit, EditProfileState, MobileInput>(
-          selector: (state) => state.mobileInput,
-          builder: (context, mobileInput) {
-            return InputFieldDecoration(
-              labelText: context.localizations.mobileNumber,
-              child: MobileNumberField(
+        InputFieldDecoration(
+          labelText: l10n.mobileNumber,
+          child: BlocSelector<EditProfileCubit, EditProfileState, MobileInput>(
+            selector: (state) => state.mobileInput,
+            builder: (context, mobileInput) {
+              return MobileNumberField(
                 controller: _mobileController,
-                // inputFieldLabel: l10n.mobileNumber,
                 hintText: l10n.pleaseEnterMobileNumber,
                 contentPadding: const EdgeInsets.symmetric(vertical: Spacing.medium, horizontal: Spacing.normal),
                 readOnly: true,
@@ -222,9 +227,9 @@ class _EditProfileFromState extends State<EditProfileFrom> {
                 onChanged:
                     (value) =>
                         context.read<EditProfileCubit>().onMobileChanged(value, _mobileController.country.phoneDetail),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ],
     );
@@ -262,11 +267,18 @@ class UserDetailsView extends StatelessWidget {
                 child: Text('Personal Details', style: context.textTheme.labelLarge),
               ),
               DetailsWidget(title: 'Full Name:', subTitle: userData?.name ?? '-'),
-              DetailsWidget(
-                title: 'Date of Birth:',
-                subTitle: userData?.dateOfBirth?.toLocalString('MMMM dd, yyyy') ?? '-',
-              ),
-              DetailsWidget(title: 'Gender:', subTitle: userData?.gender ?? '-'),
+              if (userType == UserType.guard) ...[
+                DetailsWidget(
+                  title: 'Date of Birth:',
+                  subTitle: DateTime.parse(userData?.guardDetails?.dateOfBirth ?? '').toLocalString('MMMM dd, yyyy'),
+                ),
+                DetailsWidget(title: 'Gender:', subTitle: userData?.guardDetails?.gender ?? '-'),
+              ],
+
+              if (userType == UserType.company || userType == UserType.supervisor) ...[
+                DetailsWidget(title: 'Date of Birth:', subTitle: (userData?.dateOfBirth ?? '-').toString()),
+                DetailsWidget(title: 'Gender:', subTitle: userData?.gender ?? '-'),
+              ],
               DetailsWidget(title: 'Address:', subTitle: userData?.address?.fullAddress ?? '-'),
               DetailsWidget(title: 'Phone Number:', subTitle: userData?.mobile ?? '-'),
               DetailsWidget(title: 'Email:', subTitle: userData?.email ?? '-'),
@@ -292,7 +304,16 @@ class UserDetailsView extends StatelessWidget {
                 child: Text('Account Details', style: context.textTheme.labelLarge),
               ),
               DetailsWidget(title: 'Display Name:', subTitle: userData?.name ?? '-'),
-              DetailsWidget(title: 'Join Date:', subTitle: userData?.joinDate?.toLocalString('MMMM dd, yyyy') ?? '-'),
+              if (userType == UserType.guard) ...[
+                DetailsWidget(
+                  title: 'Join Date:',
+                  subTitle: DateTime.parse(userData?.guardDetails?.joinDate ?? '').toLocalString('MMMM dd, yyyy'),
+                ),
+              ],
+              if (userType == UserType.company || userType == UserType.supervisor) ...[
+                DetailsWidget(title: 'Join Date:', subTitle: (userData?.joinDate ?? '-').toString()),
+              ],
+
               DetailsWidget(title: 'Last Login:', subTitle: userData?.lastLogin?.toLocalString('MMMM dd, yyyy') ?? '-'),
               DetailsWidget(title: 'User Role:', subTitle: userType?.name ?? '-'),
               const DetailsWidget(title: 'Account Verification:', isVerified: true),

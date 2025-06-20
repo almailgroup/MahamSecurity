@@ -1,8 +1,8 @@
-import 'package:equatable/equatable.dart';
+import 'package:security_saas/src/core/base/base_state.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 
-final class SecurityAttendanceState extends Equatable {
+final class SecurityAttendanceState extends ListState<GuardAttendanceData> {
   final List<ShiftModel>? shiftList;
   final List<String>? monthsList;
   final int selectMonthTab;
@@ -18,14 +18,21 @@ final class SecurityAttendanceState extends Equatable {
     this.selectMonthTab = 0,
     this.guardAttendanceList,
     this.isLoading = true,
+    super.data,
+    super.error,
+    super.loading,
   });
 
+  @override
   SecurityAttendanceState copyWith({
     List<ShiftModel>? shiftList,
     List<String>? monthsList,
     int? selectMonthTab,
     List<GuardAttendanceData>? guardAttendanceList,
     bool? isLoading,
+    List<GuardAttendanceData>? data,
+    Object? error,
+    bool? loading,
   }) {
     return SecurityAttendanceState(
       shiftList: shiftList ?? this.shiftList,
@@ -33,6 +40,9 @@ final class SecurityAttendanceState extends Equatable {
       selectMonthTab: selectMonthTab ?? this.selectMonthTab,
       guardAttendanceList: guardAttendanceList ?? this.guardAttendanceList,
       isLoading: isLoading ?? this.isLoading,
+      data: data ?? this.data,
+      error: error ?? this.error,
+      loading: loading ?? this.loading,
     );
   }
 }

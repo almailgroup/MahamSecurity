@@ -50,6 +50,7 @@ class MonthlyPayrollSummaryData {
 
 @JsonSerializable()
 class Company {
+  @JsonKey(name: '_id')
   final String? id;
   final String? name;
   final String? email;
@@ -64,6 +65,7 @@ class Company {
 
 @JsonSerializable()
 class Guard {
+  @JsonKey(name: '_id')
   final String? id;
   final String? name;
   final String? email;
@@ -80,6 +82,7 @@ class Guard {
 
 @JsonSerializable()
 class GuardDetails {
+  @JsonKey(name: '_id')
   final String? id;
   final String? gender;
   final DateTime? dateOfBirth;
@@ -123,6 +126,7 @@ class GuardDetails {
 
 @JsonSerializable()
 class PayrollSetting {
+  @JsonKey(name: '_id')
   final String? id;
   final int? basicWage;
   final int? grossWage;
@@ -152,6 +156,7 @@ class BankDetails {
   final String? accountHolderName;
   final String? bankName;
   final String? swiftCode;
+  @JsonKey(name: '_id')
   final String? id;
 
   BankDetails({this.accountNumber, this.accountHolderName, this.bankName, this.swiftCode, this.id});
@@ -166,10 +171,13 @@ class PayrollSummary {
   final int? totalWage;
   final int? perDayWage;
   final int? presentDaysWage;
-  final int? overTimeAmount;
+  final double? overTimeAmount;
   final int? unpaidLeaveCut;
+  final int? taxAmount;
+  final double? finalPay;
+  final double? netSalary;
 
-  PayrollSummary({this.totalWage, this.perDayWage, this.presentDaysWage, this.overTimeAmount, this.unpaidLeaveCut});
+  PayrollSummary({this.totalWage, this.perDayWage, this.presentDaysWage, this.overTimeAmount, this.unpaidLeaveCut,this.finalPay,this.netSalary,this.taxAmount});
 
   factory PayrollSummary.fromJson(Map<String, dynamic> json) => _$PayrollSummaryFromJson(json);
 

@@ -48,7 +48,10 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
 
   Future<void> getGuardList() async {
     try {
-      final result = await _guardRepository.getGuardList(page: 1);
+      final result = await processRequest(
+        () => _guardRepository.getGuardList(page: 1),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
       emit(state.copyWith(guardList: result));
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -80,7 +83,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
   }
 
   void onNoteChanged(String value) {
-    emit(state.copyWith(note: ExtraInput.dirty(value, maxLength: 300)));
+    emit(state.copyWith(note: ExtraInput.dirty(value, maxLength: 300,atleastOneLetter: true)));
   }
 
   void onGuardChanged(String value) {
@@ -291,7 +294,7 @@ base class LeaveCubit extends BaseCubit<LeaveState> {
     }).toList();
   }
 
-  void clearEndDate() {
-    emit(state.copyWith(endDate: const ExtraInput.dirty('')));
+  void clearDates() {
+    emit(state.copyWith(endDate: const ExtraInput.dirty(''), startDate: const ExtraInput.dirty('')));
   }
 }

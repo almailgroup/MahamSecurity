@@ -39,129 +39,94 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
         MultiRepositoryProvider(
           providers: [
             RepositoryProvider(
-              create: (context) {
-                return AuthRepository(
-                  localStorageService: dependencyHelper.get(),
-                  apiClientService: dependencyHelper.get(),
-                  firebaseService: dependencyHelper.get(),
-                  environment: dependencyHelper.get(),
-                );
-              },
+              create:
+                  (context) => AuthRepository(
+                    localStorageService: dependencyHelper.get(),
+                    apiClientService: dependencyHelper.get(),
+                    firebaseService: dependencyHelper.get(),
+                    environment: dependencyHelper.get(),
+                  ),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return UserRepository(
-                  localStorageService: dependencyHelper.get(),
-                  apiClientService: dependencyHelper.get(),
-                  firebaseService: dependencyHelper.get(),
-                );
-              },
+              create:
+                  (context) => UserRepository(
+                    localStorageService: dependencyHelper.get(),
+                    apiClientService: dependencyHelper.get(),
+                    firebaseService: dependencyHelper.get(),
+                  ),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return CommonRepository(
-                  localStorageService: dependencyHelper.get(),
-                  apiClientService: dependencyHelper.get(),
-                  firebaseService: dependencyHelper.get(),
-                  environment: dependencyHelper.get(),
-                );
-              },
+              create:
+                  (context) => CommonRepository(
+                    localStorageService: dependencyHelper.get(),
+                    apiClientService: dependencyHelper.get(),
+                    firebaseService: dependencyHelper.get(),
+                    environment: dependencyHelper.get(),
+                  ),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return CompanyRepository(apiClientService: dependencyHelper.get(), environment: dependencyHelper.get());
-              },
+              create:
+                  (context) =>
+                      CompanyRepository(apiClientService: dependencyHelper.get(), environment: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return GuardRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => GuardRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return SupportRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => SupportRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return ShiftingRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => ShiftingRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return InstructionRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => InstructionRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return SettingRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => SettingRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return AttendanceRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => AttendanceRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return LeaveRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => LeaveRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return TaskRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => TaskRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
             RepositoryProvider(
-              create: (context) {
-                return RolePermissionRepository(apiClientService: dependencyHelper.get());
-              },
+              create: (context) => RolePermissionRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
           ],
           child: MultiBlocProvider(
             providers: [
               BlocProvider(
-                create: (context) {
-                  return LocalizationBloc.fromSystem(
-                    localizationsDelegate: AppLocalizations.delegate,
-                    commonRepository: RepositoryProvider.of(context),
-                  );
-                },
+                create:
+                    (context) => LocalizationBloc.fromSystem(
+                      localizationsDelegate: AppLocalizations.delegate,
+                      commonRepository: RepositoryProvider.of(context),
+                    ),
               ),
+              BlocProvider(create: (context) => AppVersionBloc(commonRepository: RepositoryProvider.of(context))),
+              BlocProvider(create: (context) => NotificationBloc(commonRepository: RepositoryProvider.of(context))),
               BlocProvider(
-                create: (context) {
-                  return AppVersionBloc(commonRepository: RepositoryProvider.of(context));
-                },
+                create:
+                    (context) =>
+                        UserProfileBloc(userRepository: RepositoryProvider.of(context))..add(const GetCurrentUser()),
               ),
-              BlocProvider(
-                create: (context) {
-                  return NotificationBloc(commonRepository: RepositoryProvider.of(context));
-                },
-              ),
-
-              BlocProvider(
-                create: (context) {
-                  return UserProfileBloc(userRepository: RepositoryProvider.of(context))..add(const GetCurrentUser());
-                },
-              ),
-              BlocProvider(
-                create: (context) {
-                  return MainNavigationBloc(commonRepository: RepositoryProvider.of(context));
-                },
-              ),
+              BlocProvider(create: (context) => MainNavigationBloc()),
             ],
             child: app,
           ),

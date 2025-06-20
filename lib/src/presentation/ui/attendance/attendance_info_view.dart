@@ -58,21 +58,37 @@ class _AttendanceInfoViewState extends State<_AttendanceInfoView> {
             ],
           ),
           body: SafeArea(
-            child: Visibility(
-              visible: !(state.isLoading || (state.guardAttendanceInfoData?.attendances?.isEmpty ?? false)),
-              replacement:
-                  state.isLoading
-                      ? const Center(child: LoadingIndicator())
-                      : EmptyDataView(
-                        icon: LottieBuilder.asset(LottieFiles.attendance, height: 200, fit: BoxFit.cover),
+            child: Builder(
+              builder: (context) {
+                final hasNoData =
+                    state.guardAttendanceInfoData == null ||
+                    (state.guardAttendanceInfoData?.attendances?.isEmpty ?? true);
+
+                if (state.isLoading) {
+                  return const Center(child: LoadingIndicator());
+                }
+
+                if (hasNoData) {
+                  return EmptyStateView<AttendanceInfoBloc>(
+                    loadingWidget: const LoadingIndicator(),
+                    onRetry: () => context.read<AttendanceInfoBloc>().add(GuardAttendanceInfoEvent()),
+                    placeholder: Padding(
+                      padding: const EdgeInsets.all(Spacing.xLarge),
+                      child: EmptyDataView(
+                        icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
                         title: l10n.noAttendanceDataFoundForThisMonth,
                       ),
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: AttendanceInfoContain(
-                  guardAttendanceInfoData: state.guardAttendanceInfoData ?? GuardAttendanceData(),
-                ),
-              ),
+                    ),
+                  );
+                }
+
+                return SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: AttendanceInfoContain(
+                    guardAttendanceInfoData: state.guardAttendanceInfoData ?? GuardAttendanceData(),
+                  ),
+                );
+              },
             ),
           ),
         );

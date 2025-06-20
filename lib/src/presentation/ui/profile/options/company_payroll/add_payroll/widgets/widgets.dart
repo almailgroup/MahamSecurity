@@ -138,35 +138,9 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
 
     return AutofillGroup(
       child: Column(
-        spacing: Spacing.small,
+        spacing: Spacing.medium,
         children: [
           ///guard
-          /* InputFieldDecoration(
-            labelText: localizations.guard,
-            child:
-                BlocSelector<AddPayrollCubit, AddPayrollState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
-                  selector: (state) => (guard: state.guard, guardList: state.guardList),
-                  builder: (context, value) {
-                    final guard = value.guard;
-                    final guardList =
-                        value.guardList
-                            .where((e) => e.isActive == ActiveStatus.active.value)
-                            .map((e) => e.name ?? '')
-                            .toList();
-                    return CustomDropDown(
-                      key: ValueKey(guardList),
-                      items: guardList,
-                      noDataText: localizations.noGuardAvailable,
-                      value: guard.value,
-                      onChanged: (value) {
-                        _basicWageFocusNode.requestFocus();
-                        context.read<AddPayrollCubit>().onGuardChanged(value ?? '');
-                      },
-                      hintText: localizations.selectGuard,
-                    );
-                  },
-                ),
-          ),*/
           BlocSelector<AddPayrollCubit, AddPayrollState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
             selector: (state) => (guard: state.guard, guardList: state.guardList),
             builder: (context, value) {

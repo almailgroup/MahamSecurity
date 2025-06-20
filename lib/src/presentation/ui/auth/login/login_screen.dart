@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/auth/widgets/auth_title.dart';
@@ -24,6 +25,8 @@ class LoginScreen extends StatelessWidget {
     if (state.status case ProgressStatusSuccess<UserData>(result: UserData userData)) {
       context.read<UserProfileBloc>().add(UserLoggedIn(userData));
       context.go('/home');
+    } else if (state.status case ProgressStatusFailed()) {
+      showErrorMessage(context: context, content: (state.status as ProgressStatusFailed).error.toString());
     }
   }
 
@@ -33,7 +36,6 @@ class LoginScreen extends StatelessWidget {
       create: (context) {
         return LoginCubit(
           authRepository: RepositoryProvider.of(context),
-          userRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
         );
       },

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:common_extensions/common_extensions.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geocoding/geocoding.dart';
@@ -13,6 +14,7 @@ import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation.dart';
 import 'package:security_saas/src/utils/constants.dart';
+
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -21,9 +23,11 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     required GuardRepository guardRepository,
     required CommonRepository commonRepository,
     required LoadingHandler loadingHandler,
+    required LocalStorageService localStorageService,
   }) : _guardRepository = guardRepository,
        _commonRepository = commonRepository,
        _loadingHandler = loadingHandler,
+       _localStorageService = localStorageService,
        super(const HomeState(destination: MainNavDestination.home)) {
     hydrate();
     on<CurrentLocation>(getLocation);
@@ -38,12 +42,13 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   final GuardRepository _guardRepository;
   final CommonRepository _commonRepository;
   final LoadingHandler _loadingHandler;
+  final LocalStorageService _localStorageService;
 
   Future<void> _onGetDashboardData(GetDashboardData event, Emitter<HomeState> emit) async {
     try {
       final result = await processRequest(_commonRepository.getDashboardData);
       if (result != null) {
-        emit(state.copyWith(dashboardData: result));
+        emit(state.copyWithState(dashboardData: result));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -54,7 +59,8 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
     try {
       final result = await processRequest(_guardRepository.getRunningSchedule);
       if (result != null) {
-        emit(state.copyWith(runningScheduleData: result));
+        emit(state.copyWithState(runningScheduleData: result));
+        _localStorageService.userAlreadyCheckIn = true;
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -62,27 +68,29 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
   }
 
   Future<List<GuardShiftData>?> todayShiftListData(TodayShiftListEvent event, Emitter<HomeState> emit) async {
-    emit(state.copyWith(shiftLoading: true));
-    try {
-      final result = await processRequest(
-        () => _guardRepository.getGuardShift(
-          fromDate: DateTime.now().toLocalString('yyyy-MM-dd'),
-          toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
-        ),
-      );
-      if (result != null) {
-        emit(state.copyWith(guardShiftList: result));
-        emit(state.copyWith(shiftLoading: false));
-      }
-    } catch (error, stackTrace) {
-      handleError(error, stackTrace);
-      emit(state.copyWith(shiftLoading: false));
+    emit(state.copyWithState(shiftLoading: true, error: () => null));
+
+    final result = await processRequest<List<GuardShiftData>?>(
+      () => _guardRepository.getGuardShift(
+        fromDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+        toDate: DateTime.now().toLocalString('yyyy-MM-dd'),
+      ),
+      errorHandler: (error, stackTrace) {
+        emit(state.copyWithState(shiftLoading: false, error: () => error));
+      },
+    );
+
+    if (result != null) {
+      emit(state.copyWithState(shiftLoading: false, guardShiftList: result));
+    } else {
+      emit(state.copyWithState(shiftLoading: false));
     }
-    return null;
+
+    return result;
   }
 
   Future<void> guardCheckIn(GuardCheckIn event, Emitter<HomeState> emit) async {
-    emit(state.copyWith(status: const ProgressStatus.processing()));
+    emit(state.copyWithState(status: const ProgressStatus.processing()));
     try {
       final result = await processRequest(
         () async => _guardRepository.guardCheckIn(
@@ -99,23 +107,20 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result != null) {
-        emit(state.copyWith(attendanceId: result.id, status: const ProgressStatus.success(true)));
+        emit(state.copyWithState(attendanceId: result.id, status: const ProgressStatus.success(true)));
       }
     } catch (error, stackTrace) {
-      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      emit(state.copyWithState(status: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }
 
   Future<void> guardCheckOut(GuardCheckOut event, Emitter<HomeState> emit) async {
-    emit(state.copyWith(status: const ProgressStatus.processing()));
+    emit(state.copyWithState(status: const ProgressStatus.processing()));
     try {
       final result = await processRequest(
         () async => _guardRepository.guardCheckOut(
-          attendanceId:
-              state.attendanceId.isEmpty
-                  ? state.guardAttendanceList?.first.attendances?.last.id ?? ''
-                  : state.attendanceId,
+          attendanceId: state.guardAttendanceList?.first.attendances?.last.id ?? '',
           deviceInfo: await AppConstants.getDeviceUniqueName ?? '',
           zipcode: state.postalCode,
           coordinates: [state.position?.latitude ?? 0, state.position?.longitude ?? 0],
@@ -128,10 +133,10 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         loadingHandler: _loadingHandler.handleLoading,
       );
       if (result ?? false) {
-        emit(state.copyWith(status: const ProgressStatus.success(true)));
+        emit(state.copyWithState(status: const ProgressStatus.success(true)));
       }
     } catch (error, stackTrace) {
-      emit(state.copyWith(status: ProgressStatus.failed(error)));
+      emit(state.copyWithState(status: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }
@@ -215,7 +220,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
       // final fullAddress = address.results.first.formattedAddress;
 
       emit(
-        state.copyWith(
+        state.copyWithState(
           fullAddress: fullAddress?['fullAddress'] ?? '',
           position: position,
           country: fullAddress?['country'],
@@ -244,7 +249,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
         final isCheckedIn = ongoingCheckIn != null;
 
         emit(
-          state.copyWith(
+          state.copyWithState(
             guardAttendanceList: result,
             lastCheckInTime: ongoingCheckIn?.toLocal(),
             isCheckIn: isCheckedIn,
@@ -281,7 +286,7 @@ base class HomeBloc extends BaseBloc<HomeEvent, HomeState> with HydratedMixin {
 
   @override
   HomeState? fromJson(Map<String, dynamic> json) {
-    return state.copyWith(
+    return state.copyWithState(
       attendanceId: json['attendanceId'] as String?,
       guardAttendanceId: json['guardAttendanceId'] as String?,
       isCheckIn: json['isCheckIn'] as bool?,

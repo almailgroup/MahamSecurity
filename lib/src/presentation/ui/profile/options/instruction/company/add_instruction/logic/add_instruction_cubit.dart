@@ -94,7 +94,7 @@ base class AddInstructionCubit extends BaseCubit<AddInstructionState> {
   }
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value)));
+    emit(state.copyWith(title: ExtraInput.dirty(value,atleastOneLetter: true)));
   }
 
   void onDescriptionChanged(String value) {

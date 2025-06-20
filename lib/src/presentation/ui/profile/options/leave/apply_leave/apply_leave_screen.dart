@@ -57,7 +57,7 @@ class _LeaveView extends StatelessWidget {
     Future<void> onApplyLeave() async {
       FocusScope.of(context).unfocus();
 
-      if (userType == UserType.company) {
+      if (userType == UserType.company || userType == UserType.supervisor) {
         await context.read<LeaveCubit>().applyCompanyLeave();
       } else {
         await context.read<LeaveCubit>().submitEntry();

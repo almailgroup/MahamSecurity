@@ -77,18 +77,19 @@ class _AddHolidayFormState extends State<AddHolidayForm> {
                           context: context,
                           controller: _holidayDateController,
                           onChanged: (date) {
-                            final cubit = context.read<AddHolidayCubit>();
-                            cubit.onHolidayDateChanged(date);
+                            context.read<AddHolidayCubit>().onHolidayDateChanged(date);
+                            _holidayDateController.text = date;
                             _titleFocusNode.requestFocus();
                           },
                           unavailableDates: unavailableDates,
                         );
                       },
+                      onChanged: (p0) => context.read<AddHolidayCubit>().onHolidayDateChanged(p0),
                     );
                   },
                 ),
           ),
-          const Gap(Spacing.small),
+          const Gap(Spacing.medium),
           InputFieldDecoration(
             labelText: localizations.holidayTitle,
             child: BlocSelector<AddHolidayCubit, AddHolidayState, ExtraInput>(
@@ -100,6 +101,7 @@ class _AddHolidayFormState extends State<AddHolidayForm> {
                   hintText: localizations.pleaseAddTitle,
                   inputFormatters: [FilteringTextInputFormatter.allow(AppConstants.alphabetsOnlyRegExp)],
                   textInputAction: TextInputAction.done,
+                  errorText: value.getErrorMessage(context),
                   onChanged: (value) => context.read<AddHolidayCubit>().onTitleChanged(value),
                   maxLength: 50,
                   maxLines: 2,

@@ -76,7 +76,7 @@ class _SosScreenState extends State<_SosScreen> {
       showSuccessMessage(context: context, content: AppLocalizations.of(context).sosAlertDesc);
     } else if (state.status case ProgressStatusProcessing()) {
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (timer.tick == 3) {
+        if (timer.tick == 5) {
           _timer?.cancel();
           context.read<SosBloc>().add(FetchCurrentLocation());
         }
@@ -109,20 +109,24 @@ class _SosScreenState extends State<_SosScreen> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   if (isSos) ...[
-                    LottieBuilder.asset(
-                      LottieFiles.sos,
-                      fit: BoxFit.contain,
-                      repeat: true,
-                      height: 300,
-                      alignment: Alignment.center,
-                      width: context.width,
+                    InkWell(
+                      onTap: () => context.read<SosBloc>().add(StopSos()),
+                      child: LottieBuilder.asset(
+                        LottieFiles.sos,
+                        fit: BoxFit.contain,
+                        repeat: true,
+                        height: 300,
+                        alignment: Alignment.center,
+                        width: context.width,
+                      ),
                     ),
                     const Gap(Spacing.large),
-                    ElevatedButton(
-                      onPressed: () => context.read<SosBloc>().add(StopSos()),
-                      style: ElevatedButtonSecondaryStyle(context, expanded: false),
-                      child: Text(l10n.cancel),
-                    ),
+                    const Text('Note: Please tap on sos button to cancel emergency alert.'),
+                    // ElevatedButton(
+                    //   onPressed: () => context.read<SosBloc>().add(StopSos()),
+                    //   style: ElevatedButtonSecondaryStyle(context, expanded: false),
+                    //   child: Text(l10n.cancel),
+                    // ),
                     const Gap(Spacing.xxxLarge),
                   ] else ...[
                     const Gap(Spacing.xxxLarge + Spacing.medium),
@@ -151,19 +155,21 @@ class _SosScreenState extends State<_SosScreen> {
                     ),
                     const Gap(Spacing.xxxLarge),
                   ],
-                  BlocSelector<SosBloc, SosState, ExtraInput>(
-                    selector: (state) => state.message,
-                    builder: (context, message) {
-                      return CommonTextField(
-                        inputFieldLabel: l10n.emergencyNote,
-                        controller: _emergencyController,
-                        hintText: l10n.pleaseEnterEmergencyNote,
-                        onChanged: (value) => context.read<SosBloc>().add(OnMessageChange(value)),
-                        errorText: message.getErrorMessage(context),
-                        maxLines: 5,
-                        textInputAction: TextInputAction.done,
-                      );
-                    },
+                  InputFieldDecoration(
+                    labelText: l10n.emergencyNote,
+                    child: BlocSelector<SosBloc, SosState, ExtraInput>(
+                      selector: (state) => state.message,
+                      builder: (context, message) {
+                        return CommonTextField(
+                          controller: _emergencyController,
+                          hintText: l10n.pleaseEnterEmergencyNote,
+                          onChanged: (value) => context.read<SosBloc>().add(OnMessageChange(value)),
+                          errorText: message.getErrorMessage(context),
+                          maxLines: 5,
+                          textInputAction: TextInputAction.done,
+                        );
+                      },
+                    ),
                   ),
                   const Gap(Spacing.xxxLarge),
                 ],

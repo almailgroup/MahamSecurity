@@ -82,6 +82,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                       onEditingComplete: () => _confirmPasswordFocusNode.requestFocus(),
                       onFieldSubmitted: (value) => _confirmPasswordFocusNode.requestFocus(),
                       hintText: localizations.passwordFieldHint,
+                      maxLength: 20,
                       errorText: passwordInput.displayError?.getErrorMessage(context),
                     );
                   },
@@ -104,6 +105,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                       onChanged: (value) => context.read<ResetPasswordCubit>().onConfirmPasswordChanged(value),
                       onFieldSubmitted: (value) => _confirmPasswordFocusNode.unfocus(),
                       hintText: localizations.confirmPasswordFieldHint,
+                      maxLength: 20,
                       errorText:
                           confirmPasswordInput.displayError?.getErrorMessage(context) ??
                           (!confirmPasswordInput.isPure

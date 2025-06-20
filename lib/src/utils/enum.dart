@@ -26,7 +26,7 @@ enum UserType {
   admin(1, 'Admin'),
   subAdmin(2, 'Sub Admin'),
   company(3, 'Company Management'),
-  supervisor(4, 'SuperVisor'),
+  supervisor(4, 'Supervisor'),
   guard(5, 'Security Guard'),
   patrolling(6, 'Patrolling'),
   maintenance(7, 'Cleaning & Maintenance'),
@@ -152,7 +152,7 @@ enum ScheduleTaskUpdateType {
 
 enum TasksReportTabType {
   tasks(0),
-  reports(1);
+  logs(1);
 
   final int value;
 
@@ -209,6 +209,8 @@ enum Month {
   final String label;
 
   const Month(this.value, this.label);
+  static Month? fromValue(int val) => Month.values.firstWhere((m) => m.value == val, orElse: () => Month.january);
+
 }
 
 enum LoginType {

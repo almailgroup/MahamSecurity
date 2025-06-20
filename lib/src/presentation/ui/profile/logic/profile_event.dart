@@ -7,3 +7,7 @@ final class SetProfileList extends ProfileEvent {
 final class UserLogoutRequested extends ProfileEvent {
   UserLogoutRequested();
 }
+
+final class DeActiveAccount extends ProfileEvent {
+  DeActiveAccount();
+}

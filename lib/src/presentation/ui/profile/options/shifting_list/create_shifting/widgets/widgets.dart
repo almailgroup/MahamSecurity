@@ -53,7 +53,6 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
 
     return ListView(
       padding: PaddingValue.large,
-
       children: [
         BlocSelector<
           CreateShiftingBloc,
@@ -66,6 +65,7 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
               key: ValueKey(state.shiftingTypeList.length),
               labelText: l10n.dutyType,
               items: state.shiftingTypeList,
+              dropDownPadding: false,
               value: state.selectShiftingType,
               onChanged: (value) {
                 context.read<CreateShiftingBloc>().add(
@@ -76,7 +76,7 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
             );
           },
         ),
-        const Gap(Spacing.small),
+        const Gap(Spacing.medium),
         BlocSelector<
           CreateShiftingBloc,
           CreateShiftingState,
@@ -98,6 +98,7 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
                       .map((e) => (e.name ?? ''))
                       .toList(),
               value: state.selectSite?.name,
+              dropDownPadding: false,
               isReadOnly: state.createShiftingType == CreateShiftingType.edit,
               onChanged: (value) {
                 SiteData data = state.sitesList.firstWhere((e) => e.name == value);
@@ -109,7 +110,7 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
             );
           },
         ),
-        const Gap(Spacing.small),
+        const Gap(Spacing.medium),
         IntrinsicHeight(
           child: BlocSelector<CreateShiftingBloc, CreateShiftingState, ({String? fromTime, String? toTime})>(
             selector: (state) => (fromTime: state.fromTime, toTime: state.toTime),
@@ -131,7 +132,7 @@ class _CreateShiftingFormState extends State<CreateShiftingForm> {
                       ),
                     ),
                   ),
-                  const Gap(Spacing.small),
+                  const Gap(Spacing.medium),
                   Expanded(
                     child: IgnorePointer(
                       ignoring: state.fromTime.isNullOrEmpty,

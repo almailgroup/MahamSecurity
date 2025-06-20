@@ -9,18 +9,20 @@ enum ExtraInputError { required, minLength, validInput, maxLength }
 class ExtraInput extends FormzInput<String, ExtraInputError> {
   final int minLength;
   final int maxLength;
+  final bool atleastOneLetter;
 
-  const ExtraInput.pure([String? initialValue, this.minLength = 2, this.maxLength = 500])
+  const ExtraInput.pure([String? initialValue, this.minLength = 2, this.maxLength = 500, this.atleastOneLetter = false])
     : super.pure(initialValue ?? '');
 
-  const ExtraInput.dirty(super.value, {this.minLength = 2, this.maxLength = 500}) : super.dirty();
+  const ExtraInput.dirty(super.value, {this.minLength = 2, this.maxLength = 500, this.atleastOneLetter = false})
+    : super.dirty();
 
   @override
   ExtraInputError? validator(String value) {
     if (value.isEmpty) return ExtraInputError.required;
     if (value.trim().length < minLength) return ExtraInputError.minLength;
     if (value.trim().length > maxLength) return ExtraInputError.maxLength;
-    if (!hasAtleastOneLetter(value)) return ExtraInputError.validInput;
+    if (!hasAtleastOneLetter(value) && atleastOneLetter) return ExtraInputError.validInput;
 
     return null;
   }

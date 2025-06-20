@@ -66,21 +66,21 @@ Map<String, dynamic> _$MonthlyPayrollSummaryDataToJson(
     };
 
 Company _$CompanyFromJson(Map<String, dynamic> json) => Company(
-      id: json['id'] as String?,
+      id: json['_id'] as String?,
       name: json['name'] as String?,
       email: json['email'] as String?,
       mobile: json['mobile'] as String?,
     );
 
 Map<String, dynamic> _$CompanyToJson(Company instance) => <String, dynamic>{
-      'id': instance.id,
+      '_id': instance.id,
       'name': instance.name,
       'email': instance.email,
       'mobile': instance.mobile,
     };
 
 Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(
-      id: json['id'] as String?,
+      id: json['_id'] as String?,
       name: json['name'] as String?,
       email: json['email'] as String?,
       mobile: json['mobile'] as String?,
@@ -91,7 +91,7 @@ Guard _$GuardFromJson(Map<String, dynamic> json) => Guard(
     );
 
 Map<String, dynamic> _$GuardToJson(Guard instance) => <String, dynamic>{
-      'id': instance.id,
+      '_id': instance.id,
       'name': instance.name,
       'email': instance.email,
       'mobile': instance.mobile,
@@ -100,7 +100,7 @@ Map<String, dynamic> _$GuardToJson(Guard instance) => <String, dynamic>{
     };
 
 GuardDetails _$GuardDetailsFromJson(Map<String, dynamic> json) => GuardDetails(
-      id: json['id'] as String?,
+      id: json['_id'] as String?,
       gender: json['gender'] as String?,
       dateOfBirth: json['dateOfBirth'] == null
           ? null
@@ -120,7 +120,7 @@ GuardDetails _$GuardDetailsFromJson(Map<String, dynamic> json) => GuardDetails(
 
 Map<String, dynamic> _$GuardDetailsToJson(GuardDetails instance) =>
     <String, dynamic>{
-      'id': instance.id,
+      '_id': instance.id,
       'gender': instance.gender,
       'dateOfBirth': instance.dateOfBirth?.toIso8601String(),
       'height': instance.height,
@@ -134,7 +134,7 @@ Map<String, dynamic> _$GuardDetailsToJson(GuardDetails instance) =>
 
 PayrollSetting _$PayrollSettingFromJson(Map<String, dynamic> json) =>
     PayrollSetting(
-      id: json['id'] as String?,
+      id: json['_id'] as String?,
       basicWage: (json['basicWage'] as num?)?.toInt(),
       grossWage: (json['grossWage'] as num?)?.toInt(),
       netWage: (json['netWage'] as num?)?.toInt(),
@@ -147,7 +147,7 @@ PayrollSetting _$PayrollSettingFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$PayrollSettingToJson(PayrollSetting instance) =>
     <String, dynamic>{
-      'id': instance.id,
+      '_id': instance.id,
       'basicWage': instance.basicWage,
       'grossWage': instance.grossWage,
       'netWage': instance.netWage,
@@ -161,7 +161,7 @@ BankDetails _$BankDetailsFromJson(Map<String, dynamic> json) => BankDetails(
       accountHolderName: json['accountHolderName'] as String?,
       bankName: json['bankName'] as String?,
       swiftCode: json['swiftCode'] as String?,
-      id: json['id'] as String?,
+      id: json['_id'] as String?,
     );
 
 Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
@@ -170,7 +170,7 @@ Map<String, dynamic> _$BankDetailsToJson(BankDetails instance) =>
       'accountHolderName': instance.accountHolderName,
       'bankName': instance.bankName,
       'swiftCode': instance.swiftCode,
-      'id': instance.id,
+      '_id': instance.id,
     };
 
 PayrollSummary _$PayrollSummaryFromJson(Map<String, dynamic> json) =>
@@ -178,8 +178,11 @@ PayrollSummary _$PayrollSummaryFromJson(Map<String, dynamic> json) =>
       totalWage: (json['totalWage'] as num?)?.toInt(),
       perDayWage: (json['perDayWage'] as num?)?.toInt(),
       presentDaysWage: (json['presentDaysWage'] as num?)?.toInt(),
-      overTimeAmount: (json['overTimeAmount'] as num?)?.toInt(),
+      overTimeAmount: (json['overTimeAmount'] as num?)?.toDouble(),
       unpaidLeaveCut: (json['unpaidLeaveCut'] as num?)?.toInt(),
+      finalPay: (json['finalPay'] as num?)?.toDouble(),
+      netSalary: (json['netSalary'] as num?)?.toDouble(),
+      taxAmount: (json['taxAmount'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$PayrollSummaryToJson(PayrollSummary instance) =>
@@ -189,6 +192,9 @@ Map<String, dynamic> _$PayrollSummaryToJson(PayrollSummary instance) =>
       'presentDaysWage': instance.presentDaysWage,
       'overTimeAmount': instance.overTimeAmount,
       'unpaidLeaveCut': instance.unpaidLeaveCut,
+      'taxAmount': instance.taxAmount,
+      'finalPay': instance.finalPay,
+      'netSalary': instance.netSalary,
     };
 
 Summary _$SummaryFromJson(Map<String, dynamic> json) => Summary(

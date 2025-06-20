@@ -17,20 +17,14 @@ base class LeaveDetailsBloc extends BaseBloc<LeaveDetailsEvent, LeaveDetailsStat
   final LoadingHandler _loadingHandler;
 
   Future<void> _getLeaveDetails(GetLeaveDetails event, Emitter<LeaveDetailsState> emit) async {
-    emit(state.copyWith(loadingHandler: true));
-    try {
-      final result = await processRequest(
-        () => _leaveRepository.getLeaveDetails(leaveId: event.leaveId),
-        loadingHandler: _loadingHandler.handleLoading,
-      );
-      if (result != null) {
-        emit(state.copyWith(loadingHandler: false));
-
-        emit(state.copyWith(leaveDetails: result));
-      }
-    } catch (error, stackTrace) {
-      emit(state.copyWith(loadingHandler: false));
-      handleError(error, stackTrace);
+    emit(state.copyWith(loading: true));
+    final result = await processRequest(
+      () => _leaveRepository.getLeaveDetails(leaveId: event.leaveId),
+      loadingHandler: _loadingHandler.handleLoading,
+      errorHandler: (error, stackTrace) => emit(state.copyWith(loading: false, error: error)),
+    );
+    if (result != null) {
+      emit(state.copyWith(loading: false, leaveDetails: result));
     }
   }
 }

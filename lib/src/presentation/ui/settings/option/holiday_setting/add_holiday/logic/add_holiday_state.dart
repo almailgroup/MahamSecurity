@@ -10,7 +10,6 @@ final class AddHolidayState extends Equatable with FormzMixin {
   final HolidayResponseData? args;
   final DateTime? focusedDay;
   final DateTime? selectedDay;
-
   final ProgressStatus<bool> status;
 
   const AddHolidayState({
@@ -23,7 +22,6 @@ final class AddHolidayState extends Equatable with FormzMixin {
   });
 
   @override
-  // TODO: implement props
   List<Object?> get props => [title, holidayDate, status, args, focusedDay, selectedDay];
 
   @override

@@ -22,6 +22,7 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
        super(const ProfileState()) {
     on<SetProfileList>(profileListTile);
     on<UserLogoutRequested>(_onUserLogoutRequested, transformer: droppable());
+    on<DeActiveAccount>(_onDeActiveAccount, transformer: droppable());
   }
 
   final AuthRepository _authRepository;
@@ -41,12 +42,13 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
             DrawerOptionEnum.visitor,
             DrawerOptionEnum.sos,
             // DrawerOptionEnum.instruction,
-            DrawerOptionEnum.payroll,
+            DrawerOptionEnum.payslips,
             DrawerOptionEnum.mark,
-            // DrawerOptionEnum.shift,
+            // DrawerOptionEnum.shift
+            DrawerOptionEnum.deActiveAccount,
             DrawerOptionEnum.logOut,
           ];
-        case UserType.company:
+        case UserType.company || UserType.supervisor:
           return [
             DrawerOptionEnum.site,
             DrawerOptionEnum.guardType,
@@ -59,6 +61,7 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
             DrawerOptionEnum.leave,
             DrawerOptionEnum.task,
             DrawerOptionEnum.rolePermission,
+            DrawerOptionEnum.deActiveAccount,
             DrawerOptionEnum.logOut,
           ];
         default:
@@ -76,6 +79,17 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
       emit(state.copyWith(logoutStatus: const ProgressStatus.success(true)));
     } catch (error, stackTrace) {
       emit(state.copyWith(logoutStatus: ProgressStatus.failed(error)));
+      handleError(error, stackTrace);
+    }
+  }
+
+  Future<void> _onDeActiveAccount(DeActiveAccount event, Emitter<ProfileState> emit) async {
+    try {
+      emit(state.copyWith(deActiveAccountStatus: const ProgressStatus.processing()));
+      await processRequest(_authRepository.deActiveAccount, loadingHandler: _loadingHandler.handleLoading);
+      emit(state.copyWith(deActiveAccountStatus: const ProgressStatus.success(true)));
+    } catch (error, stackTrace) {
+      emit(state.copyWith(deActiveAccountStatus: ProgressStatus.failed(error)));
       handleError(error, stackTrace);
     }
   }

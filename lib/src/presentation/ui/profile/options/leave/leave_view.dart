@@ -19,7 +19,7 @@ class LeaveView extends StatelessWidget {
       UserType.admin => throw UnimplementedError(),
       UserType.subAdmin => throw UnimplementedError(),
       UserType.company => const CompanyLeaveScreen(),
-      UserType.supervisor => throw UnimplementedError(),
+      UserType.supervisor => const CompanyLeaveScreen(),
       UserType.guard => const SecurityLeaveScreen(),
       UserType.patrolling => throw UnimplementedError(),
       UserType.maintenance => throw UnimplementedError(),

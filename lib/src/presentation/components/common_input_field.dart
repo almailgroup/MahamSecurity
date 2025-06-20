@@ -208,6 +208,7 @@ class PasswordTextField extends StatefulWidget {
     this.onFieldSubmitted,
     this.onEditingComplete,
     this.labelStyle,
+    this.maxLength,
   });
 
   final TextEditingController controller;
@@ -219,6 +220,7 @@ class PasswordTextField extends StatefulWidget {
   final String? hintText;
   final String? labelText;
   final String? errorText;
+  final int? maxLength;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onFieldSubmitted;
   final void Function()? onEditingComplete;
@@ -247,7 +249,7 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
       onEditingComplete: widget.onEditingComplete,
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9!@#$%^&*_,.?’:;"]')),
-        LengthLimitingTextInputFormatter(56),
+        LengthLimitingTextInputFormatter(widget.maxLength??20),
       ],
       labelText: widget.labelText,
       hintText: widget.hintText,

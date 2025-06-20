@@ -16,7 +16,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/l
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/logic/edit_profile_state.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class EditProfileView extends StatelessWidget {
   const EditProfileView({super.key});
@@ -74,7 +73,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
       appBar: CustomAppBar(title: AppLocalizations.of(context).userProfile),
       body: BlocBuilder<EditProfileCubit, EditProfileState>(
         builder: (context, state) {
-          Log.debug('userData===>${userData?.toJson()}');
           return SingleChildScrollView(
             child: Padding(
               padding: PaddingValue.large.copyWith(bottom: context.bottomPadding),
@@ -145,12 +143,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                       height: 96,
                                       width: 96,
                                       fit: BoxFit.cover,
-                                      placeholderBuilder:
-                                          (context) => const SizedBox(
-                                            height: 96,
-                                            width: 96,
-                                            child: Center(child: CircularProgressIndicator()),
-                                          ),
+                                      placeholderBuilder: (context) => const UserAvatar(),
                                     )
                                     : state.selectedImage.isEmpty
                                     ? Container(
@@ -194,16 +187,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                   cameraPermission(context, () async {
                                     await context.read<EditProfileCubit>().onPickImageRequested(
                                       ImageSource.camera,
-                                      // context,
                                       userData?.profileImage ?? '',
-                                      () {
-                                        if (context.mounted) {
-                                          showSuccessMessage(
-                                            context: context,
-                                            content: context.localizations.profileImageUpdatedSuccessfully,
-                                          );
-                                        }
-                                      },
                                     );
                                   });
                                 },
@@ -212,16 +196,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                   storagePermission(context, () async {
                                     await context.read<EditProfileCubit>().onPickImageRequested(
                                       ImageSource.gallery,
-                                      // context,
                                       userData?.profileImage ?? '',
-                                      () {
-                                        if (context.mounted) {
-                                          showSuccessMessage(
-                                            context: context,
-                                            content: context.localizations.profileImageUpdatedSuccessfully,
-                                          );
-                                        }
-                                      },
                                     );
                                   });
                                 },

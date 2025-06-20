@@ -147,9 +147,10 @@ class GuardShiftItemShimmer extends StatelessWidget {
 class ShiftRow extends StatelessWidget {
   final String title;
   final String subTitle;
+  final IconData? icon;
   final int? flex;
 
-  const ShiftRow({super.key, required this.title, required this.subTitle, this.flex});
+  const ShiftRow({super.key, required this.title, required this.subTitle, this.flex, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -158,12 +159,21 @@ class ShiftRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
+          child: Row(
+            spacing: Spacing.small,
+            children: [
+              if (icon != null) Flexible(child: Icon(icon, color: context.colorScheme.primary)),
+              Flexible(
+                child: Text(
+                  title,
+                  style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.outline.applyOpacity(0.5)),
+                ),
+              ),
+            ],
           ),
         ),
-        Expanded(flex: 2, child: Text(subTitle)),
+
+        Expanded(child: Text(subTitle)),
       ],
     );
   }

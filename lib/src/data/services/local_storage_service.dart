@@ -77,6 +77,18 @@ class LocalStorageService {
     _preferences.setString('refresh_session_token', value);
   }
 
+  String? get guardId => userData?.guardDetails?.user;
+
+  bool? get userAlreadyCheckIn => _preferences.getBool('user_already_checkIn');
+
+  set userAlreadyCheckIn(bool? value) {
+    if (value == null) {
+      _preferences.remove('user_already_checkIn');
+      return;
+    }
+    _preferences.setBool('user_already_checkIn', value);
+  }
+
   UserData? get userData {
     String? userDataJson = _preferences.getString('user');
     if (userDataJson != null) {

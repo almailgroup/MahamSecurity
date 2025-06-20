@@ -1,7 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -31,6 +30,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
   late final TextEditingController _fromDateController;
   late final TextEditingController _toDateController;
   late final TextEditingController _instructionController;
+  late final TextEditingController _guardController;
 
   late final FocusNode _siteFocusNode;
   late final FocusNode _shiftFocusNode;
@@ -44,6 +44,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
     _fromDateController.dispose();
     _toDateController.dispose();
     _instructionController.dispose();
+    _guardController.dispose();
 
     _siteFocusNode.dispose();
     _shiftFocusNode.dispose();
@@ -74,6 +75,8 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
     );
     _instructionController = TextEditingController(text: isEdit ? instructionString : state.instruction.value);
 
+    _guardController = TextEditingController(text: isEdit ? args.guard?.name ?? '' : state.guard.value);
+
     _siteFocusNode = FocusNode();
     _shiftFocusNode = FocusNode();
     _guardFocusNode = FocusNode();
@@ -101,6 +104,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
 
     return AutofillGroup(
       child: Column(
+        spacing: Spacing.medium,
         children: [
           InputFieldDecoration(
             labelText: localizations.guard,
@@ -117,17 +121,33 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                         .where((e) => e.isActive == ActiveStatus.active.value)
                         .map((e) => e.name ?? '')
                         .toList();
-                return CustomDropDown(
-                  key: ValueKey(guardList),
-                  items: guardList,
-                  noDataText: localizations.noGuardAvailable,
-                  focus: _guardFocusNode,
-                  value: guard.value,
-                  onChanged: (value) {
-                    _siteFocusNode.requestFocus();
-                    context.read<AssignGuardCubit>().onGuardChanged(value ?? '');
-                  },
+                return CommonTextField(
+                  controller: _guardController,
+                  focusNode: _guardFocusNode,
+                  readOnly: true,
                   hintText: localizations.selectGuard,
+                  onTap: () async {
+                    context
+                        .push(
+                      '${context.currentPath}/common-list',
+                      extra: CommonListArgs(
+                        data: guardList,
+                        title: localizations.guardListTitle,
+                        selectedItem: guard.value,
+                      ),
+                    )
+                        .then((value) {
+                      if (value != null) {
+                        if (context.mounted) {
+                          context.read<AssignGuardCubit>().onGuardChanged(value.toString());
+                          _guardController.text = value.toString();
+                        }
+                        _siteFocusNode.requestFocus();
+                      }
+                    });
+                  },
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AssignGuardCubit>().onGuardChanged(value),
                 );
               },
             ),
@@ -148,6 +168,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
 
                 return CustomDropDown(
                   key: ValueKey(siteListItems),
+                  dropDownPadding: false,
                   items: siteListItems,
                   focus: _siteFocusNode,
                   value: site.value,
@@ -184,6 +205,7 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                 return CustomDropDown(
                   key: ValueKey(shiftList),
                   items: shiftList,
+                  dropDownPadding: false,
                   noDataText:
                       site.value.isEmpty ? localizations.pleaseSelectSite : localizations.noShiftAvailableForThisSite,
                   focus: _shiftFocusNode,
@@ -282,7 +304,6 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
               ),
             ],
           ),
-          const Gap(Spacing.small),
 
           InputFieldDecoration(
             labelText: localizations.instruction,

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/services/network/response/leave_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -29,13 +30,15 @@ class LeaveDetailsScreen extends StatelessWidget {
             leaveRepository: RepositoryProvider.of(context),
             loadingHandler: LoadingDialogHandler(context: context),
           )..add(GetLeaveDetails(leaveId: leaveId)),
-      child: const _LeaveDetailsScreen(),
+      child: _LeaveDetailsScreen(leaveId: leaveId),
     );
   }
 }
 
 class _LeaveDetailsScreen extends StatelessWidget {
-  const _LeaveDetailsScreen();
+  const _LeaveDetailsScreen({required this.leaveId});
+
+  final String leaveId;
 
   String formattedDate(String date) {
     if (date.isEmpty) return '';
@@ -55,9 +58,24 @@ class _LeaveDetailsScreen extends StatelessWidget {
       body: BlocBuilder<LeaveDetailsBloc, LeaveDetailsState>(
         builder: (context, state) {
           final data = state.leaveDetails;
-
-          if (state.loadingHandler || data == null) {
-            return const SizedBox.shrink(); // Or Shimmer if needed
+          if (state.loading) {
+            return const SizedBox.shrink();
+          }
+          if (data == null) {
+            return SafeArea(
+              child: EmptyStateView<LeaveDetailsBloc>(
+                loadingWidget: const LoadingIndicator(),
+                onRetry: () => context.read<LeaveDetailsBloc>().add(GetLeaveDetails(leaveId: leaveId)),
+                placeholder: SafeArea(
+                  minimum: const EdgeInsets.all(Spacing.xLarge),
+                  child: EmptyDataView(
+                    icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                    title: localizations.noInstructionText,
+                    description: localizations.addInstructionText,
+                  ),
+                ),
+              ),
+            );
           }
 
           final filePathList = data.document?.map((e) => e.fileUrl).toList() ?? [];

@@ -1,16 +1,13 @@
-import 'package:equatable/equatable.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:security_saas/src/core/base/base_state.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
-import 'package:security_saas/src/data/model/city_list_model.dart';
-import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
-import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/data/services/network/response/visitor.dart';
 import 'package:security_saas/src/presentation/logic/main_navigation/main_navigation_state.dart';
 
-class HomeState extends Equatable {
+final class HomeState extends ListState<GuardShiftData> {
   final MainNavDestination destination;
   final String fullAddress;
   final List<DateTime>? logsList;
@@ -22,9 +19,6 @@ class HomeState extends Equatable {
   final String country;
   final String postalCode;
   final String street;
-  final List<CountryModel>? countryList;
-  final List<StateModel>? stateList;
-  final List<CityModel>? cityList;
   final String attendanceId;
   final String guardAttendanceId;
   final List<GuardAttendanceData>? guardAttendanceList;
@@ -48,19 +42,20 @@ class HomeState extends Equatable {
     this.country = '',
     this.postalCode = '',
     this.street = '',
-    this.countryList,
-    this.stateList,
-    this.cityList,
     this.attendanceId = '',
     this.guardAttendanceId = '',
     this.guardAttendanceList,
     this.guardShiftList,
     this.shiftLoading = true,
     this.dashboardData,
+    super.data,
+    super.error,
+    super.loading,
   });
 
   @override
   List<Object?> get props => [
+    ...super.props,
     destination,
     isCheckIn,
     lastCheckInTime,
@@ -74,9 +69,6 @@ class HomeState extends Equatable {
     country,
     postalCode,
     street,
-    countryList,
-    stateList,
-    cityList,
     attendanceId,
     guardAttendanceId,
     guardAttendanceList,
@@ -100,9 +92,6 @@ class HomeState extends Equatable {
       country: country,
       postalCode: postalCode,
       street: street,
-      cityList: cityList,
-      stateList: stateList,
-      countryList: countryList,
       attendanceId: attendanceId,
       guardAttendanceId: guardAttendanceId,
       guardAttendanceList: guardAttendanceList,
@@ -112,7 +101,7 @@ class HomeState extends Equatable {
     );
   }
 
-  HomeState copyWith({
+  HomeState copyWithState({
     MainNavDestination? destination,
     String? fullAddress,
     List<DateTime>? logsList,
@@ -124,9 +113,6 @@ class HomeState extends Equatable {
     String? country,
     String? postalCode,
     String? street,
-    List<CountryModel>? countryList,
-    List<StateModel>? stateList,
-    List<CityModel>? cityList,
     String? attendanceId,
     String? guardAttendanceId,
     List<GuardAttendanceData>? guardAttendanceList,
@@ -135,6 +121,9 @@ class HomeState extends Equatable {
     List<GuardShiftData>? guardShiftList,
     bool? shiftLoading,
     DashboardDataModel? dashboardData,
+    List<GuardShiftData>? data,
+    Object? Function()? error,
+    bool? loading,
   }) {
     return HomeState(
       destination: destination ?? this.destination,
@@ -148,9 +137,6 @@ class HomeState extends Equatable {
       country: country ?? this.country,
       postalCode: postalCode ?? this.postalCode,
       street: street ?? this.street,
-      countryList: countryList ?? this.countryList,
-      stateList: stateList ?? this.stateList,
-      cityList: cityList ?? this.cityList,
       attendanceId: attendanceId ?? this.attendanceId,
       guardAttendanceId: guardAttendanceId ?? this.guardAttendanceId,
       guardAttendanceList: guardAttendanceList ?? this.guardAttendanceList,
@@ -159,6 +145,9 @@ class HomeState extends Equatable {
       guardShiftList: guardShiftList ?? this.guardShiftList,
       shiftLoading: shiftLoading ?? this.shiftLoading,
       dashboardData: dashboardData ?? this.dashboardData,
+      data: data ?? this.data,
+      error: error != null ? error() : this.error,
+      loading: loading ?? this.loading,
     );
   }
 }

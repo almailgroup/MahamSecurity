@@ -18,7 +18,7 @@ class NotificationListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) {
-        return NotificationListBloc(userRepository: RepositoryProvider.of(context))..add(const FetchNotificationList());
+        return NotificationListBloc()..add(const FetchNotificationList());
       },
       child: const _NotificationListView(),
     );

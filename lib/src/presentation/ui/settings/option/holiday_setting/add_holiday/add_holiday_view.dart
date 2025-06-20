@@ -78,7 +78,6 @@ class _AddHolidayViewState extends State<_AddHolidayView> {
         ),
       ),
       appBar: CustomAppBar(title: localizations.addHoliday),
-
       body: CustomScrollView(
         slivers: [
           SliverSafeArea(

@@ -48,6 +48,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
 
   // late final TextEditingController _locationController;
   late final TextEditingController _guardDocumentsController;
+  late final TextEditingController _guardTypeController;
 
   late final FocusNode _fullNameFocusNode;
   late final FocusNode _emailFocusNode;
@@ -139,6 +140,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
 
     _passwordController = TextEditingController(text: isEdit ? 'Test@123' : state.password.value);
 
+    _guardTypeController = TextEditingController(text: isEdit ? (args.guardType?.title ?? '') : state.guardType.value);
+
     _mobileNumberController = MobileNumberController(
       text: isEdit ? phoneData.mobileNumber : state.mobile.value,
       isoCode: phoneData.country?.iso3Code ?? '',
@@ -158,7 +161,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
 
     _notesController = TextEditingController(text: isEdit ? (args.guard?.notes ?? '') : state.notes.value);
 
-    _addressController = TextEditingController(text: isEdit ? (args.address?.street ?? '') : state.address.value);
+    _addressController = TextEditingController(text: isEdit ? (args.address?.fullAddress ?? '') : state.address.value);
     _guardCountryController = TextEditingController(
       text: isEdit ? (args.address?.country ?? '') : state.guardCountry.value,
     );
@@ -196,6 +199,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     _joinDateController.dispose();
     _notesController.dispose();
     _addressController.dispose();
+    _guardTypeController.dispose();
     // _locationController.dispose();
     _guardDocumentsController.dispose();
     _guardCountryController.dispose();
@@ -229,11 +233,10 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
     final state = context.read<GuardEntryCubit>().state;*/
     return AutofillGroup(
       child: Column(
-        spacing: Spacing.xLarge,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Column(
-            spacing: Spacing.normal,
+            spacing: Spacing.medium,
             children: [
               ///first name
               InputFieldDecoration(
@@ -319,7 +322,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                 ),
               ],
 
-              ///gender
+              ///guard type
               InputFieldDecoration(
                 labelText: localizations.guardType,
                 child: BlocSelector<
@@ -334,16 +337,33 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                     final guardTypeList = value.guardTypeList;
                     final items =
                         guardTypeList.map((e) => e.title?.toString() ?? '').where((title) => title.isNotEmpty).toList();
-                    return CustomDropDown(
-                      key: ValueKey(items.length),
-                      items: items,
-                      focus: _guardTypeFocusNode,
-                      value: guardType.value,
-                      onChanged: (value) {
-                        context.read<GuardEntryCubit>().onGuardTypeChanged(value ?? '');
-                        _genderFocusNode.requestFocus();
+                    return CommonTextField(
+                      controller: _guardTypeController,
+                      focusNode: _guardTypeFocusNode,
+                      readOnly: true,
+                      hintText: localizations.selectGuard,
+                      onTap: () async {
+                        context
+                            .push(
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(
+                            data: items,
+                            title: localizations.guardListTitle,
+                            selectedItem: guardType.value,
+                          ),
+                        )
+                            .then((value) {
+                          if (value != null) {
+                            if (context.mounted) {
+                              context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString());
+                              _guardTypeController.text = value.toString();
+                            }
+                            _genderFocusNode.requestFocus();
+                          }
+                        });
                       },
-                      hintText: localizations.selectGuardType,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (value) => context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString()),
                     );
                   },
                 ),
@@ -358,6 +378,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                     return CustomDropDown(
                       items: genderList,
                       focus: _genderFocusNode,
+                      dropDownPadding: false,
                       value: gender.value,
                       onChanged: (value) {
                         _dateOfBirthFocusNode.requestFocus();
@@ -612,7 +633,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                 selectedItem: country.value,
                               ),
                             )
-                            .then((value) {
+                            .then((value) async {
                               if (value != null) {
                                 if (context.mounted) {
                                   context.read<GuardEntryCubit>().onCountryChanged(value.toString());
@@ -630,7 +651,13 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                   }
 
                                   ///clearing the controllers for it to be empty after country change
-                                  context.read<GuardEntryCubit>().getStateList(value.toString());
+                                  final stateEmpty = await context.read<GuardEntryCubit>().getStateList(
+                                    value.toString(),
+                                  );
+                                  if (stateEmpty) {
+                                    _guardStateController.text = 'This country has no state';
+                                    _guardCityController.text = 'This state has no city';
+                                  }
 
                                   ///state api to be called after country selected
                                 }
@@ -681,7 +708,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                 selectedItem: stateValue.value,
                               ),
                             )
-                            .then((value) {
+                            .then((value) async {
                               if (value != null) {
                                 if (context.mounted) {
                                   context.read<GuardEntryCubit>().onStateChanged(value.toString());
@@ -690,7 +717,10 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                   if (_guardCityController.text.isNotEmpty) {
                                     _guardCityController.clear();
                                   }
-                                  context.read<GuardEntryCubit>().getCityList(value.toString());
+                                  bool cityEmpty = await context.read<GuardEntryCubit>().getCityList(value.toString());
+                                  if (cityEmpty) {
+                                    _guardCityController.text = 'This state have no city';
+                                  }
                                 }
                                 _guardCityFocusNode.requestFocus();
                               }
@@ -781,8 +811,9 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                       maxFilesCount: 6 - filePathList.length,
                                       maxFileSizeMb: 30,
                                     );
-                                    if (context.mounted) {
+                                    if (context.mounted && (files).isNotEmpty) {
                                       context.read<GuardEntryCubit>().addToFiles(files);
+                                      FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                                     }
                                   });
                                 } else {
@@ -812,6 +843,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                   );
                                   if (context.mounted && (files).isNotEmpty) {
                                     context.read<GuardEntryCubit>().addToFiles(files);
+                                    FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                                   }
                                 });
                               },

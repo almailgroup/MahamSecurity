@@ -7,6 +7,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/support_repository.dart';
 import 'package:security_saas/src/data/services/network/request/support_ticket_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/modals/alert_dialog.dart' show CustomAlertDialog;
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/logic/ticket_conversation_state.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/ticket_conversation/ticket_conversation_view.dart';
@@ -15,9 +16,6 @@ import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/event/event_dispatcher.dart';
 import 'package:security_saas/src/utils/event/events.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/log.dart';
-
-import '../../../../../../components/modals/alert_dialog.dart' show CustomAlertDialog;
 
 base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
   TicketConversationCubit({
@@ -88,11 +86,11 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
   }
 
   void titleOnChange(String value) {
-    emit(state.copyWith(title: ExtraInput.pure(value)));
+    emit(state.copyWith(title: ExtraInput.dirty(value, minLength: 5, atleastOneLetter: true)));
   }
 
   void subTitleOnChange(String value) {
-    emit(state.copyWith(subTitle: ExtraInput.pure(value)));
+    emit(state.copyWith(subTitle: ExtraInput.dirty(value, minLength: 10, atleastOneLetter: true)));
   }
 
   Future<void> closeTicket(String ticketId, BuildContext ctx) async {
@@ -174,11 +172,7 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
   }
 
   void addToFiles(List<dynamic> paths) {
-    Log.debug(
-      'state.selectImageList.isNotEmpty===>${state.selectImageList.length}=======${state.leaveDocument?.length}========${state.leaveDocuments?.length}=======${state.filePathList.length}',
-    );
     final updatedList = List<dynamic>.from(state.filePathList)..addAll(paths);
-
     if (updatedList.isNotEmpty) {
       emit(state.copyWith(filePathList: updatedList));
     } else {
@@ -342,8 +336,8 @@ base class TicketConversationCubit extends BaseCubit<TicketConversationState> {
     emit(state.copyWith(list: [newMessage, ...state.list]));
 
     final isFromCompany = newMessage.userData?.userType == UserType.company.value;
-
-    if (isFromCompany && args?.userType == UserType.guard.value) {
+    final isAdmin = newMessage.userData?.userType == UserType.admin.value;
+    if (isFromCompany && args?.userType == UserType.guard.value || isAdmin) {
       if (state.status != SupportTicketType.responded.value) {
         _fireTicketStatus(SupportTicketType.responded);
       }

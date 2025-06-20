@@ -13,6 +13,7 @@ LoginRequest _$LoginRequestFromJson(Map<String, dynamic> json) => LoginRequest(
       password: json['password'] as String,
       pushToken: json['pushToken'] as String?,
       deviceId: json['deviceId'] as String?,
+      deviceType: json['deviceType'] as String,
     );
 
 Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
@@ -23,6 +24,7 @@ Map<String, dynamic> _$LoginRequestToJson(LoginRequest instance) =>
       if (instance.email case final value?) 'email': value,
       if (instance.mobile case final value?) 'mobile': value,
       'password': instance.password,
+      'deviceType': instance.deviceType,
     };
 
 ForgotPasswordRequest _$ForgotPasswordRequestFromJson(

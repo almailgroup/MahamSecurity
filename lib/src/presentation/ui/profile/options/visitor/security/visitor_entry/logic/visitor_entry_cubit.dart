@@ -1,5 +1,6 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -7,7 +8,6 @@ import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/security/visitor_entry/widgets/visitor_entry_form.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/visitor/visitor_log_view.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'visitor_entry_state.dart';
 
 base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
@@ -17,8 +17,10 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
       super(
         VisitorEntryState(
           args: args,
-          checkInDate: ExtraInput.pure(args?.checkIn?.toLocalString('yyyy-MM-dd')),
-          checkOutDate: ExtraInput.pure(args?.checkOut?.toLocalString('yyyy-MM-dd')),
+          checkInDate: ExtraInput.pure(args?.checkIn?.dateFormat('yyyy-MM-dd')),
+          checkInTime: ExtraInput.pure(args?.checkIn?.dateFormat('h:mm a')),
+          checkOutDate: ExtraInput.pure(args?.checkOut?.dateFormat('yyyy-MM-dd')),
+          checkOutTime: ExtraInput.pure(args?.checkOut?.dateFormat('h:mm a')),
           mobile: MobileInput.pure(
             _getCountry(args?.mobile ?? '').mobile ?? '',
             _getCountry(args?.mobile ?? '').country?.phoneDetail,
@@ -30,9 +32,7 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
           ),
           vehicleNumber: ExtraInput.pure(args?.vehicleNo),
         ),
-      ) {
-    Log.debug('args===>${args?.visitorId}');
-  }
+      );
 
   final GuardRepository _guardRepository;
   final LoadingHandler _loadingHandler;
@@ -61,8 +61,16 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
     emit(state.copyWith(checkInDate: ExtraInput.dirty(value)));
   }
 
+  void onCheckInTimeChanged(String value) {
+    emit(state.copyWith(checkInTime: ExtraInput.dirty(value,minLength: 0)));
+  }
+
+  void onCheckOutTimeChanged(String value) {
+    emit(state.copyWith(checkOutTime: ExtraInput.dirty(value,minLength: 0)));
+  }
+
   void onCheckOutDateChanged(String value) {
-    emit(state.copyWith(checkOutDate: ExtraInput.dirty(value)));
+    emit(state.copyWith(checkOutDate: ExtraInput.dirty(value, minLength: 0)));
   }
 
   void onMobileChanged(String value, PhoneDetail phoneDetail) {
@@ -78,7 +86,7 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
   }
 
   void onNotesChanged(String value) {
-    emit(state.copyWith(notes: ExtraInput.dirty(value)));
+    emit(state.copyWith(notes: ExtraInput.dirty(value,atleastOneLetter: true)));
   }
 
   Future<void> onCreateSite() async {
@@ -113,18 +121,42 @@ base class VisitorEntryCubit extends BaseCubit<VisitorEntryState> {
 
   Future<void> onUpdateVisitor() async {
     final purpose = VisitOfPurpose.values.firstWhereOrNull((element) => element.value == state.purpose.value)?.type;
+    final checkInDate = DateTime.parse(state.checkInDate.value);
+    final checkInTime = DateFormat.jm().parse(state.checkInTime.value);
+    final checkInDateTime = DateTime(
+      checkInDate.year,
+      checkInDate.month,
+      checkInDate.day,
+      checkInTime.hour,
+      checkInTime.minute,
+    );
+    DateTime? checkOutDateTime;
+
+    if (!state.checkOutDate.value.replaceAll('-', '').isNullOrEmpty && !state.checkOutTime.value.replaceAll('-', '').isNullOrEmpty) {
+      DateTime? checkOutDate = DateTime.parse(state.checkOutDate.value);
+      final checkOutTime = DateFormat.jm().parse(state.checkOutTime.value);
+      checkOutDateTime = DateTime(
+        checkOutDate.year,
+        checkOutDate.month,
+        checkOutDate.day,
+        checkOutTime.hour,
+        checkOutTime.minute,
+      );
+    }
     if (state.isNotValid) return;
+
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
-      final result = await processRequest(
+
+       final result = await processRequest(
         () => _guardRepository.updateVisitor(
           visitorId: args?.visitorId ?? '',
           name: state.firstName.value,
           mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
           notes: state.notes.value,
           purpose: purpose ?? 0,
-          checkIn: '${DateTime.parse(state.checkInDate.value).toIso8601String()}Z',
-          checkOut: '${DateTime.parse(state.checkOutDate.value).toIso8601String()}Z',
+          checkIn: '${checkInDateTime.toIso8601String()}Z',
+          checkOut: checkOutDateTime != null ? '${checkOutDateTime.toIso8601String()}Z' : null,
           vehicleNo: state.vehicleNumber.value,
         ),
         loadingHandler: _loadingHandler.handleLoading,

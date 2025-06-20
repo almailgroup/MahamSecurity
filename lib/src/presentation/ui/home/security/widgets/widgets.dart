@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,11 +9,12 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
-import 'package:security_saas/src/presentation/logic/user_profile/user_profile_bloc.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_bloc.dart';
 import 'package:security_saas/src/presentation/ui/home/security/logic/home_event.dart';
@@ -316,7 +318,7 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
 
       total += checkOut.difference(checkIn);
     }
-
+    Log.debug('total=====>$total');
     return total;
   }
 
@@ -344,7 +346,7 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
           builder: (context, liveDurationInSeconds, _) {
             int totalDuration =
                 calculateTotalWorkingDuration(!state.list.isNullOrEmpty ? state.list.first.attendances : []).inSeconds;
-
+            Log.debug('locationPermission called====>$totalDuration');
             return Text(formatDuration(totalDuration), style: context.theme.textTheme.titleSmall);
           },
         );
@@ -464,4 +466,115 @@ class DashboardCardView extends StatelessWidget {
       ),
     );
   }
+}
+
+class WrapContainersView extends StatelessWidget {
+  WrapContainersView({super.key});
+
+  final List<CardData> cardItems = [
+    CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.guard.title),
+    CardData(svgAsset: DrawerOptionEnum.site.icon, title: DrawerOptionEnum.site.title),
+    CardData(svgAsset: DrawerOptionEnum.shifting.icon, title: DrawerOptionEnum.shifting.title),
+    CardData(svgAsset: DrawerOptionEnum.guardType.icon, title: DrawerOptionEnum.assignGuard.title),
+    CardData(svgAsset: DrawerOptionEnum.task.icon, title: DrawerOptionEnum.task.title),
+    CardData(svgAsset: DrawerOptionEnum.leave.icon, title: DrawerOptionEnum.leave.title),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+
+    return Wrap(
+      spacing: Spacing.medium,
+      runSpacing: Spacing.medium,
+      children: List.generate(
+        cardItems.length,
+        (index) => _buildCardContainer(context, colorScheme, cardItems[index], index),
+      ),
+    );
+  }
+
+  Widget _buildCardContainer(BuildContext context, ColorScheme colorScheme, CardData cardData, int index) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final totalHorizontalPadding = Spacing.large * 2;
+    final totalSpacing = Spacing.medium * 2;
+    final itemWidth = (screenWidth - totalHorizontalPadding - totalSpacing) / 3;
+
+    return GestureDetector(
+      onTap: () {
+        // Handle tap for each card
+        _onCardTap(context, cardData.title, index);
+      },
+      child: Container(
+        width: itemWidth,
+        constraints: const BoxConstraints(minHeight: 125,maxHeight: 125),
+        padding: const EdgeInsets.all(Spacing.medium),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: colorScheme.onSecondaryContainer,
+              spreadRadius: 2,
+              blurRadius: 5,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // SVG Asset
+              SvgImageFromAsset(cardData.svgAsset, height: 40, width: 40, color: colorScheme.primary),
+              const Gap(Spacing.small),
+              // Title
+              Text(
+                cardData.title,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: colorScheme.onSurface,
+                  fontSize: 12,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onCardTap(BuildContext context, String title, int index) {
+    switch (title) {
+      case 'Guard':
+        context.push('${context.currentPath}/guard-list');
+        break;
+      case 'Site':
+        context.push('${context.currentPath}/create-site-list');
+        break;
+      case 'Shifting':
+        context.push('${context.currentPath}/shifting-list');
+        break;
+      case 'Assign Guard (Scheduling)':
+        context.push('${context.currentPath}/schedule-list');
+        break;
+      case 'Task':
+        context.push('${context.currentPath}/task-list');
+        break;
+      case 'Leave':
+        context.push('${context.currentPath}/leave');
+        break;
+    }
+  }
+}
+
+// Data model for card items
+class CardData {
+  final String svgAsset;
+  final String title;
+
+  const CardData({required this.svgAsset, required this.title});
 }

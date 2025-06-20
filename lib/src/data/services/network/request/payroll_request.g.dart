@@ -53,3 +53,34 @@ Map<String, dynamic> _$MonthlyPayrollRequestToJson(
       if (instance.year case final value?) 'year': value,
       if (instance.guardId case final value?) 'guardId': value,
     };
+
+ReleasePayrollRequest _$ReleasePayrollRequestFromJson(
+        Map<String, dynamic> json) =>
+    ReleasePayrollRequest(
+      month: (json['month'] as num?)?.toInt(),
+      year: (json['year'] as num?)?.toInt(),
+      guardId: json['guardId'] as String?,
+      overtimeMinutes: (json['overtimeMinutes'] as num?)?.toInt(),
+      notes: json['notes'] as String?,
+      bonus: (json['bonus'] as num?)?.toInt(),
+      accountNumber: json['accountNumber'] as String?,
+      accountHolderName: json['accountHolderName'] as String?,
+      bankName: json['bankName'] as String?,
+      swiftCode: json['swiftCode'] as String?,
+    );
+
+Map<String, dynamic> _$ReleasePayrollRequestToJson(
+        ReleasePayrollRequest instance) =>
+    <String, dynamic>{
+      if (instance.month case final value?) 'month': value,
+      if (instance.year case final value?) 'year': value,
+      if (instance.guardId case final value?) 'guardId': value,
+      if (instance.overtimeMinutes case final value?) 'overtimeMinutes': value,
+      if (instance.notes case final value?) 'notes': value,
+      if (instance.bonus case final value?) 'bonus': value,
+      if (instance.accountNumber case final value?) 'accountNumber': value,
+      if (instance.accountHolderName case final value?)
+        'accountHolderName': value,
+      if (instance.bankName case final value?) 'bankName': value,
+      if (instance.swiftCode case final value?) 'swiftCode': value,
+    };

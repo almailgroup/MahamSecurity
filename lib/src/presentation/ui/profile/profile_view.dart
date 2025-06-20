@@ -27,17 +27,19 @@ enum DrawerOptionEnum {
   sos('SOS', SvgIcons.sos),
   instruction('Instruction', SvgIcons.instruction),
   payroll('Payroll', SvgIcons.payroll),
+  payslips('Payslips', SvgIcons.payslip),
   mark('Mark or Note', SvgIcons.mark),
   // penalties('Penalties', SvgIcons.penalties),
   shift('Shift', SvgIcons.shift),
   logOut('Logout', SvgIcons.icnLogOut),
-  guard('Guard', SvgIcons.visitor),
+  guard('Guard', SvgIcons.icnGuardType),
   shifting('Shifting', SvgIcons.icnAddShifting),
-  assignGuard('Assign Guard(Scheduling)', SvgIcons.visitor),
+  assignGuard('Assign Guard (Scheduling)', SvgIcons.icnGuardType),
   site('Site', SvgIcons.shift),
   guardType('Guard Type', SvgIcons.icnGuardType),
   task('Task', SvgIcons.instruction),
-  rolePermission('Role & Permission', SvgIcons.icnRole);
+  rolePermission('Role & Permission', SvgIcons.icnRole),
+  deActiveAccount('Deactive Account', SvgIcons.icnDeActive);
 
   final String icon;
   final String title;
@@ -50,6 +52,9 @@ class ProfileView extends StatelessWidget {
 
   void _onLogoutStatusChanged(BuildContext context, ProfileState state) {
     if (state.logoutStatus case ProgressStatusSuccess<bool>()) {
+      context.go('/login');
+      context.read<UserProfileBloc>().add(const UserLoggedOut());
+    } else if (state.deActiveAccountStatus case ProgressStatusSuccess<bool>()) {
       context.go('/login');
       context.read<UserProfileBloc>().add(const UserLoggedOut());
     }
@@ -65,7 +70,7 @@ class ProfileView extends StatelessWidget {
             userRepository: RepositoryProvider.of(context),
           )..add(SetProfileList()),
       child: BlocListener<ProfileBloc, ProfileState>(
-        listenWhen: (previous, current) => previous.logoutStatus != current.logoutStatus,
+        listenWhen: (previous, current) => previous.logoutStatus != current.logoutStatus|| previous.deActiveAccountStatus != current.deActiveAccountStatus,
         listener: _onLogoutStatusChanged,
         child: const _ProfileView(),
       ),
@@ -126,14 +131,14 @@ class _ProfileViewState extends State<_ProfileView> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: Spacing.large),
                           child: Text(
-                            userData?.name ?? 'Dev patel',
+                            userData?.name ?? '-',
                             textAlign: TextAlign.center,
                             style: textTheme.bodyLarge?.copyWith(fontSize: 18),
                           ),
                         ),
                         const Gap(Spacing.xSmall),
                         Text(
-                          userData?.email ?? 'dev@gmail.com',
+                          userData?.email ?? '-',
                           textAlign: TextAlign.center,
                           style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
@@ -180,11 +185,10 @@ class _ProfileViewState extends State<_ProfileView> {
                                       context.push('${context.currentPath}/instruction');
                                       break;
                                     case DrawerOptionEnum.payroll:
-                                      if (userType == UserType.company) {
-                                        context.push('${context.currentPath}/company-payroll');
-                                      } else {
-                                        context.push('${context.currentPath}/payroll');
-                                      }
+                                      context.push('${context.currentPath}/company-payroll');
+                                      break;
+                                    case DrawerOptionEnum.payslips:
+                                      context.push('${context.currentPath}/payslips');
                                       break;
                                     case DrawerOptionEnum.mark:
                                       context.push('${context.currentPath}/mark-or-note');
@@ -222,6 +226,11 @@ class _ProfileViewState extends State<_ProfileView> {
                                     case DrawerOptionEnum.rolePermission:
                                       context.push('${context.currentPath}/role-permission');
                                       break;
+                                    case DrawerOptionEnum.deActiveAccount:
+                                      deActiveAccount(
+                                        context,
+                                        onTap: () => context.read<ProfileBloc>().add(DeActiveAccount()),
+                                      );
                                   }
                                 },
                               );

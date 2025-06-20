@@ -36,11 +36,11 @@ final class AddMarkOrNoteCubit extends BaseCubit<AddMarkOrNoteState> {
   final String moduleType;
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value)));
+    emit(state.copyWith(title: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   void onDescriptionChanged(String value) {
-    emit(state.copyWith(description: ExtraInput.dirty(value)));
+    emit(state.copyWith(description: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   void onDateChanged(String value) {

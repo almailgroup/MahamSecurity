@@ -117,9 +117,10 @@ class AttendanceItemView extends StatelessWidget {
                 const Gap(Spacing.small),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.all(Spacing.medium),
+                    padding: const EdgeInsets.all(Spacing.xSmall).copyWith(bottom: context.bottomPadding),
                     child: ListView(
                       shrinkWrap: true,
+                      padding: EdgeInsets.zero,
                       children: List.generate(data.attendances?.length ?? 0, (index) {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: Spacing.medium),
@@ -146,7 +147,6 @@ class AttendanceItemView extends StatelessWidget {
                                           data.attendances?[index].checkIn?.toLocalString('hh:mm a') ?? l10n.missing,
                                           style: textTheme.titleSmall?.copyWith(
                                             color: StatusColor.of(context).success,
-                                            fontSize: 16,
                                             fontFeatures: [const FontFeature.tabularFigures()],
                                           ),
                                         ),
@@ -167,7 +167,7 @@ class AttendanceItemView extends StatelessWidget {
                                                       text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
                                                     ),
                                                   ),
-                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 20),
+                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
                                             ),
                                           ),
                                         ),
@@ -176,7 +176,7 @@ class AttendanceItemView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const Gap(Spacing.large),
+                              const Gap(Spacing.medium),
                               Expanded(
                                 child: Align(
                                   alignment: Alignment.centerLeft,
@@ -198,7 +198,6 @@ class AttendanceItemView extends StatelessWidget {
                                           data.attendances?[index].checkOut?.toLocalString('hh:mm a') ?? l10n.missing,
                                           style: textTheme.titleSmall?.copyWith(
                                             color: colorScheme.error,
-                                            fontSize: 16,
                                             fontFeatures: [const FontFeature.tabularFigures()],
                                           ),
                                         ),
@@ -219,7 +218,7 @@ class AttendanceItemView extends StatelessWidget {
                                                       text: data.date?.toLocalString('yyyy-MM-dd') ?? '',
                                                     ),
                                                   ),
-                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 20),
+                                              child: Icon(Icons.edit, color: colorScheme.primary, size: 18),
                                             ),
                                           ),
                                         ),
@@ -241,8 +240,8 @@ class AttendanceItemView extends StatelessWidget {
                                       },
                                     ),
                                 child: Container(
-                                  width: 30,
-                                  height: 30,
+                                  width: 28,
+                                  height: 28,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: colorScheme.error.applyOpacity(0.2),

@@ -57,12 +57,12 @@ class CompanyVisitorItemView extends StatelessWidget {
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             VisitorRow(title: localizations.mobile, subTitle: data.mobile ?? ''),
                             VisitorRow(
-                              title: localizations.checkin,
+                              title: '${localizations.checkin}:',
                               subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? '',
                             ),
                             if (data.checkOut != null)
                               VisitorRow(
-                                title: localizations.checkout,
+                                title: '${localizations.checkout}:',
                                 subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
                               ),
                             VisitorRow(title: localizations.vehicleNo, subTitle: data.vehicleNo ?? ''),
@@ -73,7 +73,7 @@ class CompanyVisitorItemView extends StatelessWidget {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    localizations.notes,
+                                    '${localizations.notes}:',
                                     style: context.textTheme.bodyMedium?.copyWith(
                                       color: context.colorScheme.outline.applyOpacity(0.5),
                                     ),
@@ -172,7 +172,8 @@ class CompanyVisitorItemView extends StatelessWidget {
                   children: [
                     Expanded(
                       child: TextButton(
-                        style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.red)),
+
+                        style: ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.red.applyOpacity(0.2))),
                         onPressed: onTapDelete,
                         child: Text(
                           localizations.delete,

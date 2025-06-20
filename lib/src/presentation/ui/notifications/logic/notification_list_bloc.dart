@@ -1,7 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
-import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/utils/constants.dart';
 
@@ -10,15 +9,11 @@ import 'notification_list_event.dart';
 typedef NotificationListState = PaginationListState<NotificationData>;
 
 base class NotificationListBloc extends BaseBloc<NotificationListEvent, NotificationListState> {
-  NotificationListBloc({required UserRepository userRepository})
-    : _userRepository = userRepository,
-      super(const NotificationListState()) {
+  NotificationListBloc() : super(const NotificationListState()) {
     on<FetchNotificationList>(_onFetchNotificationList, transformer: droppable());
     on<RefreshNotificationList>(_onRefreshNotificationList, transformer: droppable());
     on<LoadMoreNotificationList>(_onLoadMoreNotificationList, transformer: droppable());
   }
-
-  final UserRepository _userRepository;
 
   Future<void> _onFetchNotificationList(FetchNotificationList event, Emitter<NotificationListState> emit) async {
     if (state.reachAtEnd) return; //  Already at end, do nothing

@@ -6,8 +6,8 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
-import 'package:security_saas/src/utils/log.dart';
 import 'add_site_state.dart';
 
 base class AddSiteCubit extends BaseCubit<AddSiteState> {
@@ -64,16 +64,12 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.country.value.toLowerCase())
             ?.id ??
         '';
-    String stateId =
+    String? stateId =
         state.stateList
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
-            ?.id ??
-        '';
-    String cityId =
-        state.cityList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())
-            ?.id ??
-        '';
+            ?.id;
+    String? cityId =
+        state.cityList.firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())?.id;
 
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
@@ -83,8 +79,8 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
           password: state.password.value,
           mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
           email: state.email.value,
-          city: state.city.value,
-          state: state.state.value,
+          city: state.city.value != 'This state has no city' ? state.city.value : null,
+          state: state.state.value != 'This country has no state' ? state.state.value : null,
           country: state.country.value,
           countryId: countryId,
           address: state.address.value,
@@ -110,39 +106,22 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.country.value.toLowerCase())
             ?.id ??
         '';
-    String stateId =
+    String? stateId =
         state.stateList
             .firstWhereOrNull((element) => element.name?.toLowerCase() == state.state.value.toLowerCase())
-            ?.id ??
-        '';
-    String cityId =
-        state.cityList
-            .firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())
-            ?.id ??
-        '';
+            ?.id;
+    String? cityId =
+        state.cityList.firstWhereOrNull((element) => element.name?.toLowerCase() == state.city.value.toLowerCase())?.id;
     emit(state.copyWith(status: const ProgressStatus.processing()));
     try {
-      Log.debug('state.city.value==>${state.city.value}=======${state.state.value}');
       final result = await processRequest(() {
-        final hasStates = state.stateList.isNotEmpty;
-        final hasCities = state.cityList.isNotEmpty;
-
-        final isStatePlaceholder = state.state.value == 'This country has no state';
-        final isCityPlaceholder = state.city.value == 'This state has no city';
-
-        final stateValue = (hasStates && !isStatePlaceholder) ? state.state.value : '';
-        final cityValue = (hasCities && !isCityPlaceholder) ? state.city.value : '';
-
-        // final stateIdValue = (hasStates && !isStatePlaceholder) ? stateId : '';
-        // final cityIdValue = (hasCities && !isCityPlaceholder) ? cityId : '';
-
         return _companyRepository.updateSite(
           siteId: args?.siteId ?? '',
           name: state.name.value,
           mobile: '+${state.mobile.phoneDetail?.code} ${state.mobile.value}',
           email: state.email.value,
-          city: cityValue,
-          state: stateValue,
+          city: state.city.value != 'This state has no city' ? state.city.value : null,
+          state: state.state.value != 'This country has no state' ? state.state.value : null,
           country: state.country.value,
           countryId: countryId,
           address: state.address.value,
@@ -198,14 +177,15 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
   Future<void> getCountryList() async {
     _loadingHandler.startLoading();
     try {
-      final result = await processRequest(
-        _commonRepository.getCountryList,
-      );
+      final result = await processRequest(_commonRepository.getCountryList);
       if (result != null) {
         emit(state.copyWith(countryList: result, stateList: [], cityList: []));
         final selectedCountry = state.country.value.trim();
         if (state.args?.moduleType == AddSiteType.edit.value && selectedCountry.isNotEmpty) {
           getStateList(selectedCountry);
+        }
+        if (state.args?.moduleType == FormActionType.add.value) {
+          _loadingHandler.stopLoading();
         }
       }
     } catch (error, stackTrace) {
@@ -242,17 +222,11 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
     }
 
     try {
-      final result = await processRequest(
-        () => _commonRepository.getStateList(countryId: countryId),
-      );
+      final result = await processRequest(() => _commonRepository.getStateList(countryId: countryId));
       if (result != null) {
         emit(state.copyWith(stateList: result, selectedCountryId: countryId));
-        Log.debug('state.stateList.isEmpty ${state.stateList.isEmpty}');
-        Log.debug('state.countryList.isEmpty ${state.countryList.isEmpty}');
 
         if (state.stateList.isEmpty && state.countryList.isNotEmpty) {
-          Log.debug('state.stateList.isEmpty ${state.stateList.isEmpty}');
-          Log.debug('state.countryList.isEmpty ${state.countryList.isEmpty}');
           emit(
             state.copyWith(
               state: const ExtraInput.pure('This country has no state'),
@@ -270,13 +244,14 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
         }
       }
     } catch (error, stackTrace) {
-      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
+    } finally {
+      _loadingHandler.stopLoading();
     }
     return false;
   }
 
-  Future<void> getCityList(String value) async {
+  Future<bool> getCityList(String value) async {
     final stateMatch = state.stateList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -284,19 +259,21 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
     final stateId = stateMatch?.id ?? '';
 
     // Don't fetch again if already fetched for same stateId
-    if (state.selectedStateId == stateId && state.cityList.isNotEmpty) return;
+    if (state.selectedStateId == stateId && state.cityList.isNotEmpty) return false;
 
     try {
-      final result = await processRequest(
-        () => _commonRepository.getCityList(stateId: stateId),
-      );
+      final result = await processRequest(() => _commonRepository.getCityList(stateId: stateId));
       if (result != null) {
         emit(state.copyWith(cityList: result, selectedStateId: stateId));
-        _loadingHandler.stopLoading();
+        if (result.isEmpty) {
+          return true;
+        }
       }
     } catch (error, stackTrace) {
-      _loadingHandler.stopLoading();
       handleError(error, stackTrace);
+    } finally {
+      _loadingHandler.stopLoading();
     }
+    return false;
   }
 }

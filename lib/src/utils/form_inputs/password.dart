@@ -14,7 +14,7 @@ class UserPasswordInput extends FormzInput<String, UserPasswordInputError> {
   @override
   UserPasswordInputError? validator(String value) {
     if (value.isEmpty) return UserPasswordInputError.required;
-    if (value.length < 8) return UserPasswordInputError.invalidLength;
+    // if (value.length < 8) return UserPasswordInputError.invalidLength;
     // if (!AppConstants.passwordPatternRegExp.hasMatch(value)) return UserPasswordInputError.invalidPattern;
 
     return null;

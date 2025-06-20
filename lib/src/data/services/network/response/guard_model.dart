@@ -8,6 +8,7 @@ part 'guard_model.g.dart';
 final class GuardData {
   const GuardData({
     this.name,
+    this.user,
     this.email,
     this.mobile,
     this.password,
@@ -41,6 +42,7 @@ final class GuardData {
   final String? id;
   final String? name;
   final String? email;
+  final String? user;
   final String? mobile;
   final String? password;
   final String? gender;
@@ -73,6 +75,7 @@ final class GuardData {
     mobile,
     password,
     gender,
+    user,
     dateOfBirth,
     height,
     weight,

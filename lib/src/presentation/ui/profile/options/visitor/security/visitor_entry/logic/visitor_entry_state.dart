@@ -13,12 +13,16 @@ class VisitorEntryState extends Equatable with FormzMixin {
     this.purpose = const ExtraInput.pure(),
     this.vehicleNumber = const ExtraInput.pure(),
     this.notes = const ExtraInput.pure(),
+    this.checkInTime = const ExtraInput.pure(),
+    this.checkOutTime = const ExtraInput.pure(),
     this.status = const ProgressStatus.initial(),
     this.args,
   });
 
   final UserNameInput firstName;
   final ExtraInput checkInDate;
+  final ExtraInput checkInTime;
+  final ExtraInput checkOutTime;
   final ExtraInput checkOutDate;
   final MobileInput mobile;
   final ExtraInput purpose;
@@ -38,6 +42,8 @@ class VisitorEntryState extends Equatable with FormzMixin {
     checkOutDate,
     notes,
     args,
+    checkInTime,
+    checkOutTime,
   ];
 
   @override
@@ -45,10 +51,12 @@ class VisitorEntryState extends Equatable with FormzMixin {
     firstName,
     mobile,
     checkInDate,
-    checkOutDate,
     purpose,
     vehicleNumber,
     notes,
+    checkInTime,
+    // checkOutDate,
+    // checkOutTime,
   ];
 
   VisitorEntryState copyWith({
@@ -59,6 +67,8 @@ class VisitorEntryState extends Equatable with FormzMixin {
     ExtraInput? purpose,
     ExtraInput? vehicleNumber,
     ExtraInput? notes,
+    ExtraInput? checkInTime,
+    ExtraInput? checkOutTime,
     ProgressStatus<bool>? status,
     AddVisitorArgs? args,
   }) {
@@ -72,6 +82,8 @@ class VisitorEntryState extends Equatable with FormzMixin {
       notes: notes ?? this.notes,
       status: status ?? this.status,
       args: args ?? this.args,
+      checkInTime: checkInTime ?? this.checkInTime,
+      checkOutTime: checkOutTime ?? this.checkOutTime,
     );
   }
 }

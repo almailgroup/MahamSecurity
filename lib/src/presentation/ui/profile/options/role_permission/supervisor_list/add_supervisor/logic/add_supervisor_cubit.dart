@@ -10,7 +10,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/role_permissio
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/form_inputs.dart';
 
-
 base class AddSupervisorCubit extends BaseCubit<AddSupervisorState> {
   AddSupervisorCubit({
     this.args,

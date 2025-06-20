@@ -1,5 +1,0 @@
-sealed class PayrollEvent {}
-
-
-
-

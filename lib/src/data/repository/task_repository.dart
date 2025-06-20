@@ -56,7 +56,7 @@ final class TaskRepository extends BaseRepository {
     }
   }
 
-  Future<List<ScheduleTaskResponse>> getReportsList({required int page}) async {
+  Future<List<ScheduleTaskResponse>> getLogsList({required int page}) async {
     try {
       final response = await _apiClientService.getScheduledTaskList(
         ScheduleTaskRequest(page: page, status: TasksStatus.completed.value),

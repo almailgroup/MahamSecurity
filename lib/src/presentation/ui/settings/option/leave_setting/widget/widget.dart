@@ -92,52 +92,58 @@ class _LeaveSettingFormState extends State<LeaveSettingForm> {
     return AutofillGroup(
       child: Column(
         children: [
-          BlocSelector<LeaveSettingBloc, LeaveSettingState, LeaveInput>(
-            selector: (state) => state.annualPaidLeaveDay,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _annualPaidLeaveDayController,
-                hintText: l10n.pleaseEnterLeaveDay,
-                inputFieldLabel: l10n.annualPaidLeaveDay,
-                onChanged: (value) => context.read<LeaveSettingBloc>().add(OnAnnualPaidLeaveChanged(value)),
-                errorText: description.displayError?.getErrorMessage(context),
-                keyboardType: TextInputType.number,
-                focusNode: _annualPaidLeaveDayFocusNode,
-                onEditingComplete: () => _annualCompOffLeaveDayFocusNode.requestFocus(),
-              );
-            },
+          InputFieldDecoration(
+            labelText: l10n.annualPaidLeaveDay,
+            child: BlocSelector<LeaveSettingBloc, LeaveSettingState, LeaveInput>(
+              selector: (state) => state.annualPaidLeaveDay,
+              builder: (context, description) {
+                return CommonTextField(
+                  controller: _annualPaidLeaveDayController,
+                  hintText: l10n.pleaseEnterLeaveDay,
+                  onChanged: (value) => context.read<LeaveSettingBloc>().add(OnAnnualPaidLeaveChanged(value)),
+                  errorText: description.displayError?.getErrorMessage(context),
+                  keyboardType: TextInputType.number,
+                  focusNode: _annualPaidLeaveDayFocusNode,
+                  onEditingComplete: () => _annualCompOffLeaveDayFocusNode.requestFocus(),
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
-          BlocSelector<LeaveSettingBloc, LeaveSettingState, LeaveInput>(
-            selector: (state) => state.annualCompOffLeaveDay,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _annualCompOffLeaveDayController,
-                hintText: l10n.pleaseEnterLeaveDay,
-                inputFieldLabel: l10n.annualCompensationOffLeaveDay,
-                onChanged: (value) => context.read<LeaveSettingBloc>().add(OnAnnualCompOffLeaveChanged(value)),
-                errorText: description.displayError?.getErrorMessage(context),
-                keyboardType: TextInputType.number,
-                focusNode: _annualCompOffLeaveDayFocusNode,
-                onEditingComplete: () => _annualFloaterLeaveDayFocusNode.requestFocus(),
-              );
-            },
+          InputFieldDecoration(
+            labelText: l10n.annualCompensationOffLeaveDay,
+            child: BlocSelector<LeaveSettingBloc, LeaveSettingState, LeaveInput>(
+              selector: (state) => state.annualCompOffLeaveDay,
+              builder: (context, description) {
+                return CommonTextField(
+                  controller: _annualCompOffLeaveDayController,
+                  hintText: l10n.pleaseEnterLeaveDay,
+                  onChanged: (value) => context.read<LeaveSettingBloc>().add(OnAnnualCompOffLeaveChanged(value)),
+                  errorText: description.displayError?.getErrorMessage(context),
+                  keyboardType: TextInputType.number,
+                  focusNode: _annualCompOffLeaveDayFocusNode,
+                  onEditingComplete: () => _annualFloaterLeaveDayFocusNode.requestFocus(),
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
-          BlocSelector<LeaveSettingBloc, LeaveSettingState, LeaveInput>(
-            selector: (state) => state.annualFloaterLeaveDay,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _annualFloaterLeaveDayController,
-                hintText: l10n.pleaseEnterLeaveDay,
-                inputFieldLabel: l10n.annualFloaterLeaveDay,
-                onChanged: (value) => context.read<LeaveSettingBloc>().add(OnAnnualFloaterLeaveChanged(value)),
-                errorText: description.displayError?.getErrorMessage(context),
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                focusNode: _annualFloaterLeaveDayFocusNode,
-              );
-            },
+          InputFieldDecoration(
+            labelText: l10n.annualFloaterLeaveDay,
+            child: BlocSelector<LeaveSettingBloc, LeaveSettingState, LeaveInput>(
+              selector: (state) => state.annualFloaterLeaveDay,
+              builder: (context, description) {
+                return CommonTextField(
+                  controller: _annualFloaterLeaveDayController,
+                  hintText: l10n.pleaseEnterLeaveDay,
+                  onChanged: (value) => context.read<LeaveSettingBloc>().add(OnAnnualFloaterLeaveChanged(value)),
+                  errorText: description.displayError?.getErrorMessage(context),
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  focusNode: _annualFloaterLeaveDayFocusNode,
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
         ],

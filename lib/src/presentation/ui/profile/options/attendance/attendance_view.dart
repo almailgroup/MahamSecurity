@@ -20,7 +20,7 @@ class AttendanceView extends StatelessWidget {
       UserType.admin => throw UnimplementedError(),
       UserType.subAdmin => throw UnimplementedError(),
       UserType.company => const CompanyAttendanceView(),
-      UserType.supervisor => throw UnimplementedError(),
+      UserType.supervisor => const CompanyAttendanceView(),
       UserType.guard => const SecurityAttendanceView(),
       UserType.patrolling => throw UnimplementedError(),
       UserType.maintenance => throw UnimplementedError(),

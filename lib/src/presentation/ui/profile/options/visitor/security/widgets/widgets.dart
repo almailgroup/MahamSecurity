@@ -71,83 +71,70 @@ class VisitorItemView extends StatelessWidget {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: Spacing.normal,
-                    end: Spacing.normal,
-                    top: Spacing.normal,
-                    bottom: Spacing.normal,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: PaddingValue.medium,
+                  child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: colorScheme.primary,
-                        child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        spacing: Spacing.normal,
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: colorScheme.primary,
+                            child: SvgImageFromAsset.square(SvgIcons.visitor, size: 24, color: colorScheme.surface),
+                          ),
+                          Text(data.name ?? '', style: context.textTheme.titleMedium),
+                        ],
                       ),
-                      const SizedBox(width: Spacing.normal),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(child: Text(data.name ?? '', style: context.textTheme.titleMedium)),
-                                const Gap(Spacing.xSmall),
-                              ],
-                            ),
-                            CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
-                            VisitorRow(title: 'Mobile: ', subTitle: data.mobile ?? ''),
-                            VisitorRow(title: 'Check-in: ', subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? ''),
-                            if (data.checkOut != null)
-                              VisitorRow(
-                                title: 'Check-out: ',
-                                subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
-                              ),
-                            VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
-                            VisitorRow(title: 'Purpose: ', subTitle: purpose),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              mainAxisSize: MainAxisSize.max,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    'Notes: ',
-                                    style: context.textTheme.bodyMedium?.copyWith(
-                                      color: context.colorScheme.outline.applyOpacity(0.5),
-                                    ),
-                                  ),
-                                ),
-                                const Gap(Spacing.small),
-                                Expanded(
-                                  flex: 2,
-                                  child: ReadMoreText(
-                                    isExpandable: true,
-                                    data.notes ?? '',
-                                    trimMode: TrimMode.Line,
-                                    trimLines: 2,
-                                    trimCollapsedText: AppLocalizations.of(context).readMore,
-                                    trimExpandedText: AppLocalizations.of(context).readLess,
-                                    style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                                    lessStyle: context.textTheme.bodyMedium?.copyWith(
-                                      color: context.colorScheme.primary,
-                                    ),
-                                    moreStyle: context.textTheme.bodyMedium?.copyWith(
-                                      color: context.colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // VisitorRow(title: 'Notes: ', subTitle: data.notes ?? '', isReadMore: true),
-                          ],
+                      const Gap(Spacing.small),
+                      VisitorRow(title: 'Mobile: ', subTitle: data.mobile ?? ''),
+                      VisitorRow(title: 'Check-in: ', subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? ''),
+                      if (data.checkOut != null)
+                        VisitorRow(
+                          title: 'Check-out: ',
+                          subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
                         ),
+                      VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
+                      VisitorRow(title: 'Purpose: ', subTitle: purpose),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisSize: MainAxisSize.max,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Notes: ',
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                color: context.colorScheme.outline.applyOpacity(0.5),
+                              ),
+                            ),
+                          ),
+                          const Gap(Spacing.small),
+                          Expanded(
+                            flex: 2,
+                            child: ReadMoreText(
+                              isExpandable: true,
+                              data.notes ?? '',
+                              trimMode: TrimMode.Line,
+                              trimLines: 2,
+                              trimCollapsedText: AppLocalizations.of(context).readMore,
+                              trimExpandedText: AppLocalizations.of(context).readLess,
+                              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              lessStyle: context.textTheme.bodyMedium?.copyWith(
+                                color: context.colorScheme.primary,
+                              ),
+                              moreStyle: context.textTheme.bodyMedium?.copyWith(
+                                color: context.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
                 const CommonDivider(paddingSize: Spacing.none),
+
                 Row(
                   children: [
                     Expanded(
@@ -193,46 +180,66 @@ class VisitorItemShimmer extends StatelessWidget {
         constraints: LayoutConstraints.medium,
         child: const CommonCard(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.all(Spacing.normal),
-                child: Row(
+                padding: PaddingValue.medium,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconShimmer(),
-                    Gap(Spacing.normal),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: TextShimmer(width: 120)),
-                              Gap(Spacing.small),
-                              TextShimmer(width: 60),
-                            ],
-                          ),
-                          CommonDivider(paddingSize: Spacing.xSmall),
-                          TextShimmer(width: 140),
-                          TextShimmer(width: 180),
-                          TextShimmer(width: 160),
-                          TextShimmer(width: 100),
-                          TextShimmer(width: 170),
-                          TextShimmer(width: 80),
-                        ],
-                      ),
+                    /// Icon + Name
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        IconShimmer(size: 40),
+                        Gap(Spacing.normal),
+                        Expanded(child: TextShimmer(width: 140)), // Name
+                      ],
                     ),
+                    Gap(Spacing.small),
+
+                    /// Mobile
+                    TextShimmer(width: 200),
+                    Gap(Spacing.xSmall),
+
+                    /// Check-in
+                    TextShimmer(width: 180),
+                    Gap(Spacing.xSmall),
+
+                    /// Check-out
+                    TextShimmer(width: 180),
+                    Gap(Spacing.xSmall),
+
+                    /// Vehicle no
+                    TextShimmer(width: 160),
+                    Gap(Spacing.xSmall),
+
+                    /// Purpose
+                    TextShimmer(width: 140),
+                    Gap(Spacing.xSmall),
+
+                    /// Notes (simulate ReadMore)
+                    TextShimmer(width: double.infinity),
+                    Gap(Spacing.xSmall),
+                    TextShimmer(width: double.infinity),
                   ],
                 ),
               ),
+
+              /// Divider + Buttons
               CommonDivider(paddingSize: Spacing.none),
               Row(
                 children: [
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(
+                    child: Center(child: TextShimmer(width: 60)), // Edit
+                  ),
                   SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: Center(child: TextShimmer(width: 100))),
+                  Expanded(
+                    child: Center(child: TextShimmer(width: 60)), // Delete
+                  ),
                 ],
               ),
+              Gap(Spacing.medium),
             ],
           ),
         ),

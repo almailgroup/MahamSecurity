@@ -56,27 +56,33 @@ class _VisitorEntryView extends StatelessWidget {
     final state = context.read<VisitorEntryCubit>().state;
     final localizations = context.localizations;
 
-    Future<void> onSave() async {
-      FocusScope.of(context).unfocus();
-
-      ///pass date time when submitting with API
-      if (state.args?.moduleType == VisitorType.add.value) {
-        await context.read<VisitorEntryCubit>().onCreateSite();
-      } else {
-        await context.read<VisitorEntryCubit>().onUpdateVisitor();
-      }
-    }
-
     return Scaffold(
       bottomNavigationBar: BottomButtonView(
-        child: BlocSelector<VisitorEntryCubit, VisitorEntryState, bool>(
-          selector: (state) => state.isValid,
-          builder: (context, isValid) {
+        child: BlocBuilder<VisitorEntryCubit, VisitorEntryState>(
+          builder: (context, blocState) {
             return ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed: isValid ? onSave : null,
+              onPressed:
+                  blocState.isValid &&
+                          (blocState.checkOutDate.value.replaceAll('-', '').isNotEmpty ==
+                              blocState.checkOutTime.value.replaceAll('-', '').isNotEmpty)
+                      /*  ((!blocState.checkOutDate.value.replaceAll('-', '').isNullOrEmpty &&
+                                  !blocState.checkOutTime.value.replaceAll('-', '').isNullOrEmpty) ||
+                              (blocState.checkOutDate.value.replaceAll('-', '').isNullOrEmpty &&
+                                  blocState.checkOutTime.value.replaceAll('-', '').isNullOrEmpty))*/
+                      ? () async {
+                        FocusScope.of(context).unfocus();
+
+                        ///pass date time when submitting with API
+                        if (blocState.args?.moduleType == VisitorType.add.value) {
+                          await context.read<VisitorEntryCubit>().onCreateSite();
+                        } else {
+                          await context.read<VisitorEntryCubit>().onUpdateVisitor();
+                        }
+                      }
+                      : null,
               child: Text(
-                state.args?.moduleType == VisitorType.add.value ? localizations.create : localizations.update,
+                blocState.args?.moduleType == VisitorType.add.value ? localizations.create : localizations.update,
                 style: TextStyle(color: context.colorScheme.onPrimary),
               ),
             );

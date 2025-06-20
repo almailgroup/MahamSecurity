@@ -7,7 +7,6 @@ import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
-import 'package:security_saas/src/presentation/components/custom_switch.dart';
 import 'package:security_saas/src/presentation/components/menu_list.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/settings/widgets/settings_widgets.dart';
@@ -15,8 +14,6 @@ import 'package:security_saas/src/utils/enum.dart';
 
 import '../../logic/user_profile/user_profile_bloc.dart';
 import 'logic/settings_bloc.dart';
-import 'logic/settings_event.dart';
-import 'logic/settings_state.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -35,7 +32,6 @@ class _SettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData(:colorScheme) = context.theme;
     final mediaQueryPadding = context.mediaQueryPadding;
     final localizations = context.localizations;
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
@@ -47,7 +43,7 @@ class _SettingsView extends StatelessWidget {
         title: localizations.language,
         onTap: () => context.push('${context.currentPath}/language'),
       ),
-      BlocSelector<SettingsBloc, SettingsState, bool>(
+      /*BlocSelector<SettingsBloc, SettingsState, bool>(
         selector: (state) => state.notificationStatus,
         builder: (context, notificationStatus) {
           return MenuListWidget(
@@ -65,7 +61,7 @@ class _SettingsView extends StatelessWidget {
             ),
           );
         },
-      ),
+      ),*/
     ];
 
     final helpAndLegalWidgets = <Widget>[
@@ -126,7 +122,7 @@ class _SettingsView extends StatelessWidget {
               buildSectionWidget(context: context, title: localizations.helpLegal, items: helpAndLegalWidgets),
               SliverGap(mediaQueryPadding.bottom + Spacing.normal),
             ],
-            if (userType == UserType.company) ...[
+            if (userType == UserType.company || userType == UserType.supervisor) ...[
               const SliverGap(Spacing.normal),
               buildSectionWidget(
                 context: context,

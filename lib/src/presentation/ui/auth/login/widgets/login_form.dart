@@ -28,7 +28,7 @@ class _LoginFormState extends State<LoginForm> {
     super.initState();
     final state = context.read<LoginCubit>().state;
     _mobileNumberController = MobileNumberController(text: state.emailMobileInput.value);
-    _passwordController = TextEditingController(text: state.passwordInput.value);
+    _passwordController = TextEditingController(text:state.passwordInput.value);
     _passwordFocusNode = FocusNode();
   }
 
@@ -125,7 +125,6 @@ class _LoginFormState extends State<LoginForm> {
               return ElevatedButton(
                 style: ElevatedButtonPrimaryStyle(context),
                 onPressed: !isValid ? null : _onContinue,
-
                 child: Text(localizations.continueButtonLabel, style: TextStyle(color: context.colorScheme.onPrimary)),
               );
             },

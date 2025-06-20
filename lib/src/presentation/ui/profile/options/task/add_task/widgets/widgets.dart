@@ -2,7 +2,6 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
@@ -11,6 +10,7 @@ import 'package:security_saas/src/data/services/network/response/document_respon
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
+import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/task/add_task/logic/add_task_cubit.dart';
@@ -34,6 +34,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
   late final TextEditingController _toDateController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _documentController;
+  late final TextEditingController _guardController;
 
   late final FocusNode _titleFocusNode;
   late final FocusNode _guardFocusNode;
@@ -48,6 +49,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
     _fromDateController.dispose();
     _toDateController.dispose();
     _descriptionController.dispose();
+    _guardController.dispose();
 
     _titleFocusNode.dispose();
     _taskTypeFocusNode.dispose();
@@ -79,6 +81,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
       text: isEdit ? (args.endDate ?? DateTime.now()).toLocalString('yyyy-MM-dd') : state.toDate.value,
     );
     _descriptionController = TextEditingController(text: isEdit ? args.description ?? '' : state.description.value);
+    _guardController = TextEditingController(text: isEdit ? args.guard?.name ?? '' : state.guard.value);
 
     _titleFocusNode = FocusNode();
     _taskTypeFocusNode = FocusNode();
@@ -110,6 +113,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
 
     return AutofillGroup(
       child: Column(
+        spacing: Spacing.medium,
         children: [
           ///task title
           InputFieldDecoration(
@@ -129,7 +133,6 @@ class _AddTaskFormState extends State<AddTaskForm> {
               },
             ),
           ),
-          const Gap(Spacing.small),
 
           ///guard
           InputFieldDecoration(
@@ -143,17 +146,33 @@ class _AddTaskFormState extends State<AddTaskForm> {
                         .where((e) => e.isActive == ActiveStatus.active.value)
                         .map((e) => e.name ?? '')
                         .toList();
-                return CustomDropDown(
-                  key: ValueKey(guardList),
-                  items: guardList,
-                  noDataText: localizations.noGuardAvailable,
-                  focus: _guardFocusNode,
-                  value: guard.value,
-                  onChanged: (value) {
-                    _taskTypeFocusNode.requestFocus();
-                    context.read<AddTaskCubit>().onGuardChanged(value ?? '');
-                  },
+                return CommonTextField(
+                  controller: _guardController,
+                  focusNode: _guardFocusNode,
+                  readOnly: true,
                   hintText: localizations.selectGuard,
+                  onTap: () async {
+                    context
+                        .push(
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(
+                            data: guardList,
+                            title: localizations.guardListTitle,
+                            selectedItem: guard.value,
+                          ),
+                        )
+                        .then((value) {
+                          if (value != null) {
+                            if (context.mounted) {
+                              context.read<AddTaskCubit>().onGuardChanged(value.toString());
+                              _guardController.text = value.toString();
+                            }
+                            _taskTypeFocusNode.requestFocus();
+                          }
+                        });
+                  },
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) => context.read<AddTaskCubit>().onGuardChanged(value),
                 );
               },
             ),
@@ -168,6 +187,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                 return CustomDropDown(
                   items: TaskType.values.map((e) => e.name.toLowerCase().capitalize).toList(),
                   focus: _taskTypeFocusNode,
+                  dropDownPadding: false,
                   value: taskType.value,
                   onChanged: (value) {
                     context.read<AddTaskCubit>().onTaskTypeChanged(value ?? '');
@@ -269,7 +289,6 @@ class _AddTaskFormState extends State<AddTaskForm> {
               ),
             ],
           ),
-          const Gap(Spacing.small),
 
           ///description
           InputFieldDecoration(
@@ -323,6 +342,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                                 );
                                 if (context.mounted) {
                                   context.read<AddTaskCubit>().addToFiles(files);
+                                  FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                                 }
                               });
                             } else {
@@ -352,6 +372,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                               );
                               if (context.mounted && (files).isNotEmpty) {
                                 context.read<AddTaskCubit>().addToFiles(files);
+                                FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                               }
                             });
                           },

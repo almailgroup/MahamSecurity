@@ -28,6 +28,7 @@ abstract interface class SvgIcons {
   static const String icnAddShifting = '${_path}icn_add_shifting.svg';
   static const String penalties = '${_path}penalties.svg';
   static const String payroll = '${_path}payroll.svg';
+  static const String payslip = '${_path}payslip.svg';
   static const String mark = '${_path}mark.svg';
   static const String instruction = '${_path}instruction.svg';
   static const String instructionFill = '${_path}instruction_fill.svg';
@@ -41,6 +42,7 @@ abstract interface class SvgIcons {
   static const String placeholder = '${_path}placeholder.svg';
   static const String deleteIcn = '${_path}icn_delete.svg';
   static const String icnRole = '${_path}role.svg';
+  static const String icnDeActive = '${_path}deactive.svg';
   static const String icnCamera = '${_path}icn_camera.svg';
   static const String icnGallery = '${_path}icn_gallery.svg';
   static const String icnSetting = '${_path}icn_setting.svg';

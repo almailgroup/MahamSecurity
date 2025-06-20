@@ -5,7 +5,6 @@ import 'package:flutter_quill_delta_from_html/parser/html_to_delta.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/localization/localization.dart';
 
-
 class QuillReadMoreViewer extends StatefulWidget {
   final String rawDescription;
   final int trimLines;
@@ -46,6 +45,12 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
   }
 
   @override
+  void dispose() {
+    _quillController?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final localizations = AppLocalizations.of(context);
@@ -77,6 +82,13 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
               config: quill.QuillEditorConfig(
                 padding: EdgeInsets.zero,
                 customStyles: quill.DefaultStyles(
+                  paragraph: quill.DefaultTextBlockStyle(
+                    DefaultTextStyle.of(context).style,
+                    quill.HorizontalSpacing.zero,
+                    quill.VerticalSpacing.zero,
+                    quill.VerticalSpacing.zero,
+                    null,
+                  ),
                   link: TextStyle(
                     color: context.colorScheme.primary,
                     decoration: TextDecoration.underline,

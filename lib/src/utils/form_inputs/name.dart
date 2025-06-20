@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/utils/constants.dart';
+import 'package:security_saas/src/utils/validator.dart';
 
 import '../../localization/generated/l10n.dart';
 
@@ -30,7 +31,7 @@ extension UserNameInputExtension on UserNameInputError {
   }
 }
 
-enum TextInputError { required, invalidFormat }
+enum TextInputError { required, invalidFormat,validInput }
 
 class ExtraTextInput extends FormzInput<String, TextInputError> {
   const ExtraTextInput.pure([String? initialValue]) : super.pure(initialValue ?? '');
@@ -41,6 +42,7 @@ class ExtraTextInput extends FormzInput<String, TextInputError> {
   TextInputError? validator(String value) {
     if (value.isEmpty) return TextInputError.required;
     if (value.length < 2) return TextInputError.invalidFormat;
+    if (!hasAtleastOneLetter(value)) return TextInputError.validInput;
 
     return null;
   }
@@ -51,6 +53,7 @@ extension ExtraTextInputExtension on TextInputError {
     return switch (this) {
       TextInputError.required => AppLocalizations.current.errorExtraInputRequired,
       TextInputError.invalidFormat => 'Minimum 2 character required',
+      TextInputError.validInput => 'Please enter a valid input.',
     };
   }
 }

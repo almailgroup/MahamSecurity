@@ -1,17 +1,20 @@
 import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
+import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
+import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
-import 'package:security_saas/src/presentation/components/common_drop_down.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
-import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
+import 'package:security_saas/src/utils/enum.dart';
 
+import 'create_pay_slip/widgets/widgets.dart';
 import 'logic/release_salary_bloc.dart';
 import 'logic/release_salary_state.dart';
 
@@ -24,11 +27,15 @@ class ReleaseSalaryView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<ReleaseSalaryBloc>(
       create:
-          (context) => ReleaseSalaryBloc(
-            userRepository: RepositoryProvider.of(context),
-            loadingHandler: LoadingDialogHandler(context: context),
-            args: args,
-          )..add(const GetMonthlyPayrollEvent()),
+          (context) =>
+              ReleaseSalaryBloc(
+                  userRepository: RepositoryProvider.of(context),
+                  args: args,
+                  localStorageService: DependencyHelper.instance.get(),
+                  appEnvironment: DependencyHelper.instance.get(),
+                )
+                ..add(const MonthYearEvent())
+                ..add(GetMonthlyPayrollEvent(year: DateTime.now().year, month: DateTime.now().month - 1)),
       child: const _ReleaseSalaryView(),
     );
   }
@@ -45,66 +52,86 @@ class _ReleaseSalaryViewState extends State<_ReleaseSalaryView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Release Salary'),
+      appBar: const CustomAppBar(title: 'Pay Slip'),
       bottomNavigationBar: BottomButtonView(
-        child: ElevatedButton(
-          onPressed: () {},
-          style: ElevatedButtonPrimaryStyle(context),
-          child: Text('Download', style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.onPrimary)),
+        child: BlocSelector<
+          ReleaseSalaryBloc,
+          ReleaseSalaryState,
+          ({String yearValue, MonthlyPayrollSummaryData? data, String month, bool isDownloading, bool isLoading})
+        >(
+          selector:
+              (state) => (
+                yearValue: state.yearValue ?? '',
+                data: state.monthlyPayrollSummaryData,
+                month: state.monthValue.toString(),
+                isDownloading: state.isDownloading ?? false,
+                isLoading: state.isLoading ?? true,
+              ),
+          builder: (context, state) {
+            final joinDate = state.data?.guard?.guardDetails?.joinDate;
+            final now = DateTime.now();
+            DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
+            DateTime joinDateOnly = DateTime(joinDate?.year ?? 0, joinDate?.month ?? 0, joinDate?.day ?? 0);
+            DateTime previousMonthStart = DateTime(now.year, now.month - 1, 1);
+
+            if (joinDateOnly.isAfter(currentDateOnly)) {
+              return const SizedBox.shrink();
+            } else if (joinDateOnly.isAfter(previousMonthStart)) {
+              return const SizedBox.shrink();
+            }
+            return state.isLoading
+                ? const SizedBox.shrink()
+                : ElevatedButton(
+                  onPressed: () {
+                    final month =
+                        Month.values
+                            .firstWhereOrNull((element) => element.label.toLowerCase() == state.month.toLowerCase())
+                            ?.value;
+                    if ((state.data?.isSalaryGiven ?? false)) {
+                      storagePermission(context, () {
+                        context.read<ReleaseSalaryBloc>().add(
+                          DownloadPaySlipEvent(
+                            onTapFailed: () => showErrorMessage(context: context, content: 'Download failed.'),
+                            onTapSuccess:
+                                () => showSuccessMessage(context: context, content: 'Transaction invoice downloaded.'),
+                          ),
+                        );
+                      });
+                    } else {
+                      context
+                          .push(
+                            '${context.currentPath}/create-pay-slip',
+                            extra: CreatePaySlipArgs(
+                              guardId: state.data?.guard?.id,
+                              month: month,
+                              year: state.yearValue.toInt(),
+                            ),
+                          )
+                          .then((value) {
+                            if (value == true && context.mounted) {
+                              context.read<ReleaseSalaryBloc>().add(
+                                GetMonthlyPayrollEvent(month: month, year: state.yearValue.toInt()),
+                              );
+                            }
+                          });
+                    }
+                  },
+                  style: ElevatedButtonPrimaryStyle(context),
+                  child:
+                      (state.isDownloading)
+                          ? SizedBox.square(
+                            dimension: 17,
+                            child: CircularProgressIndicator(color: context.colorScheme.surface),
+                          )
+                          : Text(
+                            (state.data?.isSalaryGiven ?? false) ? 'Download' : 'Create Pay Slip',
+                            style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.onPrimary),
+                          ),
+                );
+          },
         ),
       ),
-      body: BlocBuilder<ReleaseSalaryBloc, ReleaseSalaryState>(
-        builder: (context, state) {
-          Log.debug(
-            'state.monthlyPayrollSummaryData!.data!.guard!.guardDetails!.joinDate=>${state.monthlyPayrollSummaryData?.guard?.guardDetails?.joinDate}',
-          );
-          Log.debug('state.monthlyPayrollSummaryData${state.monthlyPayrollSummaryData?.notes}');
-          return SingleChildScrollView(
-            padding: PaddingValue.large,
-            child: Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: CustomDropDown(
-                        labelText: 'Month',
-                        items: getDropdownMonths(
-                          state.monthlyPayrollSummaryData?.guard?.guardDetails?.joinDate != null
-                              ? DateFormat(
-                                'yyyy-MM-dd',
-                              ).format(state.monthlyPayrollSummaryData?.guard?.guardDetails?.joinDate ?? DateTime.now())
-                              : '',
-                        ),
-                        value: '',
-                        onChanged: (value) {},
-                        hintText: 'Select month',
-                      ),
-                    ),
-
-                    const Gap(Spacing.medium),
-                    Expanded(
-                      child: CustomDropDown(
-                        labelText: 'Year',
-                        items: getDropdownMonths(
-                          state.monthlyPayrollSummaryData?.guard?.guardDetails?.joinDate != null
-                              ? DateFormat(
-                            'yyyy-MM-dd',
-                          ).format(state.monthlyPayrollSummaryData?.guard?.guardDetails?.joinDate ?? DateTime.now())
-                              : '',
-                        ),
-                        value: 'January',
-                        onChanged: (value) {},
-                        hintText: 'Select Year',
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      body: const SingleChildScrollView(padding: PaddingValue.large, child: ReleaseSalaryContain()),
     );
   }
 }

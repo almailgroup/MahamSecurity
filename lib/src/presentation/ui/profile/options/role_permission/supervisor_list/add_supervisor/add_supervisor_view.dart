@@ -61,7 +61,6 @@ class _AddSupervisorView extends StatefulWidget {
 class _AddSupervisorViewState extends State<_AddSupervisorView> {
   @override
   void initState() {
-    // TODO: implement initState
     final cubit = context.read<AddSupervisorCubit>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cubit.getRoleList();
@@ -102,7 +101,10 @@ class _AddSupervisorViewState extends State<_AddSupervisorView> {
         ),
       ),
       appBar: CustomAppBar(
-        title: state.args?.moduleType == FormActionType.add.value ? localizations.addSupervisor : localizations.editSupervisor,
+        title:
+            state.args?.moduleType == FormActionType.add.value
+                ? localizations.addSupervisor
+                : localizations.editSupervisor,
       ),
       body: CustomScrollView(
         slivers: [

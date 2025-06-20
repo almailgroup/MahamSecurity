@@ -4,7 +4,6 @@ import 'package:security_saas/src/core/base/progress_status.dart';
 import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/services/network/request/holiday.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
-
 import 'package:security_saas/src/utils/form_inputs/extra_field.dart';
 
 import 'add_holiday_state.dart';
@@ -25,7 +24,8 @@ base class AddHolidayCubit extends BaseCubit<AddHolidayState> {
   }
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value)));
+    emit(state.copyWith(title: ExtraInput.dirty(value,atleastOneLetter: true)));
+
   }
   void setSelectedDay(DateTime value) {
     emit(state.copyWith(selectedDay: value));
@@ -35,10 +35,9 @@ base class AddHolidayCubit extends BaseCubit<AddHolidayState> {
   }
 
   Future<void> addHoliday() async {
-    if (!state.isValid) return;
+    // if (!state.isValid) return;
     final updatedHolidays = <HolidayRequest>[];
     updatedHolidays.add(HolidayRequest(title: state.title.value, date: state.holidayDate.value));
-
     emit(state.copyWith(status: const ProgressStatus.processing()));
 
     try {

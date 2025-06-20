@@ -19,7 +19,7 @@ class VisitorLogView extends StatelessWidget {
       UserType.admin => throw UnimplementedError(),
       UserType.subAdmin => throw UnimplementedError(),
       UserType.company => const CompanyVisitorListView(),
-      UserType.supervisor => throw UnimplementedError(),
+      UserType.supervisor => const CompanyVisitorListView(),
       UserType.guard => const SecurityVisitorListView(),
       UserType.patrolling => throw UnimplementedError(),
       UserType.maintenance => throw UnimplementedError(),

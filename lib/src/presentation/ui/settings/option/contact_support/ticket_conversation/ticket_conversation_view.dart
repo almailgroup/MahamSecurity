@@ -163,7 +163,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
             selector:
                 (state) => (status: state.status, userType: state.args?.userType, ticketId: state.args?.ticketId ?? ''),
             builder: (context, state) {
-              if (userType == UserType.company &&
+              if ((userType == UserType.company || userType == UserType.supervisor) &&
                   state.status != SupportTicketType.closed.value &&
                   state.userType == UserType.guard.value &&
                   state.status != null) {
@@ -249,7 +249,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
           }
           final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
           UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-          return (state.status == SupportTicketType.closed.value && userType == UserType.company)
+          return (state.status == SupportTicketType.closed.value && (userType == UserType.company || userType == UserType.supervisor))
               ? Container(height: context.bottomPadding)
               : (state.status == SupportTicketType.closed.value && userType == UserType.guard)
               ? SafeArea(

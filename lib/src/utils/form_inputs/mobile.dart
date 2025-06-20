@@ -1,4 +1,5 @@
 import 'package:country_picker/country_picker.dart';
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:formz/formz.dart';
 import 'package:security_saas/src/utils/validator.dart';
@@ -7,7 +8,7 @@ import '../../localization/generated/l10n.dart';
 
 enum MobileInputError { required, invalidMobileFormat }
 
-class MobileInput extends FormzInput<String, MobileInputError> {
+class MobileInput extends FormzInput<String, MobileInputError> with EquatableMixin {
   final PhoneDetail? phoneDetail;
 
   const MobileInput.pure([super.value = '', this.phoneDetail]) : super.pure();
@@ -33,7 +34,11 @@ class MobileInput extends FormzInput<String, MobileInputError> {
 
     return MobileInputError.invalidMobileFormat; // fallback for non-digit or null phoneDetail
   }
+
+  @override
+  List<Object?> get props => [value, phoneDetail];
 }
+
 extension MobileInputExtension on MobileInputError {
   String getErrorMessage(BuildContext context) {
     return switch (this) {
@@ -42,5 +47,3 @@ extension MobileInputExtension on MobileInputError {
     };
   }
 }
-
-

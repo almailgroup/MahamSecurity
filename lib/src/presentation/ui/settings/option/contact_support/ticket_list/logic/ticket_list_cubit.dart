@@ -23,19 +23,28 @@ base class TicketListCubit extends BaseCubit<TicketListState> with StreamSubscri
 
   Future<List<TicketListModel>?> getTicketList() async {
     emit(state.copyWith(isLoading: true));
-    try {
-      final result = await processRequest(() {
-        return _supportRepository.getTicketList(page: (state.list.length ~/ 10) + 1, limit: 10);
-      });
-      if (result != null) {
-        emit(
-          state.copyWith(list: List.from(state.list)..addAll(result), reachAtEnd: result.length < 10, isLoading: false),
-        );
-      }
-    } catch (error, stackTrace) {
-      handleError(error, stackTrace);
-      emit(state.copyWith(isLoading: false));
+
+    final result = await processRequest(
+          () => _supportRepository.getTicketList(
+        page: (state.list.length ~/ 10) + 1,
+        limit: 10,
+      ),
+      errorHandler: (error, stackTrace) {
+        emit(state.copyWith(isLoading: false, error: error));
+      },
+    );
+
+    if (result != null) {
+      emit(
+        state.copyWith(
+          list: List.from(state.list)..addAll(result),
+          reachAtEnd: result.length < 10,
+          isLoading: false,
+        ),
+      );
+      return result;
     }
+
     return null;
   }
 

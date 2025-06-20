@@ -44,18 +44,15 @@ base class SecurityAttendanceBloc extends BaseBloc<SecurityAttendanceEvent, Secu
 
   Future<void> getGuardAttendance(GuardAttendanceEvent event, Emitter<SecurityAttendanceState> emit) async {
     emit(state.copyWith(isLoading: true));
-    try {
-      final result = await processRequest(
-        () => _guardRepository.getGuardAttendance(fromDate: event.fromDate, toDate: event.toDate),
-        loadingHandler: _loadingHandler.handleLoading,
-      );
-      if (result != null) {
-        emit(state.copyWith(isLoading: false));
-        emit(state.copyWith(guardAttendanceList: result));
-      }
-    } catch (error, stackTrace) {
-      handleError(error, stackTrace);
-      emit(state.copyWith(isLoading: false));
+
+    final result = await processRequest(
+      () => _guardRepository.getGuardAttendance(fromDate: event.fromDate, toDate: event.toDate),
+      errorHandler: (error, stackTrace) {
+        emit(state.copyWith(isLoading: false, error: error));
+      },
+    );
+    if (result != null) {
+      emit(state.copyWith(guardAttendanceList: result, isLoading: false));
     }
   }
 }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
@@ -7,6 +6,7 @@ import 'package:flutter_quill_delta_from_html/parser/html_to_delta.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:security_saas/src/presentation/components/common_quill_editor.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/logic/add_instruction_cubit.dart';
@@ -77,7 +77,8 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
       return quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
     } catch (_) {
       // Fallback to plain text if HTML parsing fails
-      final document = quill.Document()..insert(0, rawHtml ?? '');
+      final document = quill.Document()
+        ..insert(0, rawHtml ?? '');
       return quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
     }
   }
@@ -86,7 +87,9 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
   void initState() {
     super.initState();
 
-    final state = context.read<AddInstructionCubit>().state;
+    final state = context
+        .read<AddInstructionCubit>()
+        .state;
     final isAdd = state.args?.moduleType == InstructionActionType.add.value;
     final cubit = context.read<AddInstructionCubit>();
 
@@ -124,13 +127,18 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
               return CustomDropDown(
                 key: ValueKey(state.sitesList.length),
                 labelText: localizations.site,
+                dropDownPadding: false,
                 isReadOnly:
-                    context.read<AddInstructionCubit>().state.args?.moduleType == InstructionActionType.edit.value,
+                context
+                    .read<AddInstructionCubit>()
+                    .state
+                    .args
+                    ?.moduleType == InstructionActionType.edit.value,
                 items:
-                    state.sitesList
-                        .where((e) => e.isActive == ActiveStatus.active.value)
-                        .map((e) => (e.name ?? ''))
-                        .toList(),
+                state.sitesList
+                    .where((e) => e.isActive == ActiveStatus.active.value)
+                    .map((e) => (e.name ?? ''))
+                    .toList(),
                 value: state.selectSite?.name,
                 onChanged: (value) {
                   SiteData data = state.sitesList.firstWhere((e) => e.name == value);
@@ -141,102 +149,37 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
             },
           ),
           const Gap(Spacing.medium),
-          BlocSelector<AddInstructionCubit, AddInstructionState, ExtraInput>(
-            selector: (state) => state.title,
-            builder: (context, description) {
-              return CommonTextField(
-                controller: _titleController,
-                hintText: localizations.pleaseEnterTitle,
-                inputFieldLabel: localizations.title,
-                onChanged: (value) => context.read<AddInstructionCubit>().onTitleChanged(value),
-                errorText: description.getErrorMessage(context),
-              );
-            },
+          InputFieldDecoration(
+            labelText: localizations.title,
+            child: BlocSelector<AddInstructionCubit, AddInstructionState, ExtraInput>(
+              selector: (state) => state.title,
+              builder: (context, description) {
+                return CommonTextField(
+                  controller: _titleController,
+                  hintText: localizations.pleaseEnterTitle,
+                  onChanged: (value) => context.read<AddInstructionCubit>().onTitleChanged(value),
+                  errorText: description.getErrorMessage(context),
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
           InputFieldDecoration(
             labelText: localizations.instruction,
             child: BlocSelector<
-              AddInstructionCubit,
-              AddInstructionState,
-              ({ExtraInput description, quill.QuillController quillController})
+                AddInstructionCubit,
+                AddInstructionState,
+                ({ExtraInput description, quill.QuillController quillController})
             >(
               selector: (state) => (description: state.description, quillController: state.instructionQuillController),
               builder: (context, value) {
-                final quillController = value.quillController;
-                return Column(
-                  children: [
-                    Container(
-                      width: context.width,
-                      decoration: BoxDecoration(
-                        color: context.colorScheme.surfaceContainerHighest,
-                        borderRadius: ShapeBorderRadius.medium,
-                      ),
-                      child: quill.QuillSimpleToolbar(
-                        controller: quillController,
-
-                        config: const quill.QuillSimpleToolbarConfig(
-                          toolbarSectionSpacing: Spacing.small,
-                          showUndo: false,
-                          showRedo: false,
-                          showFontSize: false,
-                          showFontFamily: false,
-                          showDividers: false,
-                          showClipboardCopy: false,
-                          showClipboardCut: false,
-                          showClipboardPaste: false,
-                          showLink: true,
-                          showSearchButton: false,
-                          showHeaderStyle: false,
-                          showQuote: false,
-                          showListCheck: false,
-                          showCodeBlock: false,
-                          showAlignmentButtons: false,
-                          showClearFormat: false,
-                          showStrikeThrough: false,
-                          showIndent: false,
-                          showSubscript: false,
-                          showSuperscript: false,
-                          showLeftAlignment: false,
-                          showRightAlignment: false,
-                          showCenterAlignment: false,
-                          showInlineCode: false,
-                          showColorButton: false,
-                          showBackgroundColorButton: false,
-                        ),
-                      ),
-                    ),
-                    const Gap(Spacing.small),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Spacing.medium, vertical: Spacing.small),
-                      height: context.height * 0.2,
-                      decoration: BoxDecoration(
-                        color: context.colorScheme.surfaceContainerHighest,
-                        borderRadius: ShapeBorderRadius.medium,
-                      ),
-                      child: quill.QuillEditor.basic(
-                        controller: quillController,
-                        focusNode: _descriptionFocusNode,
-                        config: quill.QuillEditorConfig(
-                          customStyles: quill.DefaultStyles(
-                            link: TextStyle(
-                              color: context.colorScheme.primary,
-                              decoration: TextDecoration.underline,
-                              decorationColor: context.colorScheme.primary,
-                            ),
-                            placeHolder: quill.DefaultTextBlockStyle(
-                              context.textTheme.bodyMedium!.copyWith(color: context.colorScheme.onSurfaceVariant),
-                              quill.HorizontalSpacing.zero,
-                              quill.VerticalSpacing.zero,
-                              quill.VerticalSpacing.zero,
-                              null,
-                            ),
-                          ),
-                          placeholder: localizations.pleaseEnterTheInstructions,
-                        ),
-                      ),
-                    ),
-                  ],
+                final hasError = (value.description.getErrorMessage(context) ?? '').isNotEmpty;
+                return CommonQuillEditor(
+                  controller: value.quillController,
+                  focusNode: _descriptionFocusNode,
+                  placeholder: localizations.pleaseEnterTheInstructions,
+                  hasError: hasError,
+                  errorText: value.description.getErrorMessage(context),
                 );
               },
             ),

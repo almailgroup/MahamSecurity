@@ -22,6 +22,7 @@ final class LoginRequest extends BaseLoginRequest {
     required this.password,
     required super.pushToken,
     required super.deviceId,
+    required this.deviceType,
   });
 
   factory LoginRequest.fromJson(Map<String, dynamic> json) => _$LoginRequestFromJson(json);
@@ -30,9 +31,10 @@ final class LoginRequest extends BaseLoginRequest {
   final String? email;
   final String? mobile;
   final String password;
+  final String deviceType;
 
   @override
-  List<Object?> get props => [type, email, password, pushToken, deviceId];
+  List<Object?> get props => [type, email, password, pushToken, deviceId, deviceType];
 
   Map<String, dynamic> toJson() => _$LoginRequestToJson(this);
 }
@@ -67,7 +69,6 @@ class RemoveProfilePictureRequest extends Equatable {
 
   Map<String, dynamic> toJson() => _$RemoveProfilePictureRequestToJson(this);
 }
-
 
 @JsonSerializable()
 class DeleteGuard extends Equatable {

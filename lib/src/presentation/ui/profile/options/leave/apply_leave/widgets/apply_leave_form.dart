@@ -49,7 +49,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
     final state = cubit.state;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.userType == UserType.company) {
+      if (widget.userType == UserType.company || widget.userType == UserType.supervisor) {
         cubit.getGuardList();
       }
 
@@ -89,10 +89,9 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
         spacing: Spacing.xLarge,
         children: [
           Column(
-            spacing: Spacing.normal,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.userType == UserType.company) ...[
+              if (widget.userType == UserType.company || widget.userType == UserType.supervisor) ...[
                 // InputFieldDecoration(
                 //   labelText: localizations.guard,
                 //   child: BlocSelector<LeaveCubit, LeaveState, ({ExtraInput guard, List<GuardResponseData> guardList})>(
@@ -154,8 +153,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                     );
                   },
                 ),
+                const Gap(Spacing.medium),
               ],
-              DateRangeCard(leaveTypeController: _leaveTypeController),
+              InputFieldDecoration(
+                  labelText: localizations.selectDate,
+                  child: DateRangeCard(leaveTypeController: _leaveTypeController)),
+              const Gap(Spacing.medium),
               InputFieldDecoration(
                 labelText: localizations.leaveTypeTitle,
                 child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
@@ -183,11 +186,12 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                   final endDate = data.endDate?.value;
                   final selectedIndex = data.selectedIndex;
 
-                  if (startDate.isNullOrEmpty || endDate.isNullOrEmpty) return const SizedBox();
+                  if (startDate.isNullOrEmpty || endDate.isNullOrEmpty) return const SizedBox.shrink();
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const Gap(Spacing.medium),
                       Column(
                         children: [
                           Container(
@@ -209,7 +213,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                                       padding: const EdgeInsets.symmetric(vertical: 12),
                                       decoration: BoxDecoration(
                                         color: isSelected ? Colors.white : Colors.transparent,
-                                        borderRadius: ShapeBorderRadius.small,
+                                        borderRadius: ShapeBorderRadius.medium,
                                         boxShadow:
                                             isSelected
                                                 ? [
@@ -235,7 +239,6 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                               }),
                             ),
                           ),
-                          const Gap(Spacing.small),
                           if (selectedIndex == 1) _CustomView(leaveTypeController: _leaveTypeController),
                         ],
                       ),
@@ -271,6 +274,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                   );
                 },
               ),
+              const Gap(Spacing.medium),
               InputFieldDecoration(
                 labelText: localizations.noteToApprover,
                 child: BlocSelector<LeaveCubit, LeaveState, ExtraInput>(
@@ -289,6 +293,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                   },
                 ),
               ),
+              const Gap(Spacing.medium),
               BlocSelector<
                 LeaveCubit,
                 LeaveState,
@@ -319,8 +324,9 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                                       maxFilesCount: 6 - filePathList.length,
                                       maxFileSizeMb: 30,
                                     );
-                                    if (context.mounted) {
+                                    if (context.mounted && (files).isNotEmpty) {
                                       context.read<LeaveCubit>().addToFiles(files);
+                                      FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                                     }
                                   });
                                 } else {
@@ -350,6 +356,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                                   );
                                   if (context.mounted && (files).isNotEmpty) {
                                     context.read<LeaveCubit>().addToFiles(files);
+                                    FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                                   }
                                 });
                               },
@@ -491,6 +498,7 @@ class _CustomViewState extends State<_CustomView> {
                       child: CustomDropDown(
                         items: durationOptions,
                         value: selected,
+                        dropDownPadding: false,
                         onChanged: (value) {
                           context.read<LeaveCubit>().updateDailyDuration(
                             date,
@@ -529,47 +537,26 @@ class _DateRangeCardState extends State<DateRangeCard> {
     }
   }
 
-  void _handleStartDateSubmit() {
+  void _handleSubmit(PickerDateRange range) {
     final cubit = context.read<LeaveCubit>();
+    cubit.clearDates();
     cubit.onSelectedIndexChanged(0);
-    if (tempDate != null) {
-      final startDate = tempDate!;
 
-      final end = cubit.state.endDate.value;
+    final startDate = range.startDate;
+    final endDate = range.endDate ?? range.startDate;
 
-      if (!end.isNullOrEmpty) {
-        final endDate = DateTime.parse(end);
-
-        if (startDate.isAfter(endDate)) {
-          cubit.clearEndDate();
-          cubit.setStartDate(startDate, leaveTypeController: widget.leaveTypeController);
-          return context.pop();
-        }
-
-        final days = calculateDaysBetween(startDate.toString(), cubit.state.endDate.value);
-        cubit.setLeaveDaysCount(days.toDouble());
-      }
-
-      cubit.setStartDate(startDate, leaveTypeController: widget.leaveTypeController);
-      context.pop();
-    }
-  }
-
-  void _handleEndDateSubmit() {
-    final cubit = context.read<LeaveCubit>();
-    cubit.onSelectedIndexChanged(0);
-    if (tempDate != null) {
-      final start = cubit.state.startDate.value;
-      final endDate = tempDate!;
-
-      final startDate = DateTime.parse(start);
+    if (startDate != null && endDate != null) {
       if (endDate.isBefore(startDate)) {
         showErrorMessage(context: context, content: context.localizations.endDateCannotBeEarlierThanStartDate);
         return context.pop();
       }
 
-      final days = calculateDaysBetween(start, endDate.toString());
+      final days = calculateDaysBetween(startDate.toString(), endDate.toString());
+
+      cubit.setStartDate(startDate, leaveTypeController: widget.leaveTypeController);
+
       cubit.setEndDate(endDate, days.toDouble(), leaveTypeController: widget.leaveTypeController);
+
       context.pop();
     }
   }
@@ -594,11 +581,20 @@ class _DateRangeCardState extends State<DateRangeCard> {
     return DateFormat('dd MMM').format(parsedDate.toLocal());
   }
 
+  DateTime get maxDate {
+    final now = DateTime.now();
+    final nextMonth = DateTime(now.year, now.month + 3);
+    final lastDayOfThirdMonth = DateTime(nextMonth.year, nextMonth.month, 0);
+    return lastDayOfThirdMonth;
+  }
+
   @override
   Widget build(BuildContext context) {
     final Color borderColor = Colors.grey.applyOpacity(0.3);
     final Color dateColor = context.colorScheme.onPrimary;
     final localizations = context.localizations;
+
+
 
     return Container(
       decoration: BoxDecoration(
@@ -610,34 +606,48 @@ class _DateRangeCardState extends State<DateRangeCard> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    showDialog<void>(
-                      context: context,
-                      builder: (context) {
-                        return CommonAlertDialog(
-                          title: localizations.selectDate,
-                          customContent: SfDateRangePicker(
-                            selectionMode: DateRangePickerSelectionMode.single,
-                            onSelectionChanged: _onSelectionChanged,
-                            onSubmit: (_) => _handleStartDateSubmit(),
-                            onCancel: () => context.pop(),
-                            showActionButtons: true,
-                            minDate: DateTime.now(),
-                            maxDate: DateTime.now().add(const Duration(days: 30)),
-                            monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
-                            selectionColor: context.colorScheme.primary,
-                            todayHighlightColor: context.colorScheme.primary,
-                            backgroundColor: context.colorScheme.onPrimary,
-                            headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
-                          ),
-                        );
+          InkWell(
+            onTap: () {
+              final state = context.read<LeaveCubit>().state;
+
+              final start = state.startDate.value;
+              final end = state.endDate.value;
+
+              DateTime? startDate;
+              DateTime? endDate;
+              if (!start.isNullOrEmpty) startDate = DateTime.parse(start);
+              if (!end.isNullOrEmpty) endDate = DateTime.parse(end);
+              showDialog<void>(
+                context: context,
+                builder: (context) {
+                  return CommonAlertDialog(
+                    title: localizations.selectDate,
+                    customContent: SfDateRangePicker(
+                      selectionMode: DateRangePickerSelectionMode.range,
+                      initialSelectedRange: startDate != null ? PickerDateRange(startDate, endDate ?? startDate) : null,
+                      onSelectionChanged: _onSelectionChanged,
+                      onSubmit: (value) {
+                        if (value is PickerDateRange) {
+                          _handleSubmit(value);
+                        }
                       },
-                    );
-                  },
+                      onCancel: () => context.pop(),
+                      showActionButtons: true,
+                      minDate: DateTime.now(),
+                      maxDate: maxDate,
+                      monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
+                      selectionColor: context.colorScheme.primary,
+                      todayHighlightColor: context.colorScheme.primary,
+                      backgroundColor: context.colorScheme.onPrimary,
+                      headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
+                    ),
+                  );
+                },
+              );
+            },
+            child: Row(
+              children: [
+                Expanded(
                   child: Container(
                     color: Colors.transparent,
                     child: Column(
@@ -659,41 +669,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    final startDate = context.read<LeaveCubit>().state.startDate.value;
-                    if (startDate.isNullOrEmpty) {
-                      showErrorMessage(context: context, content: localizations.pleaseSelectStartDateFirst);
-                      return;
-                    }
-
-                    showDialog<void>(
-                      context: context,
-                      builder: (context) {
-                        return CommonAlertDialog(
-                          title: localizations.selectDate,
-                          customContent: SfDateRangePicker(
-                            initialSelectedDate: DateTime.now(),
-                            initialDisplayDate: DateTime.now(),
-                            selectionMode: DateRangePickerSelectionMode.single,
-                            onSelectionChanged: _onSelectionChanged,
-                            onSubmit: (_) => _handleEndDateSubmit(),
-                            onCancel: () => context.pop(),
-                            showActionButtons: true,
-                            minDate: DateTime.now(),
-                            maxDate: DateTime.now().add(const Duration(days: 30)),
-                            monthViewSettings: const DateRangePickerMonthViewSettings(firstDayOfWeek: 1),
-                            selectionColor: context.colorScheme.primary,
-                            todayHighlightColor: context.colorScheme.primary,
-                            backgroundColor: context.colorScheme.onPrimary,
-                            headerStyle: DateRangePickerHeaderStyle(backgroundColor: context.colorScheme.onPrimary),
-                          ),
-                        );
-                      },
-                    );
-                  },
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -711,8 +687,8 @@ class _DateRangeCardState extends State<DateRangeCard> {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           BlocSelector<LeaveCubit, LeaveState, ({ExtraInput? startDate, ExtraInput? endDate, double? leaveDaysCount})>(
             selector:

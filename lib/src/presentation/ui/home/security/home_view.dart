@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:common_extensions/common_extensions.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -7,7 +10,7 @@ import 'package:lottie/lottie.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
-import 'package:security_saas/src/localization/generated/l10n.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/common_circle_icon.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/marquee_list.dart';
@@ -41,10 +44,11 @@ class HomeView extends StatelessWidget {
           guardRepository: RepositoryProvider.of(context),
           commonRepository: RepositoryProvider.of(context),
           loadingHandler: LoadingDialogHandler(context: context),
+          localStorageService: DependencyHelper.instance.get(),
         );
 
         homeBloc.add(CurrentLocation(userType == UserType.guard));
-        if (userType == UserType.company) {
+        if (userType == UserType.company || userType == UserType.supervisor) {
           homeBloc.add(GetDashboardData());
         }
         if (userType == UserType.guard) {
@@ -73,11 +77,34 @@ class _HomeView extends StatefulWidget {
 bool isFirst = true;
 
 class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
+  LocalStorageService pref = DependencyHelper.instance<LocalStorageService>();
+  StreamSubscription<dynamic>? _subscription;
+
   @override
   void initState() {
     WidgetsFlutterBinding.ensureInitialized();
     WidgetsBinding.instance.addObserver(this);
+    _subscription = Connectivity().onConnectivityChanged.listen(_onConnectivityChange);
+
     super.initState();
+  }
+
+  void _onConnectivityChange(List<ConnectivityResult> event) {
+    for (final element in event) {
+      bool hasInternet = element != ConnectivityResult.none;
+      if (hasInternet) {
+        final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
+        UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
+        if (userType == UserType.company || userType == UserType.supervisor) {
+          context.read<HomeBloc>().add(GetDashboardData());
+        }
+        if (userType == UserType.guard) {
+          context.read<HomeBloc>().add(const RunningSchedule());
+          context.read<HomeBloc>().add(GuardAttendanceEvent());
+          context.read<HomeBloc>().add(TodayShiftListEvent());
+        }
+      }
+    }
   }
 
   @override
@@ -94,6 +121,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _subscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -102,10 +130,9 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final userData = context.select<UserProfileBloc, UserData?>((value) => value.state.data);
     UserType? userType = UserType.values.firstWhereOrNull((element) => element.value == userData?.userType);
-
     final colorScheme = context.colorScheme;
     final textTheme = context.theme.textTheme;
-
+    final l10n = context.localizations;
     return Scaffold(
       appBar: CustomAppBar(
         centerTitle: false,
@@ -193,10 +220,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                       if (isCheckIn) {
                         context.push('${context.currentPath}/sos-screen');
                       } else {
-                        showErrorMessage(
-                          context: context,
-                          content: 'To send an SOS alert, please ensure you have checked in first.',
-                        );
+                        showErrorMessage(context: context, content: l10n.sosAlertMessage);
                       }
                     });
                   },
@@ -210,7 +234,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
       ),
       body: RefreshIndicator(
         onRefresh: () {
-          if (userType == UserType.company) {
+          if (userType == UserType.company || userType == UserType.supervisor) {
             context.read<HomeBloc>().add(GetDashboardData());
           }
           if (userType == UserType.guard) {
@@ -222,7 +246,7 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
         },
         child: BlocBuilder<HomeBloc, HomeState>(
           builder: (context, state) {
-            if (userType == UserType.company) {
+            if (userType == UserType.company || userType == UserType.supervisor) {
               return ListView(
                 padding: PaddingValue.large,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -230,8 +254,8 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                 children: [
                   DashboardCardView(
                     color: StatusColor.of(context).pending,
-                    title: 'Total Sites',
-                    todayTitle: 'Today sites',
+                    title: l10n.totalSites,
+                    todayTitle: l10n.todaySites,
                     totalCount: state.dashboardData?.sites?.totalSites ?? 0,
                     todayCount: state.dashboardData?.sites?.todaySites ?? 0,
                     image: DashboardIcons.siteIcon,
@@ -239,12 +263,15 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                   const Gap(Spacing.large),
                   DashboardCardView(
                     color: colorScheme.error,
-                    title: 'Total Guards',
-                    todayTitle: 'Today guards',
+                    title: l10n.totalGuards,
+                    todayTitle: l10n.todayGuards,
                     totalCount: state.dashboardData?.guard?.totalGuards ?? 0,
                     todayCount: state.dashboardData?.guard?.todayGuards ?? 0,
                     image: DashboardIcons.guardIcon,
                   ),
+                  const Gap(Spacing.large),
+                  WrapContainersView(),
+                  Gap(context.bottomPadding),
                 ],
               );
             }
@@ -314,36 +341,38 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                             mainAxisAlignment: MainAxisAlignment.center,
                             spacing: Spacing.small,
                             children: [
-                              Text(AppLocalizations.of(context).totalHours, style: textTheme.bodyMedium),
+                              Text(l10n.totalHours, style: textTheme.bodyMedium),
                               const CheckInTimeDurationView(),
                             ],
                           ),
                           const Gap(Spacing.medium),
                           ElevatedButton(
-                            onPressed: () {
-                              if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
-                                return showErrorMessage(
-                                  context: context,
-                                  content:
-                                      'You do not have an active schedule at the moment, so check-in is not allowed.',
-                                );
-                              }
-                              locationPermission(
-                                context,
-                                () => showCheckInDialog(
-                                  context,
-                                  onTap: () {
-                                    context.pop();
-                                    if (!state.isCheckIn) {
-                                      context.read<HomeBloc>().add(const GuardCheckIn());
-                                    } else {
-                                      context.read<HomeBloc>().add(const GuardCheckOut());
-                                    }
-                                  },
-                                  isCheckIn: state.isCheckIn,
-                                ),
-                              );
-                            },
+                            onPressed:
+                                !(pref.userAlreadyCheckIn == true)
+                                    ? null
+                                    : () {
+                                      if (state.runningScheduleData?.id.isNullOrEmpty ?? false) {
+                                        return showErrorMessage(
+                                          context: context,
+                                          content: l10n.youDoNotHaveAnActiveScheduleAtTheMoment,
+                                        );
+                                      }
+                                      locationPermission(
+                                        context,
+                                        () => showCheckInDialog(
+                                          context,
+                                          onTap: () {
+                                            context.pop();
+                                            if (!state.isCheckIn) {
+                                              context.read<HomeBloc>().add(const GuardCheckIn());
+                                            } else {
+                                              context.read<HomeBloc>().add(const GuardCheckOut());
+                                            }
+                                          },
+                                          isCheckIn: state.isCheckIn,
+                                        ),
+                                      );
+                                    },
                             style: ElevatedButtonPrimaryStyle(
                               context,
                               buttonColor: state.isCheckIn ? colorScheme.error : null,
@@ -372,10 +401,10 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                   children: [
                     _DashboardButton(
                       icon: Icons.task,
-                      text: 'Tasks &\nReports',
-                      backgroundColor: const Color(0xFFEFF6FF),
+                      text: l10n.tasksAndnlogs,
+                      backgroundColor: AppColors.dashboard1,
                       // light blue
-                      iconColor: Colors.blue,
+                      iconColor: AppColors.blue,
                       onTap: () {
                         context.read<MainNavigationBloc>().add(
                           const MainNavigationDestinationChanged(MainNavDestination.tasks),
@@ -384,20 +413,20 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                     ),
                     _DashboardButton(
                       icon: Icons.calendar_month,
-                      text: 'Apply\nLeave',
-                      backgroundColor: const Color(0xFFF0FFF4),
+                      text: l10n.applynleave,
+                      backgroundColor: AppColors.dashboard2,
                       // light green
-                      iconColor: Colors.green,
+                      iconColor: AppColors.green,
                       onTap: () {
                         context.push('${context.currentPath}/leave');
                       },
                     ),
                     _DashboardButton(
                       icon: Icons.person,
-                      text: 'Visitor\nLog',
-                      backgroundColor: const Color(0xFFF9F5FF),
+                      text: l10n.visitornlog,
+                      backgroundColor: AppColors.dashboard3,
                       // light purple
-                      iconColor: Colors.purple,
+                      iconColor: AppColors.purple,
                       onTap: () {
                         context.push('${context.currentPath}/visitor-log');
                       },
@@ -407,52 +436,95 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                 const Gap(Spacing.large),
                 CommonCard(
                   padding: PaddingValue.large,
-                  child: Visibility(
-                    visible: !(state.shiftLoading || (state.guardShiftList?.isEmpty ?? false)),
-                    replacement:
-                        state.shiftLoading
-                            ? const Center(child: HomeShiftingItemShimmer())
-                            : EmptyDataView(
-                              icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
-                              title: 'No schedule found for today!',
-                            ),
-                    child: Column(
-                      spacing: Spacing.normal,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context).todaySchedule,
-                          style: textTheme.bodyLarge?.copyWith(color: colorScheme.onPrimaryContainer),
-                        ),
-                        ListView.separated(
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: EdgeInsetsDirectional.zero,
-                          shrinkWrap: true,
-                          itemBuilder: (context, index) {
-                            return Column(
-                              children: [
-                                _ScheduleItem(
-                                  icon: Icons.access_time,
-                                  title: "${state.guardShiftList?[index].shift?.shiftName ?? ''} Shift",
-                                  subtitle:
-                                      '${convertTo12HourFormat(state.guardShiftList?[index].shift?.startTime ?? '')} to ${convertTo12HourFormat(state.guardShiftList?[index].shift?.endTime ?? '')}',
-                                ),
-                                const Gap(Spacing.medium),
-                                _ScheduleItem(
-                                  icon: Icons.location_on_outlined,
-                                  title: 'Work Location',
-                                  subtitle: state.guardShiftList?[index].site?.address?.fullAddress ?? '',
-                                ),
-                              ],
+                  child: Builder(
+                    builder: (context) {
+                      final data = state.guardShiftList;
+
+                      if (state.shiftLoading) {
+                        return const Center(child: HomeShiftingItemShimmer());
+                      }
+
+                      if (data == null) {
+                        final error = context.select<HomeBloc, Object?>((value) => value.state.error);
+                        return (error != null && error == const NetworkConnectionException())
+                            ? EmptyDataView(
+                              icon: LottieBuilder.asset(LottieFiles.noInternet, fit: BoxFit.contain, height: 80),
+                              title: l10n.internetErrorTitle,
+                              description: l10n.internetErrorDescription,
+                            )
+                            : SafeArea(
+                              minimum: const EdgeInsets.all(Spacing.xLarge),
+                              child: EmptyDataView(
+                                icon: LottieBuilder.asset(LottieFiles.emptyView, height: 200, fit: BoxFit.cover),
+                                title: l10n.noScheduleFoundForToday,
+                              ),
                             );
-                          },
-                          separatorBuilder: (context, index) {
-                            return const CommonDivider();
-                          },
-                          itemCount: state.guardShiftList?.length ?? 0,
-                        ),
-                      ],
-                    ),
+                      }
+
+                      if (data.isEmpty) {
+                        return EmptyDataView(
+                          icon: LottieBuilder.asset(LottieFiles.emptyList, height: 200, fit: BoxFit.cover),
+                          title: l10n.noScheduleFoundForToday,
+                        );
+                      }
+
+                      // ✅ Main content
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.todaySchedule,
+                                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  context.push('${context.currentPath}/shift-details', extra: data[0]);
+                                },
+                                child: Icon(
+                                  Icons.info_outline,
+                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Gap(Spacing.normal),
+                          ListView.separated(
+                            padding: EdgeInsets.zero,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: data.length,
+                            separatorBuilder: (_, __) => const CommonDivider(),
+                            itemBuilder: (context, index) {
+                              final shift = data[index].shift;
+                              final site = data[index].site;
+
+                              return Column(
+                                children: [
+                                  _ScheduleItem(
+                                    icon: Icons.access_time,
+                                    title: "${shift?.shiftName ?? ''} Shift",
+                                    subtitle:
+                                        '${convertTo12HourFormat(shift?.startTime ?? '')} to ${convertTo12HourFormat(shift?.endTime ?? '')}',
+                                  ),
+                                  const Gap(Spacing.medium),
+                                  _ScheduleItem(
+                                    icon: Icons.location_on_outlined,
+                                    title: l10n.workLocation,
+                                    subtitle: site?.address?.fullAddress ?? '',
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 Gap(context.bottomPadding),

@@ -207,7 +207,7 @@ class SiteItemView extends StatelessWidget {
                             ),
                             iconTextRow(
                               icon: Icons.access_time,
-                              text: data.createdAt?.toLocalString() ?? '',
+                              text: data.createdAt?.toLocalString('yyyy-MM-dd') ?? '',
                               color: colorScheme.primary,
                               textColor: colorScheme.onSurfaceVariant,
                             ),

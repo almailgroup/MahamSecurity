@@ -463,6 +463,7 @@ class MessageTextField extends StatelessWidget {
                   );
                   if (context.mounted) {
                     cubit.addToFiles(files);
+                    FocusManager.instance.primaryFocus?.requestFocus(FocusNode());
                   }
                 });
               },

@@ -69,7 +69,7 @@ class TicketStatus extends StatelessWidget {
         SupportTicketType.responded => StatusColor.of(context).success,
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: Spacing.xSmall, horizontal: Spacing.xMedium),
         child: Text(
           supportTicketType.name.capitalize,
           style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onPrimary),

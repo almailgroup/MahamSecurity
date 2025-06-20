@@ -99,9 +99,8 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                                 itemBuilder: (context, index) {
                                   return GuardShiftItemView(
                                     data: list[index],
-                                    onTapViewInfo: () {
-                                      context.push('${context.currentPath}/shift-details', extra: list[index]);
-                                    },
+                                    onTapViewInfo:
+                                        () => context.push('${context.currentPath}/shift-details', extra: list[index]),
                                   );
                                 },
                               ),
@@ -111,9 +110,7 @@ class _ShiftScreenState extends State<_ShiftScreen> {
                                 builder: (context) {
                                   final loading = context.select<ShiftBloc, bool>((value) => value.state.loading);
                                   final reachAtEnd = context.select<ShiftBloc, bool>((value) => value.state.reachAtEnd);
-
                                   final showLoaderMore = loading && !reachAtEnd && list.isNotEmpty;
-
                                   return SliverVisibility(
                                     visible: showLoaderMore,
                                     sliver: const SliverMainAxisGroup(

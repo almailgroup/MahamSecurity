@@ -42,17 +42,19 @@ class _RoleFormState extends State<RoleForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BlocSelector<AddRoleBloc, AddRoleState, ExtraInput>(
-            selector: (state) => state.roleName,
-            builder: (context, roleName) {
-              return CommonTextField(
-                controller: _nameController,
-                hintText: localizations.pleaseEnterRoleName,
-                inputFieldLabel: localizations.roleName,
-                onChanged: (value) => context.read<AddRoleBloc>().add(OnChangeRoleName(value)),
-                errorText: roleName.getErrorMessage(context),
-              );
-            },
+          InputFieldDecoration(
+            labelText: localizations.roleName,
+            child: BlocSelector<AddRoleBloc, AddRoleState, ExtraInput>(
+              selector: (state) => state.roleName,
+              builder: (context, roleName) {
+                return CommonTextField(
+                  controller: _nameController,
+                  hintText: localizations.pleaseEnterRoleName,
+                  onChanged: (value) => context.read<AddRoleBloc>().add(OnChangeRoleName(value)),
+                  errorText: roleName.getErrorMessage(context),
+                );
+              },
+            ),
           ),
           const Gap(Spacing.medium),
           BlocSelector<
@@ -62,7 +64,7 @@ class _RoleFormState extends State<RoleForm> {
           >(
             selector: (state) => (permissionListResponse: state.permissionListResponse, isSelectAll: state.isSelectAll),
             builder: (context, state) {
-              if (state.permissionListResponse == null) return const SizedBox();
+              if (state.permissionListResponse?.isEmpty ?? true) return const SizedBox();
               return Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -90,7 +92,7 @@ class _RoleFormState extends State<RoleForm> {
                   selectPermissionList: state.selectPermissionList,
                 ),
             builder: (context, state) {
-              if (state.permissionListResponse == null) return const SizedBox();
+              if (state.permissionListResponse?.isEmpty ?? true) return const SizedBox();
               return ListView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),

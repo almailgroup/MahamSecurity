@@ -33,7 +33,10 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
 
   Future<void> getGuardList() async {
     try {
-      final result = await _guardRepository.getGuardList(page: 1);
+      final result = await processRequest(
+        () => _guardRepository.getGuardList(page: 1),
+        loadingHandler: _loadingHandler.handleLoading,
+      );
       emit(state.copyWith(guardList: result));
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
@@ -73,7 +76,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
   }
 
   void onTitleChanged(String value) {
-    emit(state.copyWith(title: ExtraInput.dirty(value)));
+    emit(state.copyWith(title: ExtraInput.dirty(value,atleastOneLetter: true)));
   }
 
   void onFromDateChanged(String value) {
@@ -102,7 +105,7 @@ base class AddTaskCubit extends BaseCubit<AddTaskState> {
   }
 
   void onDescriptionChanged(String value) {
-    emit(state.copyWith(description: ExtraInput.dirty(value)));
+    emit(state.copyWith(description: ExtraInput.dirty(value,atleastOneLetter: true)));
   }
 
   void removeFile(int index) {

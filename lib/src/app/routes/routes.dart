@@ -14,11 +14,13 @@ import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/ui/attendance/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/common/location_provider/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/attendance/company/view_info/view_attendance_info_screen.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/create_pay_slip/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/create_site_list/add_site/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/add_instruction_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/instruction/company/add_instruction/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/leave_view.dart';
+import 'package:security_saas/src/presentation/ui/profile/options/payslips/payslips_details/widgets/widgets.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/add_role/add_role_view.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/role_permission/role_list/role_list_view.dart';
 import 'package:security_saas/src/presentation/ui/settings/option/contact_support/create_ticket/create_ticket_view.dart';
@@ -137,6 +139,18 @@ class AppRoutes with ChangeNotifier {
             routes: [
               ///notification-screen
               GoRoute(path: 'notification-screen', builder: (context, state) => const NotificationListScreen()),
+
+              ///shift-details-screen
+              GoRoute(
+                path: 'shift-details',
+                builder: (context, state) {
+                  GuardShiftData? data;
+                  if (state.extra is GuardShiftData?) {
+                    data = state.extra as GuardShiftData?;
+                  }
+                  return ShiftDetailsView(data: data);
+                },
+              ),
 
               ///sos-screen
               GoRoute(path: 'sos-screen', builder: (context, state) => const SosScreen()),
@@ -276,7 +290,198 @@ class AppRoutes with ChangeNotifier {
                           return CommonListScreen(args: data);
                         },
                       ),
-                    ]
+                    ],
+                  ),
+                ],
+              ),
+
+              ///add guard screen
+              GoRoute(
+                path: 'guard-list',
+                builder: (context, state) => const GuardListScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'guard-entry',
+                    builder: (context, state) {
+                      GuardResponseData? data;
+                      if (state.extra is GuardResponseData?) {
+                        data = state.extra as GuardResponseData?;
+                      }
+                      return GuardEntryScreen(args: data);
+                    },
+                    routes: [
+                      GoRoute(path: 'location-view', builder: (context, state) => const LocationView()),
+                      GoRoute(
+                        path: 'common-list',
+                        builder: (context, state) {
+                          CommonListArgs? data;
+                          if (state.extra is CommonListArgs?) {
+                            data = state.extra as CommonListArgs?;
+                          }
+                          return CommonListScreen(args: data);
+                        },
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'guard-details',
+                    builder: (context, state) {
+                      GuardResponseData? guardDetails;
+                      if (state.extra is GuardResponseData?) {
+                        guardDetails = state.extra as GuardResponseData?;
+                      }
+                      return GuardDetailsView(guardDetails: guardDetails);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '');
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              ///createSiteList screen
+              GoRoute(
+                path: 'create-site-list',
+                builder: (context, state) => const CreateSiteListView(),
+                routes: [
+                  GoRoute(
+                    path: 'add-site',
+                    builder: (context, state) {
+                      AddSiteArgs? data;
+                      if (state.extra is AddSiteArgs?) {
+                        data = state.extra as AddSiteArgs?;
+                      }
+                      return AddSiteView(
+                        args: AddSiteArgs(
+                          mobile: data?.mobile ?? '',
+                          moduleType: data?.moduleType,
+                          name: data?.name,
+                          country: data?.country,
+                          street: data?.street,
+                          address: data?.address,
+                          coordinates: data?.coordinates,
+                          state: data?.state,
+                          city: data?.city,
+                          countryId: data?.countryId,
+                          zipcode: data?.zipcode,
+                          email: data?.email,
+                          password: data?.password,
+                          siteId: data?.siteId,
+                          mobileCode: data?.mobileCode,
+                          stateId: data?.stateId,
+                          cityId: data?.cityId,
+                        ),
+                      );
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'common-list',
+                        builder: (context, state) {
+                          CommonListArgs? data;
+                          if (state.extra is CommonListArgs?) {
+                            data = state.extra as CommonListArgs?;
+                          }
+                          return CommonListScreen(args: data);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              ///Create Shifting
+              GoRoute(
+                path: 'shifting-list',
+                builder: (context, state) => const ShiftingListView(),
+                routes: [
+                  GoRoute(
+                    path: 'create-shifting',
+                    builder: (context, state) {
+                      CreateShiftingArgs? data;
+                      if (state.extra is CreateShiftingArgs?) {
+                        data = state.extra as CreateShiftingArgs?;
+                      }
+                      return CreateShiftingScreen(args: data);
+                    },
+                  ),
+                ],
+              ),
+
+              ///Assign Guard
+              GoRoute(
+                path: 'schedule-list',
+                builder: (context, state) => const ScheduleListScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'assign-guard',
+                    builder: (context, state) {
+                      ScheduleResponseData? data;
+                      if (state.extra is ScheduleResponseData?) {
+                        data = state.extra as ScheduleResponseData?;
+                      }
+                      return AssignGuardView(args: data);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'common-list',
+                        builder: (context, state) {
+                          CommonListArgs? data;
+                          if (state.extra is CommonListArgs?) {
+                            data = state.extra as CommonListArgs?;
+                          }
+                          return CommonListScreen(args: data);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              ///task
+              GoRoute(
+                path: 'task-list',
+                builder: (context, state) => const TaskListScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'add-task',
+                    builder: (context, state) {
+                      TaskResponseData? data;
+                      if (state.extra is TaskResponseData?) {
+                        data = state.extra as TaskResponseData?;
+                      }
+                      return AddTaskView(args: data);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '');
+                        },
+                      ),
+                      GoRoute(
+                        path: 'common-list',
+                        builder: (context, state) {
+                          CommonListArgs? data;
+                          if (state.extra is CommonListArgs?) {
+                            data = state.extra as CommonListArgs?;
+                          }
+                          return CommonListScreen(args: data);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -336,6 +541,18 @@ class AppRoutes with ChangeNotifier {
                       GoRoute(
                         path: 'create-manual-attendance',
                         builder: (context, state) => const AddManualAttendanceView(),
+                        routes: [
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                        ],
                       ),
 
                       ///view info data from Company
@@ -476,20 +693,19 @@ class AppRoutes with ChangeNotifier {
                           }
                           return VisitorEntryScreen(data: data);
                         },
-                          routes: [
-                            GoRoute(
-                              path: 'common-list',
-                              builder: (context, state) {
-                                CommonListArgs? data;
-                                if (state.extra is CommonListArgs?) {
-                                  data = state.extra as CommonListArgs?;
-                                }
-                                return CommonListScreen(args: data);
-                              },
-                            ),
-                          ]
+                        routes: [
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
+                        ],
                       ),
-
                     ],
                   ),
 
@@ -516,7 +732,7 @@ class AppRoutes with ChangeNotifier {
 
                   ///payroll screen
                   GoRoute(
-                    path: 'payroll',
+                    path: 'payslips',
                     builder: (context, state) => const PayrollScreen(),
                     routes: [
                       GoRoute(
@@ -524,8 +740,20 @@ class AppRoutes with ChangeNotifier {
                         builder: (context, state) => const PayrollHistoryView(),
                         routes: [],
                       ),
+                      GoRoute(
+                        path: 'payroll-details',
+                        builder: (context, state) {
+                          PaySlipsDetailsArgs? data;
+                          if (state.extra is PaySlipsDetailsArgs?) {
+                            data = state.extra as PaySlipsDetailsArgs?;
+                          }
+                          return PayslipsDetailsView(args: data);
+                        },
+                      ),
                     ],
                   ),
+
+                  ///company-payroll
                   GoRoute(
                     path: 'company-payroll',
                     builder: (context, state) => const PayrollListScreen(),
@@ -561,6 +789,18 @@ class AppRoutes with ChangeNotifier {
                           }
                           return ReleaseSalaryView(args: data);
                         },
+                        routes: [
+                          GoRoute(
+                            path: 'create-pay-slip',
+                            builder: (context, state) {
+                              CreatePaySlipArgs? data;
+                              if (state.extra is CreatePaySlipArgs?) {
+                                data = state.extra as CreatePaySlipArgs?;
+                              }
+                              return CreatePaySlipView(args: data);
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -705,7 +945,7 @@ class AppRoutes with ChangeNotifier {
                               return DocumentView(filePath: filePath ?? '');
                             },
                           ),
-                        ]
+                        ],
                       ),
                     ],
                   ),
@@ -791,6 +1031,16 @@ class AppRoutes with ChangeNotifier {
                               return DocumentView(filePath: filePath ?? '');
                             },
                           ),
+                          GoRoute(
+                            path: 'common-list',
+                            builder: (context, state) {
+                              CommonListArgs? data;
+                              if (state.extra is CommonListArgs?) {
+                                data = state.extra as CommonListArgs?;
+                              }
+                              return CommonListScreen(args: data);
+                            },
+                          ),
                         ],
                       ),
                     ],
@@ -823,13 +1073,18 @@ class AppRoutes with ChangeNotifier {
                       GoRoute(
                         path: 'role-list',
                         builder: (context, state) => const RoleListView(),
-                        routes: [GoRoute(path: 'add-role', builder: (context, state) {
-                          AddRoleArgs? data;
-                          if (state.extra is AddRoleArgs?) {
-                            data = state.extra as AddRoleArgs?;
-                          }
-                          return  AddRoleView(args: data);
-                        })],
+                        routes: [
+                          GoRoute(
+                            path: 'add-role',
+                            builder: (context, state) {
+                              AddRoleArgs? data;
+                              if (state.extra is AddRoleArgs?) {
+                                data = state.extra as AddRoleArgs?;
+                              }
+                              return AddRoleView(args: data);
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1004,6 +1259,8 @@ class AppRoutes with ChangeNotifier {
                   ),
                 ],
               ),
+
+              ///document view
               GoRoute(
                 path: 'document-view',
                 builder: (context, state) {

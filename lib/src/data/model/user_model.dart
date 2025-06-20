@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:security_saas/src/core/base/base_entity.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/services/network/response/guard_model.dart';
 
 part 'user_model.g.dart';
 
@@ -19,6 +20,7 @@ final class UserData extends BaseEntity {
     this.language,
     this.guardType,
     this.joinDate,
+    this.guardDetails,
     this.isActive,
     this.google2faStatus,
     this.google2faSecret,
@@ -44,6 +46,7 @@ final class UserData extends BaseEntity {
   final String? language;
   final String? guardType;
   final DateTime? joinDate;
+  final GuardData? guardDetails;
   final int? isActive;
   final int? google2faStatus;
   final dynamic google2faSecret;
@@ -70,6 +73,7 @@ final class UserData extends BaseEntity {
     weight,
     language,
     guardType,
+    guardDetails,
     joinDate,
     isActive,
     google2faStatus,
@@ -100,6 +104,7 @@ final class UserData extends BaseEntity {
     String? weight,
     String? language,
     String? guardType,
+    GuardData? guardDetails,
     DateTime? joinDate,
     int? isActive,
     int? google2faStatus,
@@ -126,6 +131,7 @@ final class UserData extends BaseEntity {
       weight: weight ?? this.weight,
       language: language ?? this.language,
       guardType: guardType ?? this.guardType,
+      guardDetails: guardDetails ?? this.guardDetails,
       joinDate: joinDate ?? this.joinDate,
       isActive: isActive ?? this.isActive,
       google2faStatus: google2faStatus ?? this.google2faStatus,

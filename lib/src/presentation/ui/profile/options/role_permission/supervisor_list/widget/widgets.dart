@@ -260,11 +260,11 @@ Widget iconTextRow({
   bool isReadMore = false,
 }) {
   return Padding(
-    padding: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.only(top: Spacing.xSmall),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: 16, color: color),
+        Icon(icon, size: Spacing.normal, color: color),
         const Gap(Spacing.small),
         if (isReadMore) ...[
           Expanded(

@@ -2,7 +2,9 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
 import 'package:security_saas/src/localization/localization.dart';
@@ -26,6 +28,7 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
   late final TextEditingController _dateController;
   late final TextEditingController _checkInTimeController;
   late final TextEditingController _checkOutTimeController;
+  late final TextEditingController _guardController;
 
   late final FocusNode _scheduleFocusNode;
   late final FocusNode _dateFocusNode;
@@ -37,6 +40,7 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
     _dateController = TextEditingController();
     _checkInTimeController = TextEditingController();
     _checkOutTimeController = TextEditingController();
+    _guardController = TextEditingController();
 
     _scheduleFocusNode = FocusNode();
     _dateFocusNode = FocusNode();
@@ -50,6 +54,7 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
     _dateController.dispose();
     _checkInTimeController.dispose();
     _checkOutTimeController.dispose();
+    _guardController.dispose();
 
     _scheduleFocusNode.dispose();
     _dateFocusNode.dispose();
@@ -63,6 +68,7 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
     final l10n = context.localizations;
     return AutofillGroup(
       child: Column(
+        spacing: Spacing.medium,
         children: [
           InputFieldDecoration(
             labelText: l10n.guard,
@@ -79,16 +85,33 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
                         .where((e) => e.isActive == ActiveStatus.active.value)
                         .map((e) => e.name ?? '')
                         .toList();
-                return CustomDropDown(
-                  key: ValueKey(guardList),
-                  items: guardList,
-                  noDataText: l10n.noGuardAvailable,
-                  value: guard.value,
-                  onChanged: (value) {
-                    _scheduleFocusNode.requestFocus();
-                    context.read<AddManualAttendanceBloc>().add(ChangeGuard(value: value ?? ''));
+                return CommonTextField(
+                  controller: _guardController,
+                  readOnly: true,
+                  hintText: context.localizations.selectGuard,
+                  onTap: () async {
+                    context
+                        .push(
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(
+                            data: guardList,
+                            title: context.localizations.guardListTitle,
+                            selectedItem: guard.value,
+                          ),
+                        )
+                        .then((value) {
+                          if (value != null) {
+                            if (context.mounted) {
+                              context.read<AddManualAttendanceBloc>().add(ChangeGuard(value: value.toString()));
+                              _guardController.text = value.toString();
+                            }
+                            _scheduleFocusNode.requestFocus();
+                          }
+                        });
                   },
-                  hintText: l10n.selectGuard,
+                  textInputAction: TextInputAction.next,
+                  onChanged:
+                      (value) => context.read<AddManualAttendanceBloc>().add(ChangeGuard(value: value.toString())),
                 );
               },
             ),
@@ -108,10 +131,12 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
                   ),
               builder: (context, value) {
                 final scheduling = value.scheduling;
-                final schedulingList = value.schedulingList.where((e) => e.isCancel == CancelStatus.active.value).toList();
+                final schedulingList =
+                    value.schedulingList.where((e) => e.isCancel == CancelStatus.active.value).toList();
                 return CustomDropDown<ScheduleResponseData>(
                   key: ValueKey(schedulingList),
                   items: schedulingList,
+                  dropDownPadding: false,
                   noDataText: value.guard.isValid ? l10n.noSchedulingAvailable : l10n.selectGuardFirst,
                   value: scheduling,
                   onChanged: (value) {
@@ -158,7 +183,6 @@ class _AddManualAttendanceFormState extends State<AddManualAttendanceForm> {
               },
             ),
           ),
-          const Gap(Spacing.small),
 
           /// check in - out time
           IntrinsicHeight(

@@ -27,6 +27,7 @@ import 'package:security_saas/src/data/services/network/response/supervisor_resp
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/utils/log.dart';
 
+import '../model/slips_details_model.dart';
 import 'network/request/request.dart';
 import 'network/request/support_ticket_model.dart';
 import 'network/response/response.dart';
@@ -80,6 +81,10 @@ class ApiClientService {
     await _dioClient.patch<dynamic>('/user/auth/log-out');
   }
 
+  Future<void> deActiveAccount() async {
+    await _dioClient.patch<dynamic>('/user/auth/log-out');
+  }
+
   ///forgot-password
   Future<ForgotPasswordResponse> forgotPassword(Map<String, dynamic> request) async {
     final response = await _dioClient.post<dynamic>('/user/auth/forgot-password', data: request);
@@ -108,7 +113,7 @@ class ApiClientService {
     final response = await _dioClient.post<dynamic>('/user/auth/resend-otp', data: request.toJson());
     return _parseResponseData(
       response,
-          (responseData) => ForgotPasswordVerifyResponse.fromJson(responseData as Map<String, dynamic>),
+      (responseData) => ForgotPasswordVerifyResponse.fromJson(responseData as Map<String, dynamic>),
     );
   }
 
@@ -144,7 +149,10 @@ class ApiClientService {
 
   Future<DashboardDataModel> getDashboardData() async {
     final response = await _dioClient.get<dynamic>('/dashboard/get-dashboard');
-    return _parseResponseData(response, (responseData) => DashboardDataModel.fromJson(responseData as Map<String, dynamic>));
+    return _parseResponseData(
+      response,
+      (responseData) => DashboardDataModel.fromJson(responseData as Map<String, dynamic>),
+    );
   }
 
   //endregion ---------------------------------------- Dashboard ----------------------------------------
@@ -585,6 +593,14 @@ class ApiClientService {
     await _dioClient.post<dynamic>('/payroll/payroll-setting/create', data: request.toJson());
   }
 
+  Future<SlipsDetailsData> getOneSalary(MonthlyPayrollRequest request) async {
+    final response = await _dioClient.get<dynamic>('/payroll', queryParameters: request.toJson());
+    return _parseResponseData(
+      response,
+      (responseData) => SlipsDetailsData.fromJson(responseData as Map<String, dynamic>),
+    );
+  }
+
   Future<void> updatePayroll(PayrollRequest request) async {
     await _dioClient.put<dynamic>('/payroll/payroll-setting/update', data: request.toJson());
   }
@@ -595,6 +611,14 @@ class ApiClientService {
       response,
       (responseData) => MonthlyPayrollSummaryData.fromJson(responseData as Map<String, dynamic>),
     );
+  }
+
+  Future<void> releasePayroll(ReleasePayrollRequest request) async {
+    await _dioClient.post<dynamic>('/payroll/release', data: request.toJson());
+  }
+
+  Future<void> downloadPayrollSlip(MonthlyPayrollRequest request) async {
+    await _dioClient.get<dynamic>('/payroll/download-salary-slip', data: request.toJson());
   }
 
   // endregion ---------------------------------------- Payroll ----------------------------------------

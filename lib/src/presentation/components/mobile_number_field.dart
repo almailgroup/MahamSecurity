@@ -14,7 +14,6 @@ import 'package:security_saas/src/presentation/components/no_data_widget.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/utils/validator.dart';
 
-
 class MobileNumberField extends StatefulWidget {
   final MobileNumberController? controller;
   final String? labelText;
@@ -144,41 +143,38 @@ class _MobileNumberFieldState extends State<MobileNumberField> {
                 }
                 widget.onChanged?.call(val);
               },
-              prefixIcon: widget.isMobileField == null
-                  ? isEnterDigit.value == null
-                      ? null
-                      : isEnterDigit.value ?? false
+              prefixIcon:
+                  widget.isMobileField == null
+                      ? isEnterDigit.value == null
+                          ? null
+                          : isEnterDigit.value ?? false
                           ? FittedBox(
-                              child: _CountryPicker(
-                                country: _country,
-                                onPressed: widget.readOnly
-                                    ? () {}
-                                    : widget.showCountryPicker
-                                        ? showCountryPickerModal
-                                        : () {},
-                                showCountryCode: widget.showCountryCode,
-                              ),
-                            )
-                          : const SvgImageFromAsset.square(
-                              SvgIcons.email,
-                              size: 22,
-                            )
-                  : widget.isMobileField ?? false
+                            child: _CountryPicker(
+                              country: _country,
+                              onPressed:
+                                  widget.readOnly
+                                      ? () {}
+                                      : widget.showCountryPicker
+                                      ? showCountryPickerModal
+                                      : () {},
+                              showCountryCode: widget.showCountryCode,
+                            ),
+                          )
+                          : const SvgImageFromAsset.square(SvgIcons.email, size: 22)
+                      : widget.isMobileField ?? false
                       ? FittedBox(
-                          child: _CountryPicker(
-                            country: _country,
-                            onPressed: widget.readOnly
-                                ? () {}
-                                : widget.showCountryPicker
-                                    ? showCountryPickerModal
-                                    : () {},
-                            showCountryCode: widget.showCountryCode,
-                          ),
-                        )
-                      : const SvgImageFromAsset.square(
-                          SvgIcons.email,
-                          size: 22,
+                        child: _CountryPicker(
+                          country: _country,
+                          onPressed:
+                              widget.readOnly
+                                  ? () {}
+                                  : widget.showCountryPicker
+                                  ? showCountryPickerModal
+                                  : () {},
+                          showCountryCode: widget.showCountryCode,
                         ),
+                      )
+                      : const SvgImageFromAsset.square(SvgIcons.email, size: 22),
               suffixIcon: widget.suffixIcon,
               hintText: widget.hintText,
               readOnly: widget.readOnly,
@@ -195,32 +191,30 @@ class _MobileNumberFieldState extends State<MobileNumberField> {
       isScrollControlled: true,
       backgroundColor: context.colorScheme.surfaceContainerHighest,
       elevation: 0,
-      builder: (context) => ColorSafeArea(
-        child: Container(
-          decoration: kIsWeb
-              ? BoxDecoration(
-                  border: Border.all(color: const Color(0xff06090c), width: 0),
-                  color: const Color(0xff06090c),
-                )
-              : null,
-          child: Container(
-            margin: kIsWeb ? const EdgeInsets.all(10.0) : null,
-            height: MediaQuery.of(context).size.height * 0.7,
-            decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHighest,
-              borderRadius: kIsWeb
-                  ? BorderRadius.circular(24)
-                  : const BorderRadius.only(
-                      topLeft: Radius.circular(24),
-                      topRight: Radius.circular(24),
-                    ),
-            ),
-            child: CountryPickerView(
-              onCountrySelected: (country) => context.pop(country),
+      builder:
+          (context) => ColorSafeArea(
+            child: Container(
+              decoration:
+                  kIsWeb
+                      ? BoxDecoration(
+                        border: Border.all(color: const Color(0xff06090c), width: 0),
+                        color: const Color(0xff06090c),
+                      )
+                      : null,
+              child: Container(
+                margin: kIsWeb ? const EdgeInsets.all(10.0) : null,
+                height: MediaQuery.of(context).size.height * 0.7,
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surfaceContainerHighest,
+                  borderRadius:
+                      kIsWeb
+                          ? BorderRadius.circular(24)
+                          : const BorderRadius.only(topLeft: Radius.circular(24), topRight: Radius.circular(24)),
+                ),
+                child: CountryPickerView(onCountrySelected: (country) => context.pop(country)),
+              ),
             ),
           ),
-        ),
-      ),
     );
     if (mounted && country != null) {
       _controller.country = country;
@@ -235,11 +229,7 @@ class _CountryPicker extends StatelessWidget {
   final VoidCallback onPressed;
   final bool showCountryCode;
 
-  const _CountryPicker({
-    required this.country,
-    required this.onPressed,
-    required this.showCountryCode,
-  });
+  const _CountryPicker({required this.country, required this.onPressed, required this.showCountryCode});
 
   @override
   Widget build(BuildContext context) {
@@ -266,27 +256,16 @@ class _CountryPicker extends StatelessWidget {
                     if (showCountryCode)
                       Text(
                         '+${country.phoneDetail.code}',
-                        style: context.theme.textTheme.titleMedium?.copyWith(
-                          color: context.colorScheme.onTertiary,
-                        ),
+                        style: context.theme.textTheme.titleMedium?.copyWith(color: context.colorScheme.onTertiary),
                       ),
                     const Gap(Spacing.small),
-                    SvgImageFromAsset.square(
-                      SvgIcons.arrowDown,
-                      size: 20,
-                      color: colorScheme.onTertiary,
-                    ),
+                    SvgImageFromAsset.square(SvgIcons.arrowDown, size: 20, color: colorScheme.onTertiary),
                   ],
                 ),
               ),
             ),
           ),
-          SizedBox(
-            height: 20,
-            child: VerticalDivider(
-              color: context.colorScheme.onSecondary,
-            ),
-          ),
+          SizedBox(height: 20, child: VerticalDivider(color: context.colorScheme.onSecondary)),
         ],
       ),
     );
@@ -297,82 +276,72 @@ class MobileNumberController extends ChangeNotifier {
   final TextEditingController controller;
   Country _country;
 
-  MobileNumberController({
-    String? text,
-    String? isoCode,
-    bool iso3Code = true,
-  })  : controller = TextEditingController(text: text),
-        _country = iso3Code
-            ? CountryPickerHelper.getCountryByIso3Code(isoCode ?? 'DEU') ??
-                const Country(
-                  name: 'Germany',
-                  isoCode: 'DE',
-                  iso3Code: 'DEU',
-                  phoneDetail: (
-                    code: '49',
-                    maxLength: 13,
-                    minLength: 9,
-                  ),
-                  translations: {
-                    'sk': 'Nemecko',
-                    'se': 'Duiska',
-                    'pl': 'Niemcy',
-                    'no': 'Tyskland',
-                    'ja': 'ドイツ',
-                    'it': 'Germania',
-                    'zh': '德国',
-                    'nl': 'Duitsland',
-                    'de': 'Deutschland',
-                    'fr': 'Allemagne',
-                    'es': 'Alemania',
-                    'en': 'Germany',
-                    'pt_BR': 'Alemanha',
-                    'sr - Cyrl': 'Немачка',
-                    'sr - Latn': 'Nemačka',
-                    'zh_TW': '德國',
-                    'tr': 'Almanya',
-                    'ro': 'Germania',
-                    'ar': 'ألمانيا',
-                    'fa': 'آلمان',
-                    'yue': '德國',
-                    'el': 'Γερμανία',
-                  },
-                )
-            : CountryPickerHelper.getCountryByIsoCode(isoCode ?? 'DE') ??
-                const Country(
-                  name: 'Germany',
-                  isoCode: 'DE',
-                  iso3Code: 'DEU',
-                  phoneDetail: (
-                    code: '49',
-                    maxLength: 13,
-                    minLength: 9,
-                  ),
-                  translations: {
-                    'sk': 'Nemecko',
-                    'se': 'Duiska',
-                    'pl': 'Niemcy',
-                    'no': 'Tyskland',
-                    'ja': 'ドイツ',
-                    'it': 'Germania',
-                    'zh': '德国',
-                    'nl': 'Duitsland',
-                    'de': 'Deutschland',
-                    'fr': 'Allemagne',
-                    'es': 'Alemania',
-                    'en': 'Germany',
-                    'pt_BR': 'Alemanha',
-                    'sr - Cyrl': 'Немачка',
-                    'sr - Latn': 'Nemačka',
-                    'zh_TW': '德國',
-                    'tr': 'Almanya',
-                    'ro': 'Germania',
-                    'ar': 'ألمانيا',
-                    'fa': 'آلمان',
-                    'yue': '德國',
-                    'el': 'Γερμανία',
-                  },
-                );
+  MobileNumberController({String? text, String? isoCode, bool iso3Code = true})
+    : controller = TextEditingController(text: text),
+      _country =
+          iso3Code
+              ? CountryPickerHelper.getCountryByIso3Code(isoCode ?? 'DEU') ??
+                  const Country(
+                    name: 'Germany',
+                    isoCode: 'DE',
+                    iso3Code: 'DEU',
+                    phoneDetail: (code: '49', maxLength: 13, minLength: 9),
+                    translations: {
+                      'sk': 'Nemecko',
+                      'se': 'Duiska',
+                      'pl': 'Niemcy',
+                      'no': 'Tyskland',
+                      'ja': 'ドイツ',
+                      'it': 'Germania',
+                      'zh': '德国',
+                      'nl': 'Duitsland',
+                      'de': 'Deutschland',
+                      'fr': 'Allemagne',
+                      'es': 'Alemania',
+                      'en': 'Germany',
+                      'pt_BR': 'Alemanha',
+                      'sr - Cyrl': 'Немачка',
+                      'sr - Latn': 'Nemačka',
+                      'zh_TW': '德國',
+                      'tr': 'Almanya',
+                      'ro': 'Germania',
+                      'ar': 'ألمانيا',
+                      'fa': 'آلمان',
+                      'yue': '德國',
+                      'el': 'Γερμανία',
+                    },
+                  )
+              : CountryPickerHelper.getCountryByIsoCode(isoCode ?? 'DE') ??
+                  const Country(
+                    name: 'Germany',
+                    isoCode: 'DE',
+                    iso3Code: 'DEU',
+                    phoneDetail: (code: '49', maxLength: 13, minLength: 9),
+                    translations: {
+                      'sk': 'Nemecko',
+                      'se': 'Duiska',
+                      'pl': 'Niemcy',
+                      'no': 'Tyskland',
+                      'ja': 'ドイツ',
+                      'it': 'Germania',
+                      'zh': '德国',
+                      'nl': 'Duitsland',
+                      'de': 'Deutschland',
+                      'fr': 'Allemagne',
+                      'es': 'Alemania',
+                      'en': 'Germany',
+                      'pt_BR': 'Alemanha',
+                      'sr - Cyrl': 'Немачка',
+                      'sr - Latn': 'Nemačka',
+                      'zh_TW': '德國',
+                      'tr': 'Almanya',
+                      'ro': 'Germania',
+                      'ar': 'ألمانيا',
+                      'fa': 'آلمان',
+                      'yue': '德國',
+                      'el': 'Γερμανία',
+                    },
+                  );
 
   Country get country => _country;
 
@@ -395,11 +364,7 @@ class CountryPickerView extends StatefulWidget {
   final void Function(Country country) onCountrySelected;
   final bool hasCountryCode;
 
-  const CountryPickerView({
-    super.key,
-    required this.onCountrySelected,
-    this.hasCountryCode = true,
-  });
+  const CountryPickerView({super.key, required this.onCountrySelected, this.hasCountryCode = true});
 
   @override
   State<CountryPickerView> createState() => _CountryPickerViewState();
@@ -493,12 +458,7 @@ class CountryItemView extends StatelessWidget {
   final VoidCallback onPressed;
   final bool hasCountryCode;
 
-  const CountryItemView({
-    super.key,
-    required this.country,
-    required this.onPressed,
-    this.hasCountryCode = true,
-  });
+  const CountryItemView({super.key, required this.country, required this.onPressed, this.hasCountryCode = true});
 
   @override
   Widget build(BuildContext context) {
@@ -512,19 +472,18 @@ class CountryItemView extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       title: Text(
         country.translations[locale.languageCode] ?? country.name,
-        style: context.theme.textTheme.titleMedium?.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-        ),
+        style: context.theme.textTheme.titleMedium?.copyWith(color: context.colorScheme.onSurfaceVariant),
       ),
-      trailing: hasCountryCode
-          ? Text(
-              '+${country.phoneDetail.code}',
-              style: context.theme.textTheme.titleMedium?.copyWith(
-                fontSize: TextSize.content,
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            )
-          : null,
+      trailing:
+          hasCountryCode
+              ? Text(
+                '+${country.phoneDetail.code}',
+                style: context.theme.textTheme.titleMedium?.copyWith(
+                  fontSize: TextSize.content,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              )
+              : null,
       onTap: onPressed,
     );
   }

@@ -190,6 +190,24 @@ Future<void> logout(BuildContext context, {required VoidCallback onTap}) async {
   );
 }
 
+Future<void> deActiveAccount(BuildContext context, {required VoidCallback onTap}) async {
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      return CustomAlertDialog(
+        icon: LottieBuilder.asset(LottieFiles.cancel, fit: BoxFit.cover),
+        title: context.localizations.deactiveAccount,
+        description: context.localizations.areYouSureYouWantToDeactiveAccount,
+        action: ElevatedButton(
+          onPressed: onTap,
+          style: ElevatedButtonPrimaryStyle(context),
+          child: Text(context.localizations.deactiveAccount),
+        ),
+      );
+    },
+  );
+}
+
 class ShieldClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
@@ -224,6 +242,7 @@ Future<List<PlatformFile>> pickFiles({
   required BuildContext context,
   int maxFilesCount = 10,
   int maxFileSizeMb = 30,
+  int currentFileCount = 0,
   List<String> allowedExtensions = const ['pdf', 'jpeg', 'jpg', 'png', 'webp'],
   bool allowMultiple = false,
 }) async {
@@ -261,9 +280,9 @@ Future<List<PlatformFile>> pickFiles({
   if (overSizedFiles.isNotEmpty && context.mounted) {
     showErrorMessage(context: context, content: context.localizations.fileSizeLimit(maxFileSizeMb));
   }
-
-  if (validFiles.length > maxFilesCount && context.mounted) {
-    validFiles = validFiles.take(maxFilesCount).toList();
+  int remainingSlots = maxFilesCount - currentFileCount;
+  if (validFiles.length > remainingSlots && context.mounted) {
+    validFiles = validFiles.take(remainingSlots).toList();
     showErrorMessage(context: context, content: context.localizations.fileCountLimit(maxFilesCount));
   }
 

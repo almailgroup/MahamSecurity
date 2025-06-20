@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_quill_delta_from_html/parser/html_to_delta.dart';
+import 'package:html/parser.dart' as html_parser;
 import 'package:security_saas/src/core/base/base_cubit.dart';
 import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/base/progress_status.dart';
@@ -22,7 +23,7 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
   final LoadingHandler _loadingHandler;
 
   void onPolicyChanged(String value) {
-    emit(state.copyWith(leavePolicy: ExtraInput.dirty(value)));
+    emit(state.copyWith(leavePolicy: ExtraInput.dirty(value, minLength: 10)));
   }
 
   Future<void> getLeavePolicy(int leaveType) async {
@@ -41,8 +42,8 @@ base class AddLeavePolicyCubit extends BaseCubit<AddLeavePolicyState> {
           document: document,
           selection: const TextSelection.collapsed(offset: 0),
         );
-
-        emit(state.copyWith(leavePolicy: ExtraInput.pure(rawHtml), leavePolicyQuillController: controller));
+        final plainText = html_parser.parse(rawHtml).body?.text ?? '';
+        emit(state.copyWith(leavePolicy: ExtraInput.pure(plainText), leavePolicyQuillController: controller));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

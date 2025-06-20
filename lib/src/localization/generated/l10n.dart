@@ -379,10 +379,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Password must be at least 8 characters, uppercase, lowercase, number and special characters like !@#$%^&*_,.?’:;`
+  /// `Password must be 8–20 characters with uppercase, lowercase, number, and special character (!@#$%^&*_,.?’:;).`
   String get errorPasswordInvalidPattern {
     return Intl.message(
-      'Password must be at least 8 characters, uppercase, lowercase, number and special characters like !@#\$%^&*_,.?’:;',
+      'Password must be 8–20 characters with uppercase, lowercase, number, and special character (!@#\$%^&*_,.?’:;).',
       name: 'errorPasswordInvalidPattern',
       desc: '',
       args: [],
@@ -4364,11 +4364,11 @@ class AppLocalizations {
     );
   }
 
-  /// `No reports list found!`
-  String get noReportsListFound {
+  /// `No logs list found!`
+  String get noLogsListFound {
     return Intl.message(
-      'No reports list found!',
-      name: 'noReportsListFound',
+      'No logs list found!',
+      name: 'noLogsListFound',
       desc: '',
       args: [],
     );
@@ -5254,6 +5254,181 @@ class AppLocalizations {
     return Intl.message(
       'Are you sure you want to close this ticket?',
       name: 'areYouSureYouWantToCloseThisTicket',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deactive Account`
+  String get deactiveAccount {
+    return Intl.message(
+      'Deactive Account',
+      name: 'deactiveAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure you want to deactive account?`
+  String get areYouSureYouWantToDeactiveAccount {
+    return Intl.message(
+      'Are you sure you want to deactive account?',
+      name: 'areYouSureYouWantToDeactiveAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payslips`
+  String get payslips {
+    return Intl.message('Payslips', name: 'payslips', desc: '', args: []);
+  }
+
+  /// `Payslips for`
+  String get payslipsFor {
+    return Intl.message(
+      'Payslips for',
+      name: 'payslipsFor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Year`
+  String get selectYear {
+    return Intl.message('Select Year', name: 'selectYear', desc: '', args: []);
+  }
+
+  /// `Total Sites`
+  String get totalSites {
+    return Intl.message('Total Sites', name: 'totalSites', desc: '', args: []);
+  }
+
+  /// `Today sites`
+  String get todaySites {
+    return Intl.message('Today sites', name: 'todaySites', desc: '', args: []);
+  }
+
+  /// `Total Guards`
+  String get totalGuards {
+    return Intl.message(
+      'Total Guards',
+      name: 'totalGuards',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Today guards`
+  String get todayGuards {
+    return Intl.message(
+      'Today guards',
+      name: 'todayGuards',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Work Location`
+  String get workLocation {
+    return Intl.message(
+      'Work Location',
+      name: 'workLocation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No schedule found for today!`
+  String get noScheduleFoundForToday {
+    return Intl.message(
+      'No schedule found for today!',
+      name: 'noScheduleFoundForToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Visitor\nLog`
+  String get visitornlog {
+    return Intl.message(
+      'Visitor\nLog',
+      name: 'visitornlog',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Apply\nLeave`
+  String get applynleave {
+    return Intl.message(
+      'Apply\nLeave',
+      name: 'applynleave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tasks And\nLogs`
+  String get tasksAndnlogs {
+    return Intl.message(
+      'Tasks And\nLogs',
+      name: 'tasksAndnlogs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You do not have an active schedule at the moment, so check-in is not allowed.`
+  String get youDoNotHaveAnActiveScheduleAtTheMoment {
+    return Intl.message(
+      'You do not have an active schedule at the moment, so check-in is not allowed.',
+      name: 'youDoNotHaveAnActiveScheduleAtTheMoment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No tickets found!`
+  String get noTicketsFound {
+    return Intl.message(
+      'No tickets found!',
+      name: 'noTicketsFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please add tickets using the top right button!`
+  String get pleaseAddTicketsUsingTheTopRightButton {
+    return Intl.message(
+      'Please add tickets using the top right button!',
+      name: 'pleaseAddTicketsUsingTheTopRightButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This user has not logged in through the app.`
+  String get thisUserHasNotLoggedInThroughTheApp {
+    return Intl.message(
+      'This user has not logged in through the app.',
+      name: 'thisUserHasNotLoggedInThroughTheApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total Days`
+  String get totalDays {
+    return Intl.message('Total Days', name: 'totalDays', desc: '', args: []);
+  }
+
+  /// `To send an SOS alert, please ensure you have checked in first.`
+  String get sosAlertMessage {
+    return Intl.message(
+      'To send an SOS alert, please ensure you have checked in first.',
+      name: 'sosAlertMessage',
       desc: '',
       args: [],
     );

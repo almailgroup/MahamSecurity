@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:retry/retry.dart';
 import 'package:security_saas/src/core/core.dart';
@@ -55,9 +56,7 @@ final class AuthRepository extends BaseRepository {
   Future<UserData?> login({required int type, String? emailAddress, String? mobile, required String password}) async {
     try {
       if (type != LoginType.mobile.value && type != LoginType.email.value) return null;
-
       final [pushToken, deviceId] = await Future.wait([_getFirebaseToken(), _getDeviceId()]);
-
       final request = LoginRequest(
         type: type,
         email: type == LoginType.email.value ? emailAddress : null,
@@ -65,10 +64,14 @@ final class AuthRepository extends BaseRepository {
         password: password,
         pushToken: pushToken,
         deviceId: deviceId,
+        deviceType: kIsWeb ? 'W' : 'M',
       );
-
       final responseData = await _apiClientService.userLogin(request);
-      _onUserAuthenticated(responseData);
+      if (responseData.user.userType == UserType.company.value ||
+          responseData.user.userType == UserType.supervisor.value ||
+          responseData.user.userType == UserType.guard.value) {
+        _onUserAuthenticated(responseData);
+      }
       return responseData.user;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
@@ -78,6 +81,15 @@ final class AuthRepository extends BaseRepository {
   Future<bool> userLogout() async {
     try {
       await _apiClientService.userLogout();
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> deActiveAccount() async {
+    try {
+      await _apiClientService.deActiveAccount();
       return true;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);

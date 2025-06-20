@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
@@ -23,8 +24,10 @@ class VisitorEntryForm extends StatefulWidget {
 
 class _VisitorEntryFormState extends State<VisitorEntryForm> {
   late final TextEditingController _firstNameController;
-  late final TextEditingController _checkInController;
-  late final TextEditingController _checkOutController;
+  late final TextEditingController checkInDateController;
+  late final TextEditingController checkInTimeController;
+  late final TextEditingController checkOutDateController;
+  late final TextEditingController checkOutTimeController;
   late final MobileNumberController _mobileNumberController;
   late final TextEditingController _purposeController;
   late final TextEditingController _vehicleNumberController;
@@ -32,7 +35,9 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
 
   late final FocusNode _firstNameFocusNode;
   late final FocusNode _checkInFocusNode;
+  late final FocusNode _checkInTimeFocusNode;
   late final FocusNode _checkOutFocusNode;
+  late final FocusNode _checkOutTimeFocusNode;
   late final FocusNode _mobileFocusNode;
   late final FocusNode _purposeFocusNode;
   late final FocusNode _vehicleNumberFocusNode;
@@ -44,8 +49,10 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
     final state = context.read<VisitorEntryCubit>().state;
     final isAdd = state.args?.moduleType == VisitorType.add.value;
     _firstNameController = TextEditingController(text: isAdd ? '' : state.firstName.value);
-    _checkInController = TextEditingController(text: isAdd ? '' : state.checkInDate.value);
-    _checkOutController = TextEditingController(text: isAdd ? '' : state.checkOutDate.value);
+    checkInDateController = TextEditingController(text: isAdd ? '' : state.checkInDate.value);
+    checkInTimeController = TextEditingController(text: isAdd ? '' : state.checkInTime.value);
+    checkOutDateController = TextEditingController(text: isAdd ? '' : state.checkOutDate.value);
+    checkOutTimeController = TextEditingController(text: isAdd ? '' : state.checkOutTime.value);
     _purposeController = TextEditingController(text: isAdd ? '' : state.purpose.value);
     _vehicleNumberController = TextEditingController(text: isAdd ? '' : state.vehicleNumber.value);
     _notesController = TextEditingController(text: isAdd ? '' : state.notes.value);
@@ -67,6 +74,8 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
     );
     _firstNameFocusNode = FocusNode();
     _checkInFocusNode = FocusNode();
+    _checkInTimeFocusNode = FocusNode();
+    _checkOutTimeFocusNode = FocusNode();
     _checkOutFocusNode = FocusNode();
     _mobileFocusNode = FocusNode();
     _purposeFocusNode = FocusNode();
@@ -77,15 +86,18 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
   @override
   void dispose() {
     _firstNameController.dispose();
-    _checkInController.dispose();
-    _checkOutController.dispose();
+    checkInDateController.dispose();
+    checkInTimeController.dispose();
+    checkOutDateController.dispose();
+    checkOutTimeController.dispose();
     _mobileNumberController.dispose();
     _purposeController.dispose();
     _vehicleNumberController.dispose();
     _notesController.dispose();
-
     _firstNameFocusNode.dispose();
     _checkInFocusNode.dispose();
+    _checkInTimeFocusNode.dispose();
+    _checkOutTimeFocusNode.dispose();
     _checkOutFocusNode.dispose();
     _mobileFocusNode.dispose();
     _purposeFocusNode.dispose();
@@ -99,12 +111,13 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
     final localizations = context.localizations;
     return AutofillGroup(
       child: Column(
-        spacing: Spacing.xLarge,
+        spacing: Spacing.medium,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Column(
             spacing: Spacing.normal,
             children: [
+              ///name
               InputFieldDecoration(
                 labelText: localizations.name,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, UserNameInput>(
@@ -122,6 +135,8 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
+
+              ///number
               InputFieldDecoration(
                 labelText: localizations.mobileNumber,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, MobileInput>(
@@ -146,55 +161,148 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
+
+              ///check-in date
               if (context.read<VisitorEntryCubit>().state.args?.moduleType == VisitorType.edit.value) ...[
-                BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
-                  selector: (state) => state.checkInDate,
-                  builder: (context, checkInDate) {
-                    return CommonTextField(
-                      controller: _checkInController,
-                      focusNode: _checkInFocusNode,
-                      inputFieldLabel: localizations.checkIn,
-                      hintText: localizations.selectCheckinDate,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<VisitorEntryCubit>().onCheckInDateChanged(value),
-                      onEditingComplete: () => _checkOutFocusNode.requestFocus(),
-                      errorText: checkInDate.getErrorMessage(context),
-                      suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
-                      readOnly: true,
-                      onTap: () {
-                        onCheckInDateTimePick(_checkInController, context);
-                        _checkOutController.clear();
-                      },
+                BlocSelector<VisitorEntryCubit, VisitorEntryState, ({ExtraInput checkInDate, ExtraInput checkInTime})>(
+                  selector: (state) => (checkInDate: state.checkInDate, checkInTime: state.checkInTime),
+                  builder: (context, state) {
+                    return IntrinsicHeight(
+                      child: Row(
+                        spacing: Spacing.small,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: CommonTextField(
+                              inputFieldLabel: localizations.checkIn,
+                              controller: checkInDateController,
+                              focusNode: _checkInFocusNode,
+                              hintText: localizations.selectDate,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (value) => context.read<VisitorEntryCubit>().onCheckInDateChanged(value),
+                              onEditingComplete: () => _checkInTimeFocusNode.requestFocus(),
+                              errorText: state.checkInDate.getErrorMessage(context),
+                              suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                              readOnly: true,
+                              onTap: () async {
+                                bool isChange = await onCheckInDateTimePick(checkInDateController, context);
+                                if (!isChange) return;
+                                context.read<VisitorEntryCubit>().onCheckInTimeChanged('');
+                                context.read<VisitorEntryCubit>().onCheckOutTimeChanged('-');
+                                checkOutDateController.clear();
+                                checkOutTimeController.clear();
+                                checkInTimeController.clear();
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: CommonTextField(
+                              controller: checkInTimeController,
+                              focusNode: _checkInTimeFocusNode,
+                              inputFieldLabel: '',
+                              hintText: localizations.selectTime,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (value) => context.read<VisitorEntryCubit>().onCheckInTimeChanged(value),
+                              onEditingComplete: () => _checkOutFocusNode.requestFocus(),
+                              errorText: state.checkInTime.getErrorMessage(context),
+                              suffixIcon: SvgImageFromAsset(SvgIcons.icnClock, color: context.colorScheme.primary),
+                              readOnly: true,
+                              onTap: () async {
+                                final time = await onPickTime(checkInTimeController, checkInDateController, context);
+                                context.read<VisitorEntryCubit>().onCheckInTimeChanged(time);
+                                context.read<VisitorEntryCubit>().onCheckOutDateChanged('-');
+                                context.read<VisitorEntryCubit>().onCheckOutTimeChanged('-');
+                                checkOutDateController.clear();
+                                checkOutTimeController.clear();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
-                BlocSelector<VisitorEntryCubit, VisitorEntryState, ({ExtraInput checkOutDate, ExtraInput checkInDate})>(
-                  selector: (state) => (checkInDate: state.checkInDate, checkOutDate: state.checkOutDate),
+
+                ///check-out date
+                BlocSelector<
+                  VisitorEntryCubit,
+                  VisitorEntryState,
+                  ({ExtraInput checkOutDate, ExtraInput checkInDate, ExtraInput checkOutTime})
+                >(
+                  selector:
+                      (state) => (
+                        checkInDate: state.checkInDate,
+                        checkOutDate: state.checkOutDate,
+                        checkOutTime: state.checkOutTime,
+                      ),
                   builder: (context, state) {
-                    return CommonTextField(
-                      controller: _checkOutController,
-                      focusNode: _checkOutFocusNode,
-                      inputFieldLabel: localizations.checkOut,
-                      hintText: localizations.selectCheckoutDate,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (value) => context.read<VisitorEntryCubit>().onCheckOutDateChanged(value),
-                      onEditingComplete: () => _purposeFocusNode.requestFocus(),
-                      errorText: state.checkOutDate.getErrorMessage(context),
-                      suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
-                      readOnly: true,
-                      onTap: () {
-                        if (state.checkInDate.value.isEmpty) {
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(const SnackBar(content: Text('Please first select check in date.')));
-                        } else {
-                          onCheckOutDateTimePick(_checkOutController, context);
-                        }
-                      },
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: Spacing.small,
+                        children: [
+                          Expanded(
+                            child: CommonTextField(
+                              controller: checkOutDateController,
+                              focusNode: _checkOutFocusNode,
+                              inputFieldLabel: localizations.checkOut,
+                              hintText: localizations.selectDate,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (value) => context.read<VisitorEntryCubit>().onCheckOutDateChanged(value),
+                              onEditingComplete: () => _checkOutTimeFocusNode.requestFocus(),
+                              errorText: state.checkOutDate.getErrorMessage(context),
+                              suffixIcon: SvgImageFromAsset(SvgIcons.calendar, color: context.colorScheme.primary),
+                              readOnly: true,
+                              onTap: () async {
+                                if (state.checkInDate.value.isEmpty) {
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(const SnackBar(content: Text('Please first select check in date.')));
+                                } else {
+                                  bool isChange = await onCheckOutDateTimePick(checkOutDateController, context);
+                                  if (!isChange) return;
+                                  context.read<VisitorEntryCubit>().onCheckOutTimeChanged('');
+                                  checkOutTimeController.clear();
+                                }
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: CommonTextField(
+                              controller: checkOutTimeController,
+                              focusNode: _checkOutTimeFocusNode,
+                              inputFieldLabel: '',
+                              hintText: localizations.selectTime,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (value) => context.read<VisitorEntryCubit>().onCheckOutTimeChanged(value),
+                              onEditingComplete: () => _purposeFocusNode.requestFocus(),
+                              errorText: state.checkOutTime.getErrorMessage(context),
+                              suffixIcon: SvgImageFromAsset(SvgIcons.icnClock, color: context.colorScheme.primary),
+                              readOnly: true,
+                              onTap: () async {
+                                if (checkOutDateController.text.isEmpty) {
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(const SnackBar(content: Text('Please first select check out date.')));
+                                } else {
+                                  final time = await onPickTime(
+                                    checkOutTimeController,
+                                    checkOutDateController,
+                                    context,
+                                  );
+                                  context.read<VisitorEntryCubit>().onCheckOutTimeChanged(time);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
               ],
+
+              ///purpose
               InputFieldDecoration(
                 labelText: localizations.purposeOfVisit,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
@@ -230,6 +338,8 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
+
+              ///vehicle number
               InputFieldDecoration(
                 labelText: localizations.vehicleNumber,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
@@ -251,6 +361,8 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                   },
                 ),
               ),
+
+              ///note
               InputFieldDecoration(
                 labelText: localizations.notes,
                 child: BlocSelector<VisitorEntryCubit, VisitorEntryState, ExtraInput>(
@@ -291,28 +403,26 @@ enum VisitOfPurpose {
   const VisitOfPurpose(this.value, this.type);
 }
 
-Future<String> onCheckInDateTimePick(TextEditingController dateController, BuildContext context) async {
+Future<bool> onCheckInDateTimePick(TextEditingController dateController, BuildContext context) async {
   final currentDateTime = DateTime.now();
-  await showDatePicker(
+  final DateTime? pickedDate = await showDatePicker(
     context: context,
     initialDate: currentDateTime,
     firstDate: currentDateTime,
     lastDate: currentDateTime.add(const Duration(days: 60)),
     initialDatePickerMode: DatePickerMode.day,
-  ).then((value) {
-    if (value != null) {
-      dateController.text = value.toLocalString('yyyy-MM-dd');
-      if (context.mounted) {
-        context.read<VisitorEntryCubit>().onCheckInDateChanged(dateController.text);
-        context.read<VisitorEntryCubit>().onCheckOutDateChanged('');
-      }
+  );
+  if (pickedDate != null) {
+    dateController.text = pickedDate.toLocalString('yyyy-MM-dd');
+    if (context.mounted) {
+      context.read<VisitorEntryCubit>().onCheckInDateChanged(dateController.text);
     }
-    return '';
-  });
-  return '';
+    return true;
+  }
+  return false;
 }
 
-Future<String> onCheckOutDateTimePick(TextEditingController dateController, BuildContext context) async {
+Future<bool> onCheckOutDateTimePick(TextEditingController dateController, BuildContext context) async {
   final currentDateTime = DateTime.now();
   final selectedDate = await showDatePicker(
     context: context,
@@ -332,12 +442,30 @@ Future<String> onCheckOutDateTimePick(TextEditingController dateController, Buil
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Check-Out date cannot be earlier than Check-In date.')));
-        return '';
+        return false;
       }
     }
     dateController.text = selectedDate.toLocalString('yyyy-MM-dd');
+    context.read<VisitorEntryCubit>().onCheckOutDateChanged(dateController.text);
+    return true;
+  }
+  return false;
+}
+
+Future<String> onPickTime(
+  TextEditingController timeController,
+  TextEditingController dateController,
+  BuildContext context,
+) async {
+  final picked = await onTimePickerOpen(context);
+
+  if (picked != null && context.mounted) {
+    final dateTime = DateTime.parse(dateController.text);
+    final pickedDateTime = DateTime(dateTime.year, dateTime.month, dateTime.day, picked.hour, picked.minute);
+
+    timeController.text = DateFormat('h:mm a').format(pickedDateTime);
     if (context.mounted) {
-      context.read<VisitorEntryCubit>().onCheckOutDateChanged(dateController.text);
+      return timeController.text;
     }
   }
   return '';
