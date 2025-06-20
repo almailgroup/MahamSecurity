@@ -362,7 +362,11 @@
     "type": "Type",
     "main_site": "Main Site",
     "full_address": "Full Address",
-    "back": "Back"
+    "back": "Back",
+    "this_country_has_not_state": "This country has no states",
+    "this_country_has_not_city": "This country has no cities",
+    "this_state_has_not_city": "This state has no cities",
+    "select_state_first": "Select state first"
   },
   "shifting": {
     "shift_list": "Shifting List",
