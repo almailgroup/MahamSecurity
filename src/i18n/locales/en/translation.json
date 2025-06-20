@@ -101,6 +101,7 @@
     "rejected": "Reject",
     "view": "View",
     "no_guards_found": "No guards found",
+    "no_data_found": "No data found",
     "no_packages_found": "No packages found",
     "no_sites_found": "No sites found",
     "no_shifts_found": "No shifts found",
@@ -122,8 +123,8 @@
     "downloading": "Downloading",
     "supervisor": "Supervisor",
     "joining_date": "Guard Joining Date",
-    "account_delete_confirmation_message" : "You want to delete account?",
-    "delete_acoount" : "Delete Account"
+    "account_delete_confirmation_message": "You want to delete account?",
+    "delete_acoount": "Delete Account"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -177,7 +178,7 @@
     "password_required": "Password is required",
     "password_min": "Password must be at least 8 characters long",
     "password_max": "Password must be at most 20 characters long",
-    "password_complexity":"Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 8 characters and maximum 20 characters.",
+    "password_complexity": "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, minimum 8 characters and maximum 20 characters.",
     "mobile_min": "Phone Number must be at least 8 digits",
     "mobile_max": "Phone Number must be at most 16 digits",
     "mobile_required": "Phone Number is required",
@@ -310,7 +311,7 @@
     "notes_required": "Notes is required",
     "notes_min": "Notes must be at least 2 characters long",
     "notes_max": "Notes must be at most 255 characters long",
-    "max_10_images": "You can upload maximum 10 files",
+    "max_5_images": "You can upload maximum 5 files",
     "coordinates_length": "location must be at least 2 character long",
     "height_invalid": "Height must be up to 3 digits with 2 decimals",
     "weight_invalid": "Weight must be up to 3 digits with 2 decimals",
@@ -362,7 +363,11 @@
     "type": "Type",
     "main_site": "Main Site",
     "full_address": "Full Address",
-    "back": "Back"
+    "back": "Back",
+    "this_country_has_not_state": "This country has no states",
+    "this_country_has_not_city": "This country has no cities",
+    "this_state_has_not_city": "This state has no cities",
+    "select_state_first": "Select state first"
   },
   "shifting": {
     "shift_list": "Shifting List",
@@ -968,7 +973,8 @@
     "responded": "Responded",
     "select_user_type": "Select User Type",
     "update": "Update",
-    "view_more": "View More"
+    "view_more": "View More",
+    "select_site_first": "Select site first"
   },
   "notification": {
     "sos_details": "SOS Alert Details",

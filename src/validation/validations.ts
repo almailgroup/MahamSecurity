@@ -505,7 +505,7 @@ export const addGuardValidationSchema = (t: any) =>
       }, {
         message: t("guard_module.document_size_exceeded", { size: "5MB" })
       })
-    ).max(10, { message: t("guard_module.max_10_images") })
+    ).max(5, { message: t("guard_module.max_5_images") })
       .optional()
       .refine((files) => {
         // Optional: Add validation for total size if multiple files are allowed
@@ -736,7 +736,7 @@ export const updateGuardValidationSchema = (t: any) =>
           message: t("guard_module.document_size_exceeded", { size: "5MB" }),
         })
       )
-      .max(10, { message: t("guard_module.max_10_images") })
+      .max(5, { message: t("guard_module.max_5_images") })
       .optional()
       .refine((files) => {
         if (!files) return true;
@@ -883,8 +883,11 @@ export const siteValidationSchema = (t: any) =>
       .trim()
       .min(2, { message: t("site.name_min") })
       .max(100, { message: t("site.name_max") })
-      .regex(/^[a-zA-Z0-9\s]+$/, {
-        message: t("site.site_name_no_special_chars"),
+      // .regex(/^[a-zA-Z0-9\s]+$/, {
+      //   message: t("site.site_name_no_special_chars"),
+      // })
+      .refine((value) => /[a-zA-Z]/.test(value), {
+        message: t("site.site_must_include_letter"),
       })
       .refine((val) => val !== "", {
         message: t("site.name_required"),
@@ -962,6 +965,9 @@ export const siteEditValidationSchema = (t: any) =>
       .max(100, { message: t("site.name_max") })
       .regex(/^[a-zA-Z0-9\s]+$/, {
         message: t("site.site_name_no_special_chars"),
+      })
+      .refine((value) => /[a-zA-Z]/.test(value), {
+        message: t("site.site_must_include_letter"),
       })
       .refine((val) => val !== "", {
         message: t("site.name_required"),

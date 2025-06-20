@@ -66,6 +66,28 @@ export function useMenuList(pathname: string): Group[] {
     },
   )
 
+  const adminCmpList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_list"));
+  const adminPackageList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_list"));
+  const adminRolePermissionList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && (permissions.includes("admin_role_list") || permissions.includes("sub_admin_list")))
+  const adminSupportTicketList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_list"));
+
+  const cmpGuardTypeList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_list"));
+  const cmpGuardList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
+  const cmpSiteList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_list"));
+  const cmpShiftingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_list"));
+  const cmpInstructionList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_list"));
+  const cmpSchedulingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("scheduling_list"));
+  const cmpLeavePolicyList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_list"));
+  const cmpLeaveList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
+  const cmpPayrollList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("payroll_setting_list"));
+  const cmpTaskList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_list"));
+  const cmpSettingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && (permissions.includes("availability_setting_view") || permissions.includes("holiday_setting_view") || permissions.includes("leave_setting_view")))
+  const cmpVisitorList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("visitor_list"));
+  const cmpAttendanceList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
+  const cmpComplainList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("complaint_list"));
+  const cmpRolePermissionList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && (permissions.includes("supervisor_role_list") || permissions.includes("supervisor_list")))
+  const cmpSupportTicketList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_list"));
+
   return [
     {
       groupLabel: "",
@@ -81,7 +103,7 @@ export function useMenuList(pathname: string): Group[] {
     },
 
     // For admin and subadmin
-    ...(adminData?.userType === UserType.ADMIN || adminData?.userType === UserType.SUB_ADMIN
+    ...(adminCmpList
       ? [
         {
           groupLabel: "",
@@ -95,7 +117,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(adminPackageList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -108,7 +134,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(adminRolePermissionList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -118,22 +148,33 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit") || pathname.includes("subadmin/list"),
               icon: <RolePermissionIcon className="size-5" />,
               submenus: [
-                {
-                  href: "/subadmin/list",
-                  label: t("role.admin_list"),
-                  active: pathname.includes("subadmin/list"),
-                },
-                {
-                  href: "/role/list",
-                  label: t("role.role_list"),
-                  active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
-                },
-
+                ...([UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("sub_admin_list"))
+                  ? [
+                    {
+                      href: "/subadmin/list",
+                      label: t("role.admin_list"),
+                      active: pathname.includes("subadmin/list"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_list"))
+                  ? [
+                    {
+                      href: "/role/list",
+                      label: t("role.role_list"),
+                      active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
+                    },
+                  ]
+                  : []),
               ],
             }
           ]
         },
+      ]
+      : []),
 
+    ...(adminSupportTicketList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -151,7 +192,7 @@ export function useMenuList(pathname: string): Group[] {
 
 
     // For company and supervisor
-    ...(adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR
+    ...(cmpGuardTypeList
       ? [
         {
           groupLabel: "",
@@ -165,6 +206,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
+
+    ...(cmpGuardList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -177,7 +223,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpSiteList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -190,7 +240,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpShiftingList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -203,7 +257,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpInstructionList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -216,7 +274,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpSchedulingList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -229,7 +291,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpLeavePolicyList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -242,6 +308,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
+
+    ...(cmpLeaveList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -254,6 +325,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
+
+    ...(cmpPayrollList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -266,6 +342,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
+
+    ...(cmpTaskList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -278,7 +359,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpSettingList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -288,26 +373,42 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("settings/holiday-setting") || pathname.includes("settings/availability-setting") || pathname.includes("settings/leave-setting"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
-                {
-                  href: "/settings/availability-setting",
-                  label: t("general_module.availability_setting"),
-                  active: pathname.includes("settings/availability-setting"),
-                },
-                {
-                  href: "/settings/holiday-setting",
-                  label: t("general_module.holiday_setting"),
-                  active: pathname.includes("settings/holiday-setting"),
-                },
-                {
-                  href: "/settings/leave-setting",
-                  label: t("general_module.leave_setting"),
-                  active: pathname.includes("/settings/leave-setting")
-                },
+                ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_view"))
+                  ? [
+                    {
+                      href: "/settings/availability-setting",
+                      label: t("general_module.availability_setting"),
+                      active: pathname.includes("settings/availability-setting"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_view"))
+                  ? [
+                    {
+                      href: "/settings/holiday-setting",
+                      label: t("general_module.holiday_setting"),
+                      active: pathname.includes("settings/holiday-setting"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_setting_view"))
+                  ? [
+                    {
+                      href: "/settings/leave-setting",
+                      label: t("general_module.leave_setting"),
+                      active: pathname.includes("/settings/leave-setting")
+                    },
+                  ]
+                  : []),
               ],
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpVisitorList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -320,7 +421,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpAttendanceList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -333,7 +438,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpComplainList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -346,7 +455,11 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpRolePermissionList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -356,23 +469,33 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit") || pathname.includes("supervisor/list"),
               icon: <RolePermissionIcon className="size-5" />,
               submenus: [
-                {
-                  href: "/supervisor/list",
-                  label: t("role.supervisor_list"),
-                  active: pathname.includes("supervisor/list"),
-                },
-                {
-                  href: "/role/list",
-                  label: t("role.role_list"),
-                  active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
-                },
-
-
+                ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_list"))
+                  ? [
+                    {
+                      href: "/supervisor/list",
+                      label: t("role.supervisor_list"),
+                      active: pathname.includes("supervisor/list"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_list"))
+                  ? [
+                    {
+                      href: "/role/list",
+                      label: t("role.role_list"),
+                      active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
+                    },
+                  ]
+                  : []),
               ],
             }
           ]
         },
+      ]
+      : []),
 
+    ...(cmpSupportTicketList
+      ? [
         {
           groupLabel: "",
           menus: [
@@ -401,10 +524,8 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
-
       ]
       : []),
-
 
     // For sites
     ...(adminData?.userType === UserType.SITES

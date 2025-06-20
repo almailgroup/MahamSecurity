@@ -4,21 +4,26 @@ import permissionProvider from "@/context/PermissionProvider";
 import DashboardPage from "@/components/pages/dashboard/dashboard-form";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
+import { authStore } from "@/context/AuthProvider";
+import { UserType } from "@/actions/clientCommon";
 
 export default function DashboardClient() {
   const { permissions } = permissionProvider();
+  const { adminData } = authStore();
   const [hideShow, setHideShow] = useState(true);
   const params = useParams() as { lng: string };
   const { lng } = params;
   const { t } = useTranslation(lng, "validations")
 
-  console.log(permissions);
+  useEffect(() => {
+    if ([UserType.SITES, UserType.ADMIN, UserType.COMPANY].includes(adminData.userType)) {
+      setHideShow(true);
+    } else if (([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_dashboard")) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_dashboard"))) {
+      setHideShow(true);
+    } else {
+      setHideShow(false);
+    }
+  }, [adminData, permissions]);
 
-  // useEffect(() => {
-  //   if (admin == 1 && !permissions.includes("dashboard_view")) {
-  //     setHideShow(false);
-  //   }
-  // }, [admin, permissions]);
-
-  return <>{hideShow ? <DashboardPage t={t} /> : null}</>;
+  return <>{hideShow ? <DashboardPage t={t} /> : <></>}</>;
 }
