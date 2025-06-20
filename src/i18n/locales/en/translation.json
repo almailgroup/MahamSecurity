@@ -101,6 +101,7 @@
     "rejected": "Reject",
     "view": "View",
     "no_guards_found": "No guards found",
+    "no_data_found": "No data found",
     "no_packages_found": "No packages found",
     "no_sites_found": "No sites found",
     "no_shifts_found": "No shifts found",

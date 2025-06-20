@@ -7,6 +7,9 @@ import { isEmpty } from "lodash";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import Cookies from "js-cookie";
+import { assignPermissionList } from "@/actions/roleAction";
+import { UserType } from "@/actions/clientCommon";
+import permissionProvider from "./PermissionProvider";
 
 interface SocketContextProps {
     chatClient: any;
@@ -20,7 +23,7 @@ export const SocketContext = createContext<SocketContextProps>({
 });
 
 const SocketContextProvider = ({ children }: any) => {
-    const { removeAdminData } = authStore();
+    const { removeAdminData, adminData, isAuthenticated } = authStore();
     const SocketURL: any = process.env.NEXT_PUBLIC_SOCKET_URL;
     const [connected, setConnected] = useState<boolean>(false);
     const [chatClient, setChatClient] = useState<any>(null);
@@ -30,6 +33,7 @@ const SocketContextProvider = ({ children }: any) => {
     const tokenCookie = Cookies.get("security");
     const accessToken = tokenCookie ? JSON.parse(tokenCookie)?.accessToken : null;
     const router = useRouter();
+    const { setPermissions } = permissionProvider();
 
     useEffect(() => {
         if (accessToken && !hasEffectRun.current) {
@@ -85,6 +89,17 @@ const SocketContextProvider = ({ children }: any) => {
 
             chatClient.on("notification", function () {
                 queryClient.invalidateQueries(["notifications"]);
+            });
+
+            chatClient.on("roleUpdated", function () {
+                if (isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType)) {
+                    (async () => {
+                        const response = await assignPermissionList();
+                        if (response?.data && response?.data?.length != 0) {
+                            setPermissions(response?.data);
+                        }
+                    })();
+                }
             });
 
             chatClient.on("forceLogout", async function (message: any) {
