@@ -4,7 +4,7 @@ import type React from "react"
 
 import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { X, ChevronDown } from "lucide-react"
+import { X, ChevronDown } from 'lucide-react'
 import { cn } from "@/lib/utils"
 
 interface Option {
@@ -19,6 +19,8 @@ interface MultiSelectProps {
     placeholder?: string
     disabled?: boolean
     className?: string
+    instructionText?: string // New prop for showing instruction text
+    showInstruction?: boolean // New prop to control when to show instruction
 }
 
 export function MultiSelect({
@@ -28,6 +30,8 @@ export function MultiSelect({
     placeholder = "Select options...",
     disabled = false,
     className,
+    instructionText,
+    showInstruction = false,
 }: MultiSelectProps) {
     const [isOpen, setIsOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
@@ -87,7 +91,7 @@ export function MultiSelect({
         <div className={cn("relative", className)} ref={dropdownRef}>
             <div
                 className={cn(
-                    "min-h-10 w-full rounded-md border border-border  bg-background px-3 py-2 text-sm ring-offset-background",
+                    "min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm ring-offset-background",
                     "cursor-text",
                     disabled && "cursor-not-allowed opacity-50",
                     className,
@@ -144,7 +148,11 @@ export function MultiSelect({
             {/* Dropdown */}
             {isOpen && !disabled && (
                 <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto">
-                    {filteredOptions.length > 0 ? (
+                    {showInstruction && instructionText ? (
+                        <div className="px-3 py-2 text-sm text-muted-foreground">
+                            {instructionText}
+                        </div>
+                    ) : filteredOptions.length > 0 ? (
                         <div className="p-1">
                             {filteredOptions.map((option) => (
                                 <div
@@ -157,7 +165,7 @@ export function MultiSelect({
                             ))}
                         </div>
                     ) : (
-                        <div className="p-2 text-sm text-center">
+                        <div className="p-2 text-sm text-center text-muted-foreground">
                             {searchTerm ? "No options found" : "No more options available"}
                         </div>
                     )}

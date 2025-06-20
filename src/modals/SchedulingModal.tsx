@@ -1,3 +1,4 @@
+
 "use client"
 import { Button } from "@/components/ui/button"
 import { type FC, useState, useMemo, useEffect } from "react"
@@ -354,7 +355,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <Select
                                                     value={getFieldProps("shiftId").value}
                                                     onValueChange={(value) => setFieldValue("shiftId", value)}
-                                                    disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
+                                                // disabled={shouldDisableFields || !selectedSiteId || shiftIsFetching}
                                                 >
                                                     {shiftIsFetching ?
                                                         <div className="flex items-center justify-center">
@@ -395,19 +396,15 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                                     {t("scheduling.instructions")}
                                                 </label>
 
-                                                {/* {instructionFetching && (
-                                                <div className="flex items-center justify-center">
-                                                    <Loader className="w-4 h-4 animate-spin" />
-                                                </div>
-                                            )} */}
-
                                                 <MultiSelect
                                                     options={instructionsData || []}
                                                     value={getFieldProps("instructions").value || []}
                                                     onChange={(value) => setFieldValue("instructions", value)}
                                                     placeholder={t("scheduling.select_instruction")}
-                                                    disabled={!selectedSiteId || instructionFetching}
+                                                    // disabled={!selectedSiteId || instructionFetching}
                                                     className="input-class"
+                                                    instructionText={t("common.select_site_first")}
+                                                    showInstruction={!selectedSiteId}
                                                 />
                                             </div>
 
