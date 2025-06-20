@@ -968,7 +968,8 @@
     "responded": "Responded",
     "select_user_type": "Select User Type",
     "update": "Update",
-    "view_more": "View More"
+    "view_more": "View More",
+    "select_site_first": "Select site first"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
