@@ -341,6 +341,7 @@ async function deleteAccount(req: Request, res: Response) {
 
             case UserType.SITES:
             case UserType.GUARD:
+            case UserType.SUPERVISOR:
                 // Deactivate single site/guard user
                 user.isActive = 2;
                 user.isDeleted = 1;
