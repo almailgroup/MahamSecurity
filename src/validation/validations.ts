@@ -505,7 +505,7 @@ export const addGuardValidationSchema = (t: any) =>
       }, {
         message: t("guard_module.document_size_exceeded", { size: "5MB" })
       })
-    ).max(10, { message: t("guard_module.max_10_images") })
+    ).max(5, { message: t("guard_module.max_5_images") })
       .optional()
       .refine((files) => {
         // Optional: Add validation for total size if multiple files are allowed
@@ -736,7 +736,7 @@ export const updateGuardValidationSchema = (t: any) =>
           message: t("guard_module.document_size_exceeded", { size: "5MB" }),
         })
       )
-      .max(10, { message: t("guard_module.max_10_images") })
+      .max(5, { message: t("guard_module.max_5_images") })
       .optional()
       .refine((files) => {
         if (!files) return true;

@@ -1,6 +1,4 @@
 "use client";
-
-import { deleteAccount, logout } from "@/actions/authAction";
 import { useMenuList } from "@/components/data/menuData";
 import { CollapseMenuButton } from "@/components/layout/CollapseMenuButton";
 import { Button } from "@/components/ui/button";
@@ -25,6 +23,7 @@ import Swal from "sweetalert2";
 import { useTranslation } from "@/i18n/client";
 import { handleApiError } from "@/lib/validation";
 import { UserType } from "@/actions/clientCommon";
+import { deleteAccount } from "@/actions/authAction";
 
 interface MenuProps {
   isOpen?: boolean
@@ -44,7 +43,7 @@ export function Menu({ isOpen }: MenuProps) {
   const [activeCollapseValue, setActiveCollaseValue] = useState<string | null>(null);
   const [activeInnerCollapseValue, setActiveInnerCollaseValue] = useState<string | null>(null);
 
-  const { mutateAsync: logoutApi } = useMutation(
+  const { mutateAsync: deleteAccountApi } = useMutation(
     async () => {
       return await deleteAccount();
     },
@@ -65,7 +64,7 @@ export function Menu({ isOpen }: MenuProps) {
     }
   );
 
-  const LogOutUser = async () => {
+  const deleteAccountConfirmation = async () => {
     await Swal.fire({
       title: t("general_module.logout_confirmation_title"),
       text: t("general_module.account_delete_confirmation_message"),
@@ -78,10 +77,10 @@ export function Menu({ isOpen }: MenuProps) {
       allowOutsideClick: () => !Swal.isLoading(),
       preConfirm: async () => {
         try {
-          await logoutApi();
+          await deleteAccountApi();
         } catch (error: any) {
           Swal.showValidationMessage(
-            error?.message || "Logout failed. Please try again."
+            error?.message || "Delete account failed. Please try again."
           );
         }
       },
@@ -186,13 +185,13 @@ export function Menu({ isOpen }: MenuProps) {
             </li>
           ))}
           {
-            [UserType.COMPANY, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
+            [UserType.COMPANY,UserType.SUPERVISOR, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
             <li className="w-full grow flex items-end">
               <TooltipProvider disableHoverableContent>
                 <Tooltip delayDuration={100}>
                   <TooltipTrigger asChild>
                     <Button
-                      onClick={() => { LogOutUser() }}
+                      onClick={() => { deleteAccountConfirmation() }}
                       variant="default"
                       className="w-full justify-center h-10 mt-5 text-white bg-white/20 hover:bg-primary"
                     >

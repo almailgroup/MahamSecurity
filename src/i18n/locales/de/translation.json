@@ -304,7 +304,7 @@
     "notes_required": "Notizen sind erforderlich",
     "notes_min": "Notizen müssen mindestens 2 Zeichen lang sein",
     "notes_max": "Notizen dürfen höchstens 255 Zeichen lang sein",
-    "max_10_images": "Sie können maximal 10 Dateien hochladen",
+    "max_5_images": "Sie können maximal 5 Dateien hochladen",
     "coordinates_length": "Standort muss mindestens 2 Zeichen lang sein",
     "height_invalid": "Größe muss bis zu 3 Ziffern mit 2 Dezimalstellen haben",
     "weight_invalid": "Gewicht muss bis zu 3 Ziffern mit 2 Dezimalstellen haben",

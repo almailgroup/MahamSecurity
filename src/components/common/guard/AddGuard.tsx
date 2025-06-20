@@ -663,12 +663,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
                                 <div>
-                                    <label className="block text-md mb-2">Location</label>
+                                    <label className="block text-md mb-2">Address</label>
                                     <div className="relative">
                                         <Input
                                             id="address"
                                             type="text"
-                                            placeholder="Enter Area and Number"
+                                            placeholder="Enter Address"
                                             {...getFieldProps("address")}
                                         // disabled={locationFiledDisable}
                                         />
@@ -802,7 +802,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* File Upload */}
                                 <div className="mt-4">
-                                    <label className="block text-sm">Upload Images</label>
+                                    <label className="block text-sm">Guard Image</label>
                                     <input type="file" accept="image/*" multiple onChange={handleFileChange} />
                                     <ErrorMessage name="guardDocument" component="span" className="pt-1 text-red-500 text-sm" />
 
