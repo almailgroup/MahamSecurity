@@ -35,5 +35,6 @@ export interface SchedulingNotificationOptions{
     recipientType: number; // UserType.GUARD or UserType.SITES
     senderId: string;
     senderType: number;
-    schedulingId: string;
+    scheduling: any;
+    guard: any;
 }

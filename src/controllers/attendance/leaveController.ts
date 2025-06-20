@@ -317,9 +317,10 @@ const applyLeave = async (req: Request, res: Response) => {
         ? req.t("leave.Unpaid_leave_applied", { totalDays })
         : req.t("leave.Leave_applied");
 
+    const findNewGuard = await User.findOne({ _id: userId, isDeleted: 0 });
     // Send notification to company/supervisor/guard
     sendLeaveNotifications({
-      guard: findGuard,
+      guard: findNewGuard,
       companyId,
       leave: leave,
       totalDays,

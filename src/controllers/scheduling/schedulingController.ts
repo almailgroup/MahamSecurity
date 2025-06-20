@@ -5,6 +5,7 @@ import mongoose, { Types } from "mongoose";
 import {
   findShiftByCompany,
   findUserByCompany,
+  findUserByType,
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import {
@@ -21,6 +22,7 @@ import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttend
 import moment from "moment";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
 import { UserPayload } from "../../utils/interface/user";
+import { User } from "../../models/userModel";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -76,20 +78,23 @@ async function createScheduling(req: Request, res: Response) {
       utcToDate
     );
 
+    const guard = await findUserByType(guardId, UserType.GUARD)
     await Promise.all([
       sendSchedulingNotification({
         recipientId: guardId,
         recipientType: UserType.GUARD,
         senderId: assignedBy.toString(),
         senderType: userType,
-        schedulingId: scheduling._id.toString(),
+        scheduling: scheduling,
+        guard: guard
       }),
       sendSchedulingNotification({
         recipientId: siteId,
         recipientType: UserType.SITES,
         senderId: assignedBy.toString(),
         senderType: userType,
-        schedulingId: scheduling._id.toString(),
+        scheduling: scheduling,
+        guard: guard
       }),
     ]);
 

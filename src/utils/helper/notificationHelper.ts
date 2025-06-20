@@ -272,10 +272,12 @@ export async function sendSchedulingNotification({
     recipientType,
     senderId,
     senderType,
-    schedulingId,
+    scheduling,
+    guard
 }: SchedulingNotificationOptions) {
-    const assignTo = recipientType === UserType.SITES ? "Guard" : "you";
-    const body = `A new scheduling has been assigned to ${assignTo}. Please check schedule.`;
+    const fromDate = scheduling?.fromDate ? moment(scheduling?.fromDate).format("DD MMM YYYY") : "";
+    const toDate = scheduling?.toDate ? moment(scheduling?.toDate).format("DD MMM YYYY") : "";
+    const body = `A new scheduling has been assigned to ${guard?.name} from ${fromDate} to ${toDate}.`;
 
     const baseNotification = {
         notificationType: NotificationType.SCHEDULING_CREATED,
@@ -283,7 +285,7 @@ export async function sendSchedulingNotification({
         senderType: senderType,
         recipientId: recipientId,
         userType: recipientType,
-        schedulingId: schedulingId,
+        schedulingId: scheduling._id,
         message:body,
     };
 

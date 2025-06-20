@@ -275,6 +275,29 @@ async function notificationList(req: Request, res: Response) {
           from: "schedulings",
           localField: "schedulingId",
           foreignField: "_id",
+          pipeline: [
+            {
+              $lookup: {
+                from: "users",
+                localField: "guardId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "guard",
+              },
+            },
+            {
+              $unwind: {
+                path: "$guard",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+          ],
           as:"schedulings"
         }
       },
