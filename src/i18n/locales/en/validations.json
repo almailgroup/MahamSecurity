@@ -46,7 +46,8 @@
     "address_max_length": "Address must be less than 255 characters.",
     "country_required": "Country selection is required",
     "state_required": "State selection is required",
-    "city_required": "City selection is required"
+    "city_required": "City selection is required",
+    "site_must_include_letter": "Site must include at least one letter."
   },
   "email_setting": {
     "senderName_required": "Sender name is required.",

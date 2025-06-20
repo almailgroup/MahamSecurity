@@ -250,7 +250,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     //     [formik.values.cityId, citiesData, handleCityChange, t],
     // )
 
-    
+
     // const handleClickLocationData = (data: any) => {
     //     if (data) {
     //         setAllLocationData(data)
@@ -365,7 +365,18 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 {/* Name */}
                                 <div>
                                     <label htmlFor="name" className="block text-md font-medium mb-2">{t("site.site_name")}</label>
-                                    <InputIcon id="name" type="text" placeholder={t("site.enter_site_name")} {...getFieldProps("name")} />
+                                    <InputIcon id="name" type="text" placeholder={t("site.enter_site_name")} {...getFieldProps("name")}
+                                        onKeyDown={(e) => {
+                                            const allowedRegex = /^[a-zA-Z0-9 ]$/;
+                                            if (
+                                                // allow control keys
+                                                e.key.length === 1 &&
+                                                !allowedRegex.test(e.key)
+                                            ) {
+                                                e.preventDefault();
+                                            }
+                                        }}
+                                    />
                                     <ErrorMessage name="name" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
