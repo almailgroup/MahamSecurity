@@ -11,7 +11,6 @@ import {
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue } from "@/actions/authAction";
-import { authStore } from "@/context/AuthProvider";
 import CompanyTable from "@/components/common/dashboard/companyTable";
 import SiteTable from "@/components/common/dashboard/siteTable";
 import TaskTable from "@/components/common/dashboard/taskTable";
@@ -19,11 +18,16 @@ import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
 import moment from "moment";
 import { UserType } from "@/actions/clientCommon";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { handleApiError } from "@/lib/validation";
 
 const DashboardPage = ({ t }: { t: (key: string) => string }) => {
   const [loading, setLoading] = useState(false);
-  const [packageRevenueYear, setPackageRevenueYear] = useState(moment().year().toString());
-  const { adminData } = authStore();
+  const [packageRevenueYear, setPackageRevenueYear] = useState(
+    moment().year().toString()
+  );
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
   const userType = adminData?.userType;
 
   const { data: cardData } = useQuery(
@@ -32,6 +36,9 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       setLoading(true);
       const response = await dashboardCards();
       setLoading(false);
+      if (response?.status == 2) {
+        handleApiError(response);
+      }
       return response?.data;
     },
     {
@@ -46,6 +53,9 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       setLoading(true);
       const response = await packageRevenue({ year: packageRevenueYear });
       setLoading(false);
+      if (response?.status == 2) {
+        handleApiError(response);
+      }
       return response?.data;
     },
     {
@@ -186,7 +196,13 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}
       </div>
-      <div className={cn("",[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) && 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6' )}>
+      <div
+        className={cn(
+          "",
+          [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) &&
+            "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xxl:grid-cols-2 gap-6"
+        )}
+      >
         <div className="mb-6">
           {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
             <AreaChartCompo
@@ -197,7 +213,16 @@ const DashboardPage = ({ t }: { t: (key: string) => string }) => {
           ) : null}
         </div>
         <div>
-          {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? <CompanyTable t={t} tableClass={'md:max-h-[440px] theme-scrollbar md:overflow-y-auto'} /> : [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? <SiteTable t={t} /> : [UserType.SITES].includes(userType) ? <TaskTable t={t} /> : null}
+          {[UserType.ADMIN, UserType.SUB_ADMIN].includes(userType) ? (
+            <CompanyTable
+              t={t}
+              tableClass={"md:max-h-[440px] theme-scrollbar md:overflow-y-auto"}
+            />
+          ) : [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? (
+            <SiteTable t={t} />
+          ) : [UserType.SITES].includes(userType) ? (
+            <TaskTable t={t} />
+          ) : null}
         </div>
       </div>
     </ContentLayout>

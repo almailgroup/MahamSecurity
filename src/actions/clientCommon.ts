@@ -11,6 +11,12 @@ export enum UserType {
     SITES = 8,
 }
 
+export enum WebUserType {
+    ADMIN_USER = "admin",
+    COMPANY_USER = "company",
+    SITE_USER = "site",
+}
+
 export const MONTHS = [
     "January",
     "February",
@@ -27,3 +33,37 @@ export const MONTHS = [
 ]
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+export const storageKeyName = (key: string) => {
+    switch (key) {
+        case WebUserType.ADMIN_USER:
+            return "security-admin-saas-storage";
+            break;
+        case WebUserType.COMPANY_USER:
+            return "security-cmp-saas-storage";
+            break;
+        case WebUserType.SITE_USER:
+            return "security-site-saas-storage";
+            break;
+        default:
+            return "storage";
+            break;
+    }
+}
+
+export const cookieKeyName = (key: string) => {
+    switch (key) {
+        case WebUserType.ADMIN_USER:
+            return "security-admin";
+            break;
+        case WebUserType.COMPANY_USER:
+            return "security-cmp";
+            break;
+        case WebUserType.SITE_USER:
+            return "security-site";
+            break;
+        default:
+            return "security";
+            break;
+    }
+}

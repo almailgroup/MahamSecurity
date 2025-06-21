@@ -1,0 +1,92 @@
+import { create } from "zustand";
+import { devtools, persist } from "zustand/middleware";
+
+export interface AuthStoreProps {
+    isAuthenticated: boolean;
+    adminData?: any;
+    accessToken: any;
+    setAdminData: (data: any) => void;
+    updateAdminData: (data: any) => void;
+    removeAdminData: () => void;
+    permission?: string;
+    userAuthData?: any;
+    updateUserAuthData: (data: any) => void;
+}
+
+export const createAuthStore = (storageKey: string) => {
+    return create<AuthStoreProps>()(
+        devtools(
+            persist(
+                (set, get) => ({
+                    isAuthenticated: false,
+                    adminData: "",
+                    accessToken: "",
+                    userAuthData: {
+                        email: "",
+                        mobile: "",
+                        emailToken: null,
+                        mobileToken: null,
+                        token: null,
+                        type: 1,
+                        isFirstTimeForEmail: true,
+                        isFirstTimeForMobile: true,
+                    },
+
+                    setAdminData: async (data: any) => {
+                        set({
+                            adminData: {
+                                id: data?.user?._id,
+                                name: data?.user?.name,
+                                email: data?.user?.email,
+                                google2faStatus: data?.user?.google2faStatus,
+                                mobile: data?.user?.mobile,
+                                profileImage: data?.user?.profileImage,
+                                userType: data?.user?.userType,
+                            },
+                            isAuthenticated: true,
+                        });
+                    },
+
+                    removeAdminData: async () => {
+                        set({
+                            accessToken: "",
+                            adminData: "",
+                            isAuthenticated: false,
+                        });
+                    },
+
+                    updateAdminData: (data: any) => {
+                        set({
+                            adminData: {
+                                id: data?._id,
+                                name: data?.name,
+                                email: data?.email,
+                                google2faStatus: data?.google2faStatus,
+                                mobile: data?.mobile,
+                                profileImage: data?.profileImage,
+                                userType: data?.userType,
+                            },
+                        });
+                    },
+
+                    updateUserAuthData: (data: any) => {
+                        set({
+                            userAuthData: {
+                                email: data?.email ?? "",
+                                mobile: data?.mobile ?? "",
+                                token: data?.token ?? null,
+                                emailToken: data?.emailToken ?? null,
+                                mobileToken: data?.mobileToken ?? null,
+                                verifyType: data?.verifyType ?? null,
+                                type: data?.type ?? 1,
+                                isFirstTimeForEmail: data?.isFirstTimeForEmail ?? true,
+                                isFirstTimeForMobile: data?.isFirstTimeForMobile ?? true,
+                            },
+                        });
+                    },
+                }),
+                { name: storageKey }
+            )
+        )
+    );
+};

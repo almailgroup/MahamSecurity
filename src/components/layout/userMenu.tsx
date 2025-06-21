@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import { LayoutGrid, LogOut, Settings, User } from "lucide-react";
+import { LayoutGrid, LogOut, User } from "lucide-react";
 import { toast } from "react-toastify";
-
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
+import { Avatar } from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
@@ -21,28 +20,28 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useParams, useRouter } from "next/navigation";
-import { authStore } from "@/context/AuthProvider";
 import { useMutation } from "react-query";
 import { logout } from "@/actions/authAction";
 import permissionProvider from "@/context/PermissionProvider";
 import Swal from "sweetalert2";
-import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
 import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import { useContext } from "react";
 import { SocketContext } from "@/context/SocketProvider";
-import FingerprintJS from '@fingerprintjs/fingerprintjs';
+import FingerprintJS from "@fingerprintjs/fingerprintjs";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
-const UserMenu = ({ }: userMenuProps) => {
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+const UserMenu = ({}: userMenuProps) => {
+  const params = useParams() as { lng: string; webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng);
   const route = useRouter();
-  const { removeAdminData, adminData } = authStore();
+  const useStore = useAuthStore();
+  const { removeAdminData, adminData } = useStore();
   const { admin, permissions } = permissionProvider();
   const { chatClient } = useContext(SocketContext);
 
@@ -50,7 +49,7 @@ const UserMenu = ({ }: userMenuProps) => {
     async () => {
       const fp = await FingerprintJS.load();
       const resultData = await fp.get();
-      return await logout(resultData.visitorId);
+      return await logout(resultData.visitorId, webUser);
     },
     {
       onSuccess: (res) => {
@@ -60,13 +59,14 @@ const UserMenu = ({ }: userMenuProps) => {
         } else {
           const message = res?.message;
           removeAdminData();
-          route.push(`/auth/login`);
+          route.push(`./auth/login`);
           toast.success(message);
-          chatClient.disconnect();
+          if(chatClient){
+            chatClient.disconnect();
+          }
         }
       },
-      onError: (error: any) => {
-      },
+      onError: (error: any) => {},
     }
   );
 
@@ -133,15 +133,15 @@ const UserMenu = ({ }: userMenuProps) => {
                       </div>
                     )}
                   </Avatar>
-
                 </Button>
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="bottom">{t("general_module.profile")}</TooltipContent>
+          <TooltipContent side="bottom">
+            {t("general_module.profile")}
+          </TooltipContent>
         </Tooltip>
       </TooltipProvider>
-
 
       <DropdownMenuContent
         className="w-56 border-0 dark:border dark:border-primary/20 shadow-md bg-card dark:bg-sidebar"
@@ -150,7 +150,9 @@ const UserMenu = ({ }: userMenuProps) => {
       >
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-semibold leading-none">{adminData?.name}</p>
+            <p className="text-sm font-semibold leading-none">
+              {adminData?.name}
+            </p>
             <p className="text-xs leading-none ">{adminData?.email}</p>
           </div>
         </DropdownMenuLabel>
@@ -169,7 +171,10 @@ const UserMenu = ({ }: userMenuProps) => {
             className="hover:cursor-pointer focus:bg-primary"
             asChild
           >
-            <Link href={`/${lng}/google_authenticator`} className="flex items-center">
+            <Link
+              href={`/${lng}/google_authenticator`}
+              className="flex items-center"
+            >
               <User className="w-4 h-4 mr-3" />
               {t("general_module.authenticator")}
             </Link>

@@ -1,19 +1,21 @@
 "use client";
-import { ReactNode, useEffect, useMemo, useContext } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { authStore } from "./AuthProvider";
+import { ReactNode, useEffect, useMemo } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import permissionProvider from "./PermissionProvider";
 import { routeArray } from "@/helpers/routeConfiguration";
 import { assignPermissionList } from "@/actions/roleAction";
 import { useQuery } from "react-query";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, WebUserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 // import { getRole } from "@/actions/authAction";
 
 const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   const path = usePathname();
   const route = useRouter();
-
-  const { isAuthenticated, adminData } = authStore();
+  const params = useParams() as { lng: string; webUser: string };
+  const { lng, webUser } = params;
+  const useStore = useAuthStore();
+  const { isAuthenticated, adminData } = useStore();
   const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
 
   const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
@@ -27,35 +29,48 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       return response?.data;
     },
     {
-      enabled: !!isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
+      enabled:
+        !!isAuthenticated &&
+        [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
       refetchOnWindowFocus: false,
     }
   );
 
   const cleanPathname = useMemo(() => {
     const locale = ["en", "de", "fr", "hi"];
-    const matchedLocale = locale.find((lng) =>
-      path?.startsWith(`/${lng}/`) || path === `/${lng}`
+    const userTypes = [WebUserType.ADMIN_USER, WebUserType.COMPANY_USER, WebUserType.SITE_USER];
+    let newPath = path || "/";
+    const matchedLocale = locale.find(
+      (lng) => newPath.startsWith(`/${lng}/`) || newPath === `/${lng}`
     );
-    return matchedLocale ? path?.replace(`/${matchedLocale}`, "") || "/" : path;
+    if (matchedLocale) {
+      newPath = newPath.replace(`/${matchedLocale}`, "") || "/";
+    }
+    const matchedUser = userTypes.find(
+      (user) => newPath.startsWith(`/${user}/`) || newPath === `/${user}`
+    );
+    if (matchedUser) {
+      newPath = newPath.replace(`/${matchedUser}`, "") || "/";
+    }
+    return newPath;
   }, [path]);
 
   const handleRoutePermissions = () => {
     if (!path) return;
-    const pathSegments = path.split('/');
+    const pathSegments = path.split("/");
 
-    if (!pathSegments.includes('auth') && !isAuthenticated) {
-      route.push(`/auth/login`);
+    if (!pathSegments.includes("auth") && !isAuthenticated) {
+      route.push(`./auth/login`);
       return;
     }
 
-    if (pathSegments.includes('auth') && isAuthenticated) {
-      route.push(`/dashboard`);
+    if (pathSegments.includes("auth") && isAuthenticated) {
+      route.push(`../dashboard`);
       return;
     }
 
     const permissionGranted = routeArray.some((routes: any) =>
-      routes?.routeName === cleanPathname && routes?.userType.includes(adminData?.userType)
+        routes?.routeName === cleanPathname && routes?.userType.includes(adminData?.userType)
       // routes?.routeName === cleanPathname && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
     );
 
@@ -65,14 +80,14 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       } else if (permissionGranted || cleanPathname == `/dashboard`) {
         return;
       } else {
-        route.push("/permission_denied");
+        route.push(`./permission_denied`);
         return;
       }
     }
   };
   useEffect(() => {
     handleRoutePermissions();
-  }, [isAuthenticated, path, route, adminData, permissions]);
+  }, [isAuthenticated, path, route, adminData, permissions, webUser]);
 
   return <>{children}</>;
 };

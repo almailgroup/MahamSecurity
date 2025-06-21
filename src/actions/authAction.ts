@@ -34,11 +34,11 @@ export async function login(payload: LoginPayload) {
     }
 }
 
-export async function logout(deviceId: string) {
+export async function logout(deviceId: string,webUser:string) {
     try {
         const response = await createAxiosPrivate().patch(`${AUTH_API_URL.logout}?deviceId=${deviceId}`)
         const responseDataObject: DataResponse = response.data
-        deleteCookies()
+        deleteCookies(webUser ?? "")
         return responseDataObject
     } catch (error: any) {
         return JSON.parse(JSON.stringify({

@@ -1,62 +1,72 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const defaultLanguage = 'en';
+const userSlug = ['admin', 'site', 'company'];
 
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const cookies = request.cookies;
+  console.log({ pathname });
   if (pathname === '/firebase-messaging-sw.js') {
     return NextResponse.next({ headers: {} });
   }
   // Get language from cookie if exists, otherwise use default
   const preferredLanguage = cookies.get('preferred_language')?.value || defaultLanguage;
-  const cookieData: any = cookies.get('security');
 
   // Check if pathname already has a locale
-  const matchResult = pathname.match(/^\/([a-z]{2})(\/|$)/);
-  const hasLanguage = matchResult !== null;
-  const pathLanguage = hasLanguage ? matchResult[1] : preferredLanguage;
+  const matchResult = pathname.match(/^\/([a-z]{2})\/([^/]+)(\/|$)/);
+  const hasLanguageAndUser = matchResult !== null;
+  const pathLanguage = hasLanguageAndUser ? matchResult[1] : preferredLanguage;
+  const pathUser = hasLanguageAndUser ? matchResult[2] : null;
+  const isNotFoundPath = pathname === `/${pathLanguage}/not-found`;
+  const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
+  const cookieData: any = cookies.get(authCookieName);
 
-  // Get the path without the language prefix
-  const path = hasLanguage ? pathname : `/${pathLanguage}${pathname}`;
+  if ((!pathUser || !userSlug.includes(pathUser)) && !isNotFoundPath) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/not-found`, request.url));
+  }
 
-  // Check authentication status
+  // Build final path if no lng/user in pathname
+  const finalPath = hasLanguageAndUser ? pathname : `/${pathLanguage}/${pathUser}${pathname}`;
+
+  // Extract access token from cookie
   let accessToken: string | null = null;
   if (cookieData?.value) {
     try {
-      const parsedData = JSON.parse(cookieData.value);
-      accessToken = parsedData.accessToken || null;
-    } catch (error) {
+      const parsed = JSON.parse(cookieData.value);
+      accessToken = parsed.accessToken || null;
+    } catch (err) {
+      console.error('Invalid security cookie:', err);
     }
   }
 
-  // Handle language redirect if needed
-  if (!hasLanguage) {
-    const url = new URL(`/${pathLanguage}${pathname}`, request.url);
+  //  Handle language redirect if needed
+  if (!hasLanguageAndUser) {
+    const url = new URL(`/${pathLanguage}/${pathUser}${pathname}`, request.url);
     return NextResponse.redirect(url);
   }
 
-  // Set public path not check authentic
+  // // Set public path not check authentic
   const publicPaths = [
-    `/${pathLanguage}/auth/login`,
-    `/${pathLanguage}/auth/forgot-password`,
-    `/${pathLanguage}/auth/otp-verification`,
-    `/${pathLanguage}/auth/reset-password`,
-
+    `/${pathLanguage}/${pathUser}/auth/login`,
+    `/${pathLanguage}/${pathUser}/auth/forgot-password`,
+    `/${pathLanguage}/${pathUser}/auth/otp-verification`,
+    `/${pathLanguage}/${pathUser}/auth/reset-password`,
   ];
 
-  // Authentication logic
-  if (!publicPaths.includes(path) && !accessToken) {
-    const loginUrl = new URL(`/${pathLanguage}/auth/login`, request.url);
+  // Unauthenticated redirect
+  if (!publicPaths.includes(finalPath) && !accessToken && !isNotFoundPath) {
+    const loginUrl = new URL(`/${pathLanguage}/${pathUser}/auth/login`, request.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (path === `/${pathLanguage}/auth/login` && accessToken) {
-    // Redirect to dashboard with the same language
-    return NextResponse.redirect(new URL(`/${pathLanguage}/dashboard`, request.url));
+  // Authenticated redirect from login to dashboard
+  if (finalPath === `/${pathLanguage}/${pathUser}/auth/login` && accessToken) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/${pathUser}/dashboard`, request.url));
   }
-
-  return NextResponse.next();
+  const response = NextResponse.next();
+  response.headers.set("x-slug", pathUser || "");
+  return response;
 }
 
 export const config = {

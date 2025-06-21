@@ -8,7 +8,15 @@ interface CommonErrorPayload {
     message?: string
 }
 
-export async function deleteCookies() {
-    cookies().delete('security')
+export async function deleteCookies(key?: string) {
+    if (key == "admin") {
+        cookies().delete('security-admin')
+    } else if (key == "company") {
+        cookies().delete('security-cmp')
+    } else if (key == "site") {
+        cookies().delete('security-site')
+    } else {
+        cookies().delete('security')
+    }
     cookies().delete('forgot-data')
 }

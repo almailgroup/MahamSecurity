@@ -1,17 +1,19 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { RequestCookie } from "next/dist/compiled/@edge-runtime/cookies";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { deleteCookies } from "@/actions/common";
 import { AUTH_API_URL } from "./axios";
 import Security from "./security";
 const BASE_URL_NODE = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const createAxiosPrivate = (): AxiosInstance => {
+  const pathUser = headers().get("x-slug");
+  const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   let accessTokenData: string | undefined;
   let refreshTokenData: string | undefined;
-  const isCookieExist: boolean = cookies().has("security");
+  const isCookieExist: boolean = cookies().has(authCookieName);
   if (isCookieExist) {
-    const cookiesData: RequestCookie | any = cookies().get("security");
+    const cookiesData: RequestCookie | any = cookies().get(authCookieName);
     const { accessToken, refreshToken }: { accessToken: string; refreshToken: string } = JSON.parse(cookiesData.value);
     accessTokenData = accessToken;
     refreshTokenData = refreshToken;
@@ -28,11 +30,11 @@ export const createAxiosPrivate = (): AxiosInstance => {
         }
       );
       const decryptedData = new Security().decrypt(response.data);
-      cookies().set('security', JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
+      cookies().set(authCookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
       return decryptedData?.data;
     } catch (error) {
-      await deleteCookies();
-      window.location.href = "/auth/login";
+      await deleteCookies(pathUser ?? "");
+      window.location.href = `../auth/login`;
       return null;
     }
   };

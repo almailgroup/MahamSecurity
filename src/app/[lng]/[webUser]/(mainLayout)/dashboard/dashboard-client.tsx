@@ -4,12 +4,13 @@ import permissionProvider from "@/context/PermissionProvider";
 import DashboardPage from "@/components/pages/dashboard/dashboard-form";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
-import { authStore } from "@/context/AuthProvider";
 import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 export default function DashboardClient() {
   const { permissions } = permissionProvider();
-  const { adminData } = authStore();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
   const [hideShow, setHideShow] = useState(true);
   const params = useParams() as { lng: string };
   const { lng } = params;

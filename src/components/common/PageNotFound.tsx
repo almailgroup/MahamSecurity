@@ -1,0 +1,25 @@
+import Image from 'next/image'
+import { Button } from '../ui/button'
+import { Card, CardContent } from '../ui/card'
+import Divider from '../ui/divider'
+import H3 from '../ui/h3'
+import { useRouter } from 'next/navigation'
+
+type Props = {}
+
+function PageNotFound({ }: Props) {
+    const router = useRouter();
+    return (
+        <Card className='h-[unset] bg-transparent border-none'>
+            <CardContent>
+                <div className='flex flex-col items-center justify-center h-full'>
+                    <Image src={'/assets/images/not-found.gif'} className='max-w-sm' alt='' height={800} width={800} />
+                    {/* <H3 className={'text-red-600 mb-5'}>Permission Denied</H3> */}
+                    <Button className='min-w-48' size={'sm'} onClick={() => router.push("/dashboard")} >GO Back</Button>
+                </div>
+            </CardContent >
+        </Card >
+    )
+}
+
+export default PageNotFound

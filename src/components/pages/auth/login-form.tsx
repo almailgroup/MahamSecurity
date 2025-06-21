@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
@@ -8,39 +8,39 @@ import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import Cookies from "js-cookie";
 import Link from "next/link";
 import { Loader } from "lucide-react";
-import { login } from "@/actions/authAction";
-import { authStore } from "@/context/AuthProvider";
 import { useTranslation } from "@/i18n/client";
-import { loginEmailValidationSchema, loginMobileValidationSchema } from "@/validation/validations";
+import {
+  loginEmailValidationSchema,
+  loginMobileValidationSchema,
+} from "@/validation/validations";
 import { Input } from "@/components/ui/input";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Button } from "@/components/ui/button";
-import Google2fa from "@/app/[lng]/(authLayout)/auth/login/google2fa";
 import PhoneInput from "@/components/ui/phone-input";
 import H1 from "@/components/ui/h1";
-import H2 from "@/components/ui/h2";
 import H3 from "@/components/ui/h3";
 import MainLogo from "@/components/icons/mainLogo";
-import { ImagePath } from "@/Constant";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import LogoIcon from "@/components/icons/logoIcon";
 import Image from "next/image";
-import FingerprintJS from '@fingerprintjs/fingerprintjs';
+import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import Security from "@/security/security";
 import axios from "axios";
-import { UserType } from "@/actions/clientCommon";
+import { cookieKeyName, UserType } from "@/actions/clientCommon";
 import { assignPermissionList } from "@/actions/roleAction";
 import permissionProvider from "@/context/PermissionProvider";
+import Google2fa from "@/app/[lng]/[webUser]/(authLayout)/auth/login/google2fa";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const LoginForm = () => {
   const [btnLoading, setBtnLoading] = useState(false);
   const [google2fa, setGoogle2fa] = useState(false);
   const [loginMethod, setLoginMethod] = useState("email"); // "email" or "mobile"
-  const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
-  const { setAdminData } = authStore();
+  const { setPermissions } = permissionProvider();
   const router = useRouter();
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const useStore = useAuthStore();
+  const { setAdminData } = useStore();
+  const params = useParams() as { lng: string; webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng, "validations");
   const emailSchema = loginEmailValidationSchema(t);
   const mobileSchema = loginMobileValidationSchema(t);
@@ -71,55 +71,66 @@ const LoginForm = () => {
     },
   });
 
-  const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, values } = formik;
+  const {
+    handleSubmit,
+    getFieldProps,
+    setFieldError,
+    setFieldValue,
+    setFieldTouched,
+    values,
+  } = formik;
 
   // React Query login mutation
-  const { mutateAsync: loginApi } = useMutation(
-    async (data: any) => {
-      const encryptedData = new Security().encrypt(data);
-      let config = {
-        method: 'post',
-        maxBodyLength: Infinity,
-        url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/user/auth/login`,
-        headers: {
-          'lang': 'en',
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'Cookie': 'i18next=en'
-        },
-        data: encryptedData
-      };
-      await axios.request(config)
-        .then(async (response) => {
-          setBtnLoading(false);
-          const decryptedData = new Security().decrypt(response.data);
-          const message = decryptedData?.message;
-          if (message === "2fa_enable") {
-            setGoogle2fa(true);
+  const { mutateAsync: loginApi } = useMutation(async (data: any) => {
+    const encryptedData = new Security().encrypt(data);
+    let config = {
+      method: "post",
+      maxBodyLength: Infinity,
+      url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/user/auth/login`,
+      headers: {
+        lang: "en",
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Cookie: "i18next=en",
+      },
+      data: encryptedData,
+    };
+    await axios
+      .request(config)
+      .then(async (response) => {
+        setBtnLoading(false);
+        const decryptedData = new Security().decrypt(response.data);
+        const message = decryptedData?.message;
+        if (message === "2fa_enable") {
+          setGoogle2fa(true);
+        } else {
+          if ([UserType.GUARD].includes(decryptedData?.data?.user?.userType)) {
+            toast.error(t("auth.user_not_login_web"));
           } else {
-            if ([UserType.GUARD].includes(decryptedData?.data?.user?.userType)) {
-              toast.error(t("auth.user_not_login_web"))
-            } else {
-              Cookies.set('security', JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
-              setAdminData(decryptedData?.data);
-              if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(decryptedData?.data?.user?.userType)) {
-                const response = await assignPermissionList();
-                if (response?.data && response?.data?.length != 0) {
-                  setPermissions(response?.data);
-                }
+            const cookieName = cookieKeyName(webUser);
+            Cookies.set(cookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
+            setAdminData(decryptedData?.data);
+            if (
+              [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(
+                decryptedData?.data?.user?.userType
+              )
+            ) {
+              const response = await assignPermissionList();
+              if (response?.data && response?.data?.length != 0) {
+                setPermissions(response?.data);
               }
-              toast.success(message);
-              setBtnLoading(false);
-              router.push("/dashboard");
             }
+            toast.success(message);
+            setBtnLoading(false);
+            router.push("../dashboard");
           }
-        })
-        .catch((error) => {
-          setBtnLoading(false);
-          handleApiError(error?.response?.data, setFieldError);
-        });
-    },
-  );
+        }
+      })
+      .catch((error) => {
+        setBtnLoading(false);
+        handleApiError(error?.response?.data, setFieldError);
+      });
+  });
 
   const toggleLoginMethod = () => {
     formik.resetForm();
@@ -134,7 +145,13 @@ const LoginForm = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-cols-3 dark:bg-card">
           <div className="lg:col-span-3 xl:col-span-2 right-part">
             <div className="bg-contain bg-center h-full px-4 sm:px-6 py-10 lg:p-10 flex items-center justify-center bg-primary/50">
-              <Image src={'/assets/images/auth/auth.svg'} className="" alt="" height={680} width={680} />
+              <Image
+                src={"/assets/images/auth/auth.svg"}
+                className=""
+                alt=""
+                height={680}
+                width={680}
+              />
               {/* <H2 className={"text-white !leading-normal mt-auto"}>
                 {t("auth.login_description")} <br />
                 {t("auth.login_description1")}
@@ -163,7 +180,10 @@ const LoginForm = () => {
                       {/* Email input field */}
                       {loginMethod === "email" && (
                         <div>
-                          <label htmlFor="email" className="block text-sm font-medium mb-2">
+                          <label
+                            htmlFor="email"
+                            className="block text-sm font-medium mb-2"
+                          >
                             {t("auth.email")}
                           </label>
                           <Input
@@ -183,7 +203,10 @@ const LoginForm = () => {
                       {/* Mobile input field */}
                       {loginMethod === "mobile" && (
                         <div>
-                          <label htmlFor="mobile" className="block text-sm font-medium mb-2">
+                          <label
+                            htmlFor="mobile"
+                            className="block text-sm font-medium mb-2"
+                          >
                             {t("auth.mobile_no")}
                           </label>
                           <PhoneInput
@@ -191,7 +214,8 @@ const LoginForm = () => {
                             field={{
                               name: "mobile",
                               value: formik.values.mobile,
-                              onChange: (value: string) => setFieldValue("mobile", value),
+                              onChange: (value: string) =>
+                                setFieldValue("mobile", value),
                               onBlur: () => setFieldTouched("mobile", true),
                             }}
                           />
@@ -226,8 +250,12 @@ const LoginForm = () => {
                         />
                       </div>
 
-
-                      <Button type="submit" disabled={btnLoading} size={"sm"} className="mt-6">
+                      <Button
+                        type="submit"
+                        disabled={btnLoading}
+                        size={"sm"}
+                        className="mt-6"
+                      >
                         {btnLoading ? <Loader /> : t("auth.login")}
                       </Button>
 
