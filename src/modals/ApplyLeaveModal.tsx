@@ -24,6 +24,7 @@ import IconPdf from "@/components/icons/IconPdf"
 import { usePathname, useRouter } from "next/navigation"
 import moment from "moment"
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
+import FileUploader from "@/components/ui/FileUploader"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 type ApplyLeaveModalProps = {
@@ -349,8 +350,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         }
     }, [editData])
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
+    const handleFileChange = async (files: File[]) => {
+         if (files.length === 0) return;
         const selectedFiles = formik.values.attachments || [];
         const allowedTypes = [
             "application/pdf",
@@ -655,7 +656,17 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                         {/* File Upload */}
                                         <div className="mt-4">
                                             <label className="block text-sm">{t("leave.upload_file")}</label>
-                                            <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
+                                            {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
+                                            <FileUploader
+                                                onChange={handleFileChange}
+                                                multiple
+                                                maxFiles={5}
+                                                accept="image/*,.pdf"
+                                                className="my-custom-class"
+                                                selectedFiles={values.attachments
+                                                    .filter((file: any) => file?.file instanceof File)
+                                                    .map((doc: any) => doc.file)} // Extract the File objects
+                                            />
 
                                             <div className="flex flex-wrap mt-3 gap-2">
                                                 {formik.values.attachments.map((file: any, index: number) => (
