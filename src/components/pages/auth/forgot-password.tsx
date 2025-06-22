@@ -1,9 +1,7 @@
 import MainLogo from "@/components/icons/mainLogo"
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import H1 from "@/components/ui/h1"
-import H2 from "@/components/ui/h2"
 import { Input } from "@/components/ui/input"
-import { ImagePath } from "@/Constant"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useState } from "react";
@@ -15,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Loader } from "lucide-react";
 import { forgotPasswordEmailValidationSchema, forgotPasswordMobileValidationSchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
-import { authStore } from "@/context/AuthProvider";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 
@@ -29,7 +26,6 @@ const ForgotPassword = () => {
     const emailSchema = forgotPasswordEmailValidationSchema(t);
     const mobileSchema = forgotPasswordMobileValidationSchema(t);
     const schema = forgotPasswordMethod === "email" ? emailSchema : mobileSchema;
-    const { updateAdminData } = authStore();
 
     const formik = useFormik({
         enableReinitialize: true,

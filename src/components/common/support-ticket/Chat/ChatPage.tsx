@@ -12,7 +12,6 @@ import { useMutation, useQuery, useQueryClient } from "react-query"
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
 import Swal from "sweetalert2";
 import moment from "moment";
-import ImagePreviewModal from "../../ImagePreviewModal"
 import IconPdf from "@/components/icons/IconPdf"
 import { SocketContext } from "@/context/SocketProvider"
 import EmojiPicker from 'emoji-picker-react'
@@ -23,9 +22,9 @@ import { toast } from "react-toastify"
 import SwiperSupportImagePreviewModal from "../../SwiperImagePreviewModal";
 import { closeTicketApi, sendMessage, supportChatList, ticketDetails, TicketDetailsPayload } from "@/actions/supportTicketAction"
 import { handleApiError } from "@/lib/validation"
-import { authStore } from "@/context/AuthProvider"
 import Loading2 from "../../loader2"
 import { useTranslation } from "@/i18n/client"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -138,11 +137,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const ticketId: any = searchParams.get("id")
     const [loading, setLoading] = useState(false);
     const queryClient = useQueryClient();
-    const [imagePreviewModal, setImagePreviewModal] = useState(false);
-    const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [message, setMessage] = useState("");
     const [mediaFiles, setMediaFiles] = useState<string[]>([]);
-    const [isImageLoaded, setIsImageLoaded] = useState(false)
     const [isVideoLoaded, setIsVideoLoaded] = useState(false)
     const { connected, chatClient } = useContext(SocketContext);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -152,8 +148,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([])
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const { adminData } = authStore();
-
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const [page, setPage] = useState(1);
     const [loadingMore, setLoadingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);

@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import PhoneInput from "@/components/ui/phone-input";
-import { authStore } from "@/context/AuthProvider";
 import { uploadFile } from "@/helpers/uploadImageHelper";
 import permissionProvider from "@/context/PermissionProvider";
 import { getAccountSchema, getSiteAccountSchema } from "@/validation/validations";
@@ -19,6 +18,7 @@ import NewEmailModal from "@/modals/NewEmailModal";
 import Image from "next/image";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type AccountSettingProps = {
@@ -26,7 +26,8 @@ type AccountSettingProps = {
 };
 
 const AccountSetting = ({ t }: AccountSettingProps) => {
-    const { updateAdminData, userAuthData, updateUserAuthData } = authStore();
+    const useStore = useAuthStore();
+    const { updateAdminData, userAuthData, updateUserAuthData, adminData } = useStore();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const { admin, permissions } = permissionProvider();
@@ -38,8 +39,6 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const [isLoading, setIsLoading] = useState<boolean>(true)
     const [emailChangeLoading, setEmailChangeLoading] = useState(false);
     const [mobileChangeLoading, setMobileChangeLoading] = useState(false);
-
-    const { adminData } = authStore();
     const generalSchema = getAccountSchema(t);
     const siteSchema = getSiteAccountSchema(t);
     const schema = adminData?.userType === UserType.SITES ? siteSchema : generalSchema

@@ -1,9 +1,7 @@
 "use client";
 
-import { Metadata } from "next";
-import CompanyList from "../../../../components/common/company/company-form";
+import CompanyList from "@/components/common/company/company-form";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { authStore } from "@/context/AuthProvider";
 
 import { useTranslation } from "@/i18n/client"
 import { useParams, useRouter } from "next/navigation"

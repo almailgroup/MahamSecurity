@@ -64,13 +64,11 @@ export default async function RootLayout({
           <ClientProvider>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
               <Providers>
-                {/* <NotificationProvider> */}
+                <NotificationProvider>
                   <MiddlewareProvider>
-                    {/* <SocketContextProvider> */}
-                  {children}
-                  {/* </SocketContextProvider> */}
+                    <SocketContextProvider>{children}</SocketContextProvider>
                   </MiddlewareProvider>
-                {/* </NotificationProvider> */}
+                </NotificationProvider>
               </Providers>
             </ThemeProvider>
           </ClientProvider>

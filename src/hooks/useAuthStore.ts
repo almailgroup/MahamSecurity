@@ -1,6 +1,6 @@
 "use client";
 
-import { storageKeyName, WebUserType } from "@/actions/clientCommon";
+import { storageKeyName } from "@/actions/clientCommon";
 import { createAuthStore } from "@/context/createAuthStore";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";

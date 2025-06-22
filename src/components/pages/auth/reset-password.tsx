@@ -1,11 +1,9 @@
 import MainLogo from "@/components/icons/mainLogo"
 import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import H1 from "@/components/ui/h1"
-import H2 from "@/components/ui/h2"
-import { ImagePath } from "@/Constant"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { resetPassword } from "@/actions/authAction";
@@ -15,7 +13,6 @@ import { resetPasswordSchema } from "@/validation/validations";
 import { useTranslation } from "@/i18n/client";
 import Cookies from "js-cookie";
 import { InputPassWord } from "@/components/ui/input-password";
-import { authStore } from "@/context/AuthProvider";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 
@@ -30,7 +27,6 @@ const ResetPassword = () => {
     const router = useRouter();
     const forgotData = Cookies.get("forgot-data");
     const parsedForgotData = forgotData ? JSON.parse(forgotData) : {};
-    const { adminData } = authStore();
 
     const formik = useFormik({
         enableReinitialize: true,

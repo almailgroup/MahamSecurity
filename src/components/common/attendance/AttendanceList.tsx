@@ -14,8 +14,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
-import { authStore } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 // Generate year list dynamically (current year and previous years)
 const generateYearList = () => {
@@ -52,7 +52,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
   const [total, setTotal] = useState(0)
   const [siteId, setSiteId] = useState<string>("")
   const [guardId, setGuardId] = useState<string>("")
-  const { adminData } = authStore();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
 
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)

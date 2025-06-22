@@ -15,10 +15,10 @@ import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction"
 import { UserType } from "@/actions/clientCommon"
-import { authStore } from "@/context/AuthProvider"
 import { complainListApi, ComplainPayload, deleteComplain } from "@/actions/complainAction"
 import ComplainModal from "@/modals/ComplainModal"
 import ComplainReplayModal from "@/modals/ComplainReplayModal"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 const ComplainList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -32,7 +32,8 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
     const router = useRouter();
     const [openReplyModal, setOpenReplyModal] = useState(false)
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList",], []),

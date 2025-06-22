@@ -8,16 +8,14 @@ import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import Swal from "sweetalert2"
-import Image from "next/image"
-import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { useRouter, useSearchParams } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserType } from "@/actions/clientCommon"
-import { authStore } from "@/context/AuthProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 
 type Sites = {
@@ -28,7 +26,8 @@ type Sites = {
 }
 
 const SitesList = ({ t }: { t: TranslationFunction }) => {
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)

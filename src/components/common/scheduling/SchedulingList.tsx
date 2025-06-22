@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import {  useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -10,7 +10,6 @@ import Swal from "sweetalert2"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import SchedulingModal from "@/modals/SchedulingModal"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,7 +20,7 @@ import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
 import SchedulingViewModal from "@/modals/SchedulingViewModal"
 import { UserType } from "@/actions/clientCommon"
-import { authStore } from "@/context/AuthProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 const SchedulingList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -35,10 +34,10 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
     const [guardId, setGuardId] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
-    const router = useRouter();
     const [openViewModal, setViewOpenModal] = useState(false)
     const [viewData, setViewData] = useState<SchedulingPayload | null>(null);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList",], []),

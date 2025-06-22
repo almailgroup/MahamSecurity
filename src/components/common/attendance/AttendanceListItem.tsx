@@ -12,7 +12,7 @@ import Swal from "sweetalert2"
 import { deleteAttendance } from "@/actions/attendanceAction"
 import { useQueryClient } from "react-query"
 import { UserType } from "@/actions/clientCommon"
-import { authStore } from "@/context/AuthProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 
 export interface AttendanceData {
@@ -101,7 +101,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
   const queryClient = useQueryClient();
-  const { adminData } = authStore();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
 
   useEffect(() => {
     if (!isPopupOpen) return

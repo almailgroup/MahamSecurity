@@ -1,15 +1,13 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import {  useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import CompanyModal from "@/models/CompanyModal"
 import Swal from "sweetalert2"
-import Image from "next/image"
 import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
@@ -18,8 +16,8 @@ import moment from "moment"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
-import { authStore } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 
 
@@ -46,7 +44,8 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
     const [viewData, setViewData] = useState<Guard | null>(null);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
 

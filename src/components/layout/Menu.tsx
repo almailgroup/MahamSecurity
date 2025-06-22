@@ -15,7 +15,6 @@ import { Ellipsis, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { authStore } from "@/context/AuthProvider";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { useState } from "react";
@@ -24,20 +23,21 @@ import { useTranslation } from "@/i18n/client";
 import { handleApiError } from "@/lib/validation";
 import { UserType } from "@/actions/clientCommon";
 import { deleteAccount } from "@/actions/authAction";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface MenuProps {
   isOpen?: boolean
 }
 
 export function Menu({ isOpen }: MenuProps) {
-  const { adminData } = authStore();
+  const useStore = useAuthStore();
+  const { adminData, removeAdminData } = useStore();
   const params = useParams() as { lng: string };
   const { lng } = params;
   const { t } = useTranslation(lng);
   const pathname: any = usePathname();
   const route = useRouter();
   const menuList = useMenuList(pathname);
-  const { removeAdminData } = authStore();
   const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
   const [isCollapsed, setIsCollapsed] = useState<boolean>();
   const [activeCollapseValue, setActiveCollaseValue] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export function Menu({ isOpen }: MenuProps) {
         } else {
           const message = res?.message;
           removeAdminData();
-          route.push(`/auth/login`);
+          route.push(`./auth/login`);
           toast.success(message);
         }
       },
@@ -185,7 +185,7 @@ export function Menu({ isOpen }: MenuProps) {
             </li>
           ))}
           {
-            [UserType.COMPANY,UserType.SUPERVISOR, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
+            [UserType.COMPANY, UserType.GUARD, UserType.SITES].includes(adminData?.userType) &&
             <li className="w-full grow flex items-end">
               <TooltipProvider disableHoverableContent>
                 <Tooltip delayDuration={100}>

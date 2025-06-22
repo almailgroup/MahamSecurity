@@ -1,14 +1,14 @@
 import { FC, useState, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { toast } from "react-toastify";
-import { Loader, Mail, X } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { authStore } from "@/context/AuthProvider";
 import { InputIcon } from "@/components/ui/input-icon";
 import { changeCredential } from "@/actions/authAction";
 import { getNewEmailSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface NewEmailModalProps {
     open: boolean;
@@ -22,8 +22,9 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
     close,
     setVerifyOtpModalOpen, t
 }) => {
+    const useStore = useAuthStore();
     const [btnLoading, setBtnLoading] = useState(false);
-    const { userAuthData, updateUserAuthData } = authStore();
+    const { userAuthData, updateUserAuthData } = useStore();
     const emailSchema = getNewEmailSchema(t);
 
     const formik = useFormik({

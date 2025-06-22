@@ -1,21 +1,21 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useMemo, useEffect, useRef } from "react";
+import { FC, useState, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, Search } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { subadminAddValidationSchema, subadminEditValidationSchema } from "@/validation/validations";
 import { addSubadmin, editSubadmin, SubadminPayload } from "@/actions/subadminAction";
 import { roleList } from "@/actions/roleAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { InputPassWord } from "@/components/ui/input-password";
-import { authStore } from "@/context/AuthProvider";
 import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface Props {
     open: boolean;
@@ -31,7 +31,8 @@ const SubadminModal: FC<Props> = ({
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const schemaAdd = subadminAddValidationSchema(t);
     const schemaEdit = subadminEditValidationSchema(t);
     const schema = editData ? schemaEdit : schemaAdd;

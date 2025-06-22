@@ -1,4 +1,3 @@
-import { authStore } from "@/context/AuthProvider";
 import permissionProvider from "@/context/PermissionProvider";
 import { useTranslation } from "@/i18n/client";
 import { useParams, useSearchParams } from "next/navigation";
@@ -22,6 +21,7 @@ import PayrollIcon from "../icons/sidebar/PayrollIcon";
 import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 type Submenu = {
   href: string;
@@ -44,12 +44,13 @@ type Group = {
 };
 
 export function useMenuList(pathname: string): Group[] {
-  const { admin, permissions, roleStatus } = permissionProvider();
-  const { adminData } = authStore();
+  const { admin, permissions } = permissionProvider();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
   const hasSubAdmin = admin == 1;
 
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const params = useParams() as { lng: string; webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng);
 
   const searchParams = useSearchParams() as { get: (key: string) => string | null };
@@ -93,7 +94,7 @@ export function useMenuList(pathname: string): Group[] {
       groupLabel: "",
       menus: [
         {
-          href: "dashboard",
+          href: `${webUser}/dashboard`,
           label: t("general_module.dashboard"),
           active: pathname.includes("dashboard"),
           icon: <DashboardIcon className="size-5" />,
@@ -109,7 +110,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "company",
+              href: `${webUser}/company`,
               label: t("company_module.company"),
               active: pathname.includes("company"),
               icon: <InstructionIcon className="size-5" />,
@@ -126,7 +127,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "package",
+              href: `${webUser}/package`,
               label: t("package.package"),
               active: pathname.includes("package"),
               icon: <DashboardIcon className="size-5" />,
@@ -151,7 +152,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("sub_admin_list"))
                   ? [
                     {
-                      href: "/subadmin/list",
+                      href: `/${lng}/${webUser}/subadmin/list`,
                       label: t("role.admin_list"),
                       active: pathname.includes("subadmin/list"),
                     },
@@ -160,7 +161,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_list"))
                   ? [
                     {
-                      href: "/role/list",
+                      href: `/${lng}/${webUser}/role/list`,
                       label: t("role.role_list"),
                       active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
                     },
@@ -179,7 +180,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "support-ticket",
+              href: `${webUser}/support-ticket`,
               label: t("general_module.support_ticket"),
               active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
               icon: <SupportTicketIcon className="size-5" />,
@@ -198,7 +199,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "guard-type",
+              href: `${webUser}/guard-type`,
               label: t("guard_type_module.guard_type"),
               active: pathname.includes("guard-type"),
               icon: <GuardTypeIcon className="size-5" />,
@@ -215,7 +216,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "guard/list",
+              href: `${webUser}/guard/list`,
               label: t("guard_module.guard"),
               active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
               icon: <GuardIcon className="size-5" />,
@@ -232,7 +233,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "site/list",
+              href: `${webUser}/site/list`,
               label: t("site.sites"),
               active: pathname.includes("site/list") || pathname.includes("site/add") || pathname.includes("site/edit"),
               icon: <SitesIcon className="size-5" />,
@@ -249,7 +250,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "shifting",
+              href: `${webUser}/shifting`,
               label: t("shifting.shifting"),
               active: pathname.includes("shifting"),
               icon: <ShiftingIcon className="size-5" />,
@@ -266,7 +267,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "instruction",
+              href: `${webUser}/instruction`,
               label: t("instruction.instruction"),
               active: pathname.includes("instruction"),
               icon: <InstructionIcon className="size-5" />,
@@ -283,7 +284,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "scheduling",
+              href: `${webUser}/scheduling`,
               label: t("scheduling.scheduling"),
               active: pathname.includes("scheduling"),
               icon: <SchedulingIcon className="size-5" />,
@@ -300,7 +301,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "leave-policy",
+              href: `${webUser}/leave-policy`,
               label: t("leavePolicy.leave_policy"),
               active: pathname.includes("/leave-policy"),
               icon: <LeavePolicyIcon className="size-5" />,
@@ -317,7 +318,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "leave",
+              href: `${webUser}/leave`,
               label: t("leave.leave"),
               active: pathname.includes("/leave") && !pathname.includes("/leave-policy") && !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
@@ -334,7 +335,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "payroll/list",
+              href: `${webUser}/payroll/list`,
               label: t("payroll.payroll"),
               active: pathname.includes("/payroll/list"),
               icon: <PayrollIcon className="size-5" />,
@@ -351,7 +352,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "task/",
+              href: `${webUser}/task`,
               label: t("task.task"),
               active: pathname.includes("/task"),
               icon: <TaskIcon className="size-5" />,
@@ -376,7 +377,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_view"))
                   ? [
                     {
-                      href: "/settings/availability-setting",
+                      href: `/${lng}/${webUser}/settings/availability-setting`,
                       label: t("general_module.availability_setting"),
                       active: pathname.includes("settings/availability-setting"),
                     },
@@ -385,7 +386,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_view"))
                   ? [
                     {
-                      href: "/settings/holiday-setting",
+                      href: `/${lng}/${webUser}/settings/holiday-setting`,
                       label: t("general_module.holiday_setting"),
                       active: pathname.includes("settings/holiday-setting"),
                     },
@@ -394,7 +395,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_setting_view"))
                   ? [
                     {
-                      href: "/settings/leave-setting",
+                      href: `/${lng}/${webUser}/settings/leave-setting`,
                       label: t("general_module.leave_setting"),
                       active: pathname.includes("/settings/leave-setting")
                     },
@@ -413,7 +414,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "visitor",
+              href: `${webUser}/visitor`,
               label: t("visitor.visitor"),
               active: pathname.includes("visitor"),
               icon: <VisitorsIcon className="size-5" />,
@@ -430,7 +431,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "attendance",
+              href: `${webUser}/attendance`,
               label: t("attendance.attendance"),
               active: pathname.includes("attendance"),
               icon: <AttendanceIcon className="size-5" />,
@@ -447,7 +448,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "complain",
+              href: `${webUser}/complain`,
               label: t("complain.complain"),
               active: pathname.includes("complain"),
               icon: <SchedulingIcon className="size-5" />,
@@ -472,7 +473,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_list"))
                   ? [
                     {
-                      href: "/supervisor/list",
+                      href: `/${lng}/${webUser}/supervisor/list`,
                       label: t("role.supervisor_list"),
                       active: pathname.includes("supervisor/list"),
                     },
@@ -481,7 +482,7 @@ export function useMenuList(pathname: string): Group[] {
                 ...([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_list"))
                   ? [
                     {
-                      href: "/role/list",
+                      href: `/${lng}/${webUser}/role/list`,
                       label: t("role.role_list"),
                       active: pathname.includes("role/list") || pathname.includes("role/add") || pathname.includes("role/edit"),
                     },
@@ -506,17 +507,17 @@ export function useMenuList(pathname: string): Group[] {
               icon: <SupportTicketIcon className="size-5" />,
               submenus: [
                 {
-                  href: "/support-ticket/admin",
+                  href: `/${lng}/${webUser}/support-ticket/admin`,
                   label: t("general_module.admin"),
                   active: pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.COMPANY),
                 },
                 {
-                  href: "/support-ticket/guard",
+                  href: `/${lng}/${webUser}/support-ticket/guard`,
                   label: t("general_module.guard"),
                   active: pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.GUARD),
                 },
                 {
-                  href: "/support-ticket/site",
+                  href: `/${lng}/${webUser}/support-ticket/site`,
                   label: t("general_module.site"),
                   active: pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.SITES)
                 },
@@ -534,7 +535,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "guard/list",
+              href: `${webUser}/guard/list`,
               label: t("guard_module.guard"),
               active: pathname.includes("guard/list") || pathname.includes("guard/add") || pathname.includes("guard/edit"),
               icon: <GuardIcon className="size-5" />,
@@ -547,7 +548,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "attendance",
+              href: `${webUser}/attendance`,
               label: t("attendance.attendance"),
               active: pathname.includes("attendance"),
               icon: <AttendanceIcon className="size-5" />,
@@ -560,7 +561,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "leave",
+              href: `${webUser}/leave`,
               label: t("leave.leave"),
               active: pathname.includes("/leave") && !pathname.includes("/leave-policy") && !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
@@ -573,7 +574,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "visitor",
+              href: `${webUser}/visitor`,
               label: t("visitor.visitor"),
               active: pathname.includes("visitor"),
               icon: <VisitorsIcon className="size-5" />,
@@ -586,7 +587,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "instruction",
+              href: `${webUser}/instruction`,
               label: t("instruction.instruction"),
               active: pathname.includes("instruction"),
               icon: <InstructionIcon className="size-5" />,
@@ -599,7 +600,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "shifting",
+              href: `${webUser}/shifting`,
               label: t("shifting.shifting"),
               active: pathname.includes("shifting"),
               icon: <ShiftingIcon className="size-5" />,
@@ -612,7 +613,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "scheduling",
+              href: `${webUser}/scheduling`,
               label: t("scheduling.scheduling"),
               active: pathname.includes("scheduling"),
               icon: <SchedulingIcon className="size-5" />,
@@ -625,7 +626,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "complain",
+              href: `${webUser}/complain`,
               label: t("complain.complain"),
               active: pathname.includes("complain"),
               icon: <SchedulingIcon className="size-5" />,
@@ -644,12 +645,12 @@ export function useMenuList(pathname: string): Group[] {
               icon: <SupportTicketIcon className="size-5" />,
               submenus: [
                 {
-                  href: "/support-ticket/company",
+                  href: `/${lng}/${webUser}/support-ticket/company`,
                   label: t("general_module.company"),
                   active: pathname.includes("company") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.SITES),
                 },
                 {
-                  href: "/support-ticket/guards",
+                  href: `/${lng}/${webUser}/support-ticket/guards`,
                   label: t("general_module.guard"),
                   active: pathname.includes("guards") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.GUARD),
                 },

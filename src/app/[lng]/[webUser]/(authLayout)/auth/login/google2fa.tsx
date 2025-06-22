@@ -7,7 +7,6 @@ import Divider from "@/components/ui/divider";
 import H1 from "@/components/ui/h1";
 import H2 from "@/components/ui/h2";
 import { ImagePath } from "@/Constant";
-import { authStore } from "@/context/AuthProvider";
 import { cn } from "@/lib/utils";
 import { twoFaValidationSchema } from "@/validation/validations";
 import { useFormik } from "formik";
@@ -17,9 +16,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
-import Cookies from "js-cookie";
 import { useTranslation } from "@/i18n/client";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 type Google2faProps = {
   values: any;
@@ -31,7 +30,8 @@ export default function Google2fa({ values }: Google2faProps) {
   const { t } = useTranslation(lng, "validations");
   const schema = twoFaValidationSchema(t);
   const [btnLoading, setBtnLoading] = useState(false);
-  const { setAdminData } = authStore();
+  const useStore = useAuthStore();
+  const { setAdminData } = useStore();
   const router = useRouter();
 
   const { mutateAsync: google2faCheckLoginTimeApi } = useMutation(

@@ -4,12 +4,12 @@ import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { authStore } from "@/context/AuthProvider";
 import { changeCredential } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
 import { getNewMobileSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useMutation } from "react-query";
+import { useAuthStore } from "@/hooks/useAuthStore";
 interface NewMobileModalProps {
     open: boolean;
     close: () => void;
@@ -23,7 +23,8 @@ const NewMobileModal: FC<NewMobileModalProps> = ({
     setVerifyOtpModalOpen, t
 }) => {
     const [btnLoading, setBtnLoading] = useState(false);
-    const { userAuthData, updateUserAuthData } = authStore();
+    const useStore = useAuthStore();
+    const { userAuthData, updateUserAuthData } = useStore();
     const mobileSchema = getNewMobileSchema(t);
 
     // Setup Formik

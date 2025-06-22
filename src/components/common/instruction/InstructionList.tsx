@@ -1,29 +1,19 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Edit, Trash2, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {  useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Input } from "@/components/ui/input";
-import { SearchText } from "@/Constant";
-import { getInstructionList, addInstructionApi, editInstructionApi, deleteInstructionApi, updateInstructionStatusApi } from "@/actions/instruction";
-import PaginationCard from "../PaginationCard";
+import { getInstructionList, deleteInstructionApi, updateInstructionStatusApi } from "@/actions/instruction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import InstructionModal from "@/modals/InstructionModal";
 import Swal from "sweetalert2";
-import { useMutation } from 'react-query';
-import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
-import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { authStore } from "@/context/AuthProvider";
 import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 
 type Props = {};
@@ -41,12 +31,11 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [listData, setListData] = useState([]);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const {
         data: instructionData,

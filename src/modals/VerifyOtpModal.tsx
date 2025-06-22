@@ -1,17 +1,15 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { FC, useState, useEffect } from "react";
-import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useFormik, FormikProvider } from "formik";
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { useParams } from "next/navigation";
-import { useTranslation } from "@/i18n/client";
-import { DataResponse, resendOtp, verifyOtp } from "@/actions/authAction";
+import {  resendOtp, verifyOtp } from "@/actions/authAction";
 import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
-import { authStore } from "@/context/AuthProvider";
 import { otpVerifySchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface VerifyOtpModalProps {
     open: boolean;
@@ -36,7 +34,8 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const [resendTimer, setResendTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
-    const { userAuthData, updateUserAuthData } = authStore();
+    const useStore = useAuthStore();
+    const { userAuthData, updateUserAuthData } = useStore();
 
     const schema = otpVerifySchema(t);
 

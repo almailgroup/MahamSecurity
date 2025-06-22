@@ -1,10 +1,8 @@
 "use client";
 import ShiftList from "@/components/common/shifting/ShiftingList"
 import { ContentLayout } from "@/components/layout/contentLayout"
-import { authStore } from "@/context/AuthProvider";
 import { useTranslation } from "@/i18n/client"
-import { useParams, useRouter } from "next/navigation"
-import { useEffect } from "react";
+import { useParams } from "next/navigation"
 
 type Props = {}
 

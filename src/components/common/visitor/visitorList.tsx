@@ -1,28 +1,25 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react"
+import {  EyeIcon, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import { useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import Swal from "sweetalert2"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import moment from "moment"
 import { sitesList } from "@/actions/siteAction"
 import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
-import { deleteVisitor, listvisitor, visitor, visitorPayload } from "@/actions/visitorAction"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Eye } from "lucide-react"
+import { deleteVisitor, listvisitor, visitor } from "@/actions/visitorAction"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import VisitorModel from "@/modals/visitorModel"
-import { authStore } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
@@ -33,10 +30,10 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [guardId, setGuardId] = useState<string>("")
   const [startDate, setStartDate] = useState<Date | null>(null)
   const [endDate, setEndDate] = useState<Date | null>(null)
-  const router = useRouter()
   const [openModal, setOpenModal] = useState(false)
   const [editData, setEditData] = useState<visitor | null>(null);
-  const { adminData } = authStore();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList",], []),

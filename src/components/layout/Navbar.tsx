@@ -7,8 +7,8 @@ import { SwitchLanguage } from "../common/SwitchLanguage";
 import { useTranslation } from "@/i18n/client"
 import { useParams } from "next/navigation"
 import NotificationDropdown from "../common/NotificationDropdown";
-import { authStore } from "@/context/AuthProvider";
 import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface NavbarProps {
   title: string;
@@ -18,7 +18,8 @@ export function Navbar({ title }: NavbarProps) {
   const params = useParams() as { lng: string };
   const { lng } = params;
   const { t } = useTranslation(lng, "validations")
-  const { adminData } = authStore();
+  const useStore = useAuthStore();
+  const { adminData } = useStore();
 
   return (
     <header className="sticky top-0 z-[11] w-full bg-white dark:bg-sidebar">

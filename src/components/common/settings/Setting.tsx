@@ -3,15 +3,15 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import AccountSetting from "./AccountSetting"
 import ChangePassword from "./ChangePassword"
-import permissionProvider from "@/context/PermissionProvider"
 import EmailSettings from "./EmailSettings"
 import CompanySetting from "./CompanySetting"
-import { authStore, AuthStoreProps } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import { AuthStoreProps } from "@/context/createAuthStore"
 
 const Setting = ({ t }: { t: (key: string) => string }) => {
-    const { admin, permissions } = permissionProvider();
-    const { adminData }: AuthStoreProps = authStore();
+     const useStore = useAuthStore();
+    const { adminData }: AuthStoreProps = useStore();
     
     return (
         <Tabs defaultValue="account">

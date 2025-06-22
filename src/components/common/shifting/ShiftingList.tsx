@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import {  useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -10,14 +10,13 @@ import Swal from "sweetalert2"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction"
 import ShiftingModal from "@/modals/ShiftingModal"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
-import { authStore } from "@/context/AuthProvider"
 import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 interface Shift {
     _id: string;
@@ -51,8 +50,8 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
     const [openModal, setOpenModal] = useState(false)
     const [editData, setEditData] = useState<ShiftingData | null>(null);
     const [filterOption, setFilterOption] = useState("");
-    const router = useRouter();
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["shift-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),

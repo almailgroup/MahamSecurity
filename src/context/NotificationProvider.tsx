@@ -1,8 +1,6 @@
 "use client";
-import { ReactNode, useEffect, useRef, useState } from "react";
-import { getMessaging, getToken, MessagePayload, onMessage } from "@firebase/messaging";
-import { authStore } from "./AuthProvider";
-import { useStore } from "zustand";
+import { ReactNode, useEffect, useRef } from "react";
+import { getMessaging, getToken, onMessage } from "@firebase/messaging";
 import { app } from "../../firebase-config";
 import BrowserDetector from "browser-dtector";
 import { toast } from "react-toastify";
@@ -10,9 +8,11 @@ import { subscribeToken } from "@/actions/notificationAction";
 import { UserType } from "@/actions/clientCommon";
 import FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { isEmpty } from "lodash";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
-  const { isAuthenticated, adminData } = useStore(authStore);
+  const useStore = useAuthStore();
+  const { isAuthenticated, adminData } = useStore();
   const hasFetchedToken = useRef(false);
   useEffect(() => {
     if (isEmpty(adminData)) {

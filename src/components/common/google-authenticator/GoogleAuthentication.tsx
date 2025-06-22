@@ -8,13 +8,12 @@ import H6 from '@/components/ui/h6';
 import { Card, CardFooter, CardHeader } from '@/components/ui/card';
 import H5 from '@/components/ui/h5';
 import { GoogleAuthenticatorModal } from './GoogleAuthenticatorModal';
-import { authStore } from '@/context/AuthProvider';
 import { useMutation, useQuery } from 'react-query';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { toast } from 'react-toastify';
 import { generateGoogle2faLogin, getProfile } from '@/actions/authAction';
 import { handleApiError } from '@/lib/validation';
+import { useAuthStore } from '@/hooks/useAuthStore';
 export interface Google2faDataprops {
     secret: string
     data_url: string,
@@ -24,7 +23,8 @@ const GoogleAuthentication = ({ t }: { t: (key: string) => string }) => {
     const [step, setStep] = useState(1);
     const [isOpen, setIsOpen] = useState(false);
     const [get2faGoogleStatus, set2faGoogleStatus] = useState(0);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const next = async () => {
         setStep(step + 1);

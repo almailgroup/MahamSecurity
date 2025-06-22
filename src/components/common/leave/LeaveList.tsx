@@ -1,8 +1,8 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Check, Edit, EyeIcon, Plus, Trash2, X } from "lucide-react"
+import { Check, Edit, EyeIcon, X } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "react-query"
+import {  useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -15,12 +15,11 @@ import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import LeaveRejectModal from "@/modals/LeaveRejectModal"
-import { getGuardList } from "@/actions/authAction"
 import DatePickerRange from "@/components/ui/DatePicker"
 import { approveRejectLeave, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction"
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 import { UserType } from "@/actions/clientCommon"
-import { authStore } from "@/context/AuthProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
 
 const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -36,7 +35,8 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
-    const { adminData } = authStore();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
