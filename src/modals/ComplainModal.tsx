@@ -15,6 +15,7 @@ import { addComplain, AddComplainPayload, ComplainPayload, editComplain, EditCom
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
+import FileUploader from "@/components/ui/FileUploader";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 
@@ -213,8 +214,9 @@ const ComplainModal: FC<Props> = ({
         }
     }, [editData])
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
+
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
         const selectedFiles = formik.values.complainDocument || [];
         const allowedTypes = [
             "image/jpeg",
@@ -278,7 +280,7 @@ const ComplainModal: FC<Props> = ({
         }
 
         // Clear the input value to allow re-selecting the same file
-        e.target.value = '';
+        // e.target.value = '';
     }
 
     const handleRemoveImage = (removeIndex: number) => {
@@ -377,6 +379,18 @@ const ComplainModal: FC<Props> = ({
                                                 {t("leave.upload_file")}
                                             </label>
 
+                                            <FileUploader
+                                                onChange={handleFileChange}
+                                                multiple
+                                                maxFiles={5}
+                                                accept="image/*,video/*"
+                                                disabled={uploadingFiles}
+                                                className="my-custom-class"
+                                                selectedFiles={values.complainDocument
+                                                    .filter((file: any) => file?.file instanceof File)
+                                                    .map((doc: any) => doc.file)} // Extract the File objects
+                                            />
+                                            {/* 
                                             <input
                                                 type="file"
                                                 accept="image/*,video/*"
@@ -384,7 +398,7 @@ const ComplainModal: FC<Props> = ({
                                                 onChange={handleFileChange}
                                                 disabled={uploadingFiles}
                                                 className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 disabled:opacity-50"
-                                            />
+                                            /> */}
 
                                             {/* Show loading message when processing files */}
                                             {uploadingFiles && (

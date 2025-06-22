@@ -336,6 +336,8 @@ const ComplainReplayModal: FC<Props> = ({
                                             multiple
                                             maxFiles={5}
                                             accept="image/*,video/*"
+                                            disabled={uploadingFiles}
+                                            className="my-custom-class"
                                             selectedFiles={values.replyDocument
                                                 .filter((file: any) => file?.file instanceof File)
                                                 .map((doc: any) => doc.file)} // Extract the File objects
