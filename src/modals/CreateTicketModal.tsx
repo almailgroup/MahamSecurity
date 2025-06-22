@@ -16,6 +16,7 @@ import { createSupportTicket, type CreateTicketPayload } from "@/actions/support
 import Image from "next/image"
 import IconPdf from "@/components/icons/IconPdf"
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper"
+import FileUploader from "@/components/ui/FileUploader"
 
 interface Props {
     open: boolean
@@ -128,8 +129,8 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
         setBtnLoading(false)
     }
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || [])
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
         const selectedFiles = formik.values.mediaMessage || []
         const allowedTypes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]
 
@@ -227,7 +228,18 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
 
                                         <div className="mt-4">
                                             <label className="block text-sm">Upload File</label>
-                                            <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
+                                            {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
+
+                                            <FileUploader
+                                                onChange={handleFileChange}
+                                                multiple
+                                                maxFiles={5}
+                                                accept="image/*,.pdf"
+                                                className="my-custom-class"
+                                                selectedFiles={values.mediaMessage
+                                                    .filter((file: any) => file?.file instanceof File)
+                                                    .map((doc: any) => doc.file)} // Extract the File objects
+                                            />
 
                                             <div className="flex flex-wrap mt-3 gap-2">
                                                 {formik.values.mediaMessage.map((file: any, index: number) => (
