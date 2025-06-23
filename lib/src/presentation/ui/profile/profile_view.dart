@@ -39,7 +39,8 @@ enum DrawerOptionEnum {
   guardType('Guard Type', SvgIcons.icnGuardType),
   task('Task', SvgIcons.instruction),
   rolePermission('Role & Permission', SvgIcons.icnRole),
-  deActiveAccount('Deactive Account', SvgIcons.icnDeActive);
+  deActiveAccount('Deactive Account', SvgIcons.icnDeActive),
+  complaint('Complaints', SvgIcons.icnDeActive);
 
   final String icon;
   final String title;
@@ -70,7 +71,10 @@ class ProfileView extends StatelessWidget {
             userRepository: RepositoryProvider.of(context),
           )..add(SetProfileList()),
       child: BlocListener<ProfileBloc, ProfileState>(
-        listenWhen: (previous, current) => previous.logoutStatus != current.logoutStatus|| previous.deActiveAccountStatus != current.deActiveAccountStatus,
+        listenWhen:
+            (previous, current) =>
+                previous.logoutStatus != current.logoutStatus ||
+                previous.deActiveAccountStatus != current.deActiveAccountStatus,
         listener: _onLogoutStatusChanged,
         child: const _ProfileView(),
       ),
@@ -175,6 +179,9 @@ class _ProfileViewState extends State<_ProfileView> {
                                     case DrawerOptionEnum.leave:
                                       context.push('${context.currentPath}/leave');
                                       break;
+                                    case DrawerOptionEnum.complaint:
+                                      context.push('${context.currentPath}/complaint');
+                                      break;
                                     case DrawerOptionEnum.visitor:
                                       context.push('${context.currentPath}/visitor-log');
                                       break;
@@ -272,7 +279,7 @@ class _ProfileViewState extends State<_ProfileView> {
                                         placeholderBuilder: (context) => const UserAvatar(),
                                       )
                                       : Text(
-                                        (userData?.name ?? 'Dev patel').toDefaultProfile(),
+                                        (userData?.name ?? '-').toDefaultProfile(),
                                         style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
                                       ),
                             ),

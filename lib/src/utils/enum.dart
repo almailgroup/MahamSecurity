@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:json_annotation/json_annotation.dart';
+import 'package:security_saas/src/presentation/resources/colors.dart';
 
 enum LeaveOptions {
   firstHalf(1, 'First Half'),
@@ -36,6 +37,17 @@ enum UserType {
   final String name;
 
   const UserType(this.value, this.name);
+}
+
+enum NotificationType {
+  sosNotification(1, 'SOS Notification'),
+  taskSchedule(2, 'Task Scheduled'),
+  taskStatusUpdate(3, 'Task Status Update');
+
+  final int value;
+  final String title;
+
+  const NotificationType(this.value, this.title);
 }
 
 enum ActiveStatus {
@@ -129,10 +141,10 @@ enum TaskType {
 
 @JsonEnum(valueField: 'value')
 enum TasksStatus {
-  pending('Pending', Color(0xFFF5AF19), 1),
-  inProgress('In-progress', Color(0xFF008EFB), 2),
-  completed('Complete', Color(0xFF00AA73), 3),
-  cancel('Cancel', Color(0xFFF1023B), 4);
+  pending('Pending', AppColors.yellowColor, 1),
+  inProgress('In-progress', AppColors.blueColor, 2),
+  completed('Complete', AppColors.greenColor, 3),
+  cancel('Cancel', AppColors.redColor, 4);
 
   final String? name;
   final Color? color;
@@ -209,8 +221,8 @@ enum Month {
   final String label;
 
   const Month(this.value, this.label);
-  static Month? fromValue(int val) => Month.values.firstWhere((m) => m.value == val, orElse: () => Month.january);
 
+  static Month? fromValue(int val) => Month.values.firstWhere((m) => m.value == val, orElse: () => Month.january);
 }
 
 enum LoginType {
@@ -220,4 +232,18 @@ enum LoginType {
   final int value;
 
   const LoginType(this.value);
+}
+
+@JsonEnum(valueField: 'value')
+enum ComplaintStatus {
+  pending('Pending', AppColors.redColor, 1),
+  inProgress('In Progress', AppColors.yellowColor, 2),
+  resolved('Resolved', AppColors.greenColor, 3),
+  closed('Closed', AppColors.blueColor, 4);
+
+  final String name;
+  final Color color;
+  final int value;
+
+  const ComplaintStatus(this.name, this.color, this.value);
 }

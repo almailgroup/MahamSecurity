@@ -226,7 +226,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           await pickDate(
                             context: context,
                             controller: _fromDateController,
-                            minSelectableDate: fromDate ?? getTomorrowDate(),
+                            minSelectableDate: fromDate ?? DateTime.now(),
                             onChanged: (date) {
                               final cubit = context.read<AddTaskCubit>();
                               final toDateText = _toDateController.text;
@@ -276,7 +276,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           await pickDate(
                             context: context,
                             controller: _toDateController,
-                            minSelectableDate: fromDate ?? getTomorrowDate(),
+                            minSelectableDate: fromDate ?? DateTime.now(),
                             onChanged: (date) {
                               context.read<AddTaskCubit>().onToDateChanged(date);
                             },
@@ -386,11 +386,6 @@ class _AddTaskFormState extends State<AddTaskForm> {
     );
   }
 
-  DateTime getTomorrowDate() {
-    final today = DateTime.now();
-    return today.add(const Duration(days: 1));
-  }
-
   Future<void> pickDate({
     required BuildContext context,
     required TextEditingController controller,
@@ -398,11 +393,11 @@ class _AddTaskFormState extends State<AddTaskForm> {
     DateTime? minSelectableDate,
     DateTime? maxSelectableDate,
   }) async {
-    final tomorrow = getTomorrowDate();
+    final now = DateTime.now();
 
     final defaultLastDate = DateTime(2100, 1, 1);
 
-    final firstDate = minSelectableDate ?? tomorrow;
+    final firstDate = minSelectableDate ?? now;
     final lastDate = maxSelectableDate ?? defaultLastDate;
 
     DateTime initialDate;
@@ -410,7 +405,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
       try {
         initialDate = DateFormat('yyyy-MM-dd').parse(controller.text);
       } catch (_) {
-        initialDate = tomorrow;
+        initialDate = now;
       }
     } else {
       initialDate = firstDate;

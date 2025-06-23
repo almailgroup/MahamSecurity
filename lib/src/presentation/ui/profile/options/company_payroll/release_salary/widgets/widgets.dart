@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/components/no_data_widget.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -11,7 +12,6 @@ import 'package:security_saas/src/presentation/ui/profile/options/company_payrol
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_event.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/company_payroll/release_salary/logic/release_salary_state.dart';
 import 'package:security_saas/src/utils/enum.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class ReleaseSalaryArgs {
   final String? guardId;
@@ -56,7 +56,7 @@ List<String> getMonthsBetween(DateTime joinDate, int selectedYear) {
 
   return List.generate(
     endMonth - startMonth + 1,
-        (index) => DateFormat.MMMM().format(DateTime(selectedYear, startMonth + index)),
+    (index) => DateFormat.MMMM().format(DateTime(selectedYear, startMonth + index)),
   );
 }
 
@@ -88,7 +88,6 @@ class ReleaseSalaryContain extends StatelessWidget {
                     year: state.yearValue.toString(),
                   ),
               builder: (context, state) {
-                Log.debug('month===>${state.month}');
                 final joinDate = state.data?.guard?.guardDetails?.joinDate;
                 final now = DateTime.now();
                 DateTime currentDateOnly = DateTime(now.year, now.month, now.day);
@@ -106,7 +105,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                 return Expanded(
                   child: CustomDropDown(
                     key: ValueKey(monthList.length),
-                    labelText: 'Month',
+                    labelText: AppLocalizations.of(context).month,
                     dropDownPadding: false,
                     items: monthList,
                     value: state.month,
@@ -118,7 +117,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                         GetMonthlyPayrollEvent(month: month, year: state.year.toInt()),
                       );
                     },
-                    hintText: 'Select month',
+                    hintText: AppLocalizations.of(context).selectMonth,
                   ),
                 );
               },
@@ -153,7 +152,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                 return Expanded(
                   child: CustomDropDown(
                     key: ValueKey(yearList.length),
-                    labelText: 'Year',
+                    labelText: AppLocalizations.of(context).year,
                     dropDownPadding: false,
                     items: yearList,
                     value: state.yearValue,
@@ -163,7 +162,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                           Month.values.firstWhereOrNull((element) => element.label.toString() == state.month)?.value;
                       context.read<ReleaseSalaryBloc>().add(GetMonthlyPayrollEvent(month: month, year: value.toInt()));
                     },
-                    hintText: 'Select year',
+                    hintText: AppLocalizations.of(context).selectYear,
                   ),
                 );
               },
@@ -189,7 +188,7 @@ class ReleaseSalaryContain extends StatelessWidget {
               if (state.isLoading) {
                 return const PaySlipShimmer();
               }
-              return const Center(child: NoDataWidget(title: 'No Pay Slip Found'));
+              return  Center(child: NoDataWidget(title: AppLocalizations.of(context).noPaySlipFound));
             }
             final joinDate = state.data?.guard?.guardDetails?.joinDate;
             final now = DateTime.now();
@@ -200,13 +199,19 @@ class ReleaseSalaryContain extends StatelessWidget {
             if (joinDateOnly.isAfter(currentDateOnly)) {
               return Center(
                 child: Column(
-                  children: [Gap(context.height / 5.5), const NoDataWidget(title: 'The user is not currently joined.')],
+                  children: [
+                    Gap(context.height / 5.5),
+                    NoDataWidget(title: AppLocalizations.of(context).theUserIsNotCurrentlyJoined),
+                  ],
                 ),
               );
             } else if (joinDateOnly.isAfter(previousMonthStart)) {
               return Center(
                 child: Column(
-                  children: [Gap(context.height / 5.5), const NoDataWidget(title: 'Salary slip not found.')],
+                  children: [
+                    Gap(context.height / 5.5),
+                    NoDataWidget(title: AppLocalizations.of(context).salarySlipNotFound),
+                  ],
                 ),
               );
             }
@@ -219,7 +224,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Payslip ${state.month} ${state.yearValue}',
+                        '${AppLocalizations.of(context).payslip} ${state.month} ${state.yearValue}',
                         style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const Gap(Spacing.large),
@@ -233,13 +238,13 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: 'EMP Number',
+                              title: AppLocalizations.of(context).empNumber,
                               subTitle: state.data?.guard?.guardDetails?.guardNumber ?? '',
                             ),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: 'Date Joined',
+                              title: AppLocalizations.of(context).dateJoined,
                               subTitle: state.data?.guard?.guardDetails?.joinDate?.toLocalString('yyyy-MM-dd') ?? '',
                             ),
                           ),
@@ -251,21 +256,21 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: 'Job Title',
+                              title: AppLocalizations.of(context).jobTitle,
                               subTitle: state.data?.guard?.guardDetails?.guardType?.title ?? '',
                             ),
                           ),
-                          Expanded(child: GuardColumn(title: 'Email', subTitle: state.data?.guard?.email ?? '')),
+                          Expanded(child: GuardColumn(title: AppLocalizations.of(context).email, subTitle: state.data?.guard?.email ?? '')),
                         ],
                       ),
                       const Gap(Spacing.small),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(child: GuardColumn(title: 'Mobile', subTitle: state.data?.guard?.mobile ?? '')),
+                          Expanded(child: GuardColumn(title: AppLocalizations.of(context).mobile, subTitle: state.data?.guard?.mobile ?? '')),
                           Expanded(
                             child: GuardColumn(
-                              title: 'Account Holder',
+                              title: AppLocalizations.of(context).accountHolder,
                               subTitle: state.data?.payrollSetting?.bankDetails?.accountHolderName ?? '',
                             ),
                           ),
@@ -277,13 +282,13 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: 'Bank Name',
+                              title: AppLocalizations.of(context).bankName,
                               subTitle: state.data?.payrollSetting?.bankDetails?.bankName ?? '',
                             ),
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: 'Bank Swift Code',
+                              title: AppLocalizations.of(context).bankSwiftCode,
                               subTitle: state.data?.payrollSetting?.bankDetails?.swiftCode ?? '',
                             ),
                           ),
@@ -291,12 +296,12 @@ class ReleaseSalaryContain extends StatelessWidget {
                       ),
                       const Gap(Spacing.small),
                       GuardColumn(
-                        title: 'Account No',
+                        title: AppLocalizations.of(context).accountNo,
                         subTitle: state.data?.payrollSetting?.bankDetails?.accountNumber ?? '',
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
                       Text(
-                        'Salary Details',
+                        AppLocalizations.of(context).salaryDetails,
                         style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
@@ -305,7 +310,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: 'Total Working Days',
+                              title: AppLocalizations.of(context).totalWorkingDays,
                               subTitle: '${state.data?.summary?.totalWorkingDays ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -315,7 +320,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: 'Holidays',
+                              title: AppLocalizations.of(context).holidays,
                               subTitle: '${state.data?.summary?.totalHolidays ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -330,7 +335,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GuardColumn(
-                              title: 'Total Present Days',
+                              title: AppLocalizations.of(context).totalPresentDays,
                               subTitle: '${state.data?.summary?.totalPresentDays ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -340,7 +345,7 @@ class ReleaseSalaryContain extends StatelessWidget {
                           ),
                           Expanded(
                             child: GuardColumn(
-                              title: 'Loss of pay Days',
+                              title: AppLocalizations.of(context).lossOfPayDays,
                               subTitle: '${state.data?.summary?.leaves?.unpaid ?? ''}',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.surfaceContainerHigh,
@@ -351,30 +356,31 @@ class ReleaseSalaryContain extends StatelessWidget {
                         ],
                       ),
                       const CommonDivider(paddingSize: Spacing.medium),
-                      Text('Earnings', style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(AppLocalizations.of(context).earnings, style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                       const CommonDivider(paddingSize: Spacing.medium),
-                      EarningRow(title: 'Basic Wage', subTitle: '${state.data?.payrollSetting?.basicWage ?? ' - '}'),
-                      EarningRow(title: 'Gross Wage', subTitle: '${state.data?.payrollSetting?.grossWage ?? ''}'),
-                      EarningRow(title: 'Net Wage', subTitle: '${state.data?.payrollSetting?.netWage ?? ''}'),
+                      EarningRow(title: AppLocalizations.of(context).basicWage, subTitle: '${state.data?.payrollSetting?.basicWage ?? ' - '}'),
+                      EarningRow(title: AppLocalizations.of(context).grossWage, subTitle: '${state.data?.payrollSetting?.grossWage ?? ''}'),
+                      EarningRow(title: AppLocalizations.of(context).netWage, subTitle: '${state.data?.payrollSetting?.netWage ?? ''}'),
                       EarningRow(
-                        title: 'PresentDays Wage',
+                        title: AppLocalizations.of(context).presentdaysWage,
                         subTitle: '${state.data?.payrollSummary?.presentDaysWage ?? ''}',
                       ),
                       EarningRow(
-                        title: 'OverTime Amount',
+                        title: AppLocalizations.of(context).overtimeAmount,
                         subTitle: '${state.data?.payrollSummary?.overTimeAmount ?? ''}',
                       ),
-                      EarningRow(title: 'Bonus', subTitle: '${state.data?.bonus ?? ''}'),
+                      EarningRow(title: AppLocalizations.of(context).bonus, subTitle: '${state.data?.bonus ?? ''}'),
                       EarningRow(
-                        title: 'Unpaid Leave Cut',
+                        title: AppLocalizations.of(context).unpaidLeaveCut,
                         subTitle: '${state.data?.payrollSummary?.unpaidLeaveCut ?? ''}',
                       ),
                       const Gap(Spacing.medium),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          
                           Text(
-                            'Payable Salary:',
+                            '${AppLocalizations.of(context).payableSalary}:',
                             style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
@@ -389,9 +395,18 @@ class ReleaseSalaryContain extends StatelessWidget {
                 const Gap(Spacing.large),
                 LinkText(
                   spans: [
-                    TextSpan(text: '*Note: ', style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                    TextSpan(text: 'All amounts displayed in this payslip are in ', style: context.textTheme.bodyMedium),
-                    TextSpan(text: 'USD(\$)', style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))
+                    TextSpan(
+                      text: '*${AppLocalizations.of(context).note}: ',
+                      style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    TextSpan(
+                      text: '${AppLocalizations.of(context).allAmountsDisplayedInThisPayslipAreIn} ',
+                      style: context.textTheme.bodyMedium,
+                    ),
+                    TextSpan(
+                      text: AppLocalizations.of(context).usd,
+                      style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ],
                 ),
               ],

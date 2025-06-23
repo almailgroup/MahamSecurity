@@ -171,7 +171,7 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   }
 
   void onNotesChanged(String value) {
-    emit(state.copyWith(notes: ExtraInput.dirty(value,atleastOneLetter: true)));
+    emit(state.copyWith(notes: ExtraInput.dirty(value, atleastOneLetter: true)));
   }
 
   void onAddressChanged(String value) {
@@ -266,6 +266,9 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   }
 
   Future<bool> getStateList(String value) async {
+    if (state.args?.moduleType == FormActionType.add.value) {
+      _loadingHandler.startLoading();
+    }
     final country = state.countryList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -294,6 +297,9 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
             state.guardState.value != 'This country has no state') {
           await getCityList(state.guardState.value);
         }
+        if (state.args?.moduleType == FormActionType.add.value) {
+          _loadingHandler.stopLoading();
+        }
         if (result.isEmpty) {
           return true;
         }
@@ -307,6 +313,9 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
   }
 
   Future<bool> getCityList(String value) async {
+    if (state.args?.moduleType == FormActionType.add.value) {
+      _loadingHandler.startLoading();
+    }
     final stateMatch = state.stateList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -322,6 +331,10 @@ base class GuardEntryCubit extends BaseCubit<GuardEntryState> {
         emit(state.copyWith(cityList: result, selectedStateId: stateId));
         if (result.isEmpty) {
           emit(state.copyWith(guardCity: const ExtraInput.pure('This state has no city')));
+        }
+
+        if (state.args?.moduleType == FormActionType.add.value) {
+          _loadingHandler.stopLoading();
         }
 
         return result.isEmpty;

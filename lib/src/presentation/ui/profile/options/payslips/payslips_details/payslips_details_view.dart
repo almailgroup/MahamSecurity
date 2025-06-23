@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/slips_details_model.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/edit_profile/widgets/widgets.dart';
@@ -46,7 +47,7 @@ class _PayslipsDetailsViewState extends State<_PayslipsDetailsView> {
     {
       return Scaffold(
         appBar: CustomAppBar(
-          title: 'Payslip',
+          title: AppLocalizations.of(context).payslip,
           action: [
             BlocSelector<PayslipsDetailsBloc, PayslipsDetailsState, ({bool? isDownloading, SlipsDetailsData? data})>(
               selector: (state) => (isDownloading: state.isDownloading, data: state.slipsDetailsData),
@@ -69,12 +70,12 @@ class _PayslipsDetailsViewState extends State<_PayslipsDetailsView> {
                         storagePermission(context, () {
                           context.read<PayslipsDetailsBloc>().add(
                             DownloadPaySlipDetailEvent(
-                              onTapFailed: () => showErrorMessage(context: context, content: 'Download failed.'),
+                              onTapFailed: () => showErrorMessage(context: context, content: AppLocalizations.of(context).downloadFailed),
                               onTapSuccess:
                                   () =>
                                   showSuccessMessage(
                                     context: context,
-                                    content: 'Transaction invoice downloaded.',
+                                    content: AppLocalizations.of(context).transactionInvoiceDownloaded,
                                   ),
                             ),
                           );

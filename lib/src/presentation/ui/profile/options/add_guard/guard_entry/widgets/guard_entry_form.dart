@@ -345,22 +345,22 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                       onTap: () async {
                         context
                             .push(
-                          '${context.currentPath}/common-list',
-                          extra: CommonListArgs(
-                            data: items,
-                            title: localizations.guardListTitle,
-                            selectedItem: guardType.value,
-                          ),
-                        )
+                              '${context.currentPath}/common-list',
+                              extra: CommonListArgs(
+                                data: items,
+                                title: localizations.guardListTitle,
+                                selectedItem: guardType.value,
+                              ),
+                            )
                             .then((value) {
-                          if (value != null) {
-                            if (context.mounted) {
-                              context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString());
-                              _guardTypeController.text = value.toString();
-                            }
-                            _genderFocusNode.requestFocus();
-                          }
-                        });
+                              if (value != null) {
+                                if (context.mounted) {
+                                  context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString());
+                                  _guardTypeController.text = value.toString();
+                                }
+                                _genderFocusNode.requestFocus();
+                              }
+                            });
                       },
                       textInputAction: TextInputAction.next,
                       onChanged: (value) => context.read<GuardEntryCubit>().onGuardTypeChanged(value.toString()),
@@ -655,8 +655,8 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                     value.toString(),
                                   );
                                   if (stateEmpty) {
-                                    _guardStateController.text = 'This country has no state';
-                                    _guardCityController.text = 'This state has no city';
+                                    _guardStateController.text = AppLocalizations.of(context).thisCountryHasNoState;
+                                    _guardCityController.text = AppLocalizations.of(context).thisStateHasNoCity;
                                   }
 
                                   ///state api to be called after country selected
@@ -719,7 +719,7 @@ class _GuardEntryFormState extends State<GuardEntryForm> {
                                   }
                                   bool cityEmpty = await context.read<GuardEntryCubit>().getCityList(value.toString());
                                   if (cityEmpty) {
-                                    _guardCityController.text = 'This state have no city';
+                                    _guardCityController.text = AppLocalizations.of(context).thisStateHasNoCity;
                                   }
                                 }
                                 _guardCityFocusNode.requestFocus();

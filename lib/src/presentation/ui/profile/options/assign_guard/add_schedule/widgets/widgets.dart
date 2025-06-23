@@ -129,22 +129,22 @@ class _AssignGuardFormState extends State<AssignGuardForm> {
                   onTap: () async {
                     context
                         .push(
-                      '${context.currentPath}/common-list',
-                      extra: CommonListArgs(
-                        data: guardList,
-                        title: localizations.guardListTitle,
-                        selectedItem: guard.value,
-                      ),
-                    )
+                          '${context.currentPath}/common-list',
+                          extra: CommonListArgs(
+                            data: guardList,
+                            title: localizations.guardListTitle,
+                            selectedItem: guard.value,
+                          ),
+                        )
                         .then((value) {
-                      if (value != null) {
-                        if (context.mounted) {
-                          context.read<AssignGuardCubit>().onGuardChanged(value.toString());
-                          _guardController.text = value.toString();
-                        }
-                        _siteFocusNode.requestFocus();
-                      }
-                    });
+                          if (value != null) {
+                            if (context.mounted) {
+                              context.read<AssignGuardCubit>().onGuardChanged(value.toString());
+                              _guardController.text = value.toString();
+                            }
+                            _siteFocusNode.requestFocus();
+                          }
+                        });
                   },
                   textInputAction: TextInputAction.next,
                   onChanged: (value) => context.read<AssignGuardCubit>().onGuardChanged(value),

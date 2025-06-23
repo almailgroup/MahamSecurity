@@ -9,23 +9,18 @@ import 'payroll_history_event.dart';
 typedef PayrollHistoryState = PaginationListState<PayrollHistoryModel>;
 
 base class PayrollHistoryBloc extends BaseBloc<PayrollHistoryEvent, PayrollHistoryState> {
-  PayrollHistoryBloc({required UserRepository userRepository})
-    : _userRepository = userRepository,
-      super(const PayrollHistoryState()) {
+  PayrollHistoryBloc({required UserRepository userRepository}) : super(const PayrollHistoryState()) {
     on<FetchPayrollHistoryList>(_onFetchPayrollHistoryList, transformer: droppable());
     on<LoadMorePayrollHistoryList>(_onLoadMorePayrollHistoryList, transformer: droppable());
     on<RefreshPayrollHistoryList>(_onRefreshPayrollHistoryList, transformer: droppable());
     add(const FetchPayrollHistoryList());
-
   }
-
-  final UserRepository _userRepository;
 
   Future<void> _onFetchPayrollHistoryList(FetchPayrollHistoryList event, Emitter<PayrollHistoryState> emit) async {
     if (state.reachAtEnd) return;
 
     const totalItems = 100;
-    const pageSize = AppConstants.pageSize*2;
+    const pageSize = AppConstants.pageSize * 2;
     final currentPage = (state.data.length ~/ pageSize) + 1;
 
     emit(state.copyWith(loading: true));

@@ -11,7 +11,6 @@ abstract interface class AppConstants {
   static final dayLeaveRegex = RegExp(r'^\d+(\.[05])?$');
   static final containsAtLeastOneLetter = RegExp(r'^(?=.*[a-zA-Z])[a-zA-Z0-9\s\W]+$');
 
-
   static final passwordPatternRegExp = RegExp(
     r'^.*(?=.{8,255})((?=.*[!@#$%^&*_,.?’:;"]))(?=.*\d)((?=.*[A-Z]))((?=.*[a-z])).*$',
   );
@@ -67,4 +66,8 @@ abstract class SupportTicketEvent {
   static const String closeTicket = 'closeTicket';
   static const String joinSupportChat = 'joinSupportChat';
   static const String leaveSupportChat = 'leaveSupportChat';
+}
+
+abstract class SocketEvent {
+  static const String forceLogout = 'forceLogout';
 }

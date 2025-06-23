@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -14,13 +15,13 @@ void showTimeLogDialog({required BuildContext context, required DateTime date, D
     context: context,
     builder: (context) {
       return CustomAlertDialog(
-        title: 'Time Logs',
+        title: AppLocalizations.of(context).timeLogs,
         descriptionWidget: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const CommonDivider(paddingSize: Spacing.none),
             const Gap(Spacing.small),
-            const Text('Check-in'),
+            Text(AppLocalizations.of(context).checkin),
             const Gap(Spacing.small),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -44,7 +45,9 @@ void showTimeLogDialog({required BuildContext context, required DateTime date, D
             // const Gap(Spacing.small),
           ],
         ),
-        description: 'General Shift (${date.toLocalString('MMM d')})\n 9:00 AM - 11:00 AM',
+
+        description:
+            '${AppLocalizations.of(context).generalShift} (${date.toLocalString('MMM d')})\n 9:00 AM - 11:00 AM',
       );
     },
   );
@@ -90,8 +93,8 @@ class AttendanceInfoContain extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('CLOCK IN', style: textTheme.labelMedium),
-                  Text('CLOCK OUT', style: textTheme.labelMedium),
+                  Text(AppLocalizations.of(context).clockIn, style: textTheme.labelMedium),
+                  Text(AppLocalizations.of(context).clockOut, style: textTheme.labelMedium),
                 ],
               ),
               const Gap(Spacing.small),
@@ -105,7 +108,7 @@ class AttendanceInfoContain extends StatelessWidget {
                   Text(
                     guardAttendanceInfoData.attendances?.last.checkOut != null
                         ? (guardAttendanceInfoData.attendances?.last.checkOut?.toLocalString('hh:mm a') ?? '')
-                        : 'MISSING',
+                        : AppLocalizations.of(context).missing,
                     style: textTheme.bodyMedium?.copyWith(color: context.colorScheme.error),
                   ),
                 ],
@@ -115,7 +118,7 @@ class AttendanceInfoContain extends StatelessWidget {
         ),
         const CommonDivider(paddingSize: Spacing.none),
         const Gap(Spacing.medium),
-        const Text('TIME LOGS'),
+        Text(AppLocalizations.of(context).timeLogs),
         const Gap(Spacing.small),
         SizedBox(
           height: context.height,
@@ -259,7 +262,10 @@ class AttendanceInfoContain extends StatelessWidget {
                               children: [
                                 SvgImageFromAsset(SvgIcons.icnArrowUpRight, color: colorScheme.error),
                                 const Gap(Spacing.small),
-                                Text('OUT missing', style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500)),
+                                Text(
+                                  AppLocalizations.of(context).outMissing,
+                                  style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                                ),
                               ],
                             ),
                           ),

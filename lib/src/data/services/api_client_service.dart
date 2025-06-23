@@ -9,16 +9,19 @@ import 'package:security_saas/src/data/model/country_list_model.dart';
 import 'package:security_saas/src/data/model/guard_attendance_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
+import 'package:security_saas/src/data/model/notification_model.dart';
 import 'package:security_saas/src/data/model/shifting_model.dart';
 import 'package:security_saas/src/data/model/site_list_model.dart';
 import 'package:security_saas/src/data/model/state_list_model.dart';
 import 'package:security_saas/src/data/model/visitor_model.dart';
+import 'package:security_saas/src/data/services/network/request/complaint_request.dart';
 import 'package:security_saas/src/data/services/network/request/leave_approve_request.dart';
 import 'package:security_saas/src/data/services/network/request/payroll_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
 import 'package:security_saas/src/data/services/network/request/supervisor_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/dashboard_data_model.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
@@ -82,7 +85,7 @@ class ApiClientService {
   }
 
   Future<void> deActiveAccount() async {
-    await _dioClient.patch<dynamic>('/user/auth/log-out');
+    await _dioClient.delete<dynamic>('/user/delete-account');
   }
 
   ///forgot-password
@@ -419,7 +422,32 @@ class ApiClientService {
   }
 
   // endregion ---------------------------------------- Shifting ----------------------------------------
+  // region ---------------------------------------- Notification ----------------------------------------
+  Future<List<NotificationData>> getNotification(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>(
+      '/notification/list',
+      queryParameters: paginationRequest.limit != 0 && paginationRequest.page != 0 ? paginationRequest.toJson() : null,
+    );
+    return _parseResponseData(response, (responseData) => _parseList(responseData, NotificationData.fromJson));
+  }
 
+  Future<void> readSingleNotification(String notificationId) async {
+    await _dioClient.put<dynamic>('/notification/read', queryParameters: {'notificationId': notificationId});
+  }
+
+  Future<void> readAllNotification() async {
+    await _dioClient.put<dynamic>('/notification/read-all');
+  }
+
+  Future<void> deleteSingleNotification(String notificationId) async {
+    await _dioClient.delete<dynamic>('/notification/delete', queryParameters: {'notificationId': notificationId});
+  }
+
+  Future<void> deleteAllNotification() async {
+    await _dioClient.delete<dynamic>('/notification/delete-all');
+  }
+
+  // endregion ---------------------------------------- Notification ----------------------------------------
   // region ---------------------------------------- Instruction ----------------------------------------
 
   Future<List<InstructionResponse>> getInstruction(PaginationRequest paginationRequest) async {
@@ -553,6 +581,19 @@ class ApiClientService {
   }
 
   // endregion ---------------------------------------- Task ----------------------------------------
+
+  // region ---------------------------------------- Complaint ----------------------------------------
+
+  Future<List<ComplaintResponseData>> getComplaintList(PaginationRequest paginationRequest) async {
+    final response = await _dioClient.get<dynamic>('/complain/get-complain', queryParameters: paginationRequest.toJson());
+    return _parseResponseData(response, (responseData) => _parseList(responseData, ComplaintResponseData.fromJson));
+  }
+
+  Future<void> updateComplaint(ComplaintRequest request) async {
+    await _dioClient.put<dynamic>('/complain/update-complain-status', data: request.toJson());
+  }
+
+  // endregion ---------------------------------------- Complaint ----------------------------------------
 
   // region ---------------------------------------- Supervisor ----------------------------------------
 
@@ -759,4 +800,13 @@ class ApiClientService {
   }
 
   //endregion---------------------------------------- Role & Permission ----------------------------------------
+  //region ---------------------------------------- Company ----------------------------------------
+  Future<UserData> getCompanyProfile() async {
+    final response = await _dioClient.get<dynamic>('/company/get-company-settings');
+    return _parseResponseData(response, (responseData) => UserData.fromJson(responseData as Map<String, dynamic>));
+  }
+
+  Future<void> createCompanyProfile(AddCompanyProfileRequest request) async {
+    await _dioClient.post<dynamic>('/company/create-company-settings', data: request.toJson());
+  }
 }

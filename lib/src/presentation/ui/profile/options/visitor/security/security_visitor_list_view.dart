@@ -84,7 +84,6 @@ class _SecurityVisitorListView extends StatelessWidget {
                       onScrollToEnd: () => context.read<VisitorListBloc>().add(const LoadMorePaginationList()),
                       child: Builder(
                         builder: (context) {
-
                           return CustomScrollView(
                             slivers: [
                               const SliverGap(Spacing.large),
@@ -187,7 +186,10 @@ class _SecurityVisitorListView extends StatelessWidget {
                   }
                 });
           } else if (context.mounted) {
-            showErrorMessage(context: context, content: 'Please schedule your assignment before adding a visitor.');
+            showErrorMessage(
+              context: context,
+              content: AppLocalizations.of(context).pleaseScheduleYourAssignmentBeforeAddingAVisitor,
+            );
           }
         },
       ),

@@ -172,7 +172,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                     visualDensity: VisualDensity.compact,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  tooltip: 'Close',
+                  tooltip: AppLocalizations.of(context).close,
                   icon: const Icon(Icons.more_vert),
                   offset: const Offset(1, 30),
                   padding: EdgeInsets.zero,
@@ -186,7 +186,7 @@ class _TicketConversationViewState extends State<_TicketConversationView> {
                           spacing: Spacing.small,
                           children: [
                             SvgImageFromAsset(SvgIcons.closeCircle, color: colorScheme.error),
-                            const Text('Close'),
+                             Text(AppLocalizations.of(context).close),
                           ],
                         ),
                       ),

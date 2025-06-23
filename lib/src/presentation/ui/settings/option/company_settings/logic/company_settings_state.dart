@@ -1,0 +1,91 @@
+import 'package:equatable/equatable.dart';
+import 'package:formz/formz.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
+import 'package:security_saas/src/data/model/city_list_model.dart';
+import 'package:security_saas/src/data/model/country_list_model.dart';
+import 'package:security_saas/src/data/model/state_list_model.dart';
+import 'package:security_saas/src/utils/form_inputs.dart';
+
+class CompanySettingsState extends Equatable with FormzMixin {
+  CompanySettingsState({
+    this.status = const ProgressStatus.initial(),
+    this.name = const ExtraTextInput.pure(),
+    this.address = const ExtraInput.pure(),
+    this.zipCode = const ExtraInput.pure(),
+    this.country = const ExtraInput.pure(),
+    this.state = const ExtraInput.pure(),
+    this.city = const ExtraInput.pure(),
+    this.countryList = const [],
+    this.stateList = const [],
+    this.cityList = const [],
+    this.selectedCountryId = '',
+    this.selectedStateId = '',
+    this.isLoading = true,
+  });
+
+  final ProgressStatus<bool> status;
+  final ExtraTextInput name;
+  final ExtraInput address;
+  final ExtraInput country;
+  final ExtraInput state;
+  final ExtraInput city;
+  final ExtraInput zipCode;
+  final List<CountryModel> countryList;
+  final List<StateModel> stateList;
+  final List<CityModel> cityList;
+  final String? selectedCountryId;
+  final String? selectedStateId;
+  final bool isLoading;
+
+  @override
+  List<FormzInput<Object, Object?>> get inputs => [name, address, country, state, city, zipCode];
+
+  @override
+  List<Object?> get props => [
+    status,
+    name,
+    address,
+    country,
+    state,
+    city,
+    zipCode,
+    countryList,
+    stateList,
+    cityList,
+    selectedCountryId,
+    selectedStateId,
+    isLoading,
+  ];
+
+  CompanySettingsState copyWith({
+    ProgressStatus<bool>? status,
+    ExtraTextInput? name,
+    ExtraInput? address,
+    ExtraInput? country,
+    ExtraInput? state,
+    ExtraInput? city,
+    ExtraInput? zipCode,
+    List<CountryModel>? countryList,
+    List<StateModel>? stateList,
+    List<CityModel>? cityList,
+    String? selectedCountryId,
+    String? selectedStateId,
+    bool? isLoading,
+  }) {
+    return CompanySettingsState(
+      status: status ?? this.status,
+      name: name ?? this.name,
+      address: address ?? this.address,
+      country: country ?? this.country,
+      state: state ?? this.state,
+      city: city ?? this.city,
+      zipCode: zipCode ?? this.zipCode,
+      countryList: countryList ?? this.countryList,
+      stateList: stateList ?? this.stateList,
+      cityList: cityList ?? this.cityList,
+      selectedCountryId: selectedCountryId ?? this.selectedCountryId,
+      selectedStateId: selectedStateId ?? this.selectedStateId,
+      isLoading: isLoading ?? this.isLoading,
+    );
+  }
+}

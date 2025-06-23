@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:security_saas/src/core/base/progress_status.dart';
 
 enum MainNavDestination {
   home('Home'),
@@ -15,13 +16,18 @@ enum MainNavDestination {
 
 class MainNavigationState extends Equatable {
   final MainNavDestination destination;
+  final ProgressStatus<bool> logoutStatus;
 
-  const MainNavigationState({required this.destination});
+  const MainNavigationState({required this.destination, this.logoutStatus = const ProgressStatus.initial()});
 
   @override
-  List<Object?> get props => [destination];
+  List<Object?> get props => [destination, logoutStatus];
 
-  MainNavigationState copyWith({MainNavDestination? destination}) {
-    return MainNavigationState(destination: destination ?? this.destination);
+  MainNavigationState copyWith({MainNavDestination? destination, ProgressStatus<bool>? logoutStatus}) {
+    return MainNavigationState(
+      destination: destination ?? this.destination,
+
+      logoutStatus: logoutStatus ?? this.logoutStatus,
+    );
   }
 }

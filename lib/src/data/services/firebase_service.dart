@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'package:security_saas/src/utils/log.dart';
 
 class FirebaseService {
   FirebaseService({this.options, this.vapidKey});
@@ -14,6 +15,7 @@ class FirebaseService {
   Future<void> initialize() async {
     try {
       await Firebase.initializeApp(options: options);
+      getToken().then((value) => 'PushToken===>$value'.debug()).debug();
       /*await FirebaseRemoteConfig.instance.ensureInitialized();
       await FirebaseRemoteConfig.instance.setConfigSettings(
         RemoteConfigSettings(

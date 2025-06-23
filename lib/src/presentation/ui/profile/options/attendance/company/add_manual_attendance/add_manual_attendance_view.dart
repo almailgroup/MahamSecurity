@@ -64,12 +64,7 @@ class _CreateManualAttendanceViewState extends State<_CreateManualAttendanceView
           return BottomButtonView(
             child: ElevatedButton(
               style: ElevatedButtonPrimaryStyle(context),
-              onPressed:
-                  !isValid
-                      ? null
-                      : () {
-                        context.read<AddManualAttendanceBloc>().add(AddManualAttendance());
-                      },
+              onPressed: !isValid ? null : () => context.read<AddManualAttendanceBloc>().add(AddManualAttendance()),
               child: Text(l10n.create, style: TextStyle(color: context.colorScheme.onPrimary)),
             ),
           );

@@ -64,7 +64,6 @@ class _AssignGuardView extends StatefulWidget {
 class _AssignGuardViewState extends State<_AssignGuardView> {
   @override
   void initState() {
-    // TODO: implement initState
     final cubit = context.read<AssignGuardCubit>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cubit.getGuardList();

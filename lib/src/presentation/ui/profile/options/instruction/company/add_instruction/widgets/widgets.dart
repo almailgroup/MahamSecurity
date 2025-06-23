@@ -77,8 +77,7 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
       return quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
     } catch (_) {
       // Fallback to plain text if HTML parsing fails
-      final document = quill.Document()
-        ..insert(0, rawHtml ?? '');
+      final document = quill.Document()..insert(0, rawHtml ?? '');
       return quill.QuillController(document: document, selection: const TextSelection.collapsed(offset: 0));
     }
   }
@@ -87,9 +86,7 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
   void initState() {
     super.initState();
 
-    final state = context
-        .read<AddInstructionCubit>()
-        .state;
+    final state = context.read<AddInstructionCubit>().state;
     final isAdd = state.args?.moduleType == InstructionActionType.add.value;
     final cubit = context.read<AddInstructionCubit>();
 
@@ -129,16 +126,12 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
                 labelText: localizations.site,
                 dropDownPadding: false,
                 isReadOnly:
-                context
-                    .read<AddInstructionCubit>()
-                    .state
-                    .args
-                    ?.moduleType == InstructionActionType.edit.value,
+                    context.read<AddInstructionCubit>().state.args?.moduleType == InstructionActionType.edit.value,
                 items:
-                state.sitesList
-                    .where((e) => e.isActive == ActiveStatus.active.value)
-                    .map((e) => (e.name ?? ''))
-                    .toList(),
+                    state.sitesList
+                        .where((e) => e.isActive == ActiveStatus.active.value)
+                        .map((e) => (e.name ?? ''))
+                        .toList(),
                 value: state.selectSite?.name,
                 onChanged: (value) {
                   SiteData data = state.sitesList.firstWhere((e) => e.name == value);
@@ -167,9 +160,9 @@ class _AddInstructionFormState extends State<AddInstructionForm> {
           InputFieldDecoration(
             labelText: localizations.instruction,
             child: BlocSelector<
-                AddInstructionCubit,
-                AddInstructionState,
-                ({ExtraInput description, quill.QuillController quillController})
+              AddInstructionCubit,
+              AddInstructionState,
+              ({ExtraInput description, quill.QuillController quillController})
             >(
               selector: (state) => (description: state.description, quillController: state.instructionQuillController),
               builder: (context, value) {

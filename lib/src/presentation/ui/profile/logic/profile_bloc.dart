@@ -51,6 +51,7 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
         case UserType.company || UserType.supervisor:
           return [
             DrawerOptionEnum.site,
+            DrawerOptionEnum.complaint,
             DrawerOptionEnum.guardType,
             DrawerOptionEnum.guard,
             DrawerOptionEnum.payroll,
@@ -68,7 +69,6 @@ base class ProfileBloc extends BaseBloc<ProfileEvent, ProfileState> {
           return [];
       }
     }
-
     emit(state.copyWith(drawerOptionsList: getDrawerOptions(userType)));
   }
 

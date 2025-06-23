@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/app/routes/routes.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/monthly_payroll_summary_model.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/alert_message.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
@@ -52,7 +53,7 @@ class _ReleaseSalaryViewState extends State<_ReleaseSalaryView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Pay Slip'),
+      appBar: CustomAppBar(title: AppLocalizations.of(context).paySlip),
       bottomNavigationBar: BottomButtonView(
         child: BlocSelector<
           ReleaseSalaryBloc,
@@ -91,9 +92,16 @@ class _ReleaseSalaryViewState extends State<_ReleaseSalaryView> {
                       storagePermission(context, () {
                         context.read<ReleaseSalaryBloc>().add(
                           DownloadPaySlipEvent(
-                            onTapFailed: () => showErrorMessage(context: context, content: 'Download failed.'),
+                            onTapFailed:
+                                () => showErrorMessage(
+                                  context: context,
+                                  content: AppLocalizations.of(context).downloadFailed,
+                                ),
                             onTapSuccess:
-                                () => showSuccessMessage(context: context, content: 'Transaction invoice downloaded.'),
+                                () => showSuccessMessage(
+                                  context: context,
+                                  content: AppLocalizations.of(context).transactionInvoiceDownloaded,
+                                ),
                           ),
                         );
                       });
@@ -124,7 +132,9 @@ class _ReleaseSalaryViewState extends State<_ReleaseSalaryView> {
                             child: CircularProgressIndicator(color: context.colorScheme.surface),
                           )
                           : Text(
-                            (state.data?.isSalaryGiven ?? false) ? 'Download' : 'Create Pay Slip',
+                            (state.data?.isSalaryGiven ?? false)
+                                ? AppLocalizations.of(context).download
+                                : AppLocalizations.of(context).createPaySlip,
                             style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.onPrimary),
                           ),
                 );

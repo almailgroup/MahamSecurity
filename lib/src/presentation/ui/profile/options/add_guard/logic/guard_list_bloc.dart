@@ -38,10 +38,12 @@ base class GuardListBloc extends PaginationListBloc<GuardResponseData> {
     Emitter<PaginationListState<GuardResponseData>> emit,
   ) async {
     try {
-      await processRequest(() {
+      final result = await processRequest(() {
         return guardRepository.activeInactiveGuard(guardId: event.id);
       }, loadingHandler: loadingHandler.handleLoading);
-      activeDeActiveGuard(emit, event.id, event.index);
+      if (result ?? false) {
+        activeDeActiveGuard(emit, event.id, event.index);
+      }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);
     }

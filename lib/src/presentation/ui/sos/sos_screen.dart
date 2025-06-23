@@ -121,7 +121,7 @@ class _SosScreenState extends State<_SosScreen> {
                       ),
                     ),
                     const Gap(Spacing.large),
-                    const Text('Note: Please tap on sos button to cancel emergency alert.'),
+                    Text(AppLocalizations.of(context).notePleaseTapOnSosButtonToCancelEmergencyAlert),
                     // ElevatedButton(
                     //   onPressed: () => context.read<SosBloc>().add(StopSos()),
                     //   style: ElevatedButtonSecondaryStyle(context, expanded: false),

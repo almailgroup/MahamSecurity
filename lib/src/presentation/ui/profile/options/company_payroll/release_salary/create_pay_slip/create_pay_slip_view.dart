@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/bottom_button_view.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -51,7 +52,7 @@ class _CreatePaySlipViewState extends State<_CreatePaySlipView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Create Pay Slip'),
+      appBar:  CustomAppBar(title: AppLocalizations.of(context).createPaySlip),
       bottomNavigationBar: BottomButtonView(
         child: BlocSelector<CreatePaySlipCubit, CreatePaySlipState, bool>(
           selector: (state) => state.isValid,
@@ -60,7 +61,7 @@ class _CreatePaySlipViewState extends State<_CreatePaySlipView> {
               onPressed: !isValid ? null : () => context.read<CreatePaySlipCubit>().releasePayroll(),
               style: ElevatedButtonPrimaryStyle(context),
               child: Text(
-                'Create Pay Slip',
+                AppLocalizations.of(context).createPaySlip,
                 style: context.textTheme.labelLarge?.copyWith(color: context.colorScheme.onPrimary),
               ),
             );

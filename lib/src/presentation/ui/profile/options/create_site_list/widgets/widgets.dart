@@ -256,15 +256,7 @@ class SiteItemView extends StatelessWidget {
                     Expanded(
                       child: TextButton(
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                        onPressed:
-                            data.isActive == ActiveStatus.active.value
-                                ? onTapDelete
-                                : () {
-                                  showErrorMessage(
-                                    context: context,
-                                    content: AppLocalizations.of(context).pleaseActiveSiteToDelete,
-                                  );
-                                },
+                        onPressed: onTapDelete,
                         child: Text(
                           AppLocalizations.of(context).delete,
                           style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),

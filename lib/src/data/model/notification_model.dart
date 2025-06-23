@@ -1,35 +1,166 @@
+import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
-import 'package:security_saas/src/core/core.dart';
+import 'package:security_saas/src/data/data.dart';
 
 part 'notification_model.g.dart';
 
 @JsonSerializable()
-final class NotificationData extends BaseEntity {
+class NotificationModel {
+  final List<NotificationData>? data;
+
+  NotificationModel({this.data});
+
+  factory NotificationModel.fromJson(Map<String, dynamic> json) => _$NotificationModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$NotificationModelToJson(this);
+}
+
+@JsonSerializable()
+class NotificationData extends Equatable {
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? userId;
+  final String? senderId;
+  final String? taskId;
+  final String? message;
+  final int? notificationType;
+  final int? taskStatus;
+  final LocationData? location;
+  final Address? address;
+  final bool? isRead;
+  final DateTime? createdAt;
+  final Sender? sender;
+  final ScheduledTaskData? scheduledTask;
+
   const NotificationData({
-    required super.id,
-    required this.message,
-    required this.title,
-    required this.notificationType,
-    required this.isRead,
-    required this.data,
-    required this.createdAt,
-    required this.updatedAt,
+    this.id,
+    this.userId,
+    this.senderId,
+    this.taskId,
+    this.message,
+    this.notificationType,
+    this.taskStatus,
+    this.location,
+    this.address,
+    this.isRead,
+    this.createdAt,
+    this.sender,
+    this.scheduledTask,
   });
+
+  @override
+  List<Object?> get props =>
+      [
+        id,
+        userId,
+        senderId,
+        taskId,
+        message,
+        notificationType,
+        taskStatus,
+        location,
+        address,
+        isRead,
+        createdAt,
+        sender,
+        scheduledTask,
+      ];
 
   factory NotificationData.fromJson(Map<String, dynamic> json) => _$NotificationDataFromJson(json);
 
-  final String message;
-  final String title;
-  final int notificationType;
-  final bool isRead;
-  final String? data;
-  @createdAtField
-  final DateTime createdAt;
-  @updatedAtField
-  final DateTime updatedAt;
-
-  @override
-  List<Object?> get props => [id, message, title, notificationType, isRead, data, createdAt, updatedAt];
-
   Map<String, dynamic> toJson() => _$NotificationDataToJson(this);
+
+  NotificationData copyWith({
+    String? id,
+    String? userId,
+    String? senderId,
+    String? taskId,
+    String? message,
+    int? notificationType,
+    int? taskStatus,
+    LocationData? location,
+    Address? address,
+    bool? isRead,
+    DateTime? createdAt,
+    Sender? sender,
+    ScheduledTaskData? scheduledTask,
+  }) {
+    return NotificationData(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      senderId: senderId ?? this.senderId,
+      taskId: taskId ?? this.taskId,
+      message: message ?? this.message,
+      notificationType: notificationType ?? this.notificationType,
+      taskStatus: taskStatus ?? this.taskStatus,
+      location: location ?? this.location,
+      address: address ?? this.address,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt ?? this.createdAt,
+      sender: sender ?? this.sender,
+      scheduledTask: scheduledTask ?? this.scheduledTask,
+    );
+  }
+}
+
+@JsonSerializable()
+class Sender {
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? name;
+  final String? profileImage;
+
+  Sender({this.id, this.name, this.profileImage});
+
+  factory Sender.fromJson(Map<String, dynamic> json) => _$SenderFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SenderToJson(this);
+}
+
+@JsonSerializable()
+class LocationData {
+  final List<double>? coordinates;
+  final String? type;
+
+  LocationData({this.coordinates, this.type});
+
+  factory LocationData.fromJson(Map<String, dynamic> json) => _$LocationDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$LocationDataToJson(this);
+}
+
+@JsonSerializable()
+class ScheduledTaskData {
+  @JsonKey(name: '_id')
+  final String? id;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final int? status;
+  final TaskData? task;
+
+  factory ScheduledTaskData.fromJson(Map<String, dynamic> json) => _$ScheduledTaskDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ScheduledTaskDataToJson(this);
+
+  const ScheduledTaskData({
+    this.id,
+    this.startDate,
+    this.endDate,
+    this.status,
+    this.task,
+  });
+}
+
+@JsonSerializable()
+class TaskData {
+  @JsonKey(name: '_id')
+  final String? id;
+  final String? title;
+  final String? description;
+
+  TaskData({this.id, this.title, this.description});
+
+  factory TaskData.fromJson(Map<String, dynamic> json) => _$TaskDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$TaskDataToJson(this);
 }

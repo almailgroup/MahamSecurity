@@ -67,6 +67,47 @@ abstract interface class SvgIcons {
   static const String icnSend = '${_path}icn_send.svg';
 }
 
+abstract interface class IconSvg {
+  static const _path = 'assets/icons/svg_icon/';
+
+  static const String icnHome = '${_path}home.svg';
+  static const String icnHomeFill = '${_path}home_fill.svg';
+  static const String icnTask = '${_path}task.svg';
+  static const String icnTaskFill = '${_path}task_fill.svg';
+  static const String icnShift = '${_path}shift.svg';
+  static const String icnShiftFill = '${_path}shift_fill.svg';
+  static const String icnSetting = '${_path}setting.svg';
+  static const String icnSettingFill = '${_path}setting_fill.svg';
+  static const String icnInstruction = '${_path}instruction.svg';
+  static const String icnInstructionFill = '${_path}instruction_fill.svg';
+
+  static const String icnCalendar = '${_path}calendar.svg';
+  static const String icnLeave = '${_path}leave.svg';
+  static const String icnVisitorLog = '${_path}visitor_log.svg';
+  static const String icnSos = '${_path}sos.svg';
+  static const String icnPay = '${_path}pay.svg';
+  static const String icnNote = '${_path}note.svg';
+  static const String icnDeActiveAccount = '${_path}deActive_account.svg';
+  static const String icnLogout = '${_path}logout.svg';
+  static const String icnNotification = '${_path}notification.svg';
+  static const String icnMultiPerson = '${_path}multi_person.svg';
+  static const String icnMultiPersonFill = '${_path}multi_person_fill.svg';
+  static const String icnInfo = '${_path}info.svg';
+  static const String icnLocation = '${_path}location.svg';
+  static const String icnSupport = '${_path}support.svg';
+  static const String icnProfile = '${_path}profile.svg';
+  static const String icnLanguage = '${_path}language.svg';
+  static const String icnPrivacyPolicy = '${_path}privacy_policy.svg';
+  static const String icnAdd = '${_path}add.svg';
+  static const String icnArrowDown = '${_path}arrow_down.svg';
+  static const String icnArrowUp = '${_path}arrow_up.svg';
+  static const String icnArrowLeft = '${_path}arrow_left.svg';
+  static const String icnArrowRight = '${_path}arrow_right.svg';
+  static const String icnUploadDocument = '${_path}upload_document.svg';
+  static const String icnSite = '${_path}site.svg';
+  static const String icnSiteFill = '${_path}site_fill.svg';
+}
+
 abstract interface class AppImages {
   static const _path = 'assets/images/';
 
@@ -117,13 +158,6 @@ abstract interface class ProfileMenuIcons {
   static const String watchHistory = '${_path}watch-history.svg';
 }
 
-abstract interface class SocialIcons {
-  static const _path = 'assets/icons/social/';
-
-  static const String apple = '${_path}apple.svg';
-  static const String google = '${_path}google.svg';
-}
-
 abstract interface class LanguageIcons {
   static const _path = 'assets/icons/language/';
 
@@ -135,7 +169,6 @@ abstract interface class VectorImages {
   static const _path = 'assets/vectors/';
 
   static const String userPlaceholder = '${_path}user-placeholder.svg';
-  static const String streamPlaceholder = '${_path}stream-placeholder.svg';
   static const String appUpdate = '${_path}app-update.svg';
   static const String maintenance = '${_path}maintenance.svg';
 }

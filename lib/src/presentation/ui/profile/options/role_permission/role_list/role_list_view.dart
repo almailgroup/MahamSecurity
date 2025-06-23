@@ -67,7 +67,7 @@ class _RoleListViewState extends State<_RoleListView> {
     final state = context.read<RoleListBloc>().state;
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Role List'),
+      appBar: CustomAppBar(title: AppLocalizations.of(context).roleList),
       body:
           (list.isEmpty || state.loading)
               ? SafeArea(
@@ -133,12 +133,14 @@ class _RoleListViewState extends State<_RoleListView> {
                                       },
                                       onTapDelete: () {
                                         context.pop();
-                                        context.read<RoleListBloc>().add(DeleteRoleData(list[index].id,() {
-                                          showSuccessMessage(
-                                            context: context,
-                                            content: localizations.roleDeletedSuccessfully,
-                                          );
-                                        },));
+                                        context.read<RoleListBloc>().add(
+                                          DeleteRoleData(list[index].id, () {
+                                            showSuccessMessage(
+                                              context: context,
+                                              content: localizations.roleDeletedSuccessfully,
+                                            );
+                                          }),
+                                        );
                                       },
                                       onTapActiveInactive: () {
                                         onActiveInActiveRole(

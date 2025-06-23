@@ -47,3 +47,11 @@ class Log {
     debugPrint('${ansiEsc}38;5;${logLevel._color}m$content$ansiDefault');
   }
 }
+
+extension LogExtension on Object? {
+  void debug() => Log.debug(this);
+
+  void error() => Log.error(this);
+
+  void success() => Log.success(this);
+}

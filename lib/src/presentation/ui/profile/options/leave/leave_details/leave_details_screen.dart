@@ -118,7 +118,11 @@ class _LeaveDetailsScreen extends StatelessWidget {
                                 (start == end) ? start : '$start - $end',
                                 style: textTheme.titleMedium?.copyWith(fontSize: 14),
                               ),
-                              Text('$formattedDays day/s of ${data.leaveType?.name}', style: textTheme.labelMedium),
+
+                              Text(
+                                '$formattedDays ${AppLocalizations.of(context).daysOf} ${data.leaveType?.name}',
+                                style: textTheme.labelMedium,
+                              ),
                             ],
                           ),
                         ],
@@ -217,7 +221,7 @@ class StatusContainer extends StatelessWidget {
         displayText =
             !approverName.isNullOrEmpty && !approvedAt.isNullOrEmpty
                 ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
-                : 'approved';
+                : AppLocalizations.of(context).approved;
 
         break;
       case LeaveRequestStatus.rejected:
@@ -279,7 +283,7 @@ class TimelineTile extends StatelessWidget {
         displayText =
             !approvedAt.isNullOrEmpty && !approverName.isNullOrEmpty
                 ? '${localizations.approvedBy(approverName!.capitalize)} on ${DateTime.parse(approvedAt ?? '').toLocalString('yyyy-MM-dd, hh:mm a')}'
-                : 'approved';
+                : AppLocalizations.of(context).approved;
 
         break;
       case LeaveRequestStatus.rejected:

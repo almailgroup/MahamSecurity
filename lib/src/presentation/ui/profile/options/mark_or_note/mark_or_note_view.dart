@@ -128,12 +128,14 @@ class _MarkOrNoteViewState extends State<_MarkOrNoteView> {
                                             context,
                                             onTap: () {
                                               context.pop();
-                                              context.read<MarkOrNoteBloc>().add(DeleteNoteData(list[index].id,() {
-                                                showSuccessMessage(
-                                                  context: context,
-                                                  content: localizations.noteDeletedSuccessfully,
-                                                );
-                                              },));
+                                              context.read<MarkOrNoteBloc>().add(
+                                                DeleteNoteData(list[index].id, () {
+                                                  showSuccessMessage(
+                                                    context: context,
+                                                    content: localizations.noteDeletedSuccessfully,
+                                                  );
+                                                }),
+                                              );
                                             },
                                           ),
                                       data: list[index],

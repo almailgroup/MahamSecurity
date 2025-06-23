@@ -333,4 +333,44 @@ final class CompanyRepository extends BaseRepository {
       throw transformError(error, stackTrace);
     }
   }
+
+  Future<UserData> getCompanyProfile() async {
+    try {
+      final responseData = await _apiClientService.getCompanyProfile();
+      return responseData;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> createCompanyProfile({
+    required String name,
+    required String zipCode,
+    String? cityId,
+    String? city,
+    String? state,
+    required String country,
+    String? stateId,
+    required String countryId,
+    required String address,
+  }) async {
+    try {
+      await _apiClientService.createCompanyProfile(
+        AddCompanyProfileRequest(
+          cityId: cityId,
+          stateId: stateId,
+          companyName: name,
+          city: city,
+          state: state,
+          country: country,
+          countryId: countryId,
+          address: address,
+          zipcode: zipCode,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
 }

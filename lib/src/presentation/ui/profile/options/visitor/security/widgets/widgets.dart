@@ -87,15 +87,19 @@ class VisitorItemView extends StatelessWidget {
                         ],
                       ),
                       const Gap(Spacing.small),
-                      VisitorRow(title: 'Mobile: ', subTitle: data.mobile ?? ''),
-                      VisitorRow(title: 'Check-in: ', subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? ''),
+                      VisitorRow(title: '${AppLocalizations.of(context).mobile}: ', subTitle: data.mobile ?? ''),
+                      VisitorRow(title: '${AppLocalizations.of(context).checkin}: ',
+                              subTitle: data.checkIn?.toLocalString('yyyy-MM-dd') ?? '',),
                       if (data.checkOut != null)
                         VisitorRow(
-                          title: 'Check-out: ',
+                          title: '${AppLocalizations.of(context).checkout}: ',
                           subTitle: data.checkOut?.toLocalString('yyyy-MM-dd') ?? '',
                         ),
-                      VisitorRow(title: 'Vehicle no: ', subTitle: data.vehicleNo ?? ''),
-                      VisitorRow(title: 'Purpose: ', subTitle: purpose),
+                      VisitorRow(title: '${AppLocalizations.of(context).vehicleNo}: ',
+                              subTitle: data.vehicleNo ?? '',
+                      ),
+
+                            VisitorRow(title: '${AppLocalizations.of(context).purpose}: ', subTitle: purpose),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         mainAxisSize: MainAxisSize.max,
@@ -103,7 +107,7 @@ class VisitorItemView extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              'Notes: ',
+                              '${AppLocalizations.of(context).notes}: ',
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.outline.applyOpacity(0.5),
                               ),

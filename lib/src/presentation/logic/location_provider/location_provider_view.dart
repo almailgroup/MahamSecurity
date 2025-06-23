@@ -9,6 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_places_flutter/google_places_flutter.dart';
 import 'package:google_places_flutter/model/place_type.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/logic/location_provider/location_provider_cubit.dart';
 import 'package:security_saas/src/presentation/logic/location_provider/location_provider_state.dart';
@@ -49,7 +50,7 @@ class _LocationViewState extends State<_LocationView> {
       top: false,
       left: false,
       child: Scaffold(
-        appBar: const CustomAppBar(title: 'Select Location'),
+        appBar: CustomAppBar(title: AppLocalizations.of(context).selectLocation),
         body: BlocBuilder<LocationCubit, LocationState>(
           builder: (_, state) {
             if (state.latLong != null) {
@@ -124,7 +125,7 @@ class _LocationViewState extends State<_LocationView> {
                                 },
                               );
                             },
-                            child: const Text('Add more location details'),
+                            child: Text(AppLocalizations.of(context).addMoreLocationDetails),
                           ),
                         ),
                       ],
@@ -166,7 +167,7 @@ class _LocationViewState extends State<_LocationView> {
                               placeType: PlaceType.geocode,
                               debounceTime: 300,
                               inputDecoration: InputDecoration(
-                                hintText: 'Search Location',
+                                hintText: AppLocalizations.of(context).searchLocation,
                                 fillColor: context.colorScheme.surfaceContainerHighest,
                                 border: const OutlineInputBorder(
                                   borderRadius: ShapeBorderRadius.small,

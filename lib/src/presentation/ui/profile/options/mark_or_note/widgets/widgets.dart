@@ -218,9 +218,7 @@ Future<void> onDeleteMarkOrNote(BuildContext context, {required VoidCallback onT
           children: [
             Flexible(
               child: ElevatedButton(
-                onPressed: () {
-                  context.pop();
-                },
+                onPressed: () => context.pop(),
                 style: ElevatedButtonSecondaryStyle(context),
                 child: Text(localizations.cancel),
               ),

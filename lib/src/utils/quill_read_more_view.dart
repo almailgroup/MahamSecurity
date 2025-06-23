@@ -1,9 +1,11 @@
 import 'package:common_extensions/common_extensions.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_quill_delta_from_html/parser/html_to_delta.dart';
 import 'package:readmore/readmore.dart';
 import 'package:security_saas/src/localization/localization.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class QuillReadMoreViewer extends StatefulWidget {
   final String rawDescription;
@@ -54,9 +56,7 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final localizations = AppLocalizations.of(context);
-
     if (!_isQuill) {
-      // Plain text fallback using ReadMoreText
       return ReadMoreText(
         plainText,
         trimMode: TrimMode.Line,
@@ -80,6 +80,52 @@ class _QuillReadMoreViewerState extends State<QuillReadMoreViewer> {
             child: quill.QuillEditor.basic(
               controller: _quillController!,
               config: quill.QuillEditorConfig(
+                textSpanBuilder: (context, node, index, text, textStyle, recognizer) {
+                  final attribute = node.style.attributes[quill.Attribute.link.key];
+                  if (attribute != null) {
+                    final link = attribute.value;
+                    return TextSpan(
+                      text: text,
+                      style: textStyle?.copyWith(
+                        color: context.colorScheme.primary,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer:
+                          TapGestureRecognizer()
+                            ..onTap = () async {
+                              final shouldOpen = await showDialog<bool>(
+                                context: context,
+                                builder:
+                                    (_) => AlertDialog(
+                                      title: Text(context.localizations.openLink),
+                                      content: Text(link.toString()),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(context, false),
+                                          child: Text(context.localizations.cancel),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(context, true),
+                                          child: Text(context.localizations.openLink),
+                                        ),
+                                      ],
+                                    ),
+                              );
+                              if (shouldOpen == true) {
+                                await launchUrl(Uri.parse(link.toString()));
+                              }
+                            },
+                    );
+                  }
+                  return TextSpan(text: text, style: textStyle, recognizer: recognizer);
+                },
+
+                enableInteractiveSelection: false,
+                textSelectionThemeData: const TextSelectionThemeData(
+                  selectionColor: Colors.transparent,
+                  cursorColor: Colors.transparent,
+                ),
+                autoFocus: false,
                 padding: EdgeInsets.zero,
                 customStyles: quill.DefaultStyles(
                   paragraph: quill.DefaultTextBlockStyle(

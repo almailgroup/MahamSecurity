@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
+import 'package:security_saas/src/localization/generated/l10n.dart';
 import 'package:security_saas/src/presentation/components/appbar.dart';
 import 'package:security_saas/src/presentation/components/common_card.dart';
 import 'package:security_saas/src/presentation/components/common_divider.dart';
@@ -24,7 +25,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Shift Details'),
+      appBar: CustomAppBar(title: AppLocalizations.of(context).shiftDetails),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: PaddingValue.large,
@@ -40,38 +41,38 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                       spacing: Spacing.small,
                       children: [
                         const Icon(Icons.apartment_outlined, color: Colors.transparent),
-                        Text('Shift Details', style: context.textTheme.titleMedium),
+                        Text(AppLocalizations.of(context).shiftDetails, style: context.textTheme.titleMedium),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
                     ShiftRow(
                       icon: Icons.schedule_outlined,
-                      title: 'Shift: ',
+                      title: '${AppLocalizations.of(context).shift}: ',
                       subTitle:
                           '${convertTo12HourFormat(widget.data?.shift?.startTime ?? '')} to ${convertTo12HourFormat(widget.data?.shift?.endTime ?? '')}',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.badge_outlined,
-                      title: 'Shift Name:',
+                      title: '${AppLocalizations.of(context).shiftName}:',
                       subTitle: widget.data?.shift?.shiftName?.capitalize ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.calendar_today_outlined,
-                      title: 'From Date:',
+                      title: '${AppLocalizations.of(context).fromDate}:',
                       subTitle: widget.data?.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.calendar_today_outlined,
-                      title: 'To Date:',
+                      title: '${AppLocalizations.of(context).toDate}:',
                       subTitle: widget.data?.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.location_on_outlined,
-                      title: 'Address:',
+                      title: '${AppLocalizations.of(context).address}:',
                       subTitle: widget.data?.site?.address?.fullAddress ?? '',
                       flex: 2,
                     ),
@@ -89,25 +90,25 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                       spacing: Spacing.small,
                       children: [
                         Icon(Icons.engineering, color: context.colorScheme.primary),
-                        Text('Guard Details', style: context.textTheme.titleMedium),
+                        Text(AppLocalizations.of(context).guardDetails, style: context.textTheme.titleMedium),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
                     ShiftRow(
                       icon: Icons.person_outline,
-                      title: 'Name:',
+                      title: '${AppLocalizations.of(context).name}:',
                       subTitle: widget.data?.guard?.name?.capitalize ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.email_outlined,
-                      title: 'Email:',
+                      title: '${AppLocalizations.of(context).email}:',
                       subTitle: widget.data?.guard?.email?.capitalize ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.phone,
-                      title: 'Mobile:',
+                      title: '${AppLocalizations.of(context).mobile}:',
                       subTitle: widget.data?.guard?.mobile?.capitalize ?? '',
                       flex: 2,
                     ),
@@ -125,25 +126,25 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                       spacing: Spacing.small,
                       children: [
                         Icon(Icons.apartment_outlined, color: context.colorScheme.primary),
-                        Text('Site Details', style: context.textTheme.titleMedium),
+                        Text(AppLocalizations.of(context).siteDetails, style: context.textTheme.titleMedium),
                       ],
                     ),
                     const CommonDivider(paddingSize: Spacing.small),
                     ShiftRow(
                       icon: Icons.badge_outlined,
-                      title: 'Name:',
+                      title: '${AppLocalizations.of(context).name}:',
                       subTitle: widget.data?.site?.name?.capitalize ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.email_outlined,
-                      title: 'Email:',
+                      title: '${AppLocalizations.of(context).email}:',
                       subTitle: widget.data?.site?.email?.capitalize ?? '',
                       flex: 2,
                     ),
                     ShiftRow(
                       icon: Icons.phone,
-                      title: 'Mobile:',
+                      title: '${AppLocalizations.of(context).mobile}:',
                       subTitle: widget.data?.site?.mobile?.capitalize ?? '',
                       flex: 2,
                     ),
@@ -161,7 +162,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                         spacing: Spacing.small,
                         children: [
                           Icon(Icons.description_outlined, color: context.colorScheme.primary),
-                          Text('Instruction', style: context.textTheme.titleMedium),
+                          Text(AppLocalizations.of(context).instruction, style: context.textTheme.titleMedium),
                         ],
                       ),
                       const CommonDivider(paddingSize: Spacing.small),
@@ -182,7 +183,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'Title: ',
+                                        '${AppLocalizations.of(context).title}: ',
                                         style: context.textTheme.bodyMedium?.copyWith(
                                           color: context.colorScheme.outline.applyOpacity(0.5),
                                         ),
@@ -198,7 +199,7 @@ class _ShiftDetailsViewState extends State<ShiftDetailsView> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'Description: ',
+                                        '${AppLocalizations.of(context).description}: ',
                                         style: context.textTheme.bodyMedium?.copyWith(
                                           color: context.colorScheme.outline.applyOpacity(0.5),
                                         ),

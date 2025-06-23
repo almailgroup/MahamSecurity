@@ -135,7 +135,11 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                           context
                               .push(
                                 '${context.currentPath}/common-list',
-                                extra: CommonListArgs(data: items, title: 'Guard List', selectedItem: guardValue.value),
+                                extra: CommonListArgs(
+                                  data: items,
+                                  title: AppLocalizations.of(context).guardList,
+                                  selectedItem: guardValue.value,
+                                ),
                               )
                               .then((value) async {
                                 if (value != null) {
@@ -156,8 +160,9 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                 const Gap(Spacing.medium),
               ],
               InputFieldDecoration(
-                  labelText: localizations.selectDate,
-                  child: DateRangeCard(leaveTypeController: _leaveTypeController)),
+                labelText: localizations.selectDate,
+                child: DateRangeCard(leaveTypeController: _leaveTypeController),
+              ),
               const Gap(Spacing.medium),
               InputFieldDecoration(
                 labelText: localizations.leaveTypeTitle,
@@ -257,7 +262,7 @@ class _LeaveFormState extends State<LeaveForm> with TickerProviderStateMixin {
                                     style: TextStyle(color: context.colorScheme.onSurface),
                                   ),
                                   TextSpan(
-                                    text: ' $leaveDaysCount day${leaveDaysCount > 1 ? 's' : ''} ',
+                                    text: ' $leaveDaysCount ${AppLocalizations.of(context).day}${leaveDaysCount > 1 ? 's' : ''} ',
                                     style: TextStyle(color: context.colorScheme.onSurface, fontWeight: FontWeight.bold),
                                   ),
                                   TextSpan(
@@ -594,8 +599,6 @@ class _DateRangeCardState extends State<DateRangeCard> {
     final Color dateColor = context.colorScheme.onPrimary;
     final localizations = context.localizations;
 
-
-
     return Container(
       decoration: BoxDecoration(
         color: context.colorScheme.primary,
@@ -703,7 +706,7 @@ class _DateRangeCardState extends State<DateRangeCard> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '${state.leaveDaysCount} day${(state.leaveDaysCount ?? 0) > 1 ? 's' : ''}',
+                      '${state.leaveDaysCount} ${AppLocalizations.of(context).day}${(state.leaveDaysCount ?? 0) > 1 ? 's' : ''}',
                       style: TextStyle(color: dateColor, fontSize: 14),
                     ),
                   ),

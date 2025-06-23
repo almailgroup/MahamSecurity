@@ -111,12 +111,9 @@ class InstructionItemView extends StatelessWidget {
                               moreStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                             ),*/
                             if (data.description?.isNotEmpty == true)
-                              IgnorePointer(
-                                ignoring: true,
-                                child: QuillReadMoreViewer(
-                                  key: ValueKey(data.description),
-                                  rawDescription: data.description!,
-                                ),
+                              QuillReadMoreViewer(
+                                key: ValueKey(data.description),
+                                rawDescription: data.description!,
                               ),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             iconTextRow(

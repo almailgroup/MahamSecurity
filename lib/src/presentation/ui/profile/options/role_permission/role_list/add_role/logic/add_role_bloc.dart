@@ -99,7 +99,7 @@ final class AddRoleBloc extends BaseBloc<AddRoleEvent, AddRoleState> {
   FutureOr<void> _onChangeSelectPermission(OnChangeSelectPermission event, Emitter<AddRoleState> emit) {
     final List<String> list = List.from(state.selectPermissionList);
     list.contains(event.id) ? list.remove(event.id) : list.add(event.id);
-    emit(state.copyWith(selectPermissionList: list, isSelectAll: list.length == 12));
+    emit(state.copyWith(selectPermissionList: list, isSelectAll: list.length == getAllIds().length));
   }
 
   FutureOr<void> _onSelectAllPermission(OnSelectAllPermission event, Emitter<AddRoleState> emit) {
@@ -136,7 +136,7 @@ final class AddRoleBloc extends BaseBloc<AddRoleEvent, AddRoleState> {
 
       final list = data?.allPermission?.permissions.map((e) => e.id).toList();
       if (data != null) {
-        emit(state.copyWith(selectPermissionList: list, isSelectAll: list?.length == 12));
+        emit(state.copyWith(selectPermissionList: list, isSelectAll: list?.length == getAllIds().length));
       }
     } catch (error, stackTrace) {
       handleError(error, stackTrace);

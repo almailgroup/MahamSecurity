@@ -87,12 +87,10 @@ class EmptyStateView<B extends BlocBase<BaseState>> extends StatelessWidget {
 
     final error = context.select<B, Object?>((value) => value.state.error);
     if (error != null) {
-      return Center(
-        child: SingleChildScrollView(
-          child: SafeArea(
-            minimum: const EdgeInsets.all(Spacing.normal),
-            child: DataErrorView(error: error, onRetry: onRetry),
-          ),
+      return SingleChildScrollView(
+        child: SafeArea(
+          minimum: const EdgeInsets.all(Spacing.normal),
+          child: DataErrorView(error: error, onRetry: onRetry),
         ),
       );
     }

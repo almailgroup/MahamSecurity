@@ -23,7 +23,6 @@ import 'package:security_saas/src/presentation/ui/home/security/logic/home_state
 import 'package:security_saas/src/presentation/ui/home/security/widgets/widgets.dart';
 import 'package:security_saas/src/utils/enum.dart';
 import 'package:security_saas/src/utils/loading_dialog_handler.dart';
-import 'package:security_saas/src/utils/log.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
@@ -113,7 +112,6 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
       isFirst = true;
     }
     if (state == AppLifecycleState.resumed && isFirst) {
-      Log.debug('locationPermission called');
       location(context);
       isFirst = false;
     }

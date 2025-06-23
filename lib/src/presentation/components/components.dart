@@ -22,7 +22,6 @@ export 'modals/alert_dialog.dart';
 export 'modals/blurred_dialog.dart';
 export 'modals/dialog_header.dart';
 export 'modals/permission_alert_dialog.dart';
-export 'placeholders.dart';
 export 'safe_area_directional.dart';
 export 'shimmer.dart';
 export 'svg_icon.dart';

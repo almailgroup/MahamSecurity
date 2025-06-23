@@ -20,7 +20,7 @@ class AttachNotesDocumentsView extends StatelessWidget {
 
   void _onStatusChanged(BuildContext context, AttachNotesDocumentsState state) {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: 'Attached successfully');
+      showSuccessMessage(context: context, content: AppLocalizations.of(context).attachedSuccessfully);
 
       if (context.mounted) {
         context.pop(true);

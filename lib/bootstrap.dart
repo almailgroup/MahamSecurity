@@ -10,6 +10,7 @@ import 'package:security_saas/src/data/repository/company_repository.dart';
 import 'package:security_saas/src/data/repository/guard_repository.dart';
 import 'package:security_saas/src/data/repository/instruction_repository.dart';
 import 'package:security_saas/src/data/repository/leave_repository.dart';
+import 'package:security_saas/src/data/repository/notification_repository.dart';
 import 'package:security_saas/src/data/repository/role_permission_repository.dart';
 import 'package:security_saas/src/data/repository/setting_repository.dart';
 import 'package:security_saas/src/data/repository/shifting_repository.dart';
@@ -20,6 +21,7 @@ import 'package:security_saas/src/localization/localization.dart';
 import 'src/core/core.dart';
 import 'src/data/data.dart';
 import 'src/presentation/presentation.dart';
+import 'src/utils/loading_dialog_handler.dart';
 import 'src/utils/log.dart';
 
 typedef AsyncAppBuilder = FutureOr<Widget> Function();
@@ -109,6 +111,10 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
               create: (context) => RolePermissionRepository(apiClientService: dependencyHelper.get()),
               dispose: (value) => value.dispose(),
             ),
+            RepositoryProvider(
+              create: (context) => NotificationRepository(apiClientService: dependencyHelper.get()),
+              dispose: (value) => value.dispose(),
+            ),
           ],
           child: MultiBlocProvider(
             providers: [
@@ -126,7 +132,15 @@ Future<void> bootstrap(AsyncAppBuilder builder) async {
                     (context) =>
                         UserProfileBloc(userRepository: RepositoryProvider.of(context))..add(const GetCurrentUser()),
               ),
-              BlocProvider(create: (context) => MainNavigationBloc()),
+              BlocProvider(
+                create:
+                    (context) => MainNavigationBloc(
+                      socketClientService: DependencyHelper.instance.get(),
+                      localStorageService: DependencyHelper.instance.get(),
+                      authRepository: RepositoryProvider.of(context),
+                      loadingHandler: LoadingDialogHandler(context: context),
+                    )..add(const SocketConnect()),
+              ),
             ],
             child: app,
           ),

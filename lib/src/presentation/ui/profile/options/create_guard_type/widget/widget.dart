@@ -98,7 +98,7 @@ class GuardTypeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations=context.localizations;
+    final localizations = context.localizations;
     return ConstrainedBox(
       constraints: LayoutConstraints.medium,
       child: Padding(
@@ -203,22 +203,7 @@ class GuardTypeView extends StatelessWidget {
                   Expanded(
                     child: TextButton(
                       style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
-                      onPressed:
-                          data.isActive == ActiveStatus.active.value
-                              ? () {
-                                if (!isActiveBool) {
-                                  showErrorMessage(context: context, content: l10n.pleaseActiveGuardTypeToDelete);
-                                  context.pop();
-                                  return;
-                                }
-                                onDeleteGuardType(l10n: l10n, context: context, onTap: onTapDelete);
-                              }
-                              : () {
-                                showErrorMessage(
-                                  context: context,
-                                  content: localizations.pleaseActiveSiteToDelete,
-                                );
-                              },
+                      onPressed: () => onDeleteGuardType(l10n: l10n, context: context, onTap: onTapDelete),
                       child: Text(
                         localizations.delete,
                         style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.error),

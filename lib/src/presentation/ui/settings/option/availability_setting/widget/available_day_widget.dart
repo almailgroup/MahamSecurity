@@ -102,7 +102,10 @@ class AvailableDayBottomView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text('$daysAvailable days selected • ${7 - daysAvailable} days off', style: textTheme.titleMedium),
+          Text(
+            '$daysAvailable ${AppLocalizations.of(context).daysSelected} • ${7 - daysAvailable} ${AppLocalizations.of(context).daysOff}',
+            style: textTheme.titleMedium,
+          ),
           const Gap(Spacing.xMedium),
           DotsIndicator(availableCount: daysAvailable, colorScheme: colorScheme),
           const Gap(Spacing.medium),
@@ -229,7 +232,7 @@ class TopViewAvailableDay extends StatelessWidget {
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), color: AppColors.lightBlueColor),
 
           child: Text(
-            '$totalCurrentDayAvailable/7 days',
+            '$totalCurrentDayAvailable/7 ${AppLocalizations.of(context).days}',
             style: textTheme.bodyMedium?.copyWith(color: AppColors.lightDarkBlueColor, letterSpacing: 1.0),
           ),
         ),

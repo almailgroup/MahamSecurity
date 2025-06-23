@@ -17,7 +17,7 @@ class CommonCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        borderRadius: ShapeBorderRadius.medium,
+        borderRadius: borderRadius ?? ShapeBorderRadius.medium,
         color: color ?? colorScheme.surfaceContainerHighest.applyOpacity(0.7),
         border: border ?? Border.all(color: colorScheme.outline.applyOpacity(0.1)),
       ),

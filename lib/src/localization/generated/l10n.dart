@@ -5433,6 +5433,1011 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Attachments ({count})`
+  String attachments(Object count) {
+    return Intl.message(
+      'Attachments ($count)',
+      name: 'attachments',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Company's Reply`
+  String get companyReply {
+    return Intl.message(
+      'Company\'s Reply',
+      name: 'companyReply',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reply Attachments ({count})`
+  String replyAttachments(Object count) {
+    return Intl.message(
+      'Reply Attachments ($count)',
+      name: 'replyAttachments',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No complaint list found!`
+  String get noComplaintListFound {
+    return Intl.message(
+      'No complaint list found!',
+      name: 'noComplaintListFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You are doing a really great job indeed.`
+  String get noComplaintListFoundDesc {
+    return Intl.message(
+      'You are doing a really great job indeed.',
+      name: 'noComplaintListFoundDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complaint List`
+  String get complaintList {
+    return Intl.message(
+      'Complaint List',
+      name: 'complaintList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complaint updated successfully`
+  String get complaintUpdatedSuccessfully {
+    return Intl.message(
+      'Complaint updated successfully',
+      name: 'complaintUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update Complaint`
+  String get updateComplaint {
+    return Intl.message(
+      'Update Complaint',
+      name: 'updateComplaint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complaint Status`
+  String get complaintStatus {
+    return Intl.message(
+      'Complaint Status',
+      name: 'complaintStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update status`
+  String get updateStatus {
+    return Intl.message(
+      'Update status',
+      name: 'updateStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reply`
+  String get reply {
+    return Intl.message('Reply', name: 'reply', desc: '', args: []);
+  }
+
+  /// `Please enter your reply`
+  String get pleaseEnterYourReply {
+    return Intl.message(
+      'Please enter your reply',
+      name: 'pleaseEnterYourReply',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `readAll`
+  String get readallValue {
+    return Intl.message('readAll', name: 'readallValue', desc: '', args: []);
+  }
+
+  /// `deleteAll`
+  String get deleteallValue {
+    return Intl.message(
+      'deleteAll',
+      name: 'deleteallValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete All`
+  String get deleteAllLabel {
+    return Intl.message(
+      'Delete All',
+      name: 'deleteAllLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read All`
+  String get readAllLabel {
+    return Intl.message('Read All', name: 'readAllLabel', desc: '', args: []);
+  }
+
+  /// `Notification read successfully`
+  String get notificationReadSuccessfully {
+    return Intl.message(
+      'Notification read successfully',
+      name: 'notificationReadSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notification delete successfully`
+  String get notificationDeleteSuccessfully {
+    return Intl.message(
+      'Notification delete successfully',
+      name: 'notificationDeleteSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All notification delete successfully`
+  String get allNotificationDeleteSuccessfully {
+    return Intl.message(
+      'All notification delete successfully',
+      name: 'allNotificationDeleteSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All notification read successfully`
+  String get allNotificationReadSuccessfully {
+    return Intl.message(
+      'All notification read successfully',
+      name: 'allNotificationReadSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Location Required`
+  String get locationRequired {
+    return Intl.message(
+      'Location Required',
+      name: 'locationRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enable location services or grant permission in app settings.`
+  String get pleaseEnableLocationServicesOrGrantPermissionInAppSettings {
+    return Intl.message(
+      'Please enable location services or grant permission in app settings.',
+      name: 'pleaseEnableLocationServicesOrGrantPermissionInAppSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open Settings`
+  String get openSettings {
+    return Intl.message(
+      'Open Settings',
+      name: 'openSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `FromDate`
+  String get fromdate {
+    return Intl.message('FromDate', name: 'fromdate', desc: '', args: []);
+  }
+
+  /// `ToDate`
+  String get todate {
+    return Intl.message('ToDate', name: 'todate', desc: '', args: []);
+  }
+
+  /// `Shift Name`
+  String get shiftName {
+    return Intl.message('Shift Name', name: 'shiftName', desc: '', args: []);
+  }
+
+  /// `From Date`
+  String get fromDate {
+    return Intl.message('From Date', name: 'fromDate', desc: '', args: []);
+  }
+
+  /// `Note: Please tap on sos button to cancel emergency alert.`
+  String get notePleaseTapOnSosButtonToCancelEmergencyAlert {
+    return Intl.message(
+      'Note: Please tap on sos button to cancel emergency alert.',
+      name: 'notePleaseTapOnSosButtonToCancelEmergencyAlert',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `day\navailable`
+  String get daynavailable {
+    return Intl.message(
+      'day\navailable',
+      name: 'daynavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guard List`
+  String get guardList {
+    return Intl.message('Guard List', name: 'guardList', desc: '', args: []);
+  }
+
+  /// `day`
+  String get day {
+    return Intl.message('day', name: 'day', desc: '', args: []);
+  }
+
+  /// `annualQuota`
+  String get annualquota {
+    return Intl.message('annualQuota', name: 'annualquota', desc: '', args: []);
+  }
+
+  /// `day/s of`
+  String get daysOf {
+    return Intl.message('day/s of', name: 'daysOf', desc: '', args: []);
+  }
+
+  /// `approved`
+  String get approved {
+    return Intl.message('approved', name: 'approved', desc: '', args: []);
+  }
+
+  /// `Please schedule your assignment before adding a visitor.`
+  String get pleaseScheduleYourAssignmentBeforeAddingAVisitor {
+    return Intl.message(
+      'Please schedule your assignment before adding a visitor.',
+      name: 'pleaseScheduleYourAssignmentBeforeAddingAVisitor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please first select check in date.`
+  String get pleaseFirstSelectCheckInDate {
+    return Intl.message(
+      'Please first select check in date.',
+      name: 'pleaseFirstSelectCheckInDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please first select check out date.`
+  String get pleaseFirstSelectCheckOutDate {
+    return Intl.message(
+      'Please first select check out date.',
+      name: 'pleaseFirstSelectCheckOutDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check-Out date cannot be earlier than Check-In date.`
+  String get checkoutDateCannotBeEarlierThanCheckinDate {
+    return Intl.message(
+      'Check-Out date cannot be earlier than Check-In date.',
+      name: 'checkoutDateCannotBeEarlierThanCheckinDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This country has no state`
+  String get thisCountryHasNoState {
+    return Intl.message(
+      'This country has no state',
+      name: 'thisCountryHasNoState',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This state has no city`
+  String get thisStateHasNoCity {
+    return Intl.message(
+      'This state has no city',
+      name: 'thisStateHasNoCity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add more location details`
+  String get addMoreLocationDetails {
+    return Intl.message(
+      'Add more location details',
+      name: 'addMoreLocationDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search Location`
+  String get searchLocation {
+    return Intl.message(
+      'Search Location',
+      name: 'searchLocation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Location`
+  String get selectLocation {
+    return Intl.message(
+      'Select Location',
+      name: 'selectLocation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add`
+  String get add {
+    return Intl.message('Add', name: 'add', desc: '', args: []);
+  }
+
+  /// `Display Name`
+  String get displayName {
+    return Intl.message(
+      'Display Name',
+      name: 'displayName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last Login`
+  String get lastLogin {
+    return Intl.message('Last Login', name: 'lastLogin', desc: '', args: []);
+  }
+
+  /// `User Role`
+  String get userRole {
+    return Intl.message('User Role', name: 'userRole', desc: '', args: []);
+  }
+
+  /// `Account Verification`
+  String get accountVerification {
+    return Intl.message(
+      'Account Verification',
+      name: 'accountVerification',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Language Preference`
+  String get languagePreference {
+    return Intl.message(
+      'Language Preference',
+      name: 'languagePreference',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verified`
+  String get verified {
+    return Intl.message('Verified', name: 'verified', desc: '', args: []);
+  }
+
+  /// `No Pay Slip Found`
+  String get noPaySlipFound {
+    return Intl.message(
+      'No Pay Slip Found',
+      name: 'noPaySlipFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payslip`
+  String get payslip {
+    return Intl.message('Payslip', name: 'payslip', desc: '', args: []);
+  }
+
+  /// `Bank Swift Code`
+  String get bankSwiftCode {
+    return Intl.message(
+      'Bank Swift Code',
+      name: 'bankSwiftCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Account No`
+  String get accountNo {
+    return Intl.message('Account No', name: 'accountNo', desc: '', args: []);
+  }
+
+  /// `Salary Details`
+  String get salaryDetails {
+    return Intl.message(
+      'Salary Details',
+      name: 'salaryDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Actual Payable Days`
+  String get actualPayableDays {
+    return Intl.message(
+      'Actual Payable Days',
+      name: 'actualPayableDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Holidays`
+  String get holidays {
+    return Intl.message('Holidays', name: 'holidays', desc: '', args: []);
+  }
+
+  /// `Total Working Days`
+  String get totalWorkingDays {
+    return Intl.message(
+      'Total Working Days',
+      name: 'totalWorkingDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Loss of Pay Days`
+  String get lossOfPayDays {
+    return Intl.message(
+      'Loss of Pay Days',
+      name: 'lossOfPayDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Earnings`
+  String get earnings {
+    return Intl.message('Earnings', name: 'earnings', desc: '', args: []);
+  }
+
+  /// `PresentDays Wage`
+  String get presentdaysWage {
+    return Intl.message(
+      'PresentDays Wage',
+      name: 'presentdaysWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `OverTime Amount`
+  String get overtimeAmount {
+    return Intl.message(
+      'OverTime Amount',
+      name: 'overtimeAmount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bonus`
+  String get bonus {
+    return Intl.message('Bonus', name: 'bonus', desc: '', args: []);
+  }
+
+  /// `Leave Deduction`
+  String get leaveDeduction {
+    return Intl.message(
+      'Leave Deduction',
+      name: 'leaveDeduction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payable Salary`
+  String get payableSalary {
+    return Intl.message(
+      'Payable Salary',
+      name: 'payableSalary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note`
+  String get note {
+    return Intl.message('Note', name: 'note', desc: '', args: []);
+  }
+
+  /// `All amounts displayed in this payslip are in`
+  String get allAmountsDisplayedInThisPayslipAreIn {
+    return Intl.message(
+      'All amounts displayed in this payslip are in',
+      name: 'allAmountsDisplayedInThisPayslipAreIn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `USD($)`
+  String get usd {
+    return Intl.message('USD(\$)', name: 'usd', desc: '', args: []);
+  }
+
+  /// `Transaction invoice downloaded.`
+  String get transactionInvoiceDownloaded {
+    return Intl.message(
+      'Transaction invoice downloaded.',
+      name: 'transactionInvoiceDownloaded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download failed.`
+  String get downloadFailed {
+    return Intl.message(
+      'Download failed.',
+      name: 'downloadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Release salary`
+  String get releaseSalary {
+    return Intl.message(
+      'Release salary',
+      name: 'releaseSalary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pay Slip`
+  String get paySlip {
+    return Intl.message('Pay Slip', name: 'paySlip', desc: '', args: []);
+  }
+
+  /// `Download`
+  String get download {
+    return Intl.message('Download', name: 'download', desc: '', args: []);
+  }
+
+  /// `Create Pay Slip`
+  String get createPaySlip {
+    return Intl.message(
+      'Create Pay Slip',
+      name: 'createPaySlip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Month`
+  String get month {
+    return Intl.message('Month', name: 'month', desc: '', args: []);
+  }
+
+  /// `Select month`
+  String get selectMonth {
+    return Intl.message(
+      'Select month',
+      name: 'selectMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Year`
+  String get year {
+    return Intl.message('Year', name: 'year', desc: '', args: []);
+  }
+
+  /// `The user is not currently joined.`
+  String get theUserIsNotCurrentlyJoined {
+    return Intl.message(
+      'The user is not currently joined.',
+      name: 'theUserIsNotCurrentlyJoined',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Salary slip not found.`
+  String get salarySlipNotFound {
+    return Intl.message(
+      'Salary slip not found.',
+      name: 'salarySlipNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `EMP Number`
+  String get empNumber {
+    return Intl.message('EMP Number', name: 'empNumber', desc: '', args: []);
+  }
+
+  /// `Date Joined`
+  String get dateJoined {
+    return Intl.message('Date Joined', name: 'dateJoined', desc: '', args: []);
+  }
+
+  /// `Job Title`
+  String get jobTitle {
+    return Intl.message('Job Title', name: 'jobTitle', desc: '', args: []);
+  }
+
+  /// `Total Present Days`
+  String get totalPresentDays {
+    return Intl.message(
+      'Total Present Days',
+      name: 'totalPresentDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unpaid Leave Cut`
+  String get unpaidLeaveCut {
+    return Intl.message(
+      'Unpaid Leave Cut',
+      name: 'unpaidLeaveCut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update & Release Salary`
+  String get updateReleaseSalary {
+    return Intl.message(
+      'Update & Release Salary',
+      name: 'updateReleaseSalary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `OverTime Minutes`
+  String get overtimeMinutes {
+    return Intl.message(
+      'OverTime Minutes',
+      name: 'overtimeMinutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter overTime minutes`
+  String get pleaseEnterOvertimeMinutes {
+    return Intl.message(
+      'Please enter overTime minutes',
+      name: 'pleaseEnterOvertimeMinutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter bonus`
+  String get pleaseEnterBonus {
+    return Intl.message(
+      'Please enter bonus',
+      name: 'pleaseEnterBonus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter account number`
+  String get pleaseEnterAccountNumber {
+    return Intl.message(
+      'Please enter account number',
+      name: 'pleaseEnterAccountNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Summary`
+  String get summary {
+    return Intl.message('Summary', name: 'summary', desc: '', args: []);
+  }
+
+  /// `Earning`
+  String get earning {
+    return Intl.message('Earning', name: 'earning', desc: '', args: []);
+  }
+
+  /// `Total Gross Time`
+  String get totalGrossTime {
+    return Intl.message(
+      'Total Gross Time',
+      name: 'totalGrossTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter total gross time`
+  String get pleaseEnterTotalGrossTime {
+    return Intl.message(
+      'Please enter total gross time',
+      name: 'pleaseEnterTotalGrossTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total Effective Hours`
+  String get totalEffectiveHours {
+    return Intl.message(
+      'Total Effective Hours',
+      name: 'totalEffectiveHours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter total effective hours`
+  String get pleaseEnterTotalEffectiveHours {
+    return Intl.message(
+      'Please enter total effective hours',
+      name: 'pleaseEnterTotalEffectiveHours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `OverTime Hours`
+  String get overtimeHours {
+    return Intl.message(
+      'OverTime Hours',
+      name: 'overtimeHours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter total working days`
+  String get pleaseEnterTotalWorkingDays {
+    return Intl.message(
+      'Please enter total working days',
+      name: 'pleaseEnterTotalWorkingDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter total present days`
+  String get pleaseEnterTotalPresentDays {
+    return Intl.message(
+      'Please enter total present days',
+      name: 'pleaseEnterTotalPresentDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total Leave`
+  String get totalLeave {
+    return Intl.message('Total Leave', name: 'totalLeave', desc: '', args: []);
+  }
+
+  /// `Please enter total leave`
+  String get pleaseEnterTotalLeave {
+    return Intl.message(
+      'Please enter total leave',
+      name: 'pleaseEnterTotalLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total Holidays`
+  String get totalHolidays {
+    return Intl.message(
+      'Total Holidays',
+      name: 'totalHolidays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter total holidays`
+  String get pleaseEnterTotalHolidays {
+    return Intl.message(
+      'Please enter total holidays',
+      name: 'pleaseEnterTotalHolidays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Present Days Wage`
+  String get presentDaysWage {
+    return Intl.message(
+      'Present Days Wage',
+      name: 'presentDaysWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `OverTime Wage`
+  String get overtimeWage {
+    return Intl.message(
+      'OverTime Wage',
+      name: 'overtimeWage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Net Salary`
+  String get netSalary {
+    return Intl.message('Net Salary', name: 'netSalary', desc: '', args: []);
+  }
+
+  /// `General Shift`
+  String get generalShift {
+    return Intl.message(
+      'General Shift',
+      name: 'generalShift',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `CLOCK IN`
+  String get clockIn {
+    return Intl.message('CLOCK IN', name: 'clockIn', desc: '', args: []);
+  }
+
+  /// `CLOCK OUT`
+  String get clockOut {
+    return Intl.message('CLOCK OUT', name: 'clockOut', desc: '', args: []);
+  }
+
+  /// `OUT missing`
+  String get outMissing {
+    return Intl.message('OUT missing', name: 'outMissing', desc: '', args: []);
+  }
+
+  /// `Created by Guard`
+  String get createdByGuard {
+    return Intl.message(
+      'Created by Guard',
+      name: 'createdByGuard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Created by you`
+  String get createdByYou {
+    return Intl.message(
+      'Created by you',
+      name: 'createdByYou',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `days selected`
+  String get daysSelected {
+    return Intl.message(
+      'days selected',
+      name: 'daysSelected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `days off`
+  String get daysOff {
+    return Intl.message('days off', name: 'daysOff', desc: '', args: []);
+  }
+
+  /// `days`
+  String get days {
+    return Intl.message('days', name: 'days', desc: '', args: []);
+  }
+
+  /// `Availability setting updated successfully.`
+  String get availabilitySettingUpdatedSuccessfully {
+    return Intl.message(
+      'Availability setting updated successfully.',
+      name: 'availabilitySettingUpdatedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Attached successfully`
+  String get attachedSuccessfully {
+    return Intl.message(
+      'Attached successfully',
+      name: 'attachedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Complaint Details`
+  String get complaintDetails {
+    return Intl.message(
+      'Complaint Details',
+      name: 'complaintDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SOS Alert Triggered`
+  String get sosAlertTriggered {
+    return Intl.message(
+      'SOS Alert Triggered',
+      name: 'sosAlertTriggered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task Scheduled`
+  String get taskScheduled {
+    return Intl.message(
+      'Task Scheduled',
+      name: 'taskScheduled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task Status Updated`
+  String get taskStatusUpdated {
+    return Intl.message(
+      'Task Status Updated',
+      name: 'taskStatusUpdated',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

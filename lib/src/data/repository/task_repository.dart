@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/services/network/request/common.dart';
+import 'package:security_saas/src/data/services/network/request/complaint_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_request.dart';
 import 'package:security_saas/src/data/services/network/request/schedule_task_update_request.dart';
 import 'package:security_saas/src/data/services/network/request/task_request.dart';
+import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_task_response.dart';
 import 'package:security_saas/src/data/services/network/response/task_response_data.dart';
 import 'package:security_saas/src/utils/enum.dart';
@@ -131,6 +133,38 @@ final class TaskRepository extends BaseRepository {
         ),
       );
       return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<bool> updateComplaint({
+    required int status,
+    required String reply,
+    required String complainId,
+    required List<UploadFileResponse> replyDocument,
+    required List<dynamic> removereplyDocument,
+  }) async {
+    try {
+      await _apiClientService.updateComplaint(
+        ComplaintRequest(
+          status: status,
+          reply: reply,
+          complainId: complainId,
+          replyDocument: replyDocument,
+          removereplyDocument: removereplyDocument,
+        ),
+      );
+      return true;
+    } catch (error, stackTrace) {
+      throw transformError(error, stackTrace);
+    }
+  }
+
+  Future<List<ComplaintResponseData>> getComplaintList({required int page}) async {
+    try {
+      final response = await _apiClientService.getComplaintList(PaginationRequest(page: page));
+      return response;
     } catch (error, stackTrace) {
       throw transformError(error, stackTrace);
     }

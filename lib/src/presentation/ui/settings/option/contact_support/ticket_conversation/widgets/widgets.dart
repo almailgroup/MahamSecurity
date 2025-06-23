@@ -94,16 +94,28 @@ class MessageView extends StatelessWidget {
                               color: context.colorScheme.primary,
                               borderRadius: ShapeBorderRadius.small,
                             ),
-                            child: Row(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                const SvgImageFromAsset(SvgIcons.playFilled),
-                                const Gap(Spacing.small),
-                                Expanded(
-                                  child: Text(
-                                    mediaMessage.split('/').last,
-                                    style: TextStyle(color: context.colorScheme.onPrimary),
-                                  ),
+                                Row(
+                                  children: [
+                                    const SvgImageFromAsset(SvgIcons.playFilled),
+                                    const Gap(Spacing.small),
+                                    Expanded(
+                                      child: Text(
+                                        mediaMessage.split('/').last,
+                                        style: TextStyle(color: context.colorScheme.onPrimary),
+                                      ),
+                                    ),
+
+                                  ],
                                 ),
+                                   Padding(
+                                    padding: const EdgeInsets.only(top: Spacing.xSmall, right: Spacing.small),
+                                    child: Text(formattedDate, style: context.textTheme.labelSmall?.copyWith(color: context.colorScheme.onPrimary)),
+                                  ),
+
                               ],
                             ),
                           )

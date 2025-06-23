@@ -2,6 +2,7 @@ import 'package:common_extensions/common_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/components/components.dart';
 import 'package:security_saas/src/presentation/presentation.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
@@ -15,6 +16,7 @@ class GuardShiftItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme) = context.theme;
+    final l10n = context.localizations;
     return Center(
       child: ConstrainedBox(
         constraints: LayoutConstraints.medium,
@@ -47,19 +49,29 @@ class GuardShiftItemView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${data.shift?.shiftName ?? ''} Shift', style: context.textTheme.titleMedium),
+                            Text('${data.shift?.shiftName ?? ''} ${l10n.shift}', style: context.textTheme.titleMedium),
                             CommonDivider(paddingSize: Spacing.xSmall, color: colorScheme.outline.applyOpacity(0.1)),
                             ShiftRow(
-                              title: 'Shift: ',
+                              title: '${l10n.shift}: ',
                               subTitle:
                                   '${convertTo12HourFormat(data.shift?.startTime ?? '')} to ${convertTo12HourFormat(data.shift?.endTime ?? '')}',
                             ),
-                            ShiftRow(title: 'Name: ', subTitle: data.site?.name ?? ''),
-                            ShiftRow(title: 'Email: ', subTitle: data.site?.email ?? ''),
-                            ShiftRow(title: 'Mobile: ', subTitle: data.site?.mobile ?? ''),
-                            ShiftRow(title: 'FromDate: ', subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? ''),
-                            ShiftRow(title: 'ToDate: ', subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? ''),
-                            ShiftRow(title: 'Address: ', subTitle: data.site?.address?.fullAddress ?? '', flex: 2),
+                            ShiftRow(title: '${l10n.name}: ', subTitle: data.site?.name ?? ''),
+                            ShiftRow(title: '${l10n.email}: ', subTitle: data.site?.email ?? ''),
+                            ShiftRow(title: '${l10n.mobile}: ', subTitle: data.site?.mobile ?? ''),
+                            ShiftRow(
+                              title: '${l10n.fromdate}: ',
+                              subTitle: data.fromDate?.toLocalString('yyyy-MM-dd') ?? '',
+                            ),
+                            ShiftRow(
+                              title: '${l10n.todate}: ',
+                              subTitle: data.toDate?.toLocalString('yyyy-MM-dd') ?? '',
+                            ),
+                            ShiftRow(
+                              title: '${l10n.address}: ',
+                              subTitle: data.site?.address?.fullAddress ?? '',
+                              flex: 2,
+                            ),
                           ],
                         ),
                       ),
@@ -74,7 +86,7 @@ class GuardShiftItemView extends StatelessWidget {
                         style: const ButtonStyle(overlayColor: WidgetStatePropertyAll(Colors.transparent)),
                         onPressed: onTapViewInfo,
                         child: Text(
-                          'View Info',
+                          l10n.viewInfo,
                           style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
                         ),
                       ),

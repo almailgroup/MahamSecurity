@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
+import 'package:security_saas/src/localization/localization.dart';
 import 'package:security_saas/src/presentation/resources/resources.dart';
 
 class CommonQuillEditor extends StatelessWidget {
@@ -14,7 +16,6 @@ class CommonQuillEditor extends StatelessWidget {
     this.errorText,
     this.heightFraction = 0.2,
     this.linkActionPickerDelegate,
-
   });
 
   final quill.QuillController controller;
@@ -23,6 +24,7 @@ class CommonQuillEditor extends StatelessWidget {
   final bool hasError;
   final String? errorText;
   final double heightFraction;
+
   /// Optional link action delegate
   final Future<LinkMenuAction> Function(BuildContext, String, Node)? linkActionPickerDelegate;
 
@@ -41,14 +43,7 @@ class CommonQuillEditor extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
-            borderRadius: ShapeBorderRadius.medium,
-            border: Border.all(
-              color: hasError ? colorScheme.error : Colors.transparent,
-              width: 1.0,
-            ),
-          ),
+          decoration: BoxDecoration(color: colorScheme.surfaceContainerHighest, borderRadius: ShapeBorderRadius.medium),
           child: quill.QuillSimpleToolbar(
             controller: controller,
             config: const quill.QuillSimpleToolbarConfig(
@@ -89,17 +84,29 @@ class CommonQuillEditor extends StatelessWidget {
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerHighest,
             borderRadius: ShapeBorderRadius.medium,
-            border: Border.all(
-              color: hasError ? colorScheme.error : Colors.transparent,
-              width: 1.0,
-            ),
+            border: Border.all(color: hasError ? colorScheme.error : Colors.transparent, width: 1.0),
           ),
           child: quill.QuillEditor.basic(
             controller: controller,
             focusNode: focusNode,
             config: quill.QuillEditorConfig(
               placeholder: placeholder,
-              linkActionPickerDelegate: delegate,
+              linkActionPickerDelegate: (context, link, node) async {
+                final shouldLaunch = await showDialog<bool>(
+                  context: context,
+                  builder:
+                      (_) => AlertDialog(
+                        title: Text(context.localizations.openLink),
+                        content: Text(link),
+                        actions: [
+                          TextButton(onPressed: () => context.pop(false), child: Text(context.localizations.cancel)),
+                          TextButton(onPressed: () => context.pop(true), child: Text(context.localizations.openLink)),
+                        ],
+                      ),
+                );
+
+                return shouldLaunch == true ? LinkMenuAction.launch : LinkMenuAction.none;
+              },
               customStyles: quill.DefaultStyles(
                 link: TextStyle(
                   color: colorScheme.primary,
@@ -121,10 +128,7 @@ class CommonQuillEditor extends StatelessWidget {
           const Gap(Spacing.xSmall),
           Padding(
             padding: const EdgeInsets.only(left: Spacing.normal),
-            child: Text(
-              errorText!,
-              style: textTheme.bodySmall?.copyWith(color: colorScheme.error),
-            ),
+            child: Text(errorText!, style: textTheme.bodySmall?.copyWith(color: colorScheme.error)),
           ),
         ],
       ],

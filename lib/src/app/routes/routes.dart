@@ -5,6 +5,7 @@ import 'package:security_saas/src/data/data.dart';
 import 'package:security_saas/src/data/model/auth_navigation_data_model.dart';
 import 'package:security_saas/src/data/model/guard_shift_model.dart';
 import 'package:security_saas/src/data/services/network/request/leave_policy_request.dart';
+import 'package:security_saas/src/data/services/network/response/complaint_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/holiday_response.dart';
 import 'package:security_saas/src/data/services/network/response/payroll_response_data.dart';
 import 'package:security_saas/src/data/services/network/response/schedule_response.dart';
@@ -1088,6 +1089,68 @@ class AppRoutes with ChangeNotifier {
                       ),
                     ],
                   ),
+
+                  ///complaints
+                  GoRoute(
+                    path: 'complaint',
+                    builder: (context, state) => const ComplaintListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'complaint-details',
+                        builder: (context, state) {
+                          ComplaintResponseData? data;
+                          if (state.extra is ComplaintResponseData) {
+                            data = state.extra as ComplaintResponseData;
+                          }
+                          return ComplaintDetailsView(args: data ?? const ComplaintResponseData());
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'document-view',
+                            builder: (context, state) {
+                              String? filePath;
+                              if (state.extra is String) {
+                                filePath = state.extra as String;
+                              }
+                              return DocumentView(filePath: filePath ?? '');
+                            },
+                          ),
+                          GoRoute(
+                            path: 'update-complaint',
+                            builder: (context, state) {
+                              ComplaintResponseData? data;
+                              if (state.extra is ComplaintResponseData) {
+                                data = state.extra as ComplaintResponseData;
+                              }
+                              return UpdateComplaintView(args: data ?? const ComplaintResponseData());
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'document-view',
+                                builder: (context, state) {
+                                  String? filePath;
+                                  if (state.extra is String) {
+                                    filePath = state.extra as String;
+                                  }
+                                  return DocumentView(filePath: filePath ?? '');
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'document-view',
+                        builder: (context, state) {
+                          String? filePath;
+                          if (state.extra is String) {
+                            filePath = state.extra as String;
+                          }
+                          return DocumentView(filePath: filePath ?? '');
+                        },
+                      ),
+                    ],
+                  ),
                 ],
               ),
 
@@ -1223,6 +1286,24 @@ class AppRoutes with ChangeNotifier {
 
               /// availability setting
               GoRoute(path: 'availability-setting', builder: (context, state) => const AvailabilitySettingView()),
+
+              ///company setting screen
+              GoRoute(
+                path: 'company-settings',
+                builder: (context, state) => const CompanySettingsView(),
+                routes: [
+                  GoRoute(
+                    path: 'common-list',
+                    builder: (context, state) {
+                      CommonListArgs? data;
+                      if (state.extra is CommonListArgs?) {
+                        data = state.extra as CommonListArgs?;
+                      }
+                      return CommonListScreen(args: data);
+                    },
+                  ),
+                ],
+              ),
 
               ///guard shift screen
               GoRoute(

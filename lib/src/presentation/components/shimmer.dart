@@ -87,3 +87,30 @@ class IconShimmer extends StatelessWidget {
     );
   }
 }
+
+class BoxShimmer extends StatelessWidget {
+  const BoxShimmer({
+    super.key,
+    required this.width,
+    required this.height,
+    this.radius = 8,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonShimmer(
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    );
+  }
+}

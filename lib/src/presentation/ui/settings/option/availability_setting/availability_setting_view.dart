@@ -17,7 +17,7 @@ class AvailabilitySettingView extends StatelessWidget {
 
   Future<void> _onUpdateAvailabilitySetting(BuildContext context, AvailabilitySettingState state) async {
     if (state.status case ProgressStatusSuccess<bool>()) {
-      showSuccessMessage(context: context, content: 'Availability setting updated successfully.');
+      showSuccessMessage(context: context, content: AppLocalizations.of(context).availabilitySettingUpdatedSuccessfully);
     }
   }
 

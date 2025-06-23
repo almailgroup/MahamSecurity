@@ -167,8 +167,22 @@ class _AddSiteFormState extends State<AddSiteForm> {
     _addressController = TextEditingController(text: isAdd ? '' : widget.address);
     _passwordController = TextEditingController(text: isAdd ? '' : widget.password);
     _countryController = TextEditingController(text: isAdd ? '' : widget.country);
-    _stateController = TextEditingController(text: isAdd ? '' : widget.state);
-    _cityController = TextEditingController(text: isAdd ? '' : widget.city);
+    _stateController = TextEditingController(
+      text:
+          isAdd
+              ? ''
+              : widget.state.isEmpty
+              ? 'This country has no state'
+              : widget.state,
+    );
+    _cityController = TextEditingController(
+      text:
+          isAdd
+              ? ''
+              : widget.city.isEmpty
+              ? 'This state has no city'
+              : widget.city,
+    );
     String? countryCode;
     String? mobileNumber;
     final phoneNumber = state.args?.mobile;
@@ -298,56 +312,61 @@ class _AddSiteFormState extends State<AddSiteForm> {
           // ),
           InputFieldDecoration(
             labelText: l10n.country,
-            child: BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput countryValue, List<CountryModel> countryList})>(
-              selector: (state) => (countryValue: state.country, countryList: state.countryList),
-              builder: (context, value) {
-                final countryValue = value.countryValue;
-                final countryList = value.countryList;
-                final items = countryList.map((e) => e.name ?? '').toList();
-                return CommonTextField(
-                  controller: _countryController,
-                  readOnly: true,
-                  hintText: l10n.pleaseSelectCountry,
-                  onTap: () async {
-                    context
-                        .push(
-                          '${context.currentPath}/common-list',
-                          extra: CommonListArgs(data: items, title: 'Country List', selectedItem: countryValue.value),
-                        )
-                        .then((value) async {
-                          if (value != null) {
-                            if (context.mounted) {
-                              context.read<AddSiteCubit>().onCountryChanged(value.toString());
+            child:
+                BlocSelector<AddSiteCubit, AddSiteState, ({ExtraInput countryValue, List<CountryModel> countryList})>(
+                  selector: (state) => (countryValue: state.country, countryList: state.countryList),
+                  builder: (context, value) {
+                    final countryValue = value.countryValue;
+                    final countryList = value.countryList;
+                    final items = countryList.map((e) => e.name ?? '').toList();
+                    return CommonTextField(
+                      controller: _countryController,
+                      readOnly: true,
+                      hintText: l10n.pleaseSelectCountry,
+                      onTap: () async {
+                        context
+                            .push(
+                              '${context.currentPath}/common-list',
+                              extra: CommonListArgs(
+                                data: items,
+                                title: l10n.countryList,
+                                selectedItem: countryValue.value,
+                              ),
+                            )
+                            .then((value) async {
+                              if (value != null) {
+                                if (context.mounted) {
+                                  context.read<AddSiteCubit>().onCountryChanged(value.toString());
 
-                              ///setting the state variable guardCountry
-                              _countryController.text = value.toString();
+                                  ///setting the state variable guardCountry
+                                  _countryController.text = value.toString();
 
-                              ///setting the controller text
-                              context.read<AddSiteCubit>().onCountryChangeClearData();
+                                  ///setting the controller text
+                                  context.read<AddSiteCubit>().onCountryChangeClearData();
 
-                              ///clearing the city and the state list as country changed
-                              if (_stateController.text.isNotEmpty || _cityController.text.isNotEmpty) {
-                                _stateController.clear();
-                                _cityController.clear();
+                                  ///clearing the city and the state list as country changed
+                                  if (_stateController.text.isNotEmpty || _cityController.text.isNotEmpty) {
+                                    _stateController.clear();
+                                    _cityController.clear();
+                                  }
+
+                                  ///clearing the controllers for it to be empty after country change
+                                  final stateEmpty = await context.read<AddSiteCubit>().getStateList(value.toString());
+                                  if (stateEmpty) {
+                                    _stateController.text = 'This country has no state';
+                                    _cityController.text = 'This state has no city';
+                                  }
+
+                                  ///state api to be called after country selected
+                                }
                               }
-
-                              ///clearing the controllers for it to be empty after country change
-                              final stateEmpty = await context.read<AddSiteCubit>().getStateList(value.toString());
-                              if (stateEmpty) {
-                                _stateController.text = 'This country has no state';
-                                _cityController.text = 'This state has no city';
-                              }
-
-                              ///state api to be called after country selected
-                            }
-                          }
-                        });
+                            });
+                      },
+                      textInputAction: TextInputAction.next,
+                      onChanged: (value) => context.read<AddSiteCubit>().onCountryChanged(value),
+                    );
                   },
-                  textInputAction: TextInputAction.next,
-                  onChanged: (value) => context.read<AddSiteCubit>().onCountryChanged(value),
-                );
-              },
-            ),
+                ),
           ),
           const Gap(Spacing.medium),
           InputFieldDecoration(
@@ -370,22 +389,22 @@ class _AddSiteFormState extends State<AddSiteForm> {
                       context
                           .push(
                             '${context.currentPath}/common-list',
-                            extra: CommonListArgs(data: items, title: 'State List', selectedItem: stateValue.value),
+                            extra: CommonListArgs(data: items, title: AppLocalizations.of(context).stateList, selectedItem: stateValue.value),
                           )
                           .then((value) async {
-                          if (value != null) {
-                            if (context.mounted) {
-                              context.read<AddSiteCubit>().onStateChanged(value.toString());
-                              _stateController.text = value.toString();
-                              context.read<AddSiteCubit>().onStateChangeClearData();
-                              if (_cityController.text.isNotEmpty) {
-                                _cityController.clear();
-                              }
+                            if (value != null) {
+                              if (context.mounted) {
+                                context.read<AddSiteCubit>().onStateChanged(value.toString());
+                                _stateController.text = value.toString();
+                                context.read<AddSiteCubit>().onStateChangeClearData();
+                                if (_cityController.text.isNotEmpty) {
+                                  _cityController.clear();
+                                }
 
-                              bool cityEmpty = await context.read<AddSiteCubit>().getCityList(value.toString());
-                              if (cityEmpty) {
-                                _cityController.text = 'This state have no city';
-                              }
+                                bool cityEmpty = await context.read<AddSiteCubit>().getCityList(value.toString());
+                                if (cityEmpty) {
+                                  _cityController.text = AppLocalizations.of(context).thisStateHasNoCity;
+                                }
                               }
                             }
                           });

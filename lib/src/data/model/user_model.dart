@@ -10,6 +10,7 @@ final class UserData extends BaseEntity {
   const UserData({
     required super.id,
     this.name = '',
+    this.companyName = '',
     this.email = '',
     this.mobile,
     this.profileImage,
@@ -36,6 +37,7 @@ final class UserData extends BaseEntity {
   });
 
   final String name;
+  final String companyName;
   final String email;
   final String? mobile;
   final String? profileImage;
@@ -64,6 +66,7 @@ final class UserData extends BaseEntity {
   List<Object?> get props => [
     id,
     name,
+    companyName,
     email,
     mobile,
     profileImage,
@@ -95,6 +98,7 @@ final class UserData extends BaseEntity {
 
   UserData copyWith({
     String? name,
+    String? companyName,
     String? email,
     String? mobile,
     String? profileImage,
@@ -122,6 +126,7 @@ final class UserData extends BaseEntity {
     return UserData(
       id: id,
       name: name ?? this.name,
+      companyName: companyName ?? this.companyName,
       email: email ?? this.email,
       mobile: mobile ?? this.mobile,
       profileImage: profileImage ?? this.profileImage,

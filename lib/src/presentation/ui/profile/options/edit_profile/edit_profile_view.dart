@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/data.dart';
@@ -152,7 +153,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                       color: colorScheme.primary,
                                       child: Center(
                                         child: Text(
-                                          (userData?.name ?? 'Dev patel').toDefaultProfile(),
+                                          (userData?.name ?? '-').toDefaultProfile(),
                                           style: textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
                                         ),
                                       ),
@@ -183,7 +184,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                               onPickPhotos(
                                 context,
                                 onTapCamera: () {
-                                  Navigator.of(context).pop();
+                                  context.pop();
                                   cameraPermission(context, () async {
                                     await context.read<EditProfileCubit>().onPickImageRequested(
                                       ImageSource.camera,
@@ -192,7 +193,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                   });
                                 },
                                 onTapGallery: () {
-                                  Navigator.of(context).pop();
+                                  context.pop();
                                   storagePermission(context, () async {
                                     await context.read<EditProfileCubit>().onPickImageRequested(
                                       ImageSource.gallery,

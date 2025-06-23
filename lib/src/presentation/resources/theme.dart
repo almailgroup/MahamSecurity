@@ -52,6 +52,8 @@ class SecuritySaasAppTheme {
       shadowColor: colorScheme.shadow,
       hintColor: colorScheme.onSurfaceVariant,
       disabledColor: colorScheme.onSurface.withAlpha(100),
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       canvasColor: colorScheme.surface,
       textTheme: _textTheme(colorScheme),
       elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButtonDefaultStyle(colorScheme)),

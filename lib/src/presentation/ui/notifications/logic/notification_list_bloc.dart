@@ -1,67 +1,99 @@
-import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:security_saas/src/core/base/loading_handler.dart';
 import 'package:security_saas/src/core/core.dart';
 import 'package:security_saas/src/data/model/notification_model.dart';
-import 'package:security_saas/src/utils/constants.dart';
+import 'package:security_saas/src/data/repository/notification_repository.dart';
 
 import 'notification_list_event.dart';
 
 typedef NotificationListState = PaginationListState<NotificationData>;
 
-base class NotificationListBloc extends BaseBloc<NotificationListEvent, NotificationListState> {
-  NotificationListBloc() : super(const NotificationListState()) {
-    on<FetchNotificationList>(_onFetchNotificationList, transformer: droppable());
-    on<RefreshNotificationList>(_onRefreshNotificationList, transformer: droppable());
-    on<LoadMoreNotificationList>(_onLoadMoreNotificationList, transformer: droppable());
+base class NotificationListBloc extends PaginationListBloc<NotificationData> {
+  NotificationListBloc({required NotificationRepository notificationRepository, required LoadingHandler loadingHandler})
+      : _notificationRepository = notificationRepository,
+        _loadingHandler = loadingHandler,
+        super(const NotificationListState()) {
+    on<ReadSingleNotificationEvent>(readSingleNotification);
+    on<ReadAllNotificationEvent>(readAllNotification);
+    on<DeleteSingleNotificationEvent>(deleteSingleNotification);
+    on<DeleteAllNotificationEvent>(deleteAllNotification);
   }
 
-  Future<void> _onFetchNotificationList(FetchNotificationList event, Emitter<NotificationListState> emit) async {
-    if (state.reachAtEnd) return; //  Already at end, do nothing
+  final NotificationRepository _notificationRepository;
+  final LoadingHandler _loadingHandler;
 
-    const totalItems = 40;
-    const pageSize = AppConstants.pageSize;
-    final currentPage = (state.data.length ~/ pageSize) + 1;
-
-    emit(state.copyWith(loading: true));
-
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-
-    final fullList = List.generate(totalItems, (index) {
-      final now = DateTime.now();
-      return NotificationData(
-        id: index.toString(),
-        title: 'Notification #$index',
-        message: 'Test notification message for item $index.',
-        notificationType: index % 3,
-        isRead: index.isEven,
-        data: '{"sampleKey":"sampleValue"}',
-        createdAt: now.subtract(Duration(days: index)),
-        updatedAt: now.subtract(Duration(days: index)),
-      );
-    });
-
-    final startIndex = (currentPage - 1) * pageSize;
-    final endIndex = (startIndex + pageSize).clamp(0, totalItems);
-    final nextPageItems = startIndex < endIndex ? fullList.sublist(startIndex, endIndex) : <void>[];
-
-    final isLastPage = endIndex >= totalItems;
-
-    emit(
-      state.copyWith(
-        data: [...state.data, ...nextPageItems as List<NotificationData>],
-        reachAtEnd: isLastPage,
-        loading: false,
-      ),
-    );
+  @override
+  Future<List<NotificationData>> fetchListData(int page) {
+    return _notificationRepository.getNotificationList(page: page);
   }
 
-  Future<void> _onRefreshNotificationList(RefreshNotificationList event, Emitter<NotificationListState> emit) async {
-    emit(const NotificationListState());
-    add(const FetchNotificationList());
+  Future<void> readSingleNotification(ReadSingleNotificationEvent event,
+      Emitter<PaginationListState<NotificationData>> emit,) async {
+    try {
+      await processRequest(() {
+        return _notificationRepository.readSingleNotification(notificationId: event.id);
+      }, loadingHandler: _loadingHandler.handleLoading);
+      readNotificationData(emit, event.id, event.index);
+      event.callback();
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
   }
 
-  Future<void> _onLoadMoreNotificationList(LoadMoreNotificationList event, Emitter<NotificationListState> emit) async {
-    if (state.reachAtEnd) return;
-    add(const FetchNotificationList());
+  void readNotificationData(Emitter<PaginationListState> emit, String id, int index) {
+    final List<NotificationData> list = List.from(state.data);
+    list[index] = list[index].copyWith(isRead: true);
+    emit(state.copyWith(data: list));
+  }
+
+  Future<void> readAllNotification(ReadAllNotificationEvent event,
+      Emitter<PaginationListState<NotificationData>> emit,) async {
+    try {
+      await processRequest(_notificationRepository.readAllNotification, loadingHandler: _loadingHandler.handleLoading);
+      readAllNotificationData(emit);
+      event.callback();
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  void readAllNotificationData(Emitter<PaginationListState> emit) {
+    final List<NotificationData> list = List.from(state.data);
+    final tempList = list.map((e) => e.copyWith(isRead: true)).toList();
+    emit(state.copyWith(data: tempList));
+  }
+
+  Future<void> deleteSingleNotification(DeleteSingleNotificationEvent event,
+      Emitter<PaginationListState<NotificationData>> emit,) async {
+    try {
+      await processRequest(() => _notificationRepository.deleteSingleNotification(notificationId: event.id), loadingHandler: _loadingHandler.handleLoading);
+      deleteSingleNotificationData(emit, event.id);
+      event.callback();
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  void deleteSingleNotificationData(Emitter<PaginationListState> emit, String id) {
+    final List<NotificationData> list = List.from(state.data);
+    list.removeWhere((element) => element.id == id);
+    emit(state.copyWith(data: list));
+  }
+
+  Future<void> deleteAllNotification(DeleteAllNotificationEvent event,
+      Emitter<PaginationListState<NotificationData>> emit,) async {
+    try {
+      await processRequest(_notificationRepository.deleteAllNotification, loadingHandler: _loadingHandler.handleLoading);
+      deleteAllNotificationData(emit);
+      event.callback();
+    } catch (error, stackTrace) {
+      handleError(error, stackTrace);
+    }
+  }
+
+  void deleteAllNotificationData(Emitter<PaginationListState> emit) {
+    final List<NotificationData> list = List.from(state.data);
+    list.clear();
+    emit(state.copyWith(data: list));
   }
 }

@@ -31,7 +31,6 @@ class LeaveBalanceItemView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme, :textTheme) = context.theme;
     final dateFormat = DateFormat('MMMM d, yyyy');
-
     final startDate = DateTime.parse(data.leaveDate?[0].date ?? '').toLocal();
     final lastIndex = data.leaveDate?.length ?? 0;
     final endDate = DateTime.parse(data.leaveDate?[lastIndex - 1].date ?? '').toLocal();
@@ -375,7 +374,7 @@ class CircularLeaveStatus extends StatelessWidget {
             decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
             alignment: Alignment.center,
             child: Text(
-              '$available day\navailable',
+              '$available ${AppLocalizations.of(context).daynavailable}',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, color: Colors.white),
             ),

@@ -94,12 +94,7 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                                 itemBuilder:
                                     (context, index) => GuardItemView(
                                       data: list[index],
-                                      onTapDelete: () {
-                                        if (list[index].isActive == ActiveStatus.inactive.value) {
-                                          showErrorMessage(context: context, content: localizations.activeGuardDesc);
-                                          return;
-                                        }
-                                        onDeleteGuard(
+                                      onTapDelete: () => onDeleteGuard(
                                           context,
                                           onTap: () {
                                             context.pop();
@@ -112,8 +107,7 @@ class _GuardListScreenState extends State<_GuardListScreen> {
                                               }),
                                             );
                                           },
-                                        );
-                                      },
+                                        ),
                                       onTapEdit: () {
                                         context
                                             .push(

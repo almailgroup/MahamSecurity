@@ -255,9 +255,9 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                               readOnly: true,
                               onTap: () async {
                                 if (state.checkInDate.value.isEmpty) {
-                                  ScaffoldMessenger.of(
-                                    context,
-                                  ).showSnackBar(const SnackBar(content: Text('Please first select check in date.')));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(AppLocalizations.of(context).pleaseFirstSelectCheckInDate)),
+                                  );
                                 } else {
                                   bool isChange = await onCheckOutDateTimePick(checkOutDateController, context);
                                   if (!isChange) return;
@@ -281,9 +281,9 @@ class _VisitorEntryFormState extends State<VisitorEntryForm> {
                               readOnly: true,
                               onTap: () async {
                                 if (checkOutDateController.text.isEmpty) {
-                                  ScaffoldMessenger.of(
-                                    context,
-                                  ).showSnackBar(const SnackBar(content: Text('Please first select check out date.')));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(AppLocalizations.of(context).pleaseFirstSelectCheckOutDate)),
+                                  );
                                 } else {
                                   final time = await onPickTime(
                                     checkOutTimeController,
@@ -439,9 +439,9 @@ Future<bool> onCheckOutDateTimePick(TextEditingController dateController, BuildC
       final checkInDate = DateTime.tryParse(checkInDateString);
 
       if (checkInDate != null && selectedDate.isBefore(checkInDate)) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Check-Out date cannot be earlier than Check-In date.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).checkoutDateCannotBeEarlierThanCheckinDate)),
+        );
         return false;
       }
     }

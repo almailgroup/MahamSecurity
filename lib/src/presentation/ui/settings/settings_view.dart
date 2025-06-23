@@ -77,6 +77,15 @@ class _SettingsView extends StatelessWidget {
 
     final companyWidgets = <Widget>[
       MenuListWidget(
+        icon: SvgIcons.icnSetting,
+        title: localizations.companySettings,
+        onTap:
+            () => context.push(
+              '${context.currentPath}/'
+              'company-settings',
+            ),
+      ),
+      MenuListWidget(
         icon: SvgIcons.icnPrivatePolicy,
         title: localizations.leavePolicy,
         onTap:

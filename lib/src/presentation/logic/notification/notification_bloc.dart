@@ -168,9 +168,14 @@ final class NotificationBloc extends Bloc<NotificationEvent, NotificationState> 
       );
     }
 
+
     if (event.payloadData case {'notificationType': String notificationType}) {
       switch (notificationType) {
         case '1':
+          playSosSoundLoop();
+          Future<void>.delayed(const Duration(seconds: 15)).then((value) {
+            _sosPlayer.stop();
+          },);
           break;
         case '2':
           emit(const UserPointsPurchaseNotification());

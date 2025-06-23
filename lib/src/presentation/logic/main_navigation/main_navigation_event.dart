@@ -14,3 +14,11 @@ class MainNavigationBackPressed extends MainNavigationEvent {
   const MainNavigationBackPressed();
 }
 
+class SocketConnect extends MainNavigationEvent {
+  const SocketConnect();
+}
+
+class UserInactiveSocket extends MainNavigationEvent {
+  const UserInactiveSocket();
+}
+

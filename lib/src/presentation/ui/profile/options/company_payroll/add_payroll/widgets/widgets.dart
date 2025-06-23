@@ -157,7 +157,7 @@ class _AddPayrollFormState extends State<AddPayrollForm> {
                     context
                         .push(
                           '${context.currentPath}/common-list',
-                          extra: CommonListArgs(data: items, title: 'Guard List', selectedItem: guardValue.value),
+                          extra: CommonListArgs(data: items, title: AppLocalizations.of(context).guardList, selectedItem: guardValue.value),
                         )
                         .then((value) async {
                           if (value != null) {

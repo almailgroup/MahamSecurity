@@ -24,7 +24,10 @@ Widget addBtn(BuildContext context) {
       width: 60,
       decoration: BoxDecoration(color: context.colorScheme.primary, borderRadius: ShapeBorderRadius.small),
       alignment: Alignment.center,
-      child: Text('Add', style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary)),
+      child: Text(
+        AppLocalizations.of(context).add,
+        style: context.theme.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary),
+      ),
     ),
   );
 }
@@ -264,24 +267,37 @@ class UserDetailsView extends StatelessWidget {
                   top: Spacing.small,
                   bottom: Spacing.small,
                 ),
-                child: Text('Personal Details', style: context.textTheme.labelLarge),
+                child: Text(AppLocalizations.of(context).personalDetails, style: context.textTheme.labelLarge),
               ),
-              DetailsWidget(title: 'Full Name:', subTitle: userData?.name ?? '-'),
+
+              DetailsWidget(title: '${AppLocalizations.of(context).fullName}:', subTitle: userData?.name ?? '-'),
               if (userType == UserType.guard) ...[
                 DetailsWidget(
-                  title: 'Date of Birth:',
+                  title: '${AppLocalizations.of(context).dateOfBirth}:',
                   subTitle: DateTime.parse(userData?.guardDetails?.dateOfBirth ?? '').toLocalString('MMMM dd, yyyy'),
                 ),
-                DetailsWidget(title: 'Gender:', subTitle: userData?.guardDetails?.gender ?? '-'),
+
+                DetailsWidget(
+                  title: '${AppLocalizations.of(context).gender}:',
+                  subTitle: userData?.guardDetails?.gender ?? '-',
+                ),
               ],
 
-              if (userType == UserType.company || userType == UserType.supervisor) ...[
-                DetailsWidget(title: 'Date of Birth:', subTitle: (userData?.dateOfBirth ?? '-').toString()),
-                DetailsWidget(title: 'Gender:', subTitle: userData?.gender ?? '-'),
+              /*if (userType == UserType.company || userType == UserType.supervisor) ...[
+                DetailsWidget(
+                  title: '${AppLocalizations.of(context).dateOfBirth}:',
+                  subTitle: (userData?.dateOfBirth ?? '-').toString(),
+                ),
+                DetailsWidget(title: '${AppLocalizations.of(context).gender}:', subTitle: userData?.gender ?? '-'),
+              ],*/
+              if (userType == UserType.guard) ...[
+                DetailsWidget(
+                  title: '${AppLocalizations.of(context).address}:',
+                  subTitle: userData?.address?.fullAddress ?? '-',
+                ),
               ],
-              DetailsWidget(title: 'Address:', subTitle: userData?.address?.fullAddress ?? '-'),
-              DetailsWidget(title: 'Phone Number:', subTitle: userData?.mobile ?? '-'),
-              DetailsWidget(title: 'Email:', subTitle: userData?.email ?? '-'),
+              DetailsWidget(title: '${AppLocalizations.of(context).phoneNumber}:', subTitle: userData?.mobile ?? '-'),
+              DetailsWidget(title: '${AppLocalizations.of(context).email}:', subTitle: userData?.email ?? '-'),
             ],
           ),
         ),
@@ -301,23 +317,33 @@ class UserDetailsView extends StatelessWidget {
                   top: Spacing.small,
                   bottom: Spacing.small,
                 ),
-                child: Text('Account Details', style: context.textTheme.labelLarge),
+                child: Text(AppLocalizations.of(context).accountDetails, style: context.textTheme.labelLarge),
               ),
-              DetailsWidget(title: 'Display Name:', subTitle: userData?.name ?? '-'),
+
+              DetailsWidget(title: '${AppLocalizations.of(context).displayName}:', subTitle: userData?.name ?? '-'),
               if (userType == UserType.guard) ...[
                 DetailsWidget(
-                  title: 'Join Date:',
+                  title: '${AppLocalizations.of(context).joinDate}:',
                   subTitle: DateTime.parse(userData?.guardDetails?.joinDate ?? '').toLocalString('MMMM dd, yyyy'),
                 ),
               ],
-              if (userType == UserType.company || userType == UserType.supervisor) ...[
-                DetailsWidget(title: 'Join Date:', subTitle: (userData?.joinDate ?? '-').toString()),
+              /*if (userType == UserType.company || userType == UserType.supervisor) ...[
+                DetailsWidget(
+                  title: '${AppLocalizations.of(context).joinDate}:',
+                  subTitle: (userData?.joinDate ?? '-').toString(),
+                ),
               ],
 
-              DetailsWidget(title: 'Last Login:', subTitle: userData?.lastLogin?.toLocalString('MMMM dd, yyyy') ?? '-'),
-              DetailsWidget(title: 'User Role:', subTitle: userType?.name ?? '-'),
-              const DetailsWidget(title: 'Account Verification:', isVerified: true),
-              DetailsWidget(title: 'Language Preference:', subTitle: preferenceLanguage.name),
+              DetailsWidget(
+                title: '${AppLocalizations.of(context).lastLogin}:',
+                subTitle: userData?.lastLogin?.toLocalString('MMMM dd, yyyy') ?? '-',
+              ),*/
+              DetailsWidget(title: '${AppLocalizations.of(context).userRole}:', subTitle: userType?.name ?? '-'),
+              DetailsWidget(title: '${AppLocalizations.of(context).accountVerification}:', isVerified: true),
+              DetailsWidget(
+                title: '${AppLocalizations.of(context).languagePreference}:',
+                subTitle: preferenceLanguage.name,
+              ),
             ],
           ),
         ),
@@ -356,7 +382,12 @@ class DetailsWidget extends StatelessWidget {
                 ),
               ),
               if (isVerified) ...[
-                Flexible(child: UserTypeButtonView(buttonColor: StatusColor.of(context).success, text: 'Verified')),
+                Flexible(
+                  child: UserTypeButtonView(
+                    buttonColor: StatusColor.of(context).success,
+                    text: AppLocalizations.of(context).verified,
+                  ),
+                ),
               ] else ...[
                 Expanded(child: Text(subTitle)),
               ],

@@ -182,7 +182,7 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
         emit(state.copyWith(countryList: result, stateList: [], cityList: []));
         final selectedCountry = state.country.value.trim();
         if (state.args?.moduleType == AddSiteType.edit.value && selectedCountry.isNotEmpty) {
-          getStateList(selectedCountry);
+           getStateList(selectedCountry);
         }
         if (state.args?.moduleType == FormActionType.add.value) {
           _loadingHandler.stopLoading();
@@ -210,6 +210,9 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
   }
 
   Future<bool> getStateList(String value) async {
+    if (state.args?.moduleType == FormActionType.add.value) {
+      _loadingHandler.startLoading();
+    }
     final country = state.countryList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -225,7 +228,6 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
       final result = await processRequest(() => _commonRepository.getStateList(countryId: countryId));
       if (result != null) {
         emit(state.copyWith(stateList: result, selectedCountryId: countryId));
-
         if (state.stateList.isEmpty && state.countryList.isNotEmpty) {
           emit(
             state.copyWith(
@@ -239,6 +241,11 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
             state.state.value != 'This country has no state') {
           await getCityList(state.state.value);
         }
+
+        if (state.args?.moduleType == FormActionType.add.value) {
+          _loadingHandler.stopLoading();
+        }
+
         if (result.isEmpty) {
           return true;
         }
@@ -252,6 +259,9 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
   }
 
   Future<bool> getCityList(String value) async {
+    if (state.args?.moduleType == FormActionType.add.value) {
+      _loadingHandler.startLoading();
+    }
     final stateMatch = state.stateList.firstWhereOrNull(
       (element) => (element.name?.toLowerCase() ?? '') == value.toLowerCase(),
     );
@@ -265,7 +275,12 @@ base class AddSiteCubit extends BaseCubit<AddSiteState> {
       final result = await processRequest(() => _commonRepository.getCityList(stateId: stateId));
       if (result != null) {
         emit(state.copyWith(cityList: result, selectedStateId: stateId));
+
+        if (state.args?.moduleType == FormActionType.add.value) {
+          _loadingHandler.stopLoading();
+        }
         if (result.isEmpty) {
+          emit(state.copyWith(city: const ExtraInput.pure('This state has no city')));
           return true;
         }
       }

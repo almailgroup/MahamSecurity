@@ -229,14 +229,15 @@ class _TicketCardView extends StatelessWidget {
                         DateTime.parse(ticketData.createdAt.toString()).toLocalString('d MMM yy'),
                         style: theme.textTheme.labelSmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
                       ),
-                      if (userType?.value == UserType.company.value || userType?.value == UserType.supervisor.value) ...[
+                      if (userType?.value == UserType.company.value ||
+                          userType?.value == UserType.supervisor.value) ...[
                         if (ticketData.userData?.userType == UserType.guard.value) ...[
                           // const Gap(Spacing.medium),
                           LinkText(
                             textAlign: TextAlign.start,
                             spans: [
                               TextSpan(
-                                text: 'Created by Guard: ',
+                                text: '${AppLocalizations.of(context).createdByGuard}: ',
                                 style: TextStyle(color: context.colorScheme.onPrimaryContainer, fontSize: 12),
                               ),
                               TextSpan(
@@ -250,7 +251,7 @@ class _TicketCardView extends StatelessWidget {
                             ],
                           ),
                         ] else ...[
-                          const Text('Created by you'),
+                          Text(AppLocalizations.of(context).createdByYou),
                         ],
                       ],
                     ],

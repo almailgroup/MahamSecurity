@@ -67,3 +67,45 @@ class AddSiteRequest extends Equatable {
 
   Map<String, dynamic> toJson() => _$AddSiteRequestToJson(this);
 }
+
+@JsonSerializable(includeIfNull: false)
+class AddCompanyProfileRequest extends Equatable {
+  const   AddCompanyProfileRequest({
+    required this.companyName,
+    required this.address,
+    required this.country,
+    required this.countryId,
+    this.city,
+    this.state,
+    this.stateId,
+    this.cityId,
+    required this.zipcode,
+
+  });
+
+  factory AddCompanyProfileRequest.fromJson(Map<String, dynamic> json) => _$AddCompanyProfileRequestFromJson(json);
+
+  final String companyName;
+  final String address;
+  final String countryId;
+  final String? stateId;
+  final String? cityId;
+  final String? city;
+  final String? state;
+  final String country;
+  final String? zipcode;
+
+  @override
+  List<Object?> get props => [
+    companyName,
+    cityId,
+    city,
+    state,
+    country,
+    stateId,
+    countryId,
+    cityId,
+  ];
+
+  Map<String, dynamic> toJson() => _$AddCompanyProfileRequestToJson(this);
+}

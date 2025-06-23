@@ -10,7 +10,7 @@ import 'package:security_saas/src/presentation/resources/resources.dart';
 import 'package:security_saas/src/presentation/ui/profile/options/leave/widgets/widgets.dart';
 
 class PayrollListItemView extends StatelessWidget {
-  const PayrollListItemView({super.key, required this.data, required this.onEditTap,required this.onReleaseTap});
+  const PayrollListItemView({super.key, required this.data, required this.onEditTap, required this.onReleaseTap});
 
   final PayrollResponseData data;
   final VoidCallback onEditTap;
@@ -52,20 +52,14 @@ class PayrollListItemView extends StatelessWidget {
                                   style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                               if (data.guardDetails?.email != null)
-                                Text(
-                                  data.guardDetails?.email ?? '',
-                                  style: textTheme.titleSmall,
-                                ),
+                                Text(data.guardDetails?.email ?? '', style: textTheme.titleSmall),
                             ],
                           ),
                         ),
                         GestureDetector(
                           onTap: () {
                             if (data.bankDetails != null) {
-                              showBankDetailsDialog(
-                                context: context,
-                                data: data.bankDetails!,
-                              );
+                              showBankDetailsDialog(context: context, data: data.bankDetails!);
                             }
                           },
                           child: SvgImageFromAsset(SvgIcons.icnBank, height: 22, color: colorScheme.primary),
@@ -74,7 +68,8 @@ class PayrollListItemView extends StatelessWidget {
                     ),
                     const Gap(Spacing.medium),
                     LayoutBuilder(
-                      builder: (context, constraints) {final itemWidth = (constraints.maxWidth - (Spacing.medium * 2)) / 3;
+                      builder: (context, constraints) {
+                        final itemWidth = (constraints.maxWidth - (Spacing.medium * 2)) / 3;
                         return Wrap(
                           spacing: Spacing.medium,
                           runSpacing: Spacing.small,
@@ -137,7 +132,9 @@ class PayrollListItemView extends StatelessWidget {
                 children: [
                   Expanded(child: CommonTileButton(onTap: onEditTap, text: context.localizations.edit)),
                   const SizedBox(height: 48, child: VerticalDivider(color: AppColors.dividerColor)),
-                  Expanded(child: CommonTileButton(onTap: onReleaseTap, text: 'Release salary')),
+                  Expanded(
+                    child: CommonTileButton(onTap: onReleaseTap, text: AppLocalizations.of(context).releaseSalary),
+                  ),
                 ],
               ),
             ],
@@ -148,10 +145,7 @@ class PayrollListItemView extends StatelessWidget {
   }
 }
 
-void showBankDetailsDialog({
-  required BuildContext context,
-  required BankDetails data,
-}) {
+void showBankDetailsDialog({required BuildContext context, required BankDetails data}) {
   showDialog<void>(
     context: context,
     builder: (context) {
@@ -223,8 +217,9 @@ class _BankInfoTile extends StatelessWidget {
           ),
           width: double.infinity,
           child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(value, style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500)),
+          ),
         ),
       ],
     );
@@ -373,6 +368,7 @@ class PayrollListItemShimmer extends StatelessWidget {
     );
   }
 }
+
 class SliverPayrollList extends StatelessWidget {
   const SliverPayrollList({super.key, required this.itemCount, required this.itemBuilder});
 

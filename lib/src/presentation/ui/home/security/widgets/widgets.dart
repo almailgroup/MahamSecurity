@@ -72,16 +72,16 @@ void showLocationDialog(BuildContext context) {
     context: context,
     builder:
         (context) => AlertDialog(
-          title: const Text('Location Required'),
-          content: const Text('Please enable location services or grant permission in app settings.'),
+          title: Text(AppLocalizations.of(context).locationRequired),
+          content: Text(AppLocalizations.of(context).pleaseEnableLocationServicesOrGrantPermissionInAppSettings),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(AppLocalizations.of(context).cancel)),
             TextButton(
               onPressed: () {
                 Geolocator.openAppSettings();
                 Navigator.of(context).pop();
               },
-              child: const Text('Open Settings'),
+              child: Text(AppLocalizations.of(context).openSettings),
             ),
           ],
         ),
@@ -318,7 +318,6 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
 
       total += checkOut.difference(checkIn);
     }
-    Log.debug('total=====>$total');
     return total;
   }
 
@@ -346,7 +345,6 @@ class _CheckInTimeDurationViewState extends State<CheckInTimeDurationView> {
           builder: (context, liveDurationInSeconds, _) {
             int totalDuration =
                 calculateTotalWorkingDuration(!state.list.isNullOrEmpty ? state.list.first.attendances : []).inSeconds;
-            Log.debug('locationPermission called====>$totalDuration');
             return Text(formatDuration(totalDuration), style: context.theme.textTheme.titleSmall);
           },
         );
@@ -507,7 +505,7 @@ class WrapContainersView extends StatelessWidget {
       },
       child: Container(
         width: itemWidth,
-        constraints: const BoxConstraints(minHeight: 125,maxHeight: 125),
+        constraints: const BoxConstraints(minHeight: 125, maxHeight: 125),
         padding: const EdgeInsets.all(Spacing.medium),
         decoration: BoxDecoration(
           color: colorScheme.surface,

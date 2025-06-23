@@ -145,12 +145,14 @@ class __CreateSiteListViewState extends State<_CreateSiteListView> {
                                         context,
                                         onTap: () {
                                           context.pop();
-                                          context.read<CreateSiteListBloc>().add(DeleteSiteList(list[index].id,() {
-                                            showSuccessMessage(
-                                              context: context,
-                                              content: localizations.siteDeletedSuccessfully,
-                                            );
-                                          },));
+                                          context.read<CreateSiteListBloc>().add(
+                                            DeleteSiteList(list[index].id, () {
+                                              showSuccessMessage(
+                                                context: context,
+                                                content: localizations.siteDeletedSuccessfully,
+                                              );
+                                            }),
+                                          );
                                         },
                                       );
                                     },

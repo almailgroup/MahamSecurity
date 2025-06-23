@@ -290,9 +290,7 @@ Future<void> onDeleteShifting(BuildContext context, {required VoidCallback onTap
           children: [
             Flexible(
               child: ElevatedButton(
-                onPressed: () {
-                  context.pop();
-                },
+                onPressed: () => context.pop(),
                 style: ElevatedButtonSecondaryStyle(context),
                 child: Text(localizations.cancel),
               ),
