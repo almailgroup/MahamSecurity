@@ -83,7 +83,6 @@ export async function findCompanyGuardById(
     match: {
       companyId: new Types.ObjectId(companyId),
       isDeleted: 0,
-      isActive: 1,
     },
     select: "_id",
   });

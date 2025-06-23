@@ -110,6 +110,7 @@ export default {
 
   //payroll validator
   payrollValidator: payrollValidator.payrollValidator,
+  ReleaseBulkSalaryValidator: payrollValidator.ReleaseBulkSalaryValidator,
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,

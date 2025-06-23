@@ -20,6 +20,13 @@ const payrollRoutes = [
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
+    method: "post",
+    path: "/release-bulk",
+    handler: payrollController.releaseBulkSalary,
+    validation: validation("ReleaseBulkSalaryValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
     method: "get",
     path: "/",
     handler: payrollController.getSalaryList,
