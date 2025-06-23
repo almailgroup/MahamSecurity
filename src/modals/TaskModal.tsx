@@ -247,6 +247,9 @@ const TaskModal: FC<Props> = ({
         const dateString = date ? moment(date).format("YYYY-MM-DD") : ""
         setFieldValue("startDate", dateString)
         setFieldError("startDate", "")
+        if (values.endDate && date && moment(date).isAfter(moment(values.endDate))) {
+            setFieldValue("endDate", "");
+        }
     }
 
     const handleEndDateChange = (date: Date | undefined) => {
@@ -555,12 +558,12 @@ const TaskModal: FC<Props> = ({
                                                         date={values.endDate ? new Date(values.endDate) : undefined}
                                                         onDateChange={handleEndDateChange}
                                                         placeholder="dd/mm/yyyy"
-                                                        // minDate={
-                                                        //     values.startDate
-                                                        //         ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1))
-                                                        //         : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
-                                                        // }
-                                                        minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
+                                                        minDate={
+                                                            values.startDate
+                                                                ? new Date(new Date(values.startDate).setDate(new Date(values.startDate).getDate()))
+                                                                : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate()))
+                                                        }
+                                                        // minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
                                                         disabled={isEndDateDisabled('endDate')}
                                                     />
                                                     <ErrorMessage
