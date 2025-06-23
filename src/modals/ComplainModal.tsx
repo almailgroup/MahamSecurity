@@ -241,6 +241,24 @@ const ComplainModal: FC<Props> = ({
             return;
         }
 
+        const maxImageSize = 5 * 1024 * 1024;     // 5 MB
+        const maxVideoSize = 30 * 1024 * 1024;    // 30 MB
+
+        const oversizedImage = files.find(file =>
+            file.type.startsWith("image/") && file.size > maxImageSize
+        );
+        if (oversizedImage) {
+            toast.error(t("common.image_too_large")); // "Each image must be under 5 MB."
+            return;
+        }
+        const oversizedVideo = files.find(file =>
+            file.type.startsWith("video/") && file.size > maxVideoSize
+        );
+        if (oversizedVideo) {
+            toast.error(t("common.video_too_large")); // "Each video must be under 30 MB."
+            return;
+        }
+
         // Show loading state for video processing
         setUploadingFiles(true);
 
@@ -389,6 +407,9 @@ const ComplainModal: FC<Props> = ({
                                                 selectedFiles={values.complainDocument
                                                     .filter((file: any) => file?.file instanceof File)
                                                     .map((doc: any) => doc.file)} // Extract the File objects
+                                                selectFileText={t("common.select_image")}
+                                                selectedFilesText={t("common.image_selected")}
+                                                fileTypeText={t("common.support_img_video_file_types")}
                                             />
                                             {/* 
                                             <input

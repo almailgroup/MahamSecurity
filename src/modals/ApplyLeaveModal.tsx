@@ -351,7 +351,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     }, [editData])
 
     const handleFileChange = async (files: File[]) => {
-         if (files.length === 0) return;
+        if (files.length === 0) return;
         const selectedFiles = formik.values.attachments || [];
         const allowedTypes = [
             "application/pdf",
@@ -369,6 +369,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
             toast.error(t("leave.invalid_file_type"));
+            return;
+        }
+
+        // File size check (5 MB = 5 * 1024 * 1024 bytes)
+        const maxFileSize = 5 * 1024 * 1024;
+        const hasOversizedFile = files.some(file => file.size > maxFileSize);
+        if (hasOversizedFile) {
+            toast.error(t("common.file_too_large")); // e.g. "Each file must be less than 5 MB."
             return;
         }
 
@@ -666,6 +674,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 selectedFiles={values.attachments
                                                     .filter((file: any) => file?.file instanceof File)
                                                     .map((doc: any) => doc.file)} // Extract the File objects
+                                                selectFileText={t("common.select_image")}
+                                                selectedFilesText={t("common.image_selected")}
+                                                fileTypeText={t("common.support_img_pdf_file_types")}
                                             />
 
                                             <div className="flex flex-wrap mt-3 gap-2">
