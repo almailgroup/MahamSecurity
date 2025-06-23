@@ -537,7 +537,7 @@ const TaskModal: FC<Props> = ({
                                                         date={values.startDate ? new Date(values.startDate) : undefined}
                                                         onDateChange={handleStartDateChange}
                                                         placeholder="dd/mm/yyyy"
-                                                        minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
+                                                        minDate={new Date(todayDate)}
                                                         disabled={isFieldDisabled('startDate')}
                                                     />
                                                     <ErrorMessage
