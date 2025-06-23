@@ -32,7 +32,6 @@ const scheduleImmediateTaskIfNeeded = async (task: any) => {
     // Only schedule if task starts today
     if (taskStartDate.isSame(today, "day")) {
       if (task.type === TaskType.DAILY) {
-        // For daily tasks, schedule from 18:30 today to 18:29:59.999 tomorrow
         const startTime = moment(today)
           .set({ hour: 18, minute: 30, second: 0, millisecond: 0 })
           .utc();
@@ -43,13 +42,11 @@ const scheduleImmediateTaskIfNeeded = async (task: any) => {
 
         await createScheduledTask(task, startTime.toDate(), endTime.toDate());
       } else if (task.type === TaskType.WEEKLY) {
-        // For weekly tasks, schedule for the current week
         const weekEnd = moment(today)
           .endOf("week")
           .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
           .utc();
 
-        // Only schedule if the task's end date is after today
         if (taskEndDate.isAfter(today)) {
           const effectiveEnd = taskEndDate.isAfter(weekEnd)
             ? weekEnd
@@ -71,7 +68,6 @@ const scheduleImmediateTaskIfNeeded = async (task: any) => {
     }
   } catch (error) {
     console.error("Error scheduling immediate task:", error);
-    // Don't throw error - just log it since this is supplementary functionality
   }
 };
 
