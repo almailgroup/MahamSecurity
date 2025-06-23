@@ -23,6 +23,7 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
 import moment from "moment"
 import Image from "next/image";
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
+import FileUploader from "@/components/ui/FileUploader";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0]
@@ -258,10 +259,38 @@ const TaskModal: FC<Props> = ({
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
         if (viewMode) return;
+        // const files = Array.from(e.target.files || []);
+        const selectedFiles = formik.values.taskDocument || [];
+        const allowedTypes = [
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        ]
+        // File validation logic
+        if (files.length + selectedFiles.length > 5) {
+            toast.error(t("leave.max_file_limit"));
+            return;
+        }
 
-        const files = Array.from(e.target.files || []);
+        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
+        if (hasInvalidType) {
+            toast.error(t("common.invalid_file_type"));
+            return;
+        }
+
+        // File size check (5 MB = 5 * 1024 * 1024 bytes)
+        const maxFileSize = 5 * 1024 * 1024;
+        const hasOversizedFile = files.some(file => file.size > maxFileSize);
+        if (hasOversizedFile) {
+            toast.error(t("common.file_too_large")); // e.g. "Each file must be less than 5 MB."
+            return;
+        }
+
         const uploadedDocs = files.map((file: File) => ({
             file,
             name: file.name,
@@ -597,13 +626,27 @@ const TaskModal: FC<Props> = ({
                                                 <label className="block text-sm font-medium mb-1">
                                                     Upload Images
                                                 </label>
-                                                <input
+                                                <FileUploader
+                                                    // ref={fileInputRef}
+                                                    onChange={handleFileChange}
+                                                    multiple
+                                                    maxFiles={5}
+                                                    accept="image/*"
+                                                    className="my-custom-class"
+                                                    selectedFiles={values.taskDocument
+                                                        .filter((file: any) => file?.file instanceof File)
+                                                        .map((doc: any) => doc.file)} // Extract the File objects
+                                                    selectFileText={t("common.select_image")}
+                                                    selectedFilesText={t("common.image_selected")}
+                                                    fileTypeText={t("common.supported_guard_file_types")}
+                                                />
+                                                {/* <input
                                                     ref={fileInputRef}
                                                     type="file"
                                                     accept="image/*"
                                                     multiple
                                                     onChange={handleFileChange}
-                                                />
+                                                /> */}
                                                 <ErrorMessage name="taskDocument" component="span" className="block mt-1 pt-1  text-red-500 text-sm" />
 
                                                 <div className="flex flex-wrap mt-2 gap-2">
