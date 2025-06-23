@@ -1964,16 +1964,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Please active site to delete.`
-  String get pleaseActiveSiteToDelete {
-    return Intl.message(
-      'Please active site to delete.',
-      name: 'pleaseActiveSiteToDelete',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Shifting Update Successfully`
   String get shiftingUpdateSuccessfully {
     return Intl.message(
@@ -1989,16 +1979,6 @@ class AppLocalizations {
     return Intl.message(
       'Shifting List',
       name: 'shiftingList',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please active the guard in order to delete`
-  String get activeGuardDesc {
-    return Intl.message(
-      'Please active the guard in order to delete',
-      name: 'activeGuardDesc',
       desc: '',
       args: [],
     );
@@ -2764,16 +2744,6 @@ class AppLocalizations {
     return Intl.message(
       'Add guard type using the bottom right button.',
       name: 'addGuardTypeUsingTheBottomRightButton',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please active guard type to delete.`
-  String get pleaseActiveGuardTypeToDelete {
-    return Intl.message(
-      'Please active guard type to delete.',
-      name: 'pleaseActiveGuardTypeToDelete',
       desc: '',
       args: [],
     );
@@ -6389,16 +6359,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Attached successfully`
-  String get attachedSuccessfully {
-    return Intl.message(
-      'Attached successfully',
-      name: 'attachedSuccessfully',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Complaint Details`
   String get complaintDetails {
     return Intl.message(
@@ -6434,6 +6394,66 @@ class AppLocalizations {
     return Intl.message(
       'Task Status Updated',
       name: 'taskStatusUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Attached successfully`
+  String get attachedSuccessfully {
+    return Intl.message(
+      'Attached successfully',
+      name: 'attachedSuccessfully',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Company Settings`
+  String get companySettings {
+    return Intl.message(
+      'Company Settings',
+      name: 'companySettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter zipcode`
+  String get pleaseEnterZipcode {
+    return Intl.message(
+      'Please enter zipcode',
+      name: 'pleaseEnterZipcode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Company Name`
+  String get companyName {
+    return Intl.message(
+      'Company Name',
+      name: 'companyName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please enter company name`
+  String get pleaseEnterCompanyName {
+    return Intl.message(
+      'Please enter company name',
+      name: 'pleaseEnterCompanyName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Company settings updated successfully`
+  String get companySettingsUpdatedSuccessfully {
+    return Intl.message(
+      'Company settings updated successfully',
+      name: 'companySettingsUpdatedSuccessfully',
       desc: '',
       args: [],
     );
