@@ -257,7 +257,7 @@ async function notificationList(req: Request, res: Response) {
                 endDate: 1,
                 status: 1,
                 task: 1,
-                guard:1
+                guard: 1,
               },
             },
           ],
@@ -271,7 +271,7 @@ async function notificationList(req: Request, res: Response) {
         },
       },
       {
-        $lookup:{
+        $lookup: {
           from: "schedulings",
           localField: "schedulingId",
           foreignField: "_id",
@@ -297,9 +297,39 @@ async function notificationList(req: Request, res: Response) {
                 preserveNullAndEmptyArrays: true,
               },
             },
+            {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "site",
+              },
+            },
+            {
+              $unwind: {
+                path: "$site",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $project: {
+                fromDate: 1,
+                toDate: 1,
+                isCancel: 1,
+                guard: 1,
+                site: 1
+              },
+            },
           ],
-          as:"schedulings"
-        }
+          as: "schedulings",
+        },
       },
       {
         $unwind: {
@@ -308,11 +338,11 @@ async function notificationList(req: Request, res: Response) {
         },
       },
       {
-        $lookup:{
+        $lookup: {
           from: "leaves",
           localField: "leaveId",
           foreignField: "_id",
-          pipeline:[
+          pipeline: [
             {
               $lookup: {
                 from: "users",
@@ -356,8 +386,8 @@ async function notificationList(req: Request, res: Response) {
               },
             },
           ],
-          as:"leaves"
-        }
+          as: "leaves",
+        },
       },
       {
         $unwind: {
