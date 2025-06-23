@@ -1,7 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import { Edit, Globe, List, ListCheck, Plus, Trash2 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { Edit, Globe, List, Plus, Trash2 } from "lucide-react"
+import {  useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
 import Loading from "../loader"
@@ -14,14 +14,9 @@ import ImagePreviewModal from "../ImagePreviewModal"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import { useRouter } from "next/navigation"
-import GuardIcon from "../../icons/sidebar/GuardIcon";
-import SitesIcon from "../../icons/sidebar/SitesIcon";
-
-
-
 
 
 type Company = {
@@ -31,13 +26,12 @@ type Company = {
     email: string
 }
 
-const CompanyList = ({ t }: { t: (key: string) => string }) => {
+const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
     const [statusFilter, setStatusFilter] = useState<string>("all");
-
     const [companyModal, setCompanyModal] = useState(false)
     const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
@@ -104,14 +98,6 @@ const CompanyList = ({ t }: { t: (key: string) => string }) => {
         setEditDeviceData(data)
         setCompanyModal(true)
     }
-
-    // const handleGuardData = (data: Company) => {
-    //     router.push(`guard-details?id=${data?._id}`);
-    // }
-
-    //  const handleSiteData = (data: Company) => {
-    //     router.push(`/site/list?id=${data?._id}`);
-    // }
 
      const handleGuardData = (data: Company) => {
         const id = data._id;

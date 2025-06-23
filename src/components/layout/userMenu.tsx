@@ -162,7 +162,7 @@ const UserMenu = ({}: userMenuProps) => {
             className="hover:cursor-pointer focus:bg-primary"
             asChild
           >
-            <Link href={`/${lng}/dashboard`} className="flex items-center">
+            <Link href={`/${lng}/${webUser}/dashboard`} className="flex items-center">
               <LayoutGrid className="w-4 h-4 mr-3" />
               {t("general_module.dashboard")}
             </Link>
@@ -172,7 +172,7 @@ const UserMenu = ({}: userMenuProps) => {
             asChild
           >
             <Link
-              href={`/${lng}/google_authenticator`}
+              href={`/${lng}/${webUser}/google_authenticator`}
               className="flex items-center"
             >
               <User className="w-4 h-4 mr-3" />
@@ -184,7 +184,7 @@ const UserMenu = ({}: userMenuProps) => {
               className="hover:cursor-pointer focus:bg-primary"
               asChild
             >
-              <Link href={`/${lng}/settings`} className="flex items-center">
+              <Link href={`/${lng}/${webUser}/settings`} className="flex items-center">
                 <User className="w-4 h-4 mr-3" />
                 {t("general_module.settings")}
               </Link>
