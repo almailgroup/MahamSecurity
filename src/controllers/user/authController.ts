@@ -64,7 +64,7 @@ async function ping(req: Request, res: Response) {
 // Login User
 async function loginUser(req: Request, res: Response) {
   try {
-    const { type, email, mobile, password, pushToken, deviceId } = <SignInBodyPayload>req.body;
+    const { type, email, mobile, password, pushToken, deviceId, loginUserType } = <SignInBodyPayload>req.body;
 
     const filter: any = { isDeleted: 0 };
     if (type === 1) filter.mobile = mobile;
@@ -83,6 +83,9 @@ async function loginUser(req: Request, res: Response) {
       "_id password name mobile email profileImage google2faStatus userType isActive companyId roleId"
     );
     if (!user)
+      return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    if (loginUserType && typeof loginUserType === "number" && user.userType !== loginUserType) 
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
