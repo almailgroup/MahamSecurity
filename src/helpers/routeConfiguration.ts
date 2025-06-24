@@ -68,22 +68,22 @@ export const routeArray = [
     },
     {
         routeName: "/shifting",
-        permissionName: [""],
+        permissionName: ["shifting_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/instruction",
-        permissionName: [""],
+        permissionName: ["instruction_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/scheduling",
-        permissionName: [""],
+        permissionName: ["scheduling_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/leave-policy",
-        permissionName: [""],
+        permissionName: ["leave_policy_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {

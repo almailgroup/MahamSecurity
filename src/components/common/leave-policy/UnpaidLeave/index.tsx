@@ -13,13 +13,17 @@ import { Loader } from "lucide-react";
 import { listLeavePolicy, addUpdateLeavePolicy, } from "@/actions/leavePolicy";
 
 import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
 interface Props {
     t: (key: string) => string;
     title: string;
 }
 
 const UnpaidLeaveContainer = ({ t, title }: Props) => {
-    const { admin, permissions } = permissionProvider();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const [unPaidLeaveDataNew, setUnpaidLeaveDataNew] = useState<any>();
 
@@ -27,7 +31,7 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
         refetch,
         isFetching: isLoadingTermAndCondition,
     } = useQuery(
-       useMemo(() => ["get-leave-policy", 2], []),
+        useMemo(() => ["get-leave-policy", 2], []),
         async () => {
             const response = await listLeavePolicy(2);
             setUnpaidLeaveDataNew(response?.data);
@@ -111,15 +115,18 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
                         </CardContent>
                         {
                             <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                <Button
-                                    type="submit"
-                                    color="primary"
-                                    style={{ width: "100%" }}
-                                    disabled={btnLoading}
-                                    size={"sm"}
-                                >
-                                    {btnLoading ? <Loader /> : "Save"}
-                                </Button>
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
+                                        <Button
+                                            type="submit"
+                                            color="primary"
+                                            style={{ width: "100%" }}
+                                            disabled={btnLoading}
+                                            size={"sm"}
+                                        >
+                                            {btnLoading ? <Loader /> : "Save"}
+                                        </Button>
+                                    )}
                             </div>
                         }
                     </Form>

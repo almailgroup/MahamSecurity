@@ -17,14 +17,18 @@ import FloaterLeaveContainer from "../../leave-policy/FloaterLeave";
 import CompOffLeaveContainer from "../../leave-policy/CompOffLeave";
 
 import permissionProvider from "@/context/PermissionProvider";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 
 interface Props {
     t: (key: string) => string;
 }
 
 const PaidLeaveContainer = ({ t }: Props) => {
-    const { admin, permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const {
         data: paidLeaveData,
@@ -101,20 +105,23 @@ const PaidLeaveContainer = ({ t }: Props) => {
                     </CardHeader>
                     <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
                         <Tabs defaultValue="paid-leave" className="">
-                            <TabsList className="h-[unset] flex w-max gap-3 p-2">
-                                <TabsTrigger value="paid-leave" className="dark:data-[state=active]:bg-primary">
-                                    <span className="me-2">{t("leavePolicy.paid_leave")}</span>
-                                </TabsTrigger>
-                                <TabsTrigger value="unpaid-leave" className="dark:data-[state=active]:bg-primary">
-                                    <span className="me-2">{t("leavePolicy.unpaid_leave")}</span>
-                                </TabsTrigger>
-                                <TabsTrigger value="floater-leave" className="dark:data-[state=active]:bg-primary">
-                                    <span className="me-2">{t("leavePolicy.floater_leave")}</span>
-                                </TabsTrigger>
-                                <TabsTrigger value="compoff-leave" className="dark:data-[state=active]:bg-primary">
-                                    <span className="me-2">{t("leavePolicy.compoff_leave")}</span>
-                                </TabsTrigger>
-                            </TabsList>
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_list"))) && (
+                                    <TabsList className="h-[unset] flex w-max gap-3 p-2">
+                                        <TabsTrigger value="paid-leave" className="dark:data-[state=active]:bg-primary">
+                                            <span className="me-2">{t("leavePolicy.paid_leave")}</span>
+                                        </TabsTrigger>
+                                        <TabsTrigger value="unpaid-leave" className="dark:data-[state=active]:bg-primary">
+                                            <span className="me-2">{t("leavePolicy.unpaid_leave")}</span>
+                                        </TabsTrigger>
+                                        <TabsTrigger value="floater-leave" className="dark:data-[state=active]:bg-primary">
+                                            <span className="me-2">{t("leavePolicy.floater_leave")}</span>
+                                        </TabsTrigger>
+                                        <TabsTrigger value="compoff-leave" className="dark:data-[state=active]:bg-primary">
+                                            <span className="me-2">{t("leavePolicy.compoff_leave")}</span>
+                                        </TabsTrigger>
+                                    </TabsList>
+                                )}
                             <TabsContent value="paid-leave">
                                 <FormikProvider value={formik}>
                                     <Form onSubmit={handleSubmit}>
@@ -142,15 +149,18 @@ const PaidLeaveContainer = ({ t }: Props) => {
                                         </CardContent>
                                         {
                                             <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                                <Button
-                                                    type="submit"
-                                                    color="primary"
-                                                    style={{ width: "100%" }}
-                                                    disabled={btnLoading}
-                                                    size={"sm"}
-                                                >
-                                                    {btnLoading ? <Loader /> : "Save"}
-                                                </Button>
+                                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
+                                                        <Button
+                                                            type="submit"
+                                                            color="primary"
+                                                            style={{ width: "100%" }}
+                                                            disabled={btnLoading}
+                                                            size={"sm"}
+                                                        >
+                                                            {btnLoading ? <Loader /> : "Save"}
+                                                        </Button>
+                                                    )}
                                             </div>
                                         }
                                     </Form>

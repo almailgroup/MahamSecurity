@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import {  useQuery } from "react-query"
+import { useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -21,6 +21,7 @@ import DatePickerRange from "@/components/ui/DatePicker"
 import SchedulingViewModal from "@/modals/SchedulingViewModal"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 const SchedulingList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -38,6 +39,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
     const [viewData, setViewData] = useState<SchedulingPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList",], []),
@@ -288,11 +290,16 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
             accessorKey: "isCancel",
             header: t("scheduling.is_cancel"),
             cell: ({ row }) => {
-                const data: any = row.original
-                const today = moment().format("YYYY-MM-DD")
-                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null
-                const canChangeStatus = toDate && toDate > today
+                const data: any = row.original;
+                const today = moment().format("YYYY-MM-DD");
+                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
+                const canChangeStatus = toDate && toDate > today;
 
+                const isCompany = adminData?.userType === UserType.COMPANY;
+                const isSupervisor = adminData?.userType === UserType.SUPERVISOR;
+                const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
+
+                // SITE user: read-only badge
                 if (adminData?.userType === UserType.SITES) {
                     return (
                         <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
@@ -301,9 +308,10 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                     );
                 }
 
+                // COMPANY/SUPERVISOR with permission: interactive badge
                 return (
                     <div>
-                        {canChangeStatus ? (
+                        {canChangeStatus && canUpdate ? (
                             <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                                 <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
                                     {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
@@ -315,22 +323,28 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                             </Badge>
                         )}
                     </div>
-                )
+                );
             },
         },
+
         {
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
-                const data = row.original
-                const today = moment().format("YYYY-MM-DD")
-                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null
+                const data = row.original;
+                const today = moment().format("YYYY-MM-DD");
+                const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
+                const canEdit = toDate && toDate > today;
 
-                // Check if toDate is future date (greater than today)
-                const canEdit = toDate && toDate > today
+                const isCompany = adminData?.userType === UserType.COMPANY;
+                const isSupervisor = adminData?.userType === UserType.SUPERVISOR;
+                const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
+                const canDelete = isCompany || (isSupervisor && permissions.includes("scheduling_delete"));
+
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
+                            {/* Always allow view */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
@@ -342,39 +356,41 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                                 </TooltipContent>
                             </Tooltip>
 
-                            {adminData?.userType !== UserType.SITES && (
-                                <>
-                                    {canEdit && (
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                    <Edit size={20} />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t("general_module.edit")}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    )}
+                            {/* Edit permission check */}
+                            {canEdit && canUpdate && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </>
+                            {/* Delete permission check */}
+                            {canDelete && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
                             )}
                         </div>
                     </TooltipProvider>
-                )
+                );
             },
-        },
+        }
     ]
+
+    
 
     return (
         <>
@@ -476,12 +492,19 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                     </>
                 }
                 headerActions={
-                    adminData?.userType !== UserType.SITES ? (
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("scheduling.add_scheduling")}
-                        </Button>
-                    ) : null
+                    adminData?.userType !== UserType.SITES &&
+                        (
+                            [UserType.COMPANY].includes(adminData.userType) ||
+                            (
+                                adminData.userType === UserType.SUPERVISOR && permissions.includes("scheduling_add")
+                            )
+                        ) ?
+                        (
+                            <Button type="button" onClick={() => setOpenModal(true)}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("scheduling.add_scheduling")}
+                            </Button>
+                        ) : null
                 }
             />
 
