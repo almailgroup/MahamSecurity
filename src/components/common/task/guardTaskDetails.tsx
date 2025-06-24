@@ -256,7 +256,7 @@ const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={taskDetailsData?.data || []}
                 searchKey="guard.name"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}

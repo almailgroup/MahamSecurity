@@ -542,13 +542,13 @@ const TaskModal: FC<Props> = ({
                                                             onValueChange={(value) => setFieldValue("type", Number(value))}
                                                         >
                                                             <SelectTrigger className="input-class text-muted h-10 text-sm">
-                                                                <SelectValue placeholder="Select Type" />
+                                                                <SelectValue placeholder={t("task.select_type")} />
                                                             </SelectTrigger>
                                                             <SelectContent>
                                                                 <SelectGroup>
                                                                     <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                                                    <SelectItem value="1">DAILY</SelectItem>
-                                                                    <SelectItem value="2">WEEKLY</SelectItem>
+                                                                    <SelectItem value="1"> {t("task.daily")}</SelectItem>
+                                                                    <SelectItem value="2"> {t("task.weekly")}</SelectItem>
                                                                 </SelectGroup>
                                                             </SelectContent>
                                                         </Select>
@@ -628,7 +628,7 @@ const TaskModal: FC<Props> = ({
                                                 {/* Images */}
                                                 <div>
                                                     <label className="block text-sm font-medium mb-1">
-                                                        Upload Images
+                                                         {t("task.upload_image")}
                                                     </label>
                                                     <FileUploader
                                                         // ref={fileInputRef}

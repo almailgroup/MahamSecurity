@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import {  useQuery } from "react-query"
+import { useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import moment from "moment"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 interface Shift {
     _id: string;
@@ -52,6 +53,7 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
     const [filterOption, setFilterOption] = useState("");
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["shift-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
@@ -181,7 +183,6 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
         }
     };
 
-    // Define table columns
     // Define base columns
     const baseColumns: ColumnDef<Shift>[] = [
         {
@@ -218,23 +219,34 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                // If userType is 8, make status non-clickable
-                if (adminData?.userType === UserType.SITES) {
-                    return (
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
-                        </Badge>
+
+                const isSiteUser = adminData?.userType === UserType.SITES;
+
+                const canUpdateStatus =
+                    [UserType.COMPANY].includes(adminData.userType) ||
+                    (
+                        adminData.userType === UserType.SUPERVISOR &&
+                        permissions.includes("shifting_update")
                     );
+
+                const statusBadge = (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
+                );
+
+                if (isSiteUser || !canUpdateStatus) {
+                    return statusBadge;
                 }
+
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
-                        </Badge>
+                        {statusBadge}
                     </button>
                 );
             },
-        },
+        }
+
     ];
 
     // Actions column
@@ -245,40 +257,51 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
             return (
                 <TooltipProvider>
                     <div className="flex items-center gap-2">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                    <Edit size={20} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t("general_module.edit")}</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_update"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                    <Trash2 size={20} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t("general_module.delete")}</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_delete"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                     </div>
                 </TooltipProvider>
             )
         },
     };
 
-    // Conditionally include actions column based on userType
-    const columns: ColumnDef<Shift>[] = useMemo(() => {
-        if (adminData?.userType === UserType.SITES) {
-            return baseColumns;
-        }
-        return [...baseColumns, actionsColumn];
-    }, [adminData?.userType, baseColumns, actionsColumn]);
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        const isCompany = [UserType.COMPANY].includes(adminData.userType);
+        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+            permissions.includes("shifting_update") ||
+            permissions.includes("shifting_delete")
+        );
+        return isCompany || isSupervisorWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -319,12 +342,19 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
                     </Select>
                 }
                 headerActions={
-                    adminData?.userType !== UserType.SITES ? (
-                        <Button type="button" onClick={() => setOpenModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("shifting.add_shift")}
-                        </Button>
-                    ) : null
+                    adminData?.userType !== UserType.SITES &&
+                        (
+                            [UserType.COMPANY].includes(adminData.userType) ||
+                            (
+                                adminData.userType === UserType.SUPERVISOR && permissions.includes("shifting_add")
+                            )
+                        ) ?
+                        (
+                            <Button type="button" onClick={() => setOpenModal(true)}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("shifting.add_shift")}
+                            </Button>
+                        ) : null
                 }
             />
 

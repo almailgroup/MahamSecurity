@@ -491,7 +491,10 @@
     "description_min": "Description must be at least 2 characters long",
     "description_max": "Description must be at most 500 characters long",
     "enter_description": "Enter description",
-    "enter_instruction": "Enter instruction"
+    "enter_instruction": "Enter instruction",
+    "deleteConfirmTitle":"Are you sure?",
+    "deleteConfirmText":"Do you want to delete this Instruction?",
+    "deleteSuccess":"This instruction has been deleted successfully"
   },
   "leavePolicy": {
     "leave_policy": "Leave-Policy",
@@ -773,6 +776,9 @@
     "description_required": "Description is required",
     "enter_description": "Enter description",
     "type": "Type",
+    "daily":"Daily",
+    "weekly":"Weekly",
+    "upload_image": "Upload Image",
     "select_type": "Select Type",
     "guard_required": "Guard is required",
     "guard_invalid": "Invalid guard ID",
@@ -791,7 +797,13 @@
     "task_start_date": "Task Start Date",
     "task_end_date": "Task End Date",
     "task_status": "Task Status",
-    "task_actions": "Task Actions"
+    "task_actions": "Task Actions",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this task?",
+    "statusSuccess": "This task has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this task?",
+    "deleteSuccess": "This task has been deleted successfully"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -1139,7 +1151,14 @@
     "guard_limit_must_be_number": "Guard limit must be a number.",
     "site_limit_required": "Site limit is required.",
     "site_limit_must_be_number": "Site limit must be a number.",
-    "interval_must_be_number": "Interval must be a number."
+    "interval_must_be_number": "Interval must be a number.",
+    "packagedeleteconfirmtitle":"Are you sure?",
+    "packagedeletetext":"Do you want to delete this package?",
+    "deleteSuccess":"This package has been deleted successfully",
+    "enter_title":"Enter a title",
+    "enter_amount":"Enter a Amount",
+    "enter_guard_limit":"Enter a Guard Limit",
+    "enter_site_limit":"Enter a Site Limit"
   },
   "leave_status": {
     "pending": "Pending",

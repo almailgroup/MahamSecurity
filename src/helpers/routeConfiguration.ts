@@ -48,17 +48,17 @@ export const routeArray = [
     },
     {
         routeName: "/site/list",
-        permissionName: ["company_site_list"],
+        permissionName: ["site_list", "company_site_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/add",
-        permissionName: [""],
+        permissionName: ["site_add"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/site/edit",
-        permissionName: [""],
+        permissionName: ["site_update"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
@@ -68,22 +68,22 @@ export const routeArray = [
     },
     {
         routeName: "/shifting",
-        permissionName: [""],
+        permissionName: ["shifting_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/instruction",
-        permissionName: [""],
+        permissionName: ["instruction_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/scheduling",
-        permissionName: [""],
+        permissionName: ["scheduling_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/leave-policy",
-        permissionName: [""],
+        permissionName: ["leave_policy_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
@@ -128,22 +128,22 @@ export const routeArray = [
     },
     {
         routeName: "/settings/availability-setting",
-        permissionName: [""],
+        permissionName: ["availability_setting_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/settings/holiday-setting",
-        permissionName: [""],
+        permissionName: ["holiday_setting_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/settings/leave-setting",
-        permissionName: [""],
+        permissionName: ["leave_setting_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/visitor",
-        permissionName: [""],
+        permissionName: ["visitor_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {

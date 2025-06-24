@@ -289,11 +289,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
 
                 // If companyId exists, return disabled button
                 if (companyId) {
-                    return (
-                        <button className="btn btn-link opacity-60 cursor-not-allowed">
-                            {badgeElement}
-                        </button>
-                    );
+                    return badgeElement;
                 }
 
                 return canUpdateStatus ? (
@@ -447,8 +443,8 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         <SelectContent>
                             <SelectGroup>
                                 <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                <SelectItem value="active">{t("common.actived")}</SelectItem>
-                                <SelectItem value="inactive">{t("common.inactived")}</SelectItem>
+                                <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
                             </SelectGroup>
                         </SelectContent>
                     </Select>
