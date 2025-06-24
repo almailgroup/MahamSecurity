@@ -107,6 +107,7 @@ export default {
   //payroll setting validator
   payrollSettingValidator: payrollSettingValidator.payrollSettingValidator,
   updatePayrollSettingValidator: payrollSettingValidator.updatePayrollSettingValidator,
+  updateMultipleBankDetailsValidator: payrollSettingValidator.updateMultipleBankDetailsValidator,
 
   //payroll validator
   payrollValidator: payrollValidator.payrollValidator,

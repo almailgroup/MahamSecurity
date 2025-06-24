@@ -33,6 +33,13 @@ const payrollSettingRoutesArray: RouteProps[] = [
         validation: validation("updatePayrollSettingValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
+    {
+        method: "put",
+        path: "/update-multiple-bank-details",
+        handler: payrollSettingController.updateMultipleBankDetails,
+        validation: validation("updateMultipleBankDetailsValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
 ];
 
 const router = Router();
