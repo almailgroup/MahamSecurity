@@ -1,6 +1,23 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
+import moment from "moment";
+
+// Helper to check if a given month/year is in the past (not current/future)
+const isPastMonth = (month: number, year: number) => {
+  const now = moment().utc();
+  const currentMonth = now.month() + 1;
+  const currentYear = now.year();
+  return (
+    year < currentYear ||
+    (year === currentYear && month < currentMonth)
+  );
+};
+
+const pastMonthRefinement = (req: Request) => ({
+  message: req.t("validation.cannot_release_for_current_or_future_month"),
+  path: ["month"],
+});
 
 const payrollValidator = (req: Request) =>
   z.object({
@@ -55,11 +72,15 @@ const payrollValidator = (req: Request) =>
       .min(8, req.t("validation.swift_code_min"))
       .max(16, req.t("validation.swift_code_max"))
       .optional(),
-  });
+  }).refine(
+    (data) => isPastMonth(data.month, data.year),
+    pastMonthRefinement(req)
+  );
 
 const ReleaseBulkSalaryValidator = (req: Request) =>
   z.object({
-    guardIds: z.array(objectIdValidator(req, "guardId")),
+    guardIds: z
+      .array(objectIdValidator(req, "guardId"), { required_error: req.t("guard.guardId_must_be_array") }),
     month: z
       .number({
         required_error: req.t("validation.month_required"),
@@ -73,5 +94,32 @@ const ReleaseBulkSalaryValidator = (req: Request) =>
         invalid_type_error: req.t("validation.year_must_be_number"),
       })
       .min(1, req.t("validation.year_must_be_positive")),
+  }).refine(
+    (data) => isPastMonth(data.month, data.year),
+    pastMonthRefinement(req)
+  );
+
+const updateOvertimeBonusValidator = (req: Request) =>
+  z.object({
+    month: z
+      .number({
+        required_error: req.t("validation.month_required"),
+        invalid_type_error: req.t("validation.month_must_be_number"),
+      })
+      .min(1, req.t("validation.month_must_be_positive"))
+      .max(12, req.t("validation.month_must_be_less_than_12")),
+    year: z
+      .number({
+        required_error: req.t("validation.year_required"),
+        invalid_type_error: req.t("validation.year_must_be_number"),
+      })
+      .min(1, req.t("validation.year_must_be_positive")),
+    guards: z
+      .array(z.object({
+        id: objectIdValidator(req, "guardId"),
+        bonus: z.number().min(0).optional(),
+        overTime: z.number().min(0).optional(),
+      }), { required_error: req.t("guard.guardId_must_be_array") }),
   });
-export default { payrollValidator, ReleaseBulkSalaryValidator };
+
+export default { payrollValidator, ReleaseBulkSalaryValidator, updateOvertimeBonusValidator };

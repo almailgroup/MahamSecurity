@@ -84,7 +84,7 @@ export async function findCompanyGuardById(
       companyId: new Types.ObjectId(companyId),
       isDeleted: 0,
     },
-    select: "_id",
+    select: "_id name",
   });
 
   return guard && guard.user ? guard : null;

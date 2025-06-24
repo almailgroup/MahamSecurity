@@ -27,6 +27,13 @@ const payrollRoutes = [
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
+    method: "post",
+    path: "/update-overtime-bonus",
+    handler: payrollController.updateOvertimeAndBonus,
+    validation: validation("updateOvertimeBonusValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
     method: "get",
     path: "/",
     handler: payrollController.getSalaryList,

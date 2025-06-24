@@ -111,6 +111,7 @@ export default {
   //payroll validator
   payrollValidator: payrollValidator.payrollValidator,
   ReleaseBulkSalaryValidator: payrollValidator.ReleaseBulkSalaryValidator,
+  updateOvertimeBonusValidator: payrollValidator.updateOvertimeBonusValidator,
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,

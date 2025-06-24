@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
+import { SalaryStatus } from "../utils/enum";
 
 interface BankDetails {
   accountNumber: string;
@@ -41,9 +42,10 @@ export interface ISalary extends Document {
   bonus: number;
   taxAmount: number;
   finalSalary: number;
-  status: number; // 0: Pending, 1: Released
+  status: SalaryStatus;  // 0: Pending, 1: Released
   releasedAt?: Date;
   releasedBy?: mongoose.Types.ObjectId;
+  isSalaryGiven: boolean;
   notes?: string;
   isDeleted: number;
   createdAt: Date;
@@ -216,14 +218,19 @@ const salarySchema = new Schema(
     status: {
       type: Number,
       required: true,
-      default: 0,
+      default: SalaryStatus.PENDING,
     },
     releasedAt: {
       type: Date,
     },
     releasedBy: {
-      type: Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,  
       ref: AppStatic.modelConstants.UserModel,
+    },
+    isSalaryGiven: {
+      type: Boolean,
+      required: true,
+      default: false,
     },
     notes: {
       type: String,
