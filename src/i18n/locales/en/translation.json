@@ -31,7 +31,8 @@
     "enter_confirm_password": "Enter your confirm password",
     "save": "Save",
     "resend_otp_in": "Resend OTP in",
-    "user_not_login_web": "This user has not logged in through the web"
+    "user_not_login_web": "This user has not logged in through the web",
+    "invalid_user":"Invalid user"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -225,7 +226,13 @@
     "are_you_sure": "Are You Sure ?",
     "delete_confirmation": "Do you want to delete \"{{title}}\" Guard Type?",
     "delete_failed": "Failed to delete guard type",
-    "delete_success": "{{title}} Guard Type deleted successfully"
+    "delete_success": "{{title}} Guard Type deleted successfully",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to",
+    "statusSuccess": "This guardType has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this guardType?",
+    "deleteSuccess": "This guardType has been deleted successfully"
   },
   "guard_module": {
     "id": "Id",

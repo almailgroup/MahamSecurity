@@ -1717,6 +1717,8 @@ export const taskAddValidationSchema = (t: any) =>
       .optional()
       .refine((files) => {
         if (!files) return true;
+
+        // Calculate total size **only for files that have a size defined**
         const totalSize = files.reduce((sum, file) => {
           if (typeof file.size !== "undefined" && file.size !== null) {
             return sum + file.size;

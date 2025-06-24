@@ -67,3 +67,20 @@ export const cookieKeyName = (key: string) => {
             break;
     }
 }
+
+export const forgetPawdCookieKeyName = (key: string) => {
+    switch (key) {
+        case WebUserType.ADMIN_USER:
+            return "forgot-data-admin";
+            break;
+        case WebUserType.COMPANY_USER:
+            return "forgot-data-cmp";
+            break;
+        case WebUserType.SITE_USER:
+            return "forgot-data-site";
+            break;
+        default:
+            return "forgot-data";
+            break;
+    }
+}

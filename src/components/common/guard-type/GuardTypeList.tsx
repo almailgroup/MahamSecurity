@@ -125,21 +125,20 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
 
     const handleChangeStatus = async (data: UpdateGuardTypeStatusPayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
-                } ${data.title} ?`,
+            title: t("guard_type_module.statusConfirmTitle"),
+            text: `${t("guard_type_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")} ${data?.title} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await updateGuardTypeStatusApi({ _id: data._id, title: data.title, isActive: data.isActive });
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                         return false;
                     } else {
                         Swal.fire(
@@ -151,7 +150,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
                     return false
                 }
             },
@@ -164,20 +163,20 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
 
     const handleDelete = async (data: DeleteGuardTypePayload) => {
         const confirmed = await Swal.fire({
-            title: t("guard_type_module.are_you_sure"),
-            text: `Do you want to delete "${data.title}" Guard Type?`,
+            title: t("guard_type_module.deleteConfirmTitle"),
+            text: t("guard_type_module.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteGuardTypeApi(data);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete guard type", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false
                     } else {
                         Swal.fire(
@@ -188,7 +187,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
@@ -298,7 +297,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={guardTypeData?.data || []}
                 searchKey="name, title"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
@@ -319,13 +318,13 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
+                            <SelectValue placeholder={t("common.select_status")} />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
-                                <SelectItem value=" ">All</SelectItem>
-                                <SelectItem value="1">Active</SelectItem>
-                                <SelectItem value="2">Inactive</SelectItem>
+                                <SelectItem value="all">{t("common.all")}</SelectItem>
+                                <SelectItem value="active">{t("common.actived")}</SelectItem>
+                                <SelectItem value="inactive">{t("common.inactived")}</SelectItem>
                             </SelectGroup>
                         </SelectContent>
                     </Select>

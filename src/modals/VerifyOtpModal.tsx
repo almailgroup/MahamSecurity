@@ -10,6 +10,7 @@ import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import { otpVerifySchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { useParams } from "next/navigation";
 
 interface VerifyOtpModalProps {
     open: boolean;
@@ -30,7 +31,8 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
     setUserCredData,
     userCredData, t
 }) => {
-
+    const params = useParams() as { lng: string; webUser: string };
+    const { lng, webUser } = params;
     const [btnLoading, setBtnLoading] = useState(false);
     const [resendTimer, setResendTimer] = useState(60);
     const [canResend, setCanResend] = useState(false);
@@ -99,6 +101,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             const response = await resendOtp({
                 preToken: userAuthData?.token,
                 type: userAuthData?.type,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
             });
             const { message, data } = response;
             const errorStatus = data?.status;
@@ -127,6 +130,7 @@ const VerifyOtpModal: FC<VerifyOtpModalProps> = ({
             otp: Number(values.otp),
             token: userAuthData?.token,
             type: userAuthData?.type,
+            loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
         };
 
         try {
