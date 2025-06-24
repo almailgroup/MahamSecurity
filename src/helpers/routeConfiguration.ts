@@ -83,7 +83,7 @@ export const routeArray = [
     },
     {
         routeName: "/leave-policy",
-        permissionName: [""],
+        permissionName: ["leave_policy_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
