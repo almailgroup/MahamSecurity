@@ -172,7 +172,6 @@ export async function forgotPassword(payload: forgotPasswordPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.forgotPassword, payload)
         const responseDataObject: DataResponse = response.data
-        cookies().set('forgot-data', JSON.stringify({ verifyType: responseDataObject?.data?.verifyType, type: responseDataObject?.data?.type }))
         return responseDataObject
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
@@ -215,7 +214,6 @@ export async function resetPassword(payload: resetPasswordPayload) {
     try {
         const response = await createAxiosPrivate().post(AUTH_API_URL.resetPassword, payload)
         const responseDataObject: DataResponse = response.data
-        cookies().delete('forgot-data')
         return responseDataObject
     } catch (error: any) {
         return JSON.parse(JSON.stringify({
@@ -229,6 +227,7 @@ export async function resetPassword(payload: resetPasswordPayload) {
 interface resendOtpPayload {
     preToken: string,
     type: number,
+    loginUserType?:number,
 }
 
 export async function resendOtp(payload: resendOtpPayload) {

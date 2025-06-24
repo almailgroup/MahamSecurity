@@ -15,10 +15,12 @@ import { forgotPasswordEmailValidationSchema, forgotPasswordMobileValidationSche
 import { useTranslation } from "@/i18n/client";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
+import { forgetPawdCookieKeyName } from "@/actions/clientCommon";
+import Cookies from "js-cookie";
 
 const ForgotPassword = () => {
-    const params = useParams() as { lng: string };
-    const { lng } = params;
+    const params = useParams() as { lng: string; webUser: string };
+    const { lng, webUser } = params;
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
     const [forgotPasswordMethod, setForgotPasswordMethod] = useState("email"); // "email" or "mobile"
@@ -43,6 +45,7 @@ const ForgotPassword = () => {
                     ...(forgotPasswordMethod === "email"
                         ? { email: values.email }
                         : { mobile: values.mobile }),
+                    loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
                 };
                 await forgotPasswordApi(payload);
             } catch (error) {
@@ -65,10 +68,12 @@ const ForgotPassword = () => {
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
+                    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
+                    Cookies.set(forgetPwdCookieName, JSON.stringify({ verifyType: data?.data?.verifyType, type: data?.data?.type }))
                     const message = data?.message;
                     toast.success(message);
                     setBtnLoading(false);
-                    router.push(`/auth/otp-verification?token=${data?.data?.token}`);
+                    router.push(`otp-verification?token=${data?.data?.token}`);
                 }
                 setBtnLoading(false);
             },

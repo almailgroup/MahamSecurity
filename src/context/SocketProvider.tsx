@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import Cookies from "js-cookie";
 import { assignPermissionList } from "@/actions/roleAction";
-import { cookieKeyName, UserType } from "@/actions/clientCommon";
+import { cookieKeyName, forgetPawdCookieKeyName, UserType } from "@/actions/clientCommon";
 import permissionProvider from "./PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 
@@ -34,6 +34,7 @@ const SocketContextProvider = ({ children }: any) => {
     const hasEffectRun = useRef(false);
     const queryClient = useQueryClient();
     const cookieName = cookieKeyName(webUser);
+    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
     const tokenCookie = Cookies.get(cookieName);
     const accessToken = tokenCookie ? JSON.parse(tokenCookie)?.accessToken : null;
     const router = useRouter();
@@ -107,7 +108,7 @@ const SocketContextProvider = ({ children }: any) => {
             });
 
             chatClient.on("forceLogout", async function (message: any) {
-                Cookies.remove('forgot-data')
+                Cookies.remove(forgetPwdCookieName)
                 Cookies.remove(cookieName)
                 removeAdminData();
                 router.push(`./auth/login`);

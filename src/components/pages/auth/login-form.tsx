@@ -66,6 +66,7 @@ const LoginForm = () => {
         ...(loginMethod === "email"
           ? { email: values.email }
           : { mobile: values.mobile }),
+        loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
       };
       await loginApi(payload);
     },
@@ -238,7 +239,7 @@ const LoginForm = () => {
                           placeholder={t("auth.enter_password")}
                         />
                         <Link
-                          href={`/${lng}/auth/forgot-password`}
+                          href={`/${lng}/${webUser}/auth/forgot-password`}
                           className="absolute right-1 text-xs text-primary hover:underline mb-5 mt-2"
                         >
                           {t("auth.forgot_password")}
