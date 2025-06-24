@@ -15,6 +15,7 @@ import { addComplain, AddComplainPayload, ComplainPayload, editComplain, EditCom
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
+import FileUploader from "@/components/ui/FileUploader";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 
@@ -213,8 +214,9 @@ const ComplainModal: FC<Props> = ({
         }
     }, [editData])
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
+
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
         const selectedFiles = formik.values.complainDocument || [];
         const allowedTypes = [
             "image/jpeg",
@@ -236,6 +238,24 @@ const ComplainModal: FC<Props> = ({
         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
             toast.error(t("complain.invalid_file_type"));
+            return;
+        }
+
+        const maxImageSize = 5 * 1024 * 1024;     // 5 MB
+        const maxVideoSize = 30 * 1024 * 1024;    // 30 MB
+
+        const oversizedImage = files.find(file =>
+            file.type.startsWith("image/") && file.size > maxImageSize
+        );
+        if (oversizedImage) {
+            toast.error(t("common.image_too_large")); // "Each image must be under 5 MB."
+            return;
+        }
+        const oversizedVideo = files.find(file =>
+            file.type.startsWith("video/") && file.size > maxVideoSize
+        );
+        if (oversizedVideo) {
+            toast.error(t("common.video_too_large")); // "Each video must be under 30 MB."
             return;
         }
 
@@ -278,7 +298,7 @@ const ComplainModal: FC<Props> = ({
         }
 
         // Clear the input value to allow re-selecting the same file
-        e.target.value = '';
+        // e.target.value = '';
     }
 
     const handleRemoveImage = (removeIndex: number) => {
@@ -377,6 +397,21 @@ const ComplainModal: FC<Props> = ({
                                                 {t("leave.upload_file")}
                                             </label>
 
+                                            <FileUploader
+                                                onChange={handleFileChange}
+                                                multiple
+                                                maxFiles={5}
+                                                accept="image/*,video/*"
+                                                disabled={uploadingFiles}
+                                                className="my-custom-class"
+                                                selectedFiles={values.complainDocument
+                                                    .filter((file: any) => file?.file instanceof File)
+                                                    .map((doc: any) => doc.file)} // Extract the File objects
+                                                selectFileText={t("common.select_image")}
+                                                selectedFilesText={t("common.image_selected")}
+                                                fileTypeText={t("common.support_img_video_file_types")}
+                                            />
+                                            {/* 
                                             <input
                                                 type="file"
                                                 accept="image/*,video/*"
@@ -384,7 +419,7 @@ const ComplainModal: FC<Props> = ({
                                                 onChange={handleFileChange}
                                                 disabled={uploadingFiles}
                                                 className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 disabled:opacity-50"
-                                            />
+                                            /> */}
 
                                             {/* Show loading message when processing files */}
                                             {uploadingFiles && (
