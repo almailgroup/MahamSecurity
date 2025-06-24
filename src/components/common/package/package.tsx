@@ -19,6 +19,9 @@ import { handleApiError } from "@/lib/validation"
 import { useRouter } from "next/navigation"
 import GuardIcon from "../../icons/sidebar/GuardIcon";
 import SitesIcon from "../../icons/sidebar/SitesIcon";
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
+import { UserType } from "@/actions/clientCommon"
 
 
 
@@ -44,6 +47,9 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
 
     // Create query key for react-query
@@ -77,8 +83,6 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    console.log("packageData",packageData);
-    
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -158,7 +162,7 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Define table columns
-    const columns: ColumnDef<Package>[] = [
+    const baseColumns: ColumnDef<Package>[] = [
         {
             accessorKey: "id",
             header: t("package.id"),
@@ -181,41 +185,63 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
             accessorKey: "siteLimit",
             header: t("package.siteLimit"),
         },
-        
-        {
-            id: "actions",
-            header: t("package.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("package.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("package.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+
+    // Actions column
+    const actionsColumn: ColumnDef<Package> = {
+        id: "actions",
+        header: t("company_module.actions"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_update"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("package.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_delete"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("package.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                    </div>
+                </TooltipProvider>
+            )
+        },
+    };
+
+    // Combine columns conditionally
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+        const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+            permissions.includes("package_update") ||
+            permissions.includes("package_delete") 
+        );
+        return isAdmin || isSubAdminWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
+
 
     return (
         <>
@@ -256,10 +282,14 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
                 //     </Select>
                 // }
                 headerActions={
-                    <Button type="button" onClick={() => setPackageModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("package.add_package")}
-                    </Button>
+                    ([UserType.ADMIN].includes(adminData.userType) ||
+                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                            permissions.includes("package_add"))) && (
+                        <Button type="button" onClick={() => setPackageModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("package.add_package")}
+                        </Button>
+                    )
                 }
             />
 

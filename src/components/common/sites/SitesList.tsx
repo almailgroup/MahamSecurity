@@ -16,6 +16,7 @@ import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 
 type Sites = {
@@ -39,7 +40,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
     const [viewData, setViewData] = useState<Sites | null>(null);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
-
+    const { permissions } = permissionProvider();
 
     const { data: siteData, isFetching, refetch } = useQuery(
         useMemo(() => ["SiteList", currentPage, limit, searchText, filterOption, companyId], [currentPage, limit, searchText, filterOption, companyId]),
@@ -261,16 +262,23 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_module.view")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {(
+                                [UserType.ADMIN].includes(adminData.userType) ||
+                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view")) ||
+                                [UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_view"))
+                            ) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                                <EyeIcon size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("guard_module.view")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                             {!companyId && (
                                 <>
                                     <Tooltip>

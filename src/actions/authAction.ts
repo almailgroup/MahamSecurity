@@ -375,7 +375,7 @@ export interface UpdateCompanyStatusPayload {
     name: string;
 }
 
-export async function updateCompanyStatusApi(payload: UpdateCompanyStatusPayload) {
+export async function updateCompanyStatusApi(payload: any) {
     try {
         const response = await createAxiosPrivate().patch(
             `${ADMIN_API_URL.updateCompanyStatus}?userId=${payload._id}`,
