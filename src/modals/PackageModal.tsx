@@ -170,11 +170,13 @@ const PackageModal: FC<Props> = ({
         }
     };
 
-    const handleSiteLimitChange = (e: any) => {
+    // Updated function to handle only integer values (no decimals)
+    const handleIntegerChange = (fieldName: string) => (e: any) => {
         const value = e.target.value;
-        const regex = /^\d{0,5}(\.\d{0,2})?$/;
+        // Updated regex to allow only up to 5 digits (no decimals)
+        const regex = /^\d{0,5}$/;
         if (regex.test(value)) {
-            setFieldValue("siteLimit", value);
+            setFieldValue(fieldName, value);
         }
     };
 
@@ -267,13 +269,7 @@ const PackageModal: FC<Props> = ({
                                                 type="text"
                                                 placeholder={t("package.enter_guard_limit")}
                                                 {...getFieldProps("guardLimit")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
-                                                    if (regex.test(value)) {
-                                                        setFieldValue("guardLimit", value);
-                                                    }
-                                                }}
+                                                onChange={handleIntegerChange("guardLimit")}
                                                 onKeyDown={preventPlusMinus}
                                             />
                                             <ErrorMessage
@@ -296,13 +292,7 @@ const PackageModal: FC<Props> = ({
                                                 type="text"
                                                 placeholder= {t("package.enter_site_limit")}
                                                 {...getFieldProps("siteLimit")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    const regex = /^\d{0,5}(\.\d{0,2})?$/;
-                                                    if (regex.test(value)) {
-                                                        setFieldValue("siteLimit", value);
-                                                    }
-                                                }}
+                                                onChange={handleIntegerChange("siteLimit")}
                                                 onKeyDown={preventPlusMinus}
                                             />
                                             <ErrorMessage
