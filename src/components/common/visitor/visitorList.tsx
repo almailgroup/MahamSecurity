@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import {  EyeIcon, Trash2 } from "lucide-react"
+import { EyeIcon, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import Loading from "../loader"
@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import VisitorModel from "@/modals/visitorModel"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [searchText, setSearchText] = useState("")
@@ -34,6 +35,7 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
   const [editData, setEditData] = useState<visitor | null>(null);
   const useStore = useAuthStore();
   const { adminData } = useStore();
+  const { permissions } = permissionProvider();
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList",], []),
@@ -221,18 +223,21 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
                 <p>{t("general_module.view")}</p>
               </TooltipContent>
             </Tooltip>
-            {adminData?.userType !== UserType.SITES && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                    <Trash2 size={20} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{t("general_module.delete")}</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
+            {adminData?.userType !== UserType.SITES &&
+              ([UserType.COMPANY].includes(adminData?.userType) ||
+                ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("visitor_delete"))) && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                      <Trash2 size={20} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{t("general_module.delete")}</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+
           </div>
         </TooltipProvider>
       ),

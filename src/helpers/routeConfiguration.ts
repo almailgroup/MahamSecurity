@@ -143,7 +143,7 @@ export const routeArray = [
     },
     {
         routeName: "/visitor",
-        permissionName: [""],
+        permissionName: ["visitor_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
