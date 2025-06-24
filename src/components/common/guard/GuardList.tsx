@@ -290,11 +290,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
 
                 // If companyId exists, return disabled button
                 if (companyId) {
-                    return (
-                        <button className="btn btn-link opacity-60 cursor-not-allowed">
-                            {badgeElement}
-                        </button>
-                    );
+                    return badgeElement;
                 }
 
                 return canUpdateStatus ? (
