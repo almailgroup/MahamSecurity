@@ -323,7 +323,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={payrollData || []}
                 searchKey="name, email"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}

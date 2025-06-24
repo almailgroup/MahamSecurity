@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Edit, Trash2, Plus, EyeIcon , FileText } from "lucide-react";
+import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Input } from "@/components/ui/input";
@@ -106,7 +106,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
 
     // }
 
-     const handleTaskDetailsData = (data: task) => {
+    const handleTaskDetailsData = (data: task) => {
         router.push(`task-details?id=${data?._id}`);
     }
 
@@ -181,20 +181,20 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.title}" Task?`,
+            title: t("task.deleteConfirmTitle"),
+            text: t("task.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteTaskAPi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete task", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
                         Swal.fire(
                             "Success",
@@ -204,7 +204,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete task", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
@@ -301,7 +301,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightSecondary" onClick={() => handleTaskDetailsData(row.original)}>
-                                        <FileText   size={20} />
+                                        <FileText size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
@@ -322,7 +322,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={taskData?.data || []}
                 searchKey="title guard.name"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}

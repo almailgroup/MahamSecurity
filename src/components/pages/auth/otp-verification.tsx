@@ -3,8 +3,6 @@
 import MainLogo from "@/components/icons/mainLogo";
 import { FormikProvider, useFormik } from "formik";
 import H1 from "@/components/ui/h1";
-import H2 from "@/components/ui/h2";
-import { ImagePath } from "@/Constant";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,10 +17,12 @@ import CustomInputOtp from "@/components/ui/custom-input-otp-forgot-password";
 import Cookies from "js-cookie";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
+import { forgetPawdCookieKeyName } from "@/actions/clientCommon";
+import { isEmpty } from "lodash";
 
 const OtpVerify = () => {
-    const params = useParams() as { lng: string };
-    const { lng } = params;
+    const params = useParams() as { lng: string; webUser: string };
+    const { lng, webUser } = params;
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
     const [resendTimer, setResendTimer] = useState(60);
@@ -32,11 +32,21 @@ const OtpVerify = () => {
     const token = searchParams.get("token");
 
     const router = useRouter();
-    const forgotData = Cookies.get("forgot-data");
+    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
+    const forgotData = Cookies.get(forgetPwdCookieName);
     const parsedForgotData = forgotData ? JSON.parse(forgotData) : {};
-
+    
+    useEffect(() => {
+        if(isEmpty(token)){
+            router.push(`forgot-password`);
+        }else if(Object.keys(parsedForgotData)?.length == 0 && parsedForgotData?.verifyType == undefined && parsedForgotData?.verifyType == null){
+            router.push(`login`);
+        }else if(parsedForgotData?.verify){
+            router.push(`reset-password?token=${parsedForgotData?.token}`);
+        }
+    },[parsedForgotData,token])
+    
     const schema = otpVerifySchema(t);
-
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -48,9 +58,17 @@ const OtpVerify = () => {
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true);
+            const payload: any = {
+                ...values,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+            };
             try {
-                await verifyOtpApi(values);
+                if (parsedForgotData?.verifyType !== undefined && parsedForgotData?.verifyType !== null) {
+                    setBtnLoading(true);
+                    await verifyOtpApi(payload);
+                }else{
+                    toast.error(t("auth.invalid_user"))
+                }
             } catch (error) {
                 setBtnLoading(false);
             }
@@ -89,6 +107,7 @@ const OtpVerify = () => {
             const response = await resendOtp({
                 preToken: token ?? "",
                 type: values.type,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
             });
 
             const { message, data } = response;
@@ -126,7 +145,9 @@ const OtpVerify = () => {
                 } else {
                     toast.success(data?.message);
                     setBtnLoading(false);
-                    router.push(`/auth/reset-password?token=${data?.data?.token}`);
+                    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
+                    Cookies.set(forgetPwdCookieName, JSON.stringify({ verifyType: parsedForgotData.verifyType, type: parsedForgotData?.type, token:data?.data?.token, verify:true }))
+                    router.push(`reset-password?token=${data?.data?.token}`);
                 }
                 setBtnLoading(false);
             },
