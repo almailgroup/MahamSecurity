@@ -1,4 +1,4 @@
-import { DAYS, MONTHS } from "@/actions/clientCommon";
+import { DAYS, MONTHS, UserType } from "@/actions/clientCommon";
 import { companyHolidaySettings, getCompanyHolidaySettings, HolidaySettingsPayload } from "@/actions/profileAction";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import H3 from "@/components/ui/h3";
 import H4 from "@/components/ui/h4";
 import H2 from "@/components/ui/h2";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 
 interface SelectedDate {
     date: string
@@ -32,6 +34,9 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
     const [selecteRemoveDate, setSelecteRemoveDate] = useState<Array<any>>([])
     const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false)
     const [selectedDay, setSelectedDay] = useState<number | null>(null)
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const getDaysInMonth = (month: number, year: number) => {
         return new Date(year, month, 0).getDate()
@@ -474,9 +479,12 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                 )}
                                             </div>
                                         </div>
-                                        <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
-                                            {btnLoading ? <Loader /> : t("button.save_changes")}
-                                        </Button>
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update"))) && (
+                                                <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
+                                                    {btnLoading ? <Loader /> : t("button.save_changes")}
+                                                </Button>
+                                            )}
                                     </div>
                                 </div>
                             </div>

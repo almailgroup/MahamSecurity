@@ -128,17 +128,17 @@ export const routeArray = [
     },
     {
         routeName: "/settings/availability-setting",
-        permissionName: [""],
+        permissionName: ["availability_setting_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/settings/holiday-setting",
-        permissionName: [""],
+        permissionName: ["holiday_setting_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/settings/leave-setting",
-        permissionName: [""],
+        permissionName: ["leave_setting_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {

@@ -12,6 +12,9 @@ import { handleApiError } from "@/lib/validation"
 import Loading2 from "../../loader2"
 import { toast } from "react-toastify"
 import H2 from "@/components/ui/h2"
+import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 const DAYS = [
     { id: 0, name: "Sunday", short: "Sun", color: "from-red-400 to-pink-500" },
@@ -24,6 +27,9 @@ const DAYS = [
 ]
 
 const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const [availability, setAvailability] = useState<number[]>([])
     const handleDayToggle = (dayId: number, enabled: boolean) => {
         setAvailability((prev) => {
@@ -179,14 +185,16 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                 ))}
                                             </div>
                                         </div>
-
-                                        <Button
-                                            onClick={handleSave}
-                                            className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
-                                            disabled={btnLoading}
-                                        >
-                                            {btnLoading ? <Loader /> : t("button.save_availability")}
-                                        </Button>
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_update"))) && (
+                                                <Button
+                                                    onClick={handleSave}
+                                                    className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
+                                                    disabled={btnLoading}
+                                                >
+                                                    {btnLoading ? <Loader /> : t("button.save_availability")}
+                                                </Button>
+                                            )}
                                     </div>
                                 </CardContent>
                             </Card>

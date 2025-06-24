@@ -13,8 +13,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import Loading2 from "../../loader2";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 
 const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: leaveSettingData, isFetching } = useQuery(
         useMemo(() => ["getLeaveSettingData"], []),
@@ -143,10 +149,12 @@ const LeaveSettings = ({ t }: { t: (key: string) => string }) => {
                                         />
                                         <ErrorMessage name="annualFloaterLeave" component="span" className="text-red-600 text-sm" />
                                     </div>
-
-                                    <Button type="submit" disabled={btnLoading} className="w-full">
-                                        {btnLoading ? <Loader /> : t("auth.save")}
-                                    </Button>
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_setting_update"))) && (
+                                            <Button type="submit" disabled={btnLoading} className="w-full">
+                                                {btnLoading ? <Loader /> : t("auth.save")}
+                                            </Button>
+                                        )}
 
                                 </div>
                             </form>
