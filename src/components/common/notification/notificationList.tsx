@@ -19,6 +19,7 @@ import moment from "moment";
 import NotificationViewModal from "@/modals/notificationViewModal";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
+import NotificationListSkeleton from "../NotificationListSkeleton";
 
 const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -261,7 +262,11 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                     </CardContent>}
                 {isNotificationsLoading && clickNextPage ?
                     <>
-                        {/* <NotificationListSkeleton /> */}
+                        <NotificationListSkeleton />
+                        <NotificationListSkeleton />
+                        <NotificationListSkeleton />
+                        <NotificationListSkeleton />
+                        <NotificationListSkeleton />
                     </>
                     : notificationAllData?.length > 0 &&
                     notificationAllData?.length < totalNotifications && (
