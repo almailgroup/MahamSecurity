@@ -48,17 +48,17 @@ export const routeArray = [
     },
     {
         routeName: "/site/list",
-        permissionName: ["company_site_list"],
+        permissionName: ["site_list", "company_site_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/add",
-        permissionName: [""],
+        permissionName: ["site_add"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/site/edit",
-        permissionName: [""],
+        permissionName: ["site_update"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {

@@ -184,7 +184,7 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
     }
 
     // Define table columns
-    const columns: ColumnDef<Sites>[] = [
+    const baseColumns: ColumnDef<Sites>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
@@ -236,6 +236,11 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                 // const searchParams = useSearchParams();
                 // const companyId = searchParams.get("id");
 
+                const canUpdateStatus =
+                    [UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                        permissions.includes("site_update"));
+
                 const badgeElement = (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
                         {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
@@ -247,69 +252,100 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                     return badgeElement;
                 }
 
-                // If no companyId, return clickable button
-                return (
+                return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         {badgeElement}
                     </button>
+                ) : (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {(
-                                [UserType.ADMIN].includes(adminData.userType) ||
-                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view")) ||
-                                [UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_view"))
-                            ) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
-                                                <EyeIcon size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("guard_module.view")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                            {!companyId && (
-                                <>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </>
-                            )}
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+
+    // Actions column
+    const actionsColumn: ColumnDef<Sites> = {
+        id: "actions",
+        header: t("company_module.actions"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        {(
+                            [UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_view")) ||
+                            [UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_view"))
+                        ) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                            <EyeIcon size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("guard_module.view")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        {!companyId && (
+                            <>
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </>
+                        )}
+                    </div>
+                </TooltipProvider>
+            )
+        },
+    };
+
+    // Combine columns conditionally
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+        const isSubAdminWithPermissions =
+            [UserType.SUB_ADMIN].includes(adminData.userType) &&
+            (permissions.includes("company_site_view"));
+
+        const isCompany = [UserType.COMPANY].includes(adminData.userType);
+        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+            permissions.includes("site_view") ||
+            permissions.includes("site_update") ||
+            permissions.includes("site_delete")
+        );
+        return isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -356,10 +392,14 @@ const SitesList = ({ t }: { t: TranslationFunction }) => {
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
                     ) : (
-                        <Button type="button" onClick={() => router.push("add")}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("site.add_site")}
-                        </Button>
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("site_add"))) && (
+                            <Button type="button" onClick={() => router.push("add")}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("site.add_site")}
+                            </Button>
+                        )
                     )
                 }
             />
