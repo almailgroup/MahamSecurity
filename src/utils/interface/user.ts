@@ -34,6 +34,7 @@ export interface ForgotPasswordBodyPayload {
   mobile?: string;
   email?: string;
   type: number;
+  loginUserType: number;
 }
 
 export interface VerifyOtpBodyPayload {
@@ -41,12 +42,14 @@ export interface VerifyOtpBodyPayload {
   verifyType: number;
   otp: number;
   token: string;
+  loginUserType: number;
 }
 
 export interface ResendOtpBodyPayload {
   type: number;
   preToken: string;
   serviceType: number;
+  loginUserType: number;
 }
 
 export interface ChangePasswordBodyPayload {
@@ -54,6 +57,7 @@ export interface ChangePasswordBodyPayload {
   confirmPassword: string;
   token: string;
   type: number;
+  loginUserType: number;
 }
 
 export interface ChangeCredentialPayload {

@@ -44,6 +44,7 @@ import { StatusCodes } from "http-status-codes";
 import { tokenVerificationType, UserType } from "../../utils/enum";
 import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPackage";
 import { Role } from "../../models/roleModel";
+import { checkLoginUserType } from "../../utils/helper/authHelper";
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -86,21 +87,7 @@ async function loginUser(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
     // Check login type
-    if (loginUserType && typeof loginUserType === "number") {
-      let allowedTypes: number[] = [];
-      if (loginUserType === UserType.ADMIN) {
-        allowedTypes = [UserType.ADMIN, UserType.SUB_ADMIN];
-      } else if (loginUserType === UserType.COMPANY) {
-        allowedTypes = [UserType.COMPANY, UserType.SUPERVISOR];
-      } else if (loginUserType === UserType.SITES) {
-        allowedTypes = [UserType.SITES];
-      } else {
-        return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
-      }
-      if (!allowedTypes.includes(user.userType)) {
-        return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
-      }
-    }
+    checkLoginUserType(user,loginUserType)
 
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
@@ -366,7 +353,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
 // Forgot password
 async function forgotPassword(req: Request, res: Response) {
   try {
-    const { type, email, mobile } = <ForgotPasswordBodyPayload>req.body;
+    const { type, email, mobile, loginUserType } = <ForgotPasswordBodyPayload>req.body;
 
     let filter = {};
     let data = "";
@@ -386,6 +373,9 @@ async function forgotPassword(req: Request, res: Response) {
         }`,
         StatusCodes.BAD_REQUEST
       );
+    
+    // Check login type
+    checkLoginUserType(isValidUser, loginUserType)
 
     // check compnay package
     await checkCompanyPackageWithoutAuth(isValidUser)
@@ -410,13 +400,13 @@ async function forgotPassword(req: Request, res: Response) {
 
 // Verify OTP
 async function verifyOtp(req: Request, res: Response) {
-  const { otp, token, type, verifyType } = <VerifyOtpBodyPayload>(req.body);
+  const { otp, token, type, verifyType, loginUserType } = <VerifyOtpBodyPayload>(req.body);
 
   try {
     let verifiedToken = null;
     let isVerified = false;
 
-    const result = await verifyOtpByType(otp, token, type, verifyType);
+    const result = await verifyOtpByType(otp, token, type, verifyType, loginUserType);
     if (result.error) throwError(result.error, 422);
     verifiedToken = result.data;
     isVerified = true;
@@ -448,8 +438,8 @@ async function verifyOtp(req: Request, res: Response) {
 // Resend OTP
 async function resendOtp(req: Request, res: Response) {
   try {
-    const { type, preToken } = <ResendOtpBodyPayload>req.body;
-    const { token, verifyType } = await resendOTP(preToken, type);
+    const { type, preToken, loginUserType } = <ResendOtpBodyPayload>req.body;
+    const { token, verifyType } = await resendOTP(preToken, type, loginUserType);
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
@@ -471,7 +461,7 @@ async function resendOtp(req: Request, res: Response) {
 // Reset password
 async function resetPassword(req: Request, res: Response) {
   try {
-    const { password, token, type } = <ChangePasswordBodyPayload>req.body;
+    const { password, token, type, loginUserType } = <ChangePasswordBodyPayload>req.body;
     let filter: any = {};
 
     // Get the token data from Redis
@@ -504,6 +494,9 @@ async function resetPassword(req: Request, res: Response) {
     const user = await User.findOne(filter);
     if (isEmpty(user))
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+    // Check login type
+    checkLoginUserType(user, loginUserType)
 
     // check compnay package
     await checkCompanyPackageWithoutAuth(user)

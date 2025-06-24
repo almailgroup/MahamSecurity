@@ -4,6 +4,8 @@ import { VerifyOtpFunctionPayload } from "../interface/common";
 import redisClient from "./redisHelper";
 import { tokenVerificationType } from "../enum";
 import { ENV } from "../config/envConfig";
+import { User } from "../../models/userModel";
+import { checkLoginUserType } from "./authHelper";
 
 export function generateRandomOTP(length: number = 4) {
     return Math.floor(1000 + Math.random() * 9000);
@@ -52,21 +54,22 @@ export async function verifyOtpByType(
     otp: number,
     token: string,
     type: number,
-    verifyType: number
+    verifyType: number,
+    loginUserType?: number
 ) {
     try {
         let data
         // Mobile Otp Verification
         if (type === 1) {
             let { verifyToken, error } = await verifyMobileOtp(
-                { otp, token, verifyType },
+                { otp, token, verifyType, loginUserType },
             );
             if (error) return throwError(error, 409);
             data = verifyToken;
         }
         if (type === 2) {
             let { verifyToken, error } = await verifyEmailOtp(
-                { otp, token, verifyType },
+                { otp, token, verifyType, loginUserType },
             );
             if (error) return throwError(error, 409);
             data = verifyToken;
@@ -78,7 +81,7 @@ export async function verifyOtpByType(
 }
 
 async function verifyMobileOtp(
-    { otp, token, verifyType }: VerifyOtpFunctionPayload,
+    { otp, token, verifyType, loginUserType }: VerifyOtpFunctionPayload & { loginUserType?: number },
 ) {
     try {
         const tokenData = await redisClient.get(token);
@@ -86,6 +89,12 @@ async function verifyMobileOtp(
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
         const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
+
+        const user = await User.findOne({ mobile: data, isDeleted: 0 });
+        if (!user) {
+            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        }
+        checkLoginUserType(user, loginUserType);
 
         // Ensure the token type is mobile (1)
         if (tokenType !== 1)
@@ -127,13 +136,19 @@ async function verifyMobileOtp(
 }
 
 async function verifyEmailOtp(
-    { otp, token, verifyType }: VerifyOtpFunctionPayload,
+    { otp, token, verifyType, loginUserType }: VerifyOtpFunctionPayload & { loginUserType?: number },
 ) {
     try {
         const tokenData = await redisClient.get(token);
         if (!tokenData)
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
         const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
+
+        const user = await User.findOne({ email: data, isDeleted: 0 });
+        if (!user) {
+            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        }
+        checkLoginUserType(user, loginUserType);
 
         if (otp != redisOtp)
             return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
@@ -176,12 +191,23 @@ async function verifyEmailOtp(
 export async function resendOTP(
     preToken: string,
     type: number,
+    loginUserType?: number,
 ) {
     const isValidToken: string = await redisClient.get(preToken);
     if (!isValidToken)
         return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
     const { data, type: tokenType, verifyType } = JSON.parse(isValidToken);
+    console.log(JSON.parse(isValidToken));
+
+    const filter: any = { isDeleted: 0 };
+    if (tokenType === 1) filter.mobile = data; else filter.email = data;
+    const user = await User.findOne(filter);
+    if (!user) {
+        return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+    }
+    checkLoginUserType(user, loginUserType);
+
     if (tokenType !== type)
         return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
