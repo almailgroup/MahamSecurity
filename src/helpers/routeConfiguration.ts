@@ -73,12 +73,12 @@ export const routeArray = [
     },
     {
         routeName: "/instruction",
-        permissionName: [""],
+        permissionName: ["instruction_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/scheduling",
-        permissionName: [""],
+        permissionName: ["scheduling_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {

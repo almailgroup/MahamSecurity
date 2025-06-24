@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2, Plus } from "lucide-react";
-import {  useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getInstructionList, deleteInstructionApi, updateInstructionStatusApi } from "@/actions/instruction";
 import Loading from "../loader";
@@ -14,6 +14,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 
 
 type Props = {};
@@ -36,6 +37,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const {
         data: instructionData,
@@ -168,7 +170,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                             t("common.success"),
                             t("instruction.deleteSuccess"),
                             "success"
-                            );
+                        );
                         return true
                     }
                 } catch (error: any) {
@@ -210,27 +212,33 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             return (
                 <TooltipProvider>
                     <div className="flex items-center gap-2">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                    <Edit size={20} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t("instruction.edit")}</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_update"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("instruction.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                    <Trash2 size={20} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t("instruction.delete")}</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_delete"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("instruction.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                     </div>
                 </TooltipProvider>
             )
@@ -238,12 +246,18 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     };
 
     // Conditionally include actions column based on user type
-    const columns: ColumnDef<guardType>[] = useMemo(() => {
-        if (adminData?.userType !== UserType.SITES) {
-            return [...baseColumns, actionsColumn];
-        }
-        return baseColumns;
-    }, [adminData?.userType, currentPage, limit]);
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        const isCompany = [UserType.COMPANY].includes(adminData.userType);
+        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+            permissions.includes("instruction_update") ||
+            permissions.includes("instruction_delete")
+        );
+        return isCompany || isSupervisorWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -284,13 +298,21 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 //         </SelectContent>
                 //     </Select>
                 // }
+
                 headerActions={
-                    adminData?.userType !== UserType.SITES ? (
-                        <Button type="button" onClick={() => setInstructionModal(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("instruction.add_instruction")}
-                        </Button>
-                    ) : null
+                    adminData?.userType !== UserType.SITES &&
+                        (
+                            [UserType.COMPANY].includes(adminData.userType) ||
+                            (
+                                adminData.userType === UserType.SUPERVISOR && permissions.includes("instruction_add")
+                            )
+                        ) ?
+                        (
+                            <Button type="button" onClick={() => setInstructionModal(true)}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("instruction.add_instruction")}
+                            </Button>
+                        ) : null
                 }
             />
 
