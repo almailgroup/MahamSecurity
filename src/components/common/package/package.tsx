@@ -129,27 +129,34 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
     // Handle delete package
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.title}" package?`,
+            title: t("package.packagedeleteconfirmtitle"),
+            text: t("package.packagedeletetext"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deletePackageAPi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        // Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false;
                     } else {
-                        Swal.fire("Success", `${data.title} package deleted successfully`, "success")
+                        // Swal.fire("Success", `${data.title} package deleted successfully`, "success")
+                        Swal.fire(
+                            t("common.success"),
+                            t("package.deleteSuccess"),
+                            "success"
+                        );
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete package", "error")
+                    // Swal.fire("Error", error.message || "Failed to delete package", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
@@ -250,7 +257,7 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={packageData || []}
                 searchKey="title"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}

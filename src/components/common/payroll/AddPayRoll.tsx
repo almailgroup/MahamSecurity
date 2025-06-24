@@ -409,7 +409,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                     {/* Submit Button */}
                                     <div className="p-0 xl:p-0 flex items-center justify-end">
                                         <Button type="submit" disabled={btnLoading} className="min-w-28">
-                                            {btnLoading ? <Loader /> : "Submit"}
+                                            {btnLoading ? <Loader /> : t("common.submit")}
                                         </Button>
                                     </div>
                                 </form>

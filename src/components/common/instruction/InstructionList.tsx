@@ -144,30 +144,35 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.title}" Instruction?`,
+            title: t("instruction.deleteConfirmTitle"),
+            text: t("instruction.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteInstructionApi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete instruction", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
+                        // Swal.fire(
+                        //     "Success",
+                        //     `${data.title} Instruction deleted successfully`,
+                        //     "success"
+                        // );
                         Swal.fire(
-                            "Success",
-                            `${data.title} Instruction deleted successfully`,
+                            t("common.success"),
+                            t("instruction.deleteSuccess"),
                             "success"
-                        );
+                            );
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete instruction", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
@@ -247,7 +252,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={instructionData?.data || []}
                 searchKey="title site.name"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
