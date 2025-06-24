@@ -210,7 +210,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Define table columns
-    const columns: ColumnDef<Guard>[] = [
+    const baseColumns: ColumnDef<Guard>[] = [
         {
             accessorKey: "id",
             header: t("guard_module.id"),
@@ -270,6 +270,11 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                 // const searchParams = useSearchParams();
                 // const companyId = searchParams.get("id");
 
+                const canUpdateStatus =
+                    [UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                        permissions.includes("guard_update"));
+
                 // Create the badge element that's used in both cases
                 const badgeElement = (
                     <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
@@ -291,88 +296,123 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                     );
                 }
 
-                // Otherwise return clickable button
-                return (
+                return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         {badgeElement}
                     </button>
+                ) : (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("guard_module.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {(
-                                [UserType.ADMIN].includes(adminData.userType) ||
-                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view")) ||
-                                [UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view"))
-                            ) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                size="icon-sm"
-                                                variant="lightSecondary"
-                                                onClick={() => handleViewData(row.original)}
-                                            >
-                                                <EyeIcon size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("guard_module.view")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
 
-                            {adminData?.userType !== UserType.SITES && (
-                                <>
-                                    {!companyId && (
-                                        <>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        size="icon-sm"
-                                                        variant="lightPrimary"
-                                                        onClick={() => handleEditData(row.original)}
-                                                    >
-                                                        <Edit size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("guard_module.edit")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
+    ]
 
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        size="icon-sm"
-                                                        variant="lightDanger"
-                                                        onClick={() => handleDelete(row.original)}
-                                                    >
-                                                        <Trash2 size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("guard_module.delete")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </>
-                                    )}
-                                </>
+    // Actions column
+    const actionsColumn: ColumnDef<Guard> = {
+        id: "actions",
+        header: t("company_module.actions"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        {(
+                            [UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view")) ||
+                            [UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view")) ||
+                            adminData.userType === UserType.SITES
+                        ) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => handleViewData(row.original)}
+                                        >
+                                            <EyeIcon size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("guard_module.view")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
                             )}
 
-                        </div>
-                    </TooltipProvider>
-                )
-            },
+                        {adminData?.userType !== UserType.SITES && (
+                            <>
+                                {!companyId && (
+                                    <>
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_update"))) && (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightPrimary"
+                                                            onClick={() => handleEditData(row.original)}
+                                                        >
+                                                            <Edit size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("guard_module.edit")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
+
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_delete"))) && (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightDanger"
+                                                            onClick={() => handleDelete(row.original)}
+                                                        >
+                                                            <Trash2 size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("guard_module.delete")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </div>
+                </TooltipProvider>
+            )
         },
-    ]
-    console.log(adminData?.userType);
+    };
+
+    // Combine columns conditionally
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        if (adminData.userType === UserType.SITES) {
+            return true;
+        }
+
+        const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+        const isSubAdminWithPermissions =
+            [UserType.SUB_ADMIN].includes(adminData.userType) &&
+            (permissions.includes("company_guard_view"));
+
+        const isCompany = [UserType.COMPANY].includes(adminData.userType);
+        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+            permissions.includes("guard_view") ||
+            permissions.includes("guard_update") ||
+            permissions.includes("guard_delete")
+        );
+        return isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -419,10 +459,14 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
                     ) : (
-                        <Button type="button" onClick={() => router.push("add")}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("guard_module.add_guard")}
-                        </Button>
+                        ([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("guard_add"))) && (
+                            <Button type="button" onClick={() => router.push("add")}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("guard_module.add_guard")}
+                            </Button>
+                        )
                     )
                 }
             />

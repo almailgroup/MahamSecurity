@@ -3,7 +3,7 @@ import { FormikProvider, useFormik, ErrorMessage } from "formik";
 import H1 from "@/components/ui/h1"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
 import { resetPassword } from "@/actions/authAction";
@@ -15,19 +15,28 @@ import Cookies from "js-cookie";
 import { InputPassWord } from "@/components/ui/input-password";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
+import { forgetPawdCookieKeyName } from "@/actions/clientCommon";
+import { da } from "date-fns/locale";
 
 const ResetPassword = () => {
-    const params = useParams() as { lng: string };
-    const { lng } = params;
+    const params = useParams() as { lng: string; webUser: string };
+    const { lng, webUser } = params;
     const { t } = useTranslation(lng, "validations");
     const [btnLoading, setBtnLoading] = useState(false);
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const token = searchParams.get('token')
     const schema = resetPasswordSchema(t)
     const router = useRouter();
-    const forgotData = Cookies.get("forgot-data");
+    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
+    const forgotData = Cookies.get(forgetPwdCookieName);
     const parsedForgotData = forgotData ? JSON.parse(forgotData) : {};
-
+    console.log(parsedForgotData);
+    
+    useEffect(() => {
+        if(Object.keys(parsedForgotData)?.length === 0 && parsedForgotData?.type == undefined && parsedForgotData?.type == null){
+            router.push(`login`);
+        }
+    },[parsedForgotData])
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -39,9 +48,17 @@ const ResetPassword = () => {
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            setBtnLoading(true);
+            const payload: any = {
+                ...values,
+                loginUserType: webUser == "admin" ? 1 : webUser == "company" ? 3 :webUser == "site" ? 8 : 0,
+            };
             try {
-                await resetPasswordApi(values);
+                if (parsedForgotData?.type !== undefined && parsedForgotData?.type !== null) {
+                    setBtnLoading(true);
+                    await resetPasswordApi(payload);
+                }else{
+                    toast.error(t("auth.invalid_user"))
+                }
             } catch (error) {
                 setBtnLoading(false);
             }
@@ -57,14 +74,16 @@ const ResetPassword = () => {
         },
         {
             onSuccess: async (data: any) => {
+                console.log(data);
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);
                 } else {
+                    Cookies.remove(forgetPwdCookieName)
                     const message = data?.message;
                     toast.success(message);
                     setBtnLoading(false);
-                    router.push(`/auth/login`);
+                    router.push(`auth/login`);
                 }
                 setBtnLoading(false);
             },

@@ -31,7 +31,8 @@
     "enter_confirm_password": "Enter your confirm password",
     "save": "Save",
     "resend_otp_in": "Resend OTP in",
-    "user_not_login_web": "This user has not logged in through the web"
+    "user_not_login_web": "This user has not logged in through the web",
+    "invalid_user":"Invalid user"
   },
   "general_module": {
     "dashboard": "Dashboard",

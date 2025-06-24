@@ -30,7 +30,8 @@
     "reset_password_description": "Bitte setzen Sie Ihr Passwort zurück.",
     "enter_confirm_password": "Geben Sie Ihr Bestätigungspasswort ein",
     "save": "Speichern",
-    "resend_otp_in": "OTP erneut senden in"
+    "resend_otp_in": "OTP erneut senden in",
+    "invalid_user":"Ungültiger Benutzer"
   },
   "general_module": {
     "dashboard": "Dashboard",
