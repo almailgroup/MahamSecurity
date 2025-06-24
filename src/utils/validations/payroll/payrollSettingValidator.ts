@@ -131,4 +131,37 @@ const updatePayrollSettingValidator = (req: Request) =>
 //   }
 // });
 
-export default { payrollSettingValidator, updatePayrollSettingValidator };
+const updateMultipleBankDetailsValidator = (req: Request) =>
+  z.object({
+    guards: z.array(
+      z.object({
+        guardId: objectIdValidator(req, "guardId"),
+        accountNumber: z
+          .string({ required_error: req.t("validation.account_number_required") })
+          .min(1, req.t("validation.account_number_required"))
+          .min(16, req.t("validation.account_number_min"))
+          .max(30, req.t("validation.account_number_max"))
+          .optional(),
+        accountHolderName: z
+          .string({ required_error: req.t("validation.account_holder_name_required") })
+          .min(1, req.t("validation.account_holder_name_required"))
+          .min(2, req.t("validation.account_holder_name_min"))
+          .max(55, req.t("validation.account_holder_name_max"))
+          .optional(),
+        bankName: z
+          .string({ required_error: req.t("validation.bank_name_required") })
+          .min(1, req.t("validation.bank_name_required"))
+          .min(2, req.t("validation.bank_name_min"))
+          .max(55, req.t("validation.bank_name_max"))
+          .optional(),
+        swiftCode: z
+          .string({ required_error: req.t("validation.swift_code_required") })
+          .min(1, req.t("validation.swift_code_required"))
+          .min(8, req.t("validation.swift_code_min"))
+           .max(16, req.t("validation.swift_code_max"))
+          .optional(),
+      }), { required_error: req.t("validation.guards_must_be_array") }
+    ),
+  });
+
+export default { payrollSettingValidator, updatePayrollSettingValidator, updateMultipleBankDetailsValidator };

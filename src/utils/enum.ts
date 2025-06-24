@@ -107,3 +107,8 @@ export enum ComplainStatus {
   RESOLVED = 3,
   CLOSED = 4,
 }
+
+export enum SalaryStatus {
+  PENDING = 0,
+  RELEASED = 1,
+}

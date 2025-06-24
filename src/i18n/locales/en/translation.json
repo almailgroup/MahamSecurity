@@ -90,7 +90,7 @@
     "email_invalid": "Please enter a valid email address",
     "email_already_exist": "Email already exist.",
 
-    "mobile_invalid": "Number doesn’t match with country code .",
+    "mobile_invalid": "Number doesn't match with country code .",
     "mobile_required": "Mobile number is required.",
     "mobile_min": "Mobile number must be at least 8 digits",
     "mobile_max": "Mobile number cannot exceed 20 digits",
@@ -241,6 +241,7 @@
     "guardId_string": "Gaurd ID must be a string.",
     "guardId_invalid": "Invalid Gaurd ID.",
     "guard_not_found": "Guard not found.",
+    "guards_must_be_array": "Guards must be an array.",
 
     "userId_required": "User ID is required.",
     "userId_invalid_type": "User ID must be a string.",
@@ -512,6 +513,7 @@
     "year_required": "Year is required",
     "year_must_be_number": "Year must be a number",
     "year_must_be_positive": "Year must be a positive number",
+    "cannot_release_for_current_or_future_month": "Cannot release salary for current or future month",
 
     "overtime_minutes_required": "Overtime minutes is required",
     "overtime_minutes_must_be_number": "Overtime minutes must be a number",
@@ -576,7 +578,8 @@
     "GuardId_invalid": "Invalid Gaurd ID.",
     "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate guard with active schedules. Cancel schedules first.",
     "Cannot_delete_guard_with_active_schedules": "Cannot delete guard with active schedules. Cancel schedules first.",
-    "Guard_not_found_or_not_in_company": "The assigned guard was not found or does not belong to your company."
+    "Guard_not_found_or_not_in_company": "The assigned guard was not found or does not belong to your company.",
+    "guardId_must_be_array": "GuardId's must be an array."
   },
   "company": {
     "Company_email_already_exists": "This Email already exists.",
@@ -826,7 +829,9 @@
     "Invalid_payroll_setting_id": "Invalid payroll setting ID",
     "Payroll_setting_not_found": "Payroll setting not found",
     "Payroll_setting_already_exists": "Payroll setting already exists",
-    "Invoice_download_failed": "Invoice download failed"
+    "Invoice_download_failed": "Invoice download failed",
+    "Bank_details_updated": "Bank details updated successfully",
+    "Bank_details_not_updated": "Bank details not updated"
   },
   "note": {
     "title_required": "Title is required.",
@@ -854,7 +859,13 @@
     "Released_successfully": "Salary released successfully.",
     "List_fetched_successfully": "Salary list fetched successfully.",
     "Salary_not_found": "Salary not found.",
-    "Cannot_release_before_joinDate": "Can not released salary before joining."
+    "Cannot_release_before_joinDate": "Can not released salary before joining.",
+    "Bulk_release_completed": "Bulk salary released successfully.",
+    "Cannot_release_for_current_or_future_month": "Cannot release salary for current or future month",
+    "Salary_updated_successfully": "Salary updated successfully.",
+    "Salary_updated_successfully_bulk": "Salary updated successfully for all guards.",
+    "Salary_already_released": "Salary already released.",
+    "overtime_bonus_updated_successfully": "Overtime and bonus updated successfully."
   },
   "sos": {
     "sos_send": "Alert sent successfully."
@@ -966,7 +977,7 @@
     "email_invalid": "Email must be a valid email address.",
     "email_already_exists": "Email already exists.",
     "mobile_required": "Mobile number is required!",
-    "mobile_invalid": "Number doesn’t match with country code .",
+    "mobile_invalid": "Number doesn't match with country code .",
     "mobile_already_exists": "Mobile number already exists.",
     "mobile_min": "Mobile number must be at least 8 digits.",
     "mobile_max": "Mobile number cannot exceed 20 digits.",

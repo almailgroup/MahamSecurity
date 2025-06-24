@@ -407,10 +407,70 @@ async function deletePayrollSetting(req: Request, res: Response) {
   }
 }
 
+// Update bank details for multiple guards
+async function updateMultipleBankDetails(req: Request, res: Response) {
+  try {
+    const companyIdFromUser: any = await getCompanyId(req);
+    const { guards } = req.body;
+    const results = [];
+
+    for (const guard of guards) {
+      const { guardId, accountNumber, accountHolderName, bankName, swiftCode } = guard;
+      try {
+        const guardDetails = await findUserByCompany(
+          guardId,
+          companyIdFromUser,
+          UserType.GUARD
+        );
+        
+        if (!guardDetails) {
+          results.push({ guardId, name: guardDetails?.name, error: req.t("guard.Guard_not_found") });
+          continue;
+        }
+        
+        const payrollSetting = await PayrollSetting.findOne({
+          guard: guardId,
+          company: companyIdFromUser,
+        });
+        if (!payrollSetting) {
+          results.push({ guardId, name: guardDetails?.name, error: req.t("payroll.Payroll_setting_not_found") });
+          continue;
+        }
+        
+        payrollSetting.bankDetails = {
+          accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
+          accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
+          bankName: bankName || payrollSetting?.bankDetails?.bankName,
+          swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
+        };
+        await payrollSetting.save();
+        results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
+      } catch (err: any) {
+        results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
+      }
+    }
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "payroll.Bank_details_updated",
+      results
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createPayrollSetting,
   getAllPayrollSettings,
   getPayrollSettingById,
   updatePayrollSetting,
   deletePayrollSetting,
+  updateMultipleBankDetails,
 };

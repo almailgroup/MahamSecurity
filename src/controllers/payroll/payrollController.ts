@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { Salary } from "../../models/salaryModel";
+import type { ISalary } from "../../models/salaryModel";
 import { StatusCodes } from "http-status-codes";
 import {
   prepareErrorResponse,
@@ -12,6 +13,7 @@ import {
   LeaveType,
   UserType,
   LeaveDurationType,
+  SalaryStatus,
 } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Attendance } from "../../models/attendanceModel";
@@ -1083,7 +1085,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.isSalaryGiven = false;
+    result.isSalaryGiven = salary.isSalaryGiven;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
@@ -1109,8 +1111,18 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
   }
 };
 
-const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails: any, company: any, companyDetails: any) => {
-  // Format salary data to match the attendance summary structure
+const formatSalaryResponse = (
+  salary: any,
+  guardDetails: any,
+  guardModelDetails: any,
+  company: any,
+  companyDetails: any
+) => {
+  const leaves = salary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 };
+  const totalLeaves = leaves.paid + leaves.unpaid + leaves.compOffs + leaves.floater;
+
+  const { _id, basicWage, grossWage, netWage, hourlyWage, overTimeWage, bankDetails, totalWorkingDays, totalPresentDays, totalHolidays, totalGrossMinutes, totalEffectiveMinutes, overtimeMinutes, perDayWage, presentDaysWage, overtimeAmount, leaveDeductions, taxAmount, finalSalary, isSalaryGiven, releasedAt, releasedBy, status, bonus = 0, notes = "" } = salary;
+
   return {
     guard: {
       _id: salary.guard,
@@ -1118,7 +1130,7 @@ const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails:
       email: guardDetails?.email || "",
       mobile: guardDetails?.mobile || "",
       countryId: guardDetails?.countryId || null,
-      guardDetails: guardModelDetails ? {
+      guardDetails: guardModelDetails && {
         _id: guardModelDetails._id,
         gender: guardModelDetails.gender,
         dateOfBirth: guardModelDetails.dateOfBirth,
@@ -1128,58 +1140,126 @@ const formatSalaryResponse = (salary: any, guardDetails: any, guardModelDetails:
         guardType: guardModelDetails.guardType,
         joinDate: guardModelDetails.joinDate,
         guardNumber: guardModelDetails.guardNumber,
-        notes: guardModelDetails.notes
-      } : null
+        notes: guardModelDetails.notes,
+      },
     },
-    company: company ? {
+    company: company && {
       _id: company._id,
       name: company.name,
       email: company.email,
       mobile: company.mobile,
-      companyDetails: companyDetails ? {
+      companyDetails: companyDetails && {
         _id: companyDetails._id,
         companyName: companyDetails.companyName,
         address: companyDetails.address,
-        logo: companyDetails.logo
-      } : null
-    } : null,
+        logo: companyDetails.logo,
+      },
+    },
     payrollSetting: {
-      _id: salary._id,
-      basicWage: salary.basicWage,
-      grossWage: salary.grossWage,
-      netWage: salary.netWage,
-      hourlyWage: salary.hourlyWage,
-      overTimeWage: salary.overTimeWage,
-      bankDetails: salary.bankDetails,
+      _id,
+      basicWage,
+      grossWage,
+      netWage,
+      hourlyWage,
+      overTimeWage,
+      bankDetails,
     },
     summary: {
-      totalWorkingDays: salary.totalWorkingDays,
-      totalPresentDays: salary.totalPresentDays,
-      leaves: salary.leaves,
-      totalLeaves: (salary.leaves?.paid || 0) + (salary.leaves?.unpaid || 0) +
-        (salary.leaves?.compOffs || 0) + (salary.leaves?.floater || 0),
-      totalHolidays: salary.totalHolidays,
-      totalGrossMinutes: salary.totalGrossMinutes,
-      totalEffectiveMinutes: salary.totalEffectiveMinutes,
-      overtimeMinutes: salary.overtimeMinutes,
+      totalWorkingDays,
+      totalPresentDays,
+      leaves,
+      totalLeaves,
+      totalHolidays,
+      totalGrossMinutes,
+      totalEffectiveMinutes,
+      overtimeMinutes,
     },
     payrollSummary: {
-      totalWage: salary.grossWage,
-      perDayWage: salary.perDayWage,
-      presentDaysWage: salary.presentDaysWage,
-      overTimeAmount: salary.overtimeAmount,
-      unpaidLeaveCut: salary.leaveDeductions,
-      taxAmount: salary.taxAmount,
-      finalPay: salary.finalSalary,
-      netSalary: salary.finalSalary,
+      totalWage: grossWage,
+      perDayWage,
+      presentDaysWage,
+      overTimeAmount: overtimeAmount,
+      unpaidLeaveCut: leaveDeductions,
+      taxAmount,
+      finalPay: finalSalary,
+      netSalary: finalSalary,
     },
-    isSalaryGiven: true,
-    salaryReleasedAt: salary.releasedAt,
-    salaryReleasedBy: salary.releasedBy,
-    salaryStatus: salary.status,
-    bonus: salary.bonus || 0,
-    notes: salary.notes || "",
+    isSalaryGiven,
+    salaryReleasedAt: releasedAt,
+    salaryReleasedBy: releasedBy,
+    salaryStatus: status,
+    bonus,
+    notes,
   };
+};
+
+// Helper function to create salary record
+const createSalaryRecord = async (
+  guardId: string,
+  companyId: string,
+  month: number,
+  year: number,
+  attendanceData: any,
+  payrollSetting: any,
+  req: Request,
+  bonus: number = 0,
+  overtimeMinutes?: number
+) => {
+  // Extract relevant data with fallbacks
+  const payrollSummary = attendanceData?.payrollSummary || {};
+  const summary = attendanceData?.summary || {};
+  const setting = attendanceData?.payrollSetting || {};
+  const taxSlabs = attendanceData?.taxSettings?.taxSlabs || [];
+
+  // Tax Calculation
+  const finalPay = payrollSummary.finalPay || 0;
+  const taxAmount = taxSlabs.length ? calculateTax(finalPay, taxSlabs) : 0;
+  const netSalary = finalPay - taxAmount;
+
+  // Overtime Calculation
+  const hourlyWage = setting.hourlyWage || 0;
+  const overTimeWage = setting.overTimeWage || 1;
+  const effectiveOvertimeMinutes = (overtimeMinutes ?? summary?.overtimeMinutes) || 0;
+  const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
+
+  // Final Salary Calculation
+  const presentDaysWage = payrollSummary.presentDaysWage || 0;
+  const unpaidLeaveCut = payrollSummary.unpaidLeaveCut || 0;
+  const finalSalary = presentDaysWage + calculatedOvertimeAmount - taxAmount - unpaidLeaveCut + bonus;
+
+  // Salary Document
+  const salary = new Salary({
+    guard: guardId,
+    company: companyId,
+    month,
+    year,
+    basicWage: setting.basicWage || 0,
+    grossWage: setting.grossWage || 0,
+    netWage: setting.netWage || 0,
+    totalWorkingDays: summary.totalWorkingDays || 0,
+    totalPresentDays: summary.totalPresentDays || 0,
+    totalHolidays: summary.totalHolidays || 0,
+    totalGrossMinutes: summary.totalGrossMinutes || 0,
+    totalEffectiveMinutes: summary.totalEffectiveMinutes || 0,
+    perDayWage: payrollSummary.perDayWage || 0,
+    presentDaysWage,
+    hourlyWage,
+    overTimeWage,
+    overtimeMinutes: effectiveOvertimeMinutes,
+    overtimeAmount: calculatedOvertimeAmount,
+    leaveDeductions: unpaidLeaveCut,
+    leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
+    bonus,
+    taxAmount,
+    finalSalary,
+    status: SalaryStatus.RELEASED,
+    isSalaryGiven: true,
+    releasedAt: moment().utc().toDate(),
+    releasedBy: req.user._id,
+    bankDetails: payrollSetting?.bankDetails || {},
+  });
+
+  return salary;
 };
 
 // Create and release salary from monthly attendance
@@ -1200,27 +1280,22 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       bonus,
     } = req.body;
 
-    // Check if guard belongs to company
+    // Validate guard
     const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
     if (!guard) {
       return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
     const guardDetails = await findCompanyGuardById(guardId, companyId);
-
-    // Check if salary month is before guard's joinDate
     const paddedMonth = String(month).padStart(2, "0");
     const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
     const guardJoinDate = moment.utc(guardDetails.joinDate);
 
     if (salaryMonthDate.isBefore(guardJoinDate, "month")) {
-      return throwError(
-        "salary.Cannot_release_before_joinDate",
-        StatusCodes.BAD_REQUEST
-      );
+      return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
     }
 
-    // Check if salary already exists
+    // Prevent duplicate salary record
     const existingSalary = await Salary.findOne({
       guard: guardId,
       company: companyId,
@@ -1228,114 +1303,44 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       year,
       isDeleted: 0,
     });
-
     if (existingSalary) {
-      return throwError(
-        "salary.Already_exists_for_month",
-        StatusCodes.BAD_REQUEST
-      );
+      return throwError("salary.Already_exists_for_month", StatusCodes.BAD_REQUEST);
     }
 
-    // Get monthly attendance summary
-    const attendanceData = await getMonthlyAttendanceSummaryData(
-      companyId,
-      guardId,
-      month,
-      year
-    );
-
+    // Get attendance
+    const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
     if (!attendanceData) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.No_data_found",
-        StatusCodes.NOT_FOUND
-      );
+      return prepareErrorResponse(req, res, "attendance.attendance_not_found", StatusCodes.NOT_FOUND);
     }
 
-    const payrollSetting = await PayrollSetting.findOne({
-      guard: guardId,
-      company: companyId
-    });
+    const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
 
-    // Calculate taxes for each guard's salary
-    if (attendanceData && attendanceData.payrollSummary?.finalPay && attendanceData.taxSettings?.taxSlabs) {
-      const taxAmount = calculateTax(
-        attendanceData.payrollSummary.finalPay,
-        attendanceData.taxSettings.taxSlabs
-      );
-
-      attendanceData.payrollSummary.taxAmount = taxAmount;
-      attendanceData.payrollSummary.netSalary = attendanceData.payrollSummary.finalPay - taxAmount;
-    } else {
-      attendanceData.payrollSummary.taxAmount = 0;
-      attendanceData.payrollSummary.netSalary = attendanceData.payrollSummary?.finalPay || 0;
-    }
-
-    // Calculate overtime amount if overtime minutes are provided
-    let calculatedOvertimeAmount =
-      attendanceData.payrollSummary?.overTimeAmount || 0;
-    if (overtimeMinutes !== undefined) {
-      const hourlyWage = attendanceData.payrollSetting?.hourlyWage || 0;
-      const overTimeWage = attendanceData.payrollSetting?.overTimeWage || 1;
-      calculatedOvertimeAmount =
-        (overtimeMinutes * hourlyWage * overTimeWage) / 60;
-    }
-
-    // Create new salary record
-    const salary = new Salary({
-      guard: guardId,
-      company: companyId,
+    // Create salary record
+    const salary = await createSalaryRecord(
+      guardId,
+      companyId,
       month,
       year,
-      basicWage: attendanceData.payrollSetting?.basicWage || 0,
-      grossWage: attendanceData.payrollSetting?.grossWage || 0,
-      netWage: attendanceData.payrollSetting?.netWage || 0,
-      totalWorkingDays: attendanceData.summary?.totalWorkingDays || 0,
-      totalPresentDays: attendanceData.summary?.totalPresentDays || 0,
-      totalHolidays: attendanceData.summary?.totalHolidays || 0,
-      totalGrossMinutes: attendanceData.summary?.totalGrossMinutes || 0,
-      totalEffectiveMinutes: attendanceData.summary?.totalEffectiveMinutes || 0,
-      perDayWage: attendanceData.payrollSummary?.perDayWage || 0,
-      presentDaysWage: attendanceData.payrollSummary?.presentDaysWage || 0,
-      hourlyWage: attendanceData.payrollSetting?.hourlyWage || 0,
-      overTimeWage: attendanceData.payrollSetting?.overTimeWage || 1,
-      overtimeMinutes:
-        (overtimeMinutes ?? attendanceData.summary?.overtimeMinutes) || 0,
-      overtimeAmount: calculatedOvertimeAmount || 0,
-      leaveDeductions: attendanceData.payrollSummary?.unpaidLeaveCut || 0,
-      leaves: attendanceData.summary?.leaves || {
-        paid: 0,
-        unpaid: 0,
-        compOffs: 0,
-        floater: 0,
-      },
-      bonus: bonus || 0,
-      taxAmount: attendanceData.payrollSummary?.taxAmount || 0,
-      finalSalary:
-        (attendanceData.payrollSummary?.presentDaysWage || 0) +
-        calculatedOvertimeAmount -
-        (attendanceData.payrollSummary?.taxAmount || 0) -
-        (attendanceData.payrollSummary?.unpaidLeaveCut || 0) +
-        (bonus || 0),
-      status: 1, // Set as released
-      releasedAt: moment().utc().toDate(),
-      releasedBy: req.user._id,
-      bankDetails: {
-        accountNumber:
-          accountNumber ||
-          payrollSetting?.bankDetails?.accountNumber,
-        accountHolderName:
-          accountHolderName ||
-          payrollSetting?.bankDetails?.accountHolderName,
-        bankName:
-          bankName || payrollSetting?.bankDetails?.bankName,
-        swiftCode:
-          swiftCode || payrollSetting?.bankDetails?.swiftCode,
-      },
-      transactionId,
-      notes,
-    });
+      attendanceData,
+      payrollSetting,
+      req,
+      bonus,
+      overtimeMinutes
+    );
+
+    // Set bank details from input or fallback to payrollSetting
+    if (accountNumber || accountHolderName || bankName || swiftCode) {
+      salary.bankDetails = {
+        accountNumber: accountNumber ?? payrollSetting?.bankDetails?.accountNumber,
+        accountHolderName: accountHolderName ?? payrollSetting?.bankDetails?.accountHolderName,
+        bankName: bankName ?? payrollSetting?.bankDetails?.bankName,
+        swiftCode: swiftCode ?? payrollSetting?.bankDetails?.swiftCode,
+      };
+    }
+
+    // Add optional fields
+    if (transactionId) salary.transactionId = transactionId;
+    if (notes) salary.notes = notes;
 
     await salary.save();
 
@@ -1348,6 +1353,222 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     );
   } catch (error: any) {
     console.error("Release salary error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// Release bulk salary
+const releaseBulkSalary = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const { guardIds, month, year } = req.body;
+    const results = [];
+
+    const companyGuards = await User.find({
+      _id: { $in: guardIds },
+      userType: UserType.GUARD,
+      companyId,
+      isDeleted: 0,
+    });
+
+    if (companyGuards.length !== guardIds.length) {
+      throwError("Invalid GuardId's", StatusCodes.INTERNAL_SERVER_ERROR);
+    }
+
+    for (const guardId of guardIds) {
+      try {
+        const guardDetails: any = await findCompanyGuardById(guardId, companyId);
+        const guardName = guardDetails?.user?.name;
+
+        const paddedMonth = String(month).padStart(2, "0");
+        const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
+        const guardJoinDate = moment.utc(guardDetails?.joinDate);
+
+        if (salaryMonthDate.isBefore(guardJoinDate, "month")) {
+          results.push({
+            guardId,
+            name: guardName,
+            error: req.t("salary.Cannot_release_before_joinDate"),
+          });
+          continue;
+        }
+
+        const attendanceData = await getMonthlyAttendanceSummaryData(companyId, guardId, month, year);
+        if (!attendanceData) {
+          results.push({
+            guardId,
+            name: guardName,
+            error: req.t("attendance.attendance_not_found"),
+          });
+          continue;
+        }
+
+        const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
+        let salary = await Salary.findOne({
+          guard: guardId,
+          company: companyId,
+          month,
+          year,
+          isDeleted: 0,
+        });
+
+        if (salary) {
+          if (salary.status === SalaryStatus.RELEASED && salary.isSalaryGiven) {
+            results.push({
+              guardId,
+              name: guardName,
+              error: req.t("salary.Already_exists_for_month"),
+            });
+            continue;
+          }
+
+          // Update fields
+          const updatedSalary = await createSalaryRecord(
+            guardId,
+            companyId,
+            month,
+            year,
+            attendanceData,
+            payrollSetting,
+            req,
+            salary.bonus || 0,
+            salary.overtimeAmount || 0
+          );
+
+          const updatableFields: (keyof ISalary)[] = [
+            "basicWage", "grossWage", "netWage", "totalWorkingDays", "totalPresentDays",
+            "totalHolidays", "totalGrossMinutes", "totalEffectiveMinutes", "perDayWage",
+            "presentDaysWage", "hourlyWage", "overTimeWage", "overtimeMinutes", "overtimeAmount",
+            "leaveDeductions", "leaves", "bonus", "taxAmount", "finalSalary", "status",
+            "isSalaryGiven", "releasedAt", "releasedBy", "bankDetails"
+          ];
+
+          for (const field of updatableFields) {
+            (salary as any)[field] = (updatedSalary as any)[field];
+          }
+
+          await salary.save();
+        } else {
+          salary = await createSalaryRecord(
+            guardId,
+            companyId,
+            month,
+            year,
+            attendanceData,
+            payrollSetting,
+            req
+          );
+          await salary.save();
+        }
+
+        results.push({ guardId, name: guardName, message: req.t("salary.Released_successfully") });
+
+      } catch (err: any) {
+        results.push({ guardId, error: err.message });
+      }
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "salary.Bulk_release_completed",
+      results
+    );
+
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// Update overtime and bonus for multiple guards
+const updateOvertimeAndBonus = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const { guards, month, year } = req.body;
+    const results = [];
+
+    for (const { id: guardId, bonus, overTime: overtimeMinutes } of guards) {
+      try {
+        const guardDetails: any = await findCompanyGuardById(guardId, companyId);
+        const guardName = guardDetails?.user?.name || "Unknown";
+
+        if (!guardDetails) {
+          results.push({
+            guardId,
+            error: req.t("guard.Guard_not_found"),
+          });
+          continue;
+        }
+
+        const existingSalary = await Salary.findOne({
+          guard: guardId,
+          company: companyId,
+          month,
+          year,
+          isDeleted: 0,
+        });
+
+        if (existingSalary) {
+          const { status, isSalaryGiven } = existingSalary;
+
+          if (status === SalaryStatus.RELEASED && isSalaryGiven) {
+            results.push({
+              guardId,
+              name: guardName,
+              error: req.t("salary.Salary_already_released"),
+            });
+            continue;
+          }
+
+          if (status === SalaryStatus.PENDING && !isSalaryGiven) {
+            existingSalary.overtimeAmount = overtimeMinutes;
+            existingSalary.bonus = bonus;
+            await existingSalary.save();
+          }
+        } else {
+          await Salary.create({
+            guard: guardId,
+            company: companyId,
+            month,
+            year,
+            overtimeAmount: overtimeMinutes,
+            bonus: bonus,
+          });
+        }
+
+        results.push({
+          guardId,
+          name: guardName,
+          message: req.t("salary.overtime_bonus_updated_successfully"),
+        });
+      } catch (err: any) {
+        results.push({
+          guardId,
+          error: err.message || req.t("error.internal_server_error"),
+        });
+      }
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "salary.overtime_bonus_updated_successfully",
+      results
+    );
+  } catch (error: any) {
+    console.error("Update overtime and bonus error:", error);
     return prepareErrorResponse(
       req,
       res,
@@ -1450,7 +1671,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.isSalaryGiven = false;
+    result.isSalaryGiven = salary.isSalaryGiven;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
@@ -1500,180 +1721,11 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
   }
 };
 
-// Bulk release salary for multiple guards (NEW FUNCTION)
-export const releaseBulkSalary = async (req: Request, res: Response) => {
-  try {
-    const companyId: any = await getCompanyId(req);
-    const { guardIds, month, year } = req.body;
-    const results = [];
-
-    if (!Array.isArray(guardIds) || guardIds.length === 0) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "No guards selected",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-    if (!month || !year) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "Month and year are required",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const companyGuards = await User.find({
-      _id: { $in: guardIds},
-      userType: UserType.GUARD,
-      companyId,
-      isDeleted: 0,
-    })
-
-    if (companyGuards.length !== guardIds.length) {
-      throwError("GuardId's wrong", StatusCodes.INTERNAL_SERVER_ERROR);
-    }
-    for (const guardId of guardIds) {
-      try {
-        // Reuse your existing logic by calling releaseSalaryFromAttendance as a helper
-        // You may want to refactor the core logic of releaseSalaryFromAttendance into a helper function
-        // For now, let's duplicate the logic for clarity and separation
-
-        const guardDetails = await findCompanyGuardById(guardId, companyId);
-        
-        // Check if salary month is before guard's joinDate
-        const paddedMonth = String(month).padStart(2, "0");
-        const salaryMonthDate = moment.utc(`${year}-${paddedMonth}-01`);
-        const guardJoinDate = moment.utc(guardDetails?.joinDate);
-
-        if (salaryMonthDate.isBefore(guardJoinDate, "month")) {
-          results.push({
-            guardId,
-            success: false,
-            error: "Cannot release before join date",
-          });
-          continue;
-        }
-        // Check if salary already exists
-        const existingSalary = await Salary.findOne({
-          guard: guardId,
-          company: companyId,
-          month,
-          year,
-          isDeleted: 0,
-        });
-        if (existingSalary) {
-          results.push({
-            guardId,
-            success: false,
-            error: "Salary already exists for month",
-          });
-          continue;
-        }
-
-        // Get monthly attendance summary
-        const attendanceData = await getMonthlyAttendanceSummaryData(
-          companyId,
-          guardId,
-          month,
-          year
-        );
-        if (!attendanceData) {
-          results.push({
-            guardId,
-            success: false,
-            error: "No attendance data found",
-          });
-          continue;
-        }
-        const payrollSetting = await PayrollSetting.findOne({
-          guard: guardId,
-          company: companyId,
-        });
-        // Calculate taxes
-        // if (attendanceData && attendanceData.payrollSummary?.finalPay && attendanceData.taxSettings?.taxSlabs) {
-        //   const taxAmount = calculateTax(attendanceData.payrollSummary.finalPay,attendanceData.taxSettings.taxSlabs);
-        //   attendanceData.payrollSummary.taxAmount = taxAmount;
-        //   attendanceData.payrollSummary.netSalary = attendanceData.payrollSummary.finalPay - taxAmount;
-        // } else {
-          attendanceData.payrollSummary.taxAmount = 0;
-          attendanceData.payrollSummary.netSalary = attendanceData.payrollSummary?.finalPay || 0;
-        // }
-        // Overtime
-        let calculatedOvertimeAmount =
-          attendanceData.payrollSummary?.overTimeAmount || 0;
-        // Create new salary record
-        const salary = new Salary({
-          guard: guardId,
-          company: companyId,
-          month,
-          year,
-          basicWage: attendanceData.payrollSetting?.basicWage || 0,
-          grossWage: attendanceData.payrollSetting?.grossWage || 0,
-          netWage: attendanceData.payrollSetting?.netWage || 0,
-          totalWorkingDays: attendanceData.summary?.totalWorkingDays || 0,
-          totalPresentDays: attendanceData.summary?.totalPresentDays || 0,
-          totalHolidays: attendanceData.summary?.totalHolidays || 0,
-          totalGrossMinutes: attendanceData.summary?.totalGrossMinutes || 0,
-          totalEffectiveMinutes:
-            attendanceData.summary?.totalEffectiveMinutes || 0,
-          perDayWage: attendanceData.payrollSummary?.perDayWage || 0,
-          presentDaysWage: attendanceData.payrollSummary?.presentDaysWage || 0,
-          hourlyWage: attendanceData.payrollSetting?.hourlyWage || 0,
-          overTimeWage: attendanceData.payrollSetting?.overTimeWage || 1,
-          overtimeMinutes: attendanceData.summary?.overtimeMinutes || 0,
-          overtimeAmount: calculatedOvertimeAmount || 0,
-          leaveDeductions: attendanceData.payrollSummary?.unpaidLeaveCut || 0,
-          leaves: attendanceData.summary?.leaves || {
-            paid: 0,
-            unpaid: 0,
-            compOffs: 0,
-            floater: 0,
-          },
-          bonus: 0,
-          taxAmount: attendanceData.payrollSummary?.taxAmount || 0,
-          finalSalary:
-            (attendanceData.payrollSummary?.presentDaysWage || 0) +
-            calculatedOvertimeAmount -
-            (attendanceData.payrollSummary?.taxAmount || 0) -
-            (attendanceData.payrollSummary?.unpaidLeaveCut || 0),
-          status: 1, // Set as released
-          releasedAt: moment().utc().toDate(),
-          releasedBy: req.user._id,
-          bankDetails: payrollSetting?.bankDetails || {},
-          transactionId: undefined,
-          notes: undefined,
-        });
-        // console.log("salary::::::::::::::::::::::::::", salary);
-        
-        // await salary.save();
-        results.push({ guardId, success: true });
-      } catch (err: any) {
-        results.push({ guardId, success: false, error: err.message });
-      }
-    }
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "salary.Bulk_release_completed",
-      results
-    );
-  } catch (error: any) {
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-};
-
 export default {
   getMonthlyAttendanceSummary,
   releaseSalaryFromAttendance,
+  releaseBulkSalary,
+  updateOvertimeAndBonus,
   getSalaryList,
   downloadSalaryslip,
-  releaseBulkSalary,
 };
