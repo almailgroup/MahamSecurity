@@ -159,6 +159,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "status": "Status",
+    "submit":"Submit",
     "is_active": "Is Active",
     "guard_list": "Guard List",
     "site_list": "Site List",
@@ -187,7 +188,21 @@
     "package_invalid": "Package is Invalid",
     "expiry_date_invalid": "Expiry Date is Invalid",
     "expiry_date_future": "Expiry Date must be in the future",
-    "name_invalid": "Only letters and numbers are allowed."
+    "name_invalid": "Only letters and numbers are allowed.",
+    "expiryDatePlaceholder": "Enter the date",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to",
+    "statusSuccess": "This company has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this company?",
+    "deleteSuccess": "This company has been deleted successfully",
+    "status_Success": "This company has been {{status}} successfully.",
+    "enterName": "Enter a Name",
+    "enterEmail": "Enter Email Address",
+    "enterPassword": "Enter Password",
+    "selectPackage": "Select Package",
+    "select_package_type": "Select Package Type"
+
   },
   "guard_type_module": {
     "guard_type": "Guard Type",

@@ -225,7 +225,7 @@ const CompanyModal: FC<Props> = ({
                                             <Input
                                                 id="name"
                                                 type="text"
-                                                placeholder="Enter a Name"
+                                                placeholder={t("company_module.enterName")}
                                                 {...getFieldProps("name")}
                                             />
                                             <ErrorMessage
@@ -244,7 +244,7 @@ const CompanyModal: FC<Props> = ({
                                             <InputIcon
                                                 type="email"
                                                 prefixIcon={<Mail className="text-primary" />}
-                                                placeholder="Enter Email Address"
+                                                placeholder={t("company_module.enterEmail")}
                                                 {...getFieldProps("email")}
                                             />
                                             <ErrorMessage
@@ -266,7 +266,7 @@ const CompanyModal: FC<Props> = ({
                                                     <InputPassWord
                                                         id="password"
                                                         type="password"
-                                                        placeholder="Enter Password"
+                                                        placeholder={t("company_module.enterPassword")}
                                                         {...getFieldProps("password")}
                                                     />
                                                     <ErrorMessage
@@ -311,12 +311,12 @@ const CompanyModal: FC<Props> = ({
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class text-muted">
-                                                    <SelectValue placeholder="Select Package Type" />
+                                                    <SelectValue placeholder={t("company_module.select_package_type")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {packageData && packageData.length > 0 ? (
                                                         <SelectGroup>
-                                                            <SelectLabel>Select Package</SelectLabel>
+                                                            <SelectLabel>{t("company_module.selectPackage")}</SelectLabel>
                                                             {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
                                                             {packageData?.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
@@ -349,8 +349,8 @@ const CompanyModal: FC<Props> = ({
                                                 onBlur={() => setFieldTouched("expiryDate", true)}
                                                 min={todayDate}
                                                 prefixIcon={<Calendar className="text-primary" />}
-                                                labelText="Expiry Date"
-                                                placeholder="Enter the date"
+                                                labelText={t("company_module.expiry_date")}
+                                                placeholder={t("company_module.expiryDatePlaceholder")}
                                                 className="w-full"
                                             />
 
@@ -362,7 +362,7 @@ const CompanyModal: FC<Props> = ({
                                         </div>
                                         <div className="border-t border-border pt-4">
                                             <Button type="submit" disabled={btnLoading} className="w-full">
-                                                {btnLoading ? <Loader /> : "Submit"}
+                                                {btnLoading ? <Loader /> : t("company_module.submit")}
                                             </Button>
                                         </div>
                                     </form>
