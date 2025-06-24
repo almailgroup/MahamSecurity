@@ -23,6 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 
 
 type Props = {};
@@ -46,6 +49,9 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState("");
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
 
     // 👇 Memoize the query key
@@ -195,7 +201,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     };
 
 
-    const columns: ColumnDef<guardType>[] = [
+    const baseColumns: ColumnDef<guardType>[] = [
         {
             accessorKey: "id",
             header: t("guard_type_module.id"),
@@ -210,49 +216,80 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
             header: t("guard_type_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                return (
+                const canUpdateStatus =
+                    [UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                        permissions.includes("guard_type_update"));
+
+                return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        <Badge variant={data?.isActive == 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive == 1 ? "Active" : "Inactive"}
+                        <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
                     </button>
+                ) : (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("guard_type_module.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_type_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_type_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+
+    // Actions column
+    const actionsColumn: ColumnDef<guardType> = {
+        id: "actions",
+        header: t("company_module.actions"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_update"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("guard_type_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_delete"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("guard_type_module.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                    </div>
+                </TooltipProvider>
+            )
+        },
+    };
+
+    // Combine columns conditionally
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        const isCompany = [UserType.COMPANY].includes(adminData.userType);
+        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+            permissions.includes("guard_type_update") ||
+            permissions.includes("guard_type_delete")
+        );
+        return isCompany || isSupervisorWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -294,10 +331,14 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setGuardTypeModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("guard_type_module.add_guard_type")}
-                    </Button>
+                    ([UserType.COMPANY].includes(adminData.userType) ||
+                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                            permissions.includes("guard_type_add"))) && (
+                        <Button type="button" onClick={() => setGuardTypeModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("guard_type_module.add_guard_type")}
+                        </Button>
+                    )
                 }
             />
 
