@@ -537,9 +537,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectGroup>
                                                         <SelectLabel>{t("guard_module.select_gender")}</SelectLabel>
 
-                                                        <SelectItem value="male">Male</SelectItem>
-                                                        <SelectItem value="female">Female</SelectItem>
-                                                        <SelectItem value="other">Other</SelectItem>
+                                                        <SelectItem value="male">{t('guard_module.male')}</SelectItem>
+                                                        <SelectItem value="female">{t('guard_module.female')}</SelectItem>
+                                                        <SelectItem value="other">{t('guard_module.other')}</SelectItem>
                                                     </SelectGroup>
                                                 </SelectContent>
                                             </Select>
@@ -641,12 +641,12 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Location */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">Address</label>
+                                            <label className="block text-md font-medium mb-2">{t('guard_module.address')}</label>
                                             <div className="relative">
                                                 <InputIcon
                                                     id="address"
                                                     type="text"
-                                                    placeholder="Enter Address"
+                                                    placeholder={t('guard_module.enterAddress')}
                                                     {...getFieldProps("address")}
                                                 // disabled={locationFiledDisable}
                                                 />
@@ -819,7 +819,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* File Upload */}
                                         <div className="mt-1">
-                                            <label className="block text-sm">Guard Image</label>
+                                            <label className="block text-sm">{t('guard_module.guard_image')}</label>
                                             {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
                                             <FileUploader
                                                 onChange={handleFileChange}
@@ -862,7 +862,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     {/* Submit Button */}
                                     <div className="p-0 xl:p-0 flex items-center justify-end">
                                         <Button type="submit" disabled={btnLoading} className="min-w-28">
-                                            {btnLoading ? <Loader /> : "Update"}
+                                            {btnLoading ? <Loader /> : t("common.update")}
                                         </Button>
                                     </div>
                                 </form>

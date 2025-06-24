@@ -140,8 +140,8 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <Users className="w-8 h-8 text-white" />
                                                 )}
                                             </div>
-                                            <h1 className="text-3xl font-bold mb-2">Guard Profile</h1>
-                                            <p className="text-gray-500">Comprehensive guard information and details</p>
+                                            <h1 className="text-3xl font-bold mb-2">{t('guard_module.guard_profile')}</h1>
+                                            <p className="text-gray-500">{t('guard_module.guard_info')}</p>
                                         </div>
 
                                         {/* Main Content */}
@@ -151,7 +151,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-blue-600/80 to-blue-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <User className="w-5 h-5" />
-                                                        Personal Information
+                                                        {t('guard_module.guard_personal__info')}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -195,7 +195,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-green-600/80 to-green-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <Ruler className="w-5 h-5" />
-                                                        Physical Details
+                                                        {t('guard_module.physical_detail')}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -219,7 +219,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-purple-600/80 to-purple-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <Users className="w-5 h-5" />
-                                                        Professional Information
+                                                        {t('guard_module.guard_professional_info')}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -237,7 +237,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-orange-600/80 to-orange-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <MapPin className="w-5 h-5" />
-                                                        Location Information
+                                                        {t('guard_module.guard_location_info')}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -254,7 +254,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                                             <FormField
                                                                 icon={Globe}
-                                                                label="Country"
+                                                                label={t("guard_module.country")}
                                                                 value={
 
                                                                     guardData?.country?.name
@@ -263,7 +263,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
 
                                                             <FormField
                                                                 icon={MapPin}
-                                                                label="State"
+                                                                label={t("guard_module.state")}
                                                                 value={
                                                                     guardData?.state?.name
                                                                 }
@@ -271,7 +271,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
 
                                                             <FormField
                                                                 icon={MapPin}
-                                                                label="City"
+                                                                label={t("guard_module.city")}
                                                                 value={
                                                                     guardData?.city?.name
                                                                 }
@@ -287,7 +287,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-gradient-to-r from-gray-600/80 to-gray-700/20 px-6 py-4">
                                                     <h2 className="text-xl font-semibold text-white flex items-center gap-2">
                                                         <FileText className="w-5 h-5" />
-                                                        Additional Notes
+                                                        {t("guard_module.addtional_notes")}
                                                     </h2>
                                                 </div>
                                                 <div className="p-6">
@@ -297,7 +297,8 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                             {t("guard_module.notes")}
                                                         </label>
                                                         <p className="leading-relaxed text-base">
-                                                            {guardData?.guard?.notes || <span className="text-gray-400 italic">No additional notes provided</span>}
+                                                            {guardData?.guard?.notes || <span className="text-gray-400 italic">{t("guard_module.no_addtional_notes")}
+                                                            </span>}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -308,7 +309,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <div className="bg-white dark:bg-card rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
                                                     <div className="bg-gradient-to-r from-indigo-600/80 to-indigo-700/20 px-6 py-4">
                                                         <h2 className="text-xl font-semibold text-white flex items-center gap-2">
-                                                            Guard Documents & Images
+                                                            {t("guard_module.guard_doc_images")}
                                                         </h2>
                                                     </div>
                                                     <div className="p-6">
@@ -410,7 +411,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                         </div>
 
                                                                         <p className="mt-2 text-center text-xs text-gray-500 font-semibold select-none">
-                                                                            Document {idx + 1}
+                                                                            {t("guard_module.document")} {idx + 1}
                                                                         </p>
                                                                     </div>
                                                                 );
