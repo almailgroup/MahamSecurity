@@ -239,7 +239,7 @@ export const routeArray = [
 
     {
         routeName: "/package",
-        permissionName: [""],
+        permissionName: ["package_list"],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]
     },
 ];
