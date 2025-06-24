@@ -741,7 +741,16 @@
     "swift_code_required": "SWIFT code is required",
     "swift_code_min": "SWIFT code must be at least 8 characters",
     "swift_code_max": "SWIFT code must not exceed 11 characters",
-    "swift_code_alpha_numeric_only": "SWIFT code must contain only letters and numbers"
+    "swift_code_alpha_numeric_only": "SWIFT code must contain only letters and numbers",
+    "transaction_list": "Transaction List",
+    "release_payslips": "Release Payslips",
+    "send_payslips_by_email": "Send Payslips by email",
+    "employee_name": "Employee Name",
+    "department": "Department",
+    "job_title": "Job Title",
+    "month": "Month",
+    "payslip_release": "Payslip Release",
+    "email_sent": "Email Sent"
   },
   "task": {
     "id": "ID",

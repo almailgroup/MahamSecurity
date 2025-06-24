@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import moment from "moment"
 import { useMemo, useState } from "react"
+import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -51,6 +52,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const endDate = moment().month(selectedMonthIndex).endOf("month").format("YYYY-MM-DD")
     const currentMonth = months[selectedMonthIndex]
     const isFutureMonth = currentMonth?.status === "UPCOMING"
+    const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
 
     const currentMonth1 = {
         label: "May 2025",
@@ -120,6 +122,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             totalEmployees: 0,
             totalTax: 0.0,
         },
+    }
+
+    const handleProcessPayroll = () => {
+        setProcessPayrollModalOpen(true)
     }
 
     return (
@@ -306,7 +312,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div className="flex justify-end space-x-2 mt-2">
-                                            <Button size={'sm'}>
+                                            <Button size={'sm'} onClick={handleProcessPayroll}>
                                                 Process Payroll
                                             </Button>
                                             <Button size={'sm'}>
@@ -423,6 +429,11 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                     </div>
                 </CardContent>
             </Card>
+            <ProcessPayrollModal
+                isOpen={processPayrollModalOpen}
+                onClose={() => setProcessPayrollModalOpen(false)}
+                t={t}
+            />
         </>
     )
 }
