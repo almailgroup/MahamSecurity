@@ -85,8 +85,22 @@ async function loginUser(req: Request, res: Response) {
     if (!user)
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
-    if (loginUserType && typeof loginUserType === "number" && user.userType !== loginUserType) 
-      return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+    // Check login type
+    if (loginUserType && typeof loginUserType === "number") {
+      let allowedTypes: number[] = [];
+      if (loginUserType === UserType.ADMIN) {
+        allowedTypes = [UserType.ADMIN, UserType.SUB_ADMIN];
+      } else if (loginUserType === UserType.COMPANY) {
+        allowedTypes = [UserType.COMPANY, UserType.SUPERVISOR];
+      } else if (loginUserType === UserType.SITES) {
+        allowedTypes = [UserType.SITES];
+      } else {
+        return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+      }
+      if (!allowedTypes.includes(user.userType)) {
+        return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+      }
+    }
 
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
