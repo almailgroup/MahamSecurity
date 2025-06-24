@@ -24,6 +24,7 @@ import IconPdf from "@/components/icons/IconPdf"
 import { usePathname, useRouter } from "next/navigation"
 import moment from "moment"
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
+import FileUploader from "@/components/ui/FileUploader"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 type ApplyLeaveModalProps = {
@@ -349,8 +350,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         }
     }, [editData])
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
         const selectedFiles = formik.values.attachments || [];
         const allowedTypes = [
             "application/pdf",
@@ -368,6 +369,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
         if (hasInvalidType) {
             toast.error(t("leave.invalid_file_type"));
+            return;
+        }
+
+        // File size check (5 MB = 5 * 1024 * 1024 bytes)
+        const maxFileSize = 5 * 1024 * 1024;
+        const hasOversizedFile = files.some(file => file.size > maxFileSize);
+        if (hasOversizedFile) {
+            toast.error(t("common.file_too_large")); // e.g. "Each file must be less than 5 MB."
             return;
         }
 
@@ -655,7 +664,20 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                         {/* File Upload */}
                                         <div className="mt-4">
                                             <label className="block text-sm">{t("leave.upload_file")}</label>
-                                            <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} />
+                                            {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
+                                            <FileUploader
+                                                onChange={handleFileChange}
+                                                multiple
+                                                maxFiles={5}
+                                                accept="image/*,.pdf"
+                                                className="my-custom-class"
+                                                selectedFiles={values.attachments
+                                                    .filter((file: any) => file?.file instanceof File)
+                                                    .map((doc: any) => doc.file)} // Extract the File objects
+                                                selectFileText={t("common.select_image")}
+                                                selectedFilesText={t("common.image_selected")}
+                                                fileTypeText={t("common.support_img_pdf_file_types")}
+                                            />
 
                                             <div className="flex flex-wrap mt-3 gap-2">
                                                 {formik.values.attachments.map((file: any, index: number) => (

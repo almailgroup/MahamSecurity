@@ -27,6 +27,7 @@ import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
 
 import moment from "moment"
+import FileUploader from "@/components/ui/FileUploader";
 
 
 
@@ -400,8 +401,37 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         setIsModalOpen(true);
     };
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
+    // const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    //     const files = Array.from(e.target.files || []);
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
+
+        const selectedFiles = formik.values.guardDocument || [];
+        const allowedTypes = [
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        ]
+        // File validation logic
+        if (files.length + selectedFiles.length > 5) {
+            toast.error(t("leave.max_file_limit"));
+            return;
+        }
+
+        const hasInvalidType = files.some(file => !allowedTypes.includes(file.type));
+        if (hasInvalidType) {
+            toast.error(t("common.invalid_file_type"));
+            return;
+        }
+
+        // File size check (5 MB = 5 * 1024 * 1024 bytes)
+        const maxFileSize = 5 * 1024 * 1024;
+        const hasOversizedFile = files.some(file => file.size > maxFileSize);
+        if (hasOversizedFile) {
+            toast.error(t("common.file_too_large")); // e.g. "Each file must be less than 5 MB."
+            return;
+        }
 
         const uploadedDocs = files.map((file: File) => ({
             file, // include actual File object here for uploading
@@ -414,6 +444,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         formik.setFieldValue('guardDocument', [
             ...(formik.values.guardDocument || []),
+
             ...uploadedDocs,
         ]);
     };
@@ -867,9 +898,23 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* File Upload */}
-                                <div className="mt-4">
+                                <div className="mt-0">
                                     <label className="block text-sm">Guard Image</label>
-                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+                                    {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
+                                    <FileUploader
+                                        onChange={handleFileChange}
+                                        multiple
+                                        maxFiles={5}
+                                        accept="image/*"
+                                        className="my-custom-class"
+                                        selectedFiles={values.guardDocument
+                                            .filter((file: any) => file?.file instanceof File)
+                                            .map((doc: any) => doc.file)} // Extract the File objects
+                                        selectFileText={t("common.select_image")}
+                                        selectedFilesText={t("common.image_selected")}
+                                        fileTypeText={t("common.supported_guard_file_types")}
+
+                                    />
                                     <ErrorMessage name="guardDocument" component="span" className="pt-1 text-red-500 text-sm" />
 
                                     <div className="flex flex-wrap mt-2 gap-2">
