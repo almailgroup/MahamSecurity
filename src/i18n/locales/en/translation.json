@@ -773,6 +773,9 @@
     "description_required": "Description is required",
     "enter_description": "Enter description",
     "type": "Type",
+    "daily":"Daily",
+    "weekly":"Weekly",
+    "upload_image": "Upload Image",
     "select_type": "Select Type",
     "guard_required": "Guard is required",
     "guard_invalid": "Invalid guard ID",
@@ -791,7 +794,13 @@
     "task_start_date": "Task Start Date",
     "task_end_date": "Task End Date",
     "task_status": "Task Status",
-    "task_actions": "Task Actions"
+    "task_actions": "Task Actions",
+    "statusConfirmTitle": "Are you sure?",
+    "statusConfirmText": "You want to {{action}} this task?",
+    "statusSuccess": "This task has been {{status}} successfully",
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "You want to delete this task?",
+    "deleteSuccess": "This task has been deleted successfully"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",

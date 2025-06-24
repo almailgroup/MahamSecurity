@@ -739,6 +739,9 @@
     "view": "Anzeigen",
     "status": "Status",
     "details": "Details",
+    "daily": "Täglich",
+    "weekly": "Wöchentlich",
+    "upload_image": "Bild hochladen",
     "task_details": "Aufgabendetails",
     "view_task_detail": "Aufgabendetails anzeigen",
     "view_task": "Aufgabe anzeigen",
@@ -779,7 +782,13 @@
     "task_start_date": "Aufgaben-Startdatum",
     "task_end_date": "Aufgaben-Enddatum",
     "task_status": "Aufgabenstatus",
-    "task_actions": "Aufgaben-Aktionen"
+    "task_actions": "Aufgaben-Aktionen",
+    "statusConfirmTitle": "Bist du sicher?",
+    "statusConfirmText": "Möchten Sie diese Aufgabe {{action}}?",
+    "statusSuccess": "Diese Aufgabe wurde erfolgreich {{status}}",
+    "deleteConfirmTitle": "Bist du sicher?",
+    "deleteConfirmText": "Möchten Sie diese Aufgabe löschen?",
+    "deleteSuccess": "Diese Aufgabe wurde erfolgreich gelöscht"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",
