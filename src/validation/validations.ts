@@ -1651,50 +1651,86 @@ export const taskAddValidationSchema = (t: any) =>
       .min(1, t("task.description_required")),
 
     // taskDocument: z.array(z.any()).optional(),
-    taskDocument: z.array(
-      z.any().refine((file) => {
-        // If no file is provided, it's valid (since it's optional)
-        if (!file) return true;
+    // taskDocument: 
+    // z.array(
+  //     z.any().refine((file) => {
+  //       // If no file is provided, it's valid (since it's optional)
+  //       if (!file) return true;
 
-        // For browser File objects
-        if (file instanceof File) {
-          return file.size <= 5 * 1024 * 1024; // 5MB in bytes
-        }
+  //       // For browser File objects
+  //       if (file instanceof File) {
+  //         return file.size <= 5 * 1024 * 1024; // 5MB in bytes
+  //       }
 
-        // For other file representations (e.g., from Node.js)
-        if (file.size) {
-          return file.size <= 5 * 1024 * 1024;
-        }
+  //       // For other file representations (e.g., from Node.js)
+  //       if (file.size) {
+  //         return file.size <= 5 * 1024 * 1024;
+  //       }
 
-        // If we can't determine size, assume invalid
-        return false;
-      }, {
-        message: t("task.document_size_exceeded", { size: "5MB" })
-      })
-    )
+  //       // If we can't determine size, assume invalid
+  //       return false;
+  //     }, {
+  //       message: t("task.document_size_exceeded", { size: "5MB" })
+  //     })
+  //   )
+  //     .optional()
+  //     .refine((files) => {
+  //       // Optional: Add validation for total size if multiple files are allowed
+  //       if (!files) return true;
+  //       const totalSize = files.reduce((sum, file) => {
+  //         if (file instanceof File) return sum + file.size;
+  //         if (file.size) return sum + file.size;
+  //         return sum;
+  //       }, 0);
+  //       return totalSize <= 5 * 1024 * 1024;
+  //     }, {
+  //       message: t("task.total_documents_size_exceeded", { size: "5MB" })
+  //     }),
+  // }).refine((data) => {
+  //   if (data.startDate && data.endDate) {
+  //     const startDate = new Date(data.startDate);
+  //     const endDate = new Date(data.endDate);
+  //     return endDate > startDate;
+  //   }
+  //   return true;
+  // }, {
+  //   message: t("task.end_date_must_be_after_start_date"),
+  //   path: ["endDate"],
+
+  taskDocument: z
+      .array(
+        z.any().refine((file) => {
+          if (!file) return true;
+
+          // If file has a size (newly uploaded), validate its size
+          if (typeof file.size !== "undefined" && file.size !== null) {
+            return file.size <= 5 * 1024 * 1024; // 5MB limit
+          }
+
+          // If file.size is undefined/null, assume it's an existing file — skip validation
+          return true;
+        }, {
+          message: t("task.document_size_exceeded", { size: "5MB" }),
+        })
+      )
+      .max(5, { message: t("task.max_5_images") })
       .optional()
       .refine((files) => {
-        // Optional: Add validation for total size if multiple files are allowed
         if (!files) return true;
+
+        // Calculate total size **only for files that have a size defined**
         const totalSize = files.reduce((sum, file) => {
-          if (file instanceof File) return sum + file.size;
-          if (file.size) return sum + file.size;
+          if (typeof file.size !== "undefined" && file.size !== null) {
+            return sum + file.size;
+          }
           return sum;
         }, 0);
-        return totalSize <= 5 * 1024 * 1024;
+
+        return totalSize <= 5 * 1024 * 1024; // Total size limit (optional as per your use-case)
       }, {
-        message: t("task.total_documents_size_exceeded", { size: "5MB" })
-      }),
-  }).refine((data) => {
-    if (data.startDate && data.endDate) {
-      const startDate = new Date(data.startDate);
-      const endDate = new Date(data.endDate);
-      return endDate > startDate;
-    }
-    return true;
-  }, {
-    message: t("task.end_date_must_be_after_start_date"),
-    path: ["endDate"],
+        message: t("task.total_documents_size_exceeded", { size: "5MB" }),
+      })
+
   });
 
 export const roleValidationSchema = (t: any) =>
