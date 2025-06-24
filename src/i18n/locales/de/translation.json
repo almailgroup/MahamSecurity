@@ -454,7 +454,10 @@
     "description_min": "Beschreibung muss mindestens 2 Zeichen lang sein",
     "description_max": "Beschreibung darf höchstens 500 Zeichen lang sein",
     "enter_description": "Beschreibung eingeben",
-    "enter_instruction": "Anweisung eingeben"
+    "enter_instruction": "Anweisung eingeben",
+    "deleteConfirmTitle": "Bist du sicher?",
+    "deleteConfirmText": "Möchten Sie diese Anweisung löschen?",
+    "deleteSuccess": "Diese Anweisung wurde erfolgreich gelöscht"
   },
   "leavePolicy": {
     "leave_policy": "Urlaubsrichtlinie",
@@ -1003,5 +1006,37 @@
     "task_description": "Aufgabenbeschreibung",
     "start_date": "Startdatum",
     "end_date": "Enddatum"
-  }
+  },
+  "package":{
+    "package": "Paket",
+    "package_list": "Paketliste",
+    "add_package": "Paket hinzufügen",
+    "edit_package": "Paket bearbeiten",
+    "title": "Titel",
+    "actions": "Aktionen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "id": "ID",
+    "amount": "Betrag",
+    "guardLimit": "Wachlimit",
+    "siteLimit": "Standortlimit",
+    "interval": "Intervall",
+    "title_required": "Titel ist erforderlich.",
+    "title_min": "Der Titel muss mindestens 2 Zeichen lang sein.",
+    "title_max": "Der Titel darf nicht länger als 55 Zeichen sein.",
+    "amount_required": "Betrag ist erforderlich.",
+    "amount_must_be_number": "Betrag muss eine Zahl sein.",
+    "guard_limit_required": "Wachlimit ist erforderlich.",
+    "guard_limit_must_be_number": "Wachlimit muss eine Zahl sein.",
+    "site_limit_required": "Standortlimit ist erforderlich.",
+    "site_limit_must_be_number": "Standortlimit muss eine Zahl sein.",
+    "interval_must_be_number": "Intervall muss eine Zahl sein.",
+    "packagedeleteconfirmtitle":"Bist du sicher?",
+    "packagedeletetext":"Möchten Sie dieses Paket löschen?",
+    "deleteSuccess":"Dieses Paket wurde erfolgreich gelöscht",
+    "enter_title": "Geben Sie einen Titel ein",
+    "enter_amount": "Geben Sie einen Betrag ein",
+    "enter_guard_limit": "Geben Sie ein Wachlimit ein",
+    "enter_site_limit": "Geben Sie ein Standortlimit ein"
+}
 }
