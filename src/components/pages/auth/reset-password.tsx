@@ -17,6 +17,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import Image from "next/image";
 import { forgetPawdCookieKeyName } from "@/actions/clientCommon";
 import { da } from "date-fns/locale";
+import { isEmpty } from "lodash";
 
 const ResetPassword = () => {
     const params = useParams() as { lng: string; webUser: string };
@@ -30,13 +31,13 @@ const ResetPassword = () => {
     const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
     const forgotData = Cookies.get(forgetPwdCookieName);
     const parsedForgotData = forgotData ? JSON.parse(forgotData) : {};
-    console.log(parsedForgotData);
-    
     useEffect(() => {
-        if(Object.keys(parsedForgotData)?.length === 0 && parsedForgotData?.type == undefined && parsedForgotData?.type == null){
+        if(isEmpty(token)){
+            router.push(`forgot-password`);
+        }else if(Object.keys(parsedForgotData)?.length === 0 && parsedForgotData?.type == undefined && parsedForgotData?.type == null){
             router.push(`login`);
         }
-    },[parsedForgotData])
+    },[parsedForgotData, token])
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
@@ -74,7 +75,6 @@ const ResetPassword = () => {
         },
         {
             onSuccess: async (data: any) => {
-                console.log(data);
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
                     handleApiError(data?.error, setFieldError);

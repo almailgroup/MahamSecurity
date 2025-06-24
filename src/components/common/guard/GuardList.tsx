@@ -142,21 +142,20 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
 
     const handleChangeStatus = async (data: any) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"
-                } ${data.name} ?`,
+            title: t("guard_module.statusConfirmTitle"),
+            text: `${t("guard_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")} ${data?.name} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await updateGuardStatusApi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                     } else {
                         Swal.fire(
                             "Success",
@@ -167,7 +166,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         refetch();
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
                     return false
                 }
             },
@@ -178,27 +177,27 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     // Handle delete company
     const handleDelete = async (data: Guard) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.name}" guard?`,
+            title: t("guard_module.deleteConfirmTitle"),
+            text: t("guard_module.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteGuardApi(data._id)
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false;
                     } else {
                         Swal.fire("Success", `${data.name} guard deleted successfully`, "success")
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete guard", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
@@ -418,7 +417,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                 columns={columns}
                 data={guardData || []}
                 searchKey="name, email"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
@@ -439,13 +438,13 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
+                            <SelectValue placeholder={t("common.select_status")} />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
-                                <SelectItem value=" ">All</SelectItem>
-                                <SelectItem value="1">Active</SelectItem>
-                                <SelectItem value="2">Inactive</SelectItem>
+                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                <SelectItem value="active">{t("common.actived")}</SelectItem>
+                                <SelectItem value="inactive">{t("common.inactived")}</SelectItem>
                             </SelectGroup>
                         </SelectContent>
                     </Select>
