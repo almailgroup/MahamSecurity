@@ -87,7 +87,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
         let limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
-        const isActive = req.query.isActive as string;
+        const isActive = parseInt(req.query.isActive as string);
         const currentUser = req.user;
         const isCompanyUser = currentUser?.userType === UserType.COMPANY;
 
@@ -108,10 +108,9 @@ export const getAllCompany = async (req: Request, res: Response) => {
             ];
         }
 
-        if (isActive === "1" || isActive === "2") {
-            matchFilter.isActive = Number(isActive);
+          if ([1, 2].includes(isActive)) {
+            matchFilter.isActive = isActive;
         }
-
         const aggregationPipeline: any[] = [
             { $match: matchFilter },
             {
