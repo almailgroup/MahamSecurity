@@ -1,7 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Edit, Globe, List, Plus, Trash2 } from "lucide-react"
-import {  useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
 import Loading from "../loader"
@@ -26,12 +26,12 @@ type Company = {
     email: string
 }
 
-const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string }) => {
+const CompanyList = ({ t, webUser }: { t: (key: string) => string, webUser: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
-    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [statusFilter, setStatusFilter] = useState<string>("");
     const [companyModal, setCompanyModal] = useState(false)
     const [editDeviceData, setEditDeviceData] = useState<Company | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
@@ -99,7 +99,7 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
         setCompanyModal(true)
     }
 
-     const handleGuardData = (data: Company) => {
+    const handleGuardData = (data: Company) => {
         const id = data._id;
         const queryString = id ? `?id=${id}` : "";
         router.push(`guard/list${queryString}`);
@@ -132,64 +132,75 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
 
     const handleChangeStatus = async (data: UpdateCompanyStatusPayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Are you sure, you want to ${data.isActive === 1 ? "Inactive" : "Active"} ${data?.name} ?`,
+            title: t("company_module.statusConfirmTitle"),
+            text: `${t("company_module.statusConfirmText")} ${data.isActive === 1 ? t("common.inactive") : t("common.active")} ${data?.name} ?`,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const newStatus = data.isActive === 1 ? 2 : 1;
                     const response = await updateCompanyStatusApi(data);
-                    if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
-                        return false;
-                    } else {
-                        Swal.fire(
-                            "Success",
-                            `${data?.name} ${newStatus === 1 ? "has activated" : "has deactivated"} successfully`,
-                            "success"
-                        );
-                        refetch();
+
+                    if (response.status === 2) {
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToUpdate"), "error");
                     }
+
+                    return newStatus; // Return something to resolve preConfirm
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete company", "error")
-                    return false
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
+                    throw error;
                 }
             },
             allowOutsideClick: () => !Swal.isLoading(),
         });
+
+        if (confirmed.isConfirmed) {
+            const newStatus = data.isActive === 1 ? 2 : 1;
+            Swal.fire(
+                "Success",
+                `${data?.name} ${newStatus === 1 ? "has been activated" : "has been deactivated"} successfully.`,
+                "success"
+            );
+            refetch();
+        }
     };
+
 
 
     // Handle delete company
     const handleDelete = async (data: DeleteCompanyPayload) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete "${data.name}" company?`,
+            title: t("company_module.deleteConfirmTitle"),
+            text: t("company_module.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteCompanyApi(data)
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                         return false;
                     } else {
-                        Swal.fire("Success", `${data.name} company deleted successfully`, "success")
+                        // Swal.fire("Success", `${data.name} company deleted successfully`, "success")
+                        Swal.fire(
+                            t("common.success"),
+                            t("company_module.deleteSuccess"),
+                            "success"
+                        );
                         return true
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete company", "error")
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error")
                     return false
                 }
             },
@@ -250,7 +261,7 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
                 return (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive == 1 ? "Active" : "Inactive"}
+                            {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
                     </button>
                 );
@@ -321,7 +332,7 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
                 columns={columns}
                 data={companyData || []}
                 searchKey="name, email"
-                searchPlaceholder="Search"
+                searchPlaceholder={t("common.search")}
                 onSearch={handleSearch}
                 totalCount={total}
                 currentPage={currentPage}
@@ -341,13 +352,14 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
                         }}
                     >
                         <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder="Select Status" />
+                            <SelectValue placeholder={t("common.select_status")} />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectGroup>
-                                <SelectItem value="all">All</SelectItem>
-                                <SelectItem value="active">Active</SelectItem>
-                                <SelectItem value="inactive">Inactive</SelectItem>
+                                {/* <SelectItem value="all">All</SelectItem> */}
+                                <SelectItem value="all">{t("common.all")}</SelectItem>
+                                <SelectItem value="active">{t("common.actived")}</SelectItem>
+                                <SelectItem value="inactive">{t("common.inactived")}</SelectItem>
                             </SelectGroup>
                         </SelectContent>
                     </Select>
