@@ -65,7 +65,8 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
     }
 
     if (pathSegments.includes("auth") && isAuthenticated) {
-      route.push(`../dashboard`);
+      console.log("HERER");
+      route.push(`/${lng}/${webUser}/dashboard`);
       return;
     }
 
@@ -80,7 +81,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       } else if (permissionGranted || cleanPathname == `/dashboard`) {
         return;
       } else {
-        route.push(`./permission_denied`);
+        route.push(`/${lng}/${webUser}/permission_denied`);
         return;
       }
     }

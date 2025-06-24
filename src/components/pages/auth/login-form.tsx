@@ -111,11 +111,7 @@ const LoginForm = () => {
             const cookieName = cookieKeyName(webUser);
             Cookies.set(cookieName, JSON.stringify({ accessToken: decryptedData?.data?.accessToken, refreshToken: decryptedData?.data?.refreshToken }))
             setAdminData(decryptedData?.data);
-            if (
-              [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(
-                decryptedData?.data?.user?.userType
-              )
-            ) {
+            if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(decryptedData?.data?.user?.userType)) {
               const response = await assignPermissionList();
               if (response?.data && response?.data?.length != 0) {
                 setPermissions(response?.data);
@@ -123,7 +119,7 @@ const LoginForm = () => {
             }
             toast.success(message);
             setBtnLoading(false);
-            router.push("../dashboard");
+            router.push(`/${lng}/${webUser}/dashboard`);
           }
         }
       })
