@@ -68,7 +68,7 @@ export const routeArray = [
     },
     {
         routeName: "/shifting",
-        permissionName: [""],
+        permissionName: ["shifting_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
