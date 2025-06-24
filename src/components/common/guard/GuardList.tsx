@@ -1,7 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Edit, Plus, EyeIcon, Trash2, ArrowLeft } from "lucide-react"
-import {  useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getGuardList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction"
 import Loading from "../loader"
@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { handleApiError } from "@/lib/validation"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 
 
@@ -48,6 +49,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     const { adminData } = useStore();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
+    const { permissions } = permissionProvider();
 
     const [statusFilter, setStatusFilter] = useState("");
 
@@ -305,16 +307,28 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_module.view")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {(
+                                [UserType.ADMIN].includes(adminData.userType) ||
+                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view")) ||
+                                [UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view"))
+                            ) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightSecondary"
+                                                onClick={() => handleViewData(row.original)}
+                                            >
+                                                <EyeIcon size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("guard_module.view")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+
                             {adminData?.userType !== UserType.SITES && (
                                 <>
                                     {!companyId && (
@@ -359,7 +373,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
             },
         },
     ]
-console.log(adminData?.userType);
+    console.log(adminData?.userType);
 
     return (
         <>

@@ -18,7 +18,7 @@ export const routeArray = [
     },
     {
         routeName: "/company",
-        permissionName: [""],
+        permissionName: ["company_list"],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
@@ -28,7 +28,7 @@ export const routeArray = [
     },
     {
         routeName: "/guard/list",
-        permissionName: [""],
+        permissionName: ["company_guard_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
@@ -43,12 +43,12 @@ export const routeArray = [
     },
     {
         routeName: "/guard/view",
-        permissionName: [""],
+        permissionName: ["guard_view", "company_guard_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
         routeName: "/site/list",
-        permissionName: [""],
+        permissionName: ["company_site_list"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {
@@ -63,7 +63,7 @@ export const routeArray = [
     },
     {
         routeName: "/site/view",
-        permissionName: [""],
+        permissionName: ["site_view", "company_site_view"],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.ADMIN, UserType.SUB_ADMIN]
     },
     {

@@ -1,7 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Edit, Globe, List, Plus, Trash2 } from "lucide-react"
-import {  useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "react-query"
 import { getCompany, deleteCompanyApi, updateCompanyStatusApi, UpdateCompanyStatusPayload, DeleteCompanyPayload } from "@/actions/authAction"
 import Loading from "../loader"
@@ -17,6 +17,9 @@ import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation"
 import { useRouter } from "next/navigation"
+import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 
 type Company = {
@@ -26,7 +29,7 @@ type Company = {
     email: string
 }
 
-const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string }) => {
+const CompanyList = ({ t, webUser }: { t: (key: string) => string, webUser: string }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -37,7 +40,9 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("")
     const router = useRouter();
-
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     // Create query key for react-query
     const {
@@ -99,7 +104,7 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
         setCompanyModal(true)
     }
 
-     const handleGuardData = (data: Company) => {
+    const handleGuardData = (data: Company) => {
         const id = data._id;
         const queryString = id ? `?id=${id}` : "";
         router.push(`guard/list${queryString}`);
@@ -202,7 +207,7 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
     }
 
     // Define table columns
-    const columns: ColumnDef<Company>[] = [
+    const baseColumns: ColumnDef<Company>[] = [
         {
             accessorKey: "id",
             header: t("company_module.id"),
@@ -247,72 +252,112 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
             header: t("company_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                return (
+
+                const canUpdateStatus =
+                    [UserType.ADMIN].includes(adminData.userType) ||
+                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                        permissions.includes("company_update"));
+
+                return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
-                            {data?.isActive == 1 ? "Active" : "Inactive"}
+                            {data?.isActive === 1 ? "Active" : "Inactive"}
                         </Badge>
                     </button>
+                ) : (
+                    <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
+                        {data?.isActive === 1 ? "Active" : "Inactive"}
+                    </Badge>
                 );
             },
-        },
-        {
-            id: "actions",
-            header: t("company_module.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("company_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+        }
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("company_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleGuardData(row.original)}>
-                                        <List size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("company_module.guard_list")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleSiteData(row.original)}>
-                                        <Globe size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("company_module.site_list")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+
+    // Actions column
+    const actionsColumn: ColumnDef<Company> = {
+        id: "actions",
+        header: t("company_module.actions"),
+        cell: ({ row }) => {
+            return (
+                <TooltipProvider>
+                    <div className="flex items-center gap-2">
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_update"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("company_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_delete"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("company_module.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_list"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleGuardData(row.original)}>
+                                            <List size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("company_module.guard_list")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_site_list"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleSiteData(row.original)}>
+                                            <Globe size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("company_module.site_list")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                    </div>
+                </TooltipProvider>
+            )
+        },
+    };
+
+    // Combine columns conditionally
+    // Check if user has any action permissions
+    const hasActionPermissions = useMemo(() => {
+        const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+        const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+            permissions.includes("company_update") ||
+            permissions.includes("company_delete") ||
+            permissions.includes("company_guard_list") ||
+            permissions.includes("company_site_list")
+        );
+        return isAdmin || isSubAdminWithPermissions;
+    }, [adminData.userType, permissions]);
+    const columns = useMemo(() => {
+        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
+    }, [hasActionPermissions, baseColumns, actionsColumn]);
 
     return (
         <>
@@ -353,11 +398,16 @@ const CompanyList = ({ t,webUser }: { t: (key: string) => string,webUser:string 
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setCompanyModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("company_module.add_company")}
-                    </Button>
+                    ([UserType.ADMIN].includes(adminData.userType) ||
+                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                            permissions.includes("company_add"))) && (
+                        <Button type="button" onClick={() => setCompanyModal(true)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t("company_module.add_company")}
+                        </Button>
+                    )
                 }
+
             />
 
             {companyModal && (
