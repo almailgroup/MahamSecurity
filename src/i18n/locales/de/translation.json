@@ -217,7 +217,13 @@
     "are_you_sure": "Sind Sie sicher?",
     "delete_confirmation": "Möchten Sie den Wachentyp \"{{title}}\" löschen?",
     "delete_failed": "Fehler beim Löschen des Wachentyps",
-    "delete_success": "Wachentyp {{title}} erfolgreich gelöscht"
+    "delete_success": "Wachentyp {{title}} erfolgreich gelöscht",
+    "statusConfirmTitle": "Bist du sicher?",
+    "statusConfirmText": "Möchten Sie",
+    "statusSuccess": "Dieser guardType wurde erfolgreich {{status}}",
+    "deleteConfirmTitle": "Bist du sicher?",
+    "deleteConfirmText": "Möchten Sie diesen guardType löschen?",
+    "deleteSuccess": "Dieser guardType wurde erfolgreich gelöscht"
   },
   "guard_module": {
     "id": "ID",
