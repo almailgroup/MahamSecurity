@@ -8,6 +8,12 @@ import { validation } from "../../utils/validations/validateRequest";
 const payrollRoutes = [
   {
     method: "get",
+    path: "/dashboard-summary",
+    handler: payrollController.getPayrollDashboardSummary,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },  
+  {
+    method: "get",
     path: "/monthly-summary",
     handler: payrollController.getMonthlyAttendanceSummary,
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],

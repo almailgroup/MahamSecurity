@@ -831,7 +831,8 @@
     "Payroll_setting_already_exists": "Payroll setting already exists",
     "Invoice_download_failed": "Invoice download failed",
     "Bank_details_updated": "Bank details updated successfully",
-    "Bank_details_not_updated": "Bank details not updated"
+    "Bank_details_not_updated": "Bank details not updated",
+    "Dashboard_summary_fetched": "Payroll dashboard summary fetched successfully."
   },
   "note": {
     "title_required": "Title is required.",

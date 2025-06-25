@@ -1030,6 +1030,54 @@ const getMonthlyAttendanceSummaryData = async (
   return result || {};
 };
 
+// Get Dashboard summury data
+const getPayrollDashboardSummary = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const month = parseInt(req.query.month as string);
+    const year = parseInt(req.query.year as string);
+
+    if (!month || !year) {
+      return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const salaryStats = await Salary.aggregate([
+      {
+        $match: {
+          company: companyId,
+          month,
+          year,
+          isDeleted: 0,
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          employeesToBePaid: { $sum: 1 },
+          totalBankTransfer: { $sum: "$finalSalary" },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          employeesToBePaid: 1,
+          totalBankTransfer: { $round: ["$totalBankTransfer", 2] },
+        },
+      },
+    ]);
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "payroll.Dashboard_summary_fetched", salaryStats);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+
 // Get monthly attendance summary for payslip generation
 const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
   try {
@@ -1868,6 +1916,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
 };
 
 export default {
+  getPayrollDashboardSummary,
   getMonthlyAttendanceSummary,
   getPayrollGuardList,
   releaseSalaryFromAttendance,
