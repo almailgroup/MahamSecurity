@@ -395,6 +395,7 @@
     "leaveId_invalid": "Leave ID must be a valid string.",
     "approvedBy_required": "Approver ID is required.",
     "approvedBy_invalid": "Approver ID must be a valid string.",
+    "status_required": "Status is required.",
 
     "attendanceId_required": "Attendance ID is required.",
     "attendanceId_string": "Attendance ID must be a string.",
@@ -409,6 +410,7 @@
     "rejectionReason_invalid": "Rejection reason must be a string.",
     "rejectionReason_too_short": "Rejection reason must be at least 2 characters.",
     "startDate_past_not_allowed": "Start date cannot be in the past.",
+    "leave_array_required": "At least one leave must be selected.",
 
     "title_invalid": "Title must be a string.",
     "date_required": "Date is required.",
@@ -779,7 +781,11 @@
     "Duplicate_leave_date": "Leave for the date has already been added. Please select a different date.",
     "No_scheduling_found": "No scheduling found",
     "Cannot_apply_on_holiday": "Cannot apply leave on a holiday",
-    "Cannot_apply_on_unavailable_day": "Leave can't be applied – no availability set for this day"
+    "Cannot_apply_on_unavailable_day": "Leave can't be applied – no availability set for this day",
+    "Bulk_leave_status_updated": "Leave requests processed successfully.",
+    "leaveId_must_be_array" : "leaveId's must be an array.",
+    "Approve_successful": "Leave request approved successfully.",
+    "Reject_successful": "Leave request rejected successfully."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

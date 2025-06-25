@@ -28,6 +28,13 @@ const leaveRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
     },
     {
+        method: "post",
+        path: "/bulk-update-leave-status",
+        handler: leaveController.bulkLeaveApproval,
+        validation: validation("bulkApproveLeaveValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+    },
+    {
         method: "get",
         path: "/leave-details/:leaveId",
         handler: leaveController.getLeaveDetails,

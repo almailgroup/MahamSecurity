@@ -649,6 +649,106 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
   }
 };
 
+// Bulk leave approve/reject
+export const bulkLeaveApproval = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const { leaveIds, status, rejectionReason } = req.body;
+    const approvedBy = req.user._id;
+    const approver = req.user;
+
+    const results = [];
+
+    for (const leaveId of leaveIds) {
+      const leave = await Leave.findOne({
+        _id: new mongoose.Types.ObjectId(leaveId),
+        isDeleted: 0
+      }).populate('userId', 'companyId name userType');
+
+      if (!leave) {
+        results.push({ leaveId, message: req.t("leave.Leave_not_found") });
+        continue;
+      }
+
+      const guard: any = leave.userId;
+      if (String(guard?.companyId) !== String(companyId)) {
+        results.push({ leaveId, message: req.t("leave.Leave_not_found") });
+        continue;
+      }
+
+      // Reject
+      if (status === LeaveStatus.REJECTED) {
+        if (leave.status === LeaveStatus.REJECTED) {
+          results.push({ leaveId, message: req.t("leave.Leave_already_rejected") });
+          continue;
+        }
+
+        leave.status = LeaveStatus.REJECTED;
+        leave.approvedBy = approvedBy;
+        leave.approvedAt = moment().utc().toDate();
+        leave.rejectionReason = rejectionReason;
+        await leave.save();
+
+        for (const leaveDay of leave.leaveDate) {
+          const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
+          await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, false, leaveDay.durationType);
+        }
+
+        await sendLeaveDecisionNotifications({
+          guard,
+          leave,
+          decisionBy: approver,
+          isApproved: false,
+          rejectionReason
+        });
+
+        results.push({ leaveId, message: req.t("leave.Reject_successful") });
+        continue;
+      }
+
+      // Approve
+      if (status === LeaveStatus.APPROVED) {
+        if (leave.status === LeaveStatus.APPROVED) {
+          results.push({ leaveId, message: req.t("leave.Leave_already_approved") });
+          continue;
+        }
+
+        leave.status = LeaveStatus.APPROVED;
+        leave.approvedBy = approvedBy;
+        leave.approvedAt = moment().utc().toDate();
+        leave.rejectionReason = null;
+        await leave.save();
+
+        for (const leaveDay of leave.leaveDate) {
+          const leaveDate = moment(leaveDay.date).startOf("day").utc().toDate();
+          await updateDailyAttendanceForLeave(leave.userId, leaveId, leaveDate, leaveDate, true, leaveDay.durationType);
+        }
+
+        await sendLeaveDecisionNotifications({
+          guard,
+          leave,
+          decisionBy: approver,
+          isApproved: true
+        });
+
+        results.push({ leaveId, message: req.t("leave.Approve_successful") });
+        continue;
+      }
+
+      results.push({ leaveId, message: req.t("leave.Invalid_status_value") });
+    }
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Bulk_leave_status_updated", results);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 // Get leave details
 const getLeaveDetails = async (req: Request, res: Response) => {
   try {
@@ -1086,6 +1186,7 @@ export default {
   applyLeave,
   getLeaveList,
   handleLeaveApproval,
+  bulkLeaveApproval,
   getLeaveDetails,
   leaveClose,
   getSiteLeaveList
