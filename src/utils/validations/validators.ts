@@ -25,6 +25,7 @@ import permissionValidator from "./permission/permissionValidator";
 import roleValidator from "./role/roleValidator";
 import supportTicketValidator from "./supportTicket/supportTicketValidator";
 import complainValidator from "./complain/complainValidator";
+import cmsValidator from "./cms/cmsValidator";
 
 export default {
   // User auth validator
@@ -142,5 +143,8 @@ export default {
   //complain validator
   complainValidator: complainValidator.complainValidator,
   updateComplainValidator: complainValidator.updateComplainValidator,
-  statusUpdateComplainValidator: complainValidator.statusUpdateComplainValidator
+  statusUpdateComplainValidator: complainValidator.statusUpdateComplainValidator,
+
+  //term and condition validator
+  cmsValidator: cmsValidator.cmsValidator,
 };

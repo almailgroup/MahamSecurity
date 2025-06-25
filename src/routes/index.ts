@@ -29,6 +29,7 @@ import roleRoutes from "./role/roleRoutes";
 import dashboardRouter from "./dashboard/dashboardRouter";
 import notificationRoutes from "./notification/notificationRoutes";
 import complainRoutes from "./complain/complainRoutes";
+import cmsRouter from "./cms/cmsRouter";
 
 const router = Router();
 router.post('/upload-file', use(uploadHelper.uploadFiles))
@@ -62,5 +63,6 @@ router.use('/role',roleRoutes)
 router.use('/dashboard', dashboardRouter)
 router.use('/notification', notificationRoutes)
 router.use("/complain", complainRoutes)
+router.use("/cms", cmsRouter)
 
 export default router;

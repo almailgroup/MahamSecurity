@@ -40,6 +40,7 @@ const modelConstants = {
   taskModel: "Task",
   scheduledTaskModel: "scheduledTask",
   ComplainModel: "Complain",
+  CmsModel:"Cms"
 };
 
 export default { modelConstants };

@@ -1057,5 +1057,10 @@
   "pushToken": {
     "add_push_token_success": "Push token added successfully.",
     "pushToken_required": "Push token is required."
+  },
+  "cms":{
+    "Term_and_condition_updated":"Cms updated successfully.",
+    "Missing_required_fields":"Missing required fields.",
+    "Term_and_condition_retrieved":"Cms retrieved successfully."
   }
 }
