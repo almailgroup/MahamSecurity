@@ -1077,7 +1077,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
   }
 };
 
-
 // Get monthly attendance summary for payslip generation
 const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
   try {
@@ -1114,7 +1113,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
       );
     }
 
-    const result = await getMonthlyAttendanceSummaryData(
+    const result: any = await getMonthlyAttendanceSummaryData(
       companyId,
       guardId,
       month,
@@ -1130,17 +1129,19 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
 
       result.payrollSummary.taxAmount = taxAmount;
       result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+    } else {
+      result.payrollSummary.taxAmount = 0;
+      result.payrollSummary.netSalary = 0;
     }
 
     // Add salary status flag
-    result.isSalaryGiven = salary.isSalaryGiven;
+    result.isSalaryGiven = false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
     result.bonus = 0;
     result.notes = "";
 
-    delete result.payrollSummary.finalPay;
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -1159,6 +1160,97 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
   }
 };
 
+const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const month = parseInt(req.query.month as string);
+    const year = parseInt(req.query.year as string);
+
+    if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
+
+    // Fetch all active guards for the company
+    const guardQuery = {
+      companyId,
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    };
+
+    const guards = await User.find(guardQuery).lean();
+    if (!guards.length)
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Monthly_summary_fetched_successfully", []);
+
+    const summaries = [];
+
+    for (const guard of guards) {
+      const guardId = guard._id;
+
+      // Check if salary already released
+      const salary = await Salary.findOne({
+        guard: guardId,
+        company: companyId,
+        month,
+        year,
+        isDeleted: 0,
+      });
+
+      if (salary) {
+        const [guardDetails, guardModelDetails, company, companyDetails] = await Promise.all([
+          findUserByCompany(guardId, companyId, UserType.GUARD),
+          Guard.findOne({ user: guardId }).populate('guardType', 'title'),
+          User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
+          Company.findOne({ company: companyId, isDeleted: 0 }),
+        ]);
+
+        const formatted = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails);
+        summaries.push(formatted);
+      } else {
+        const result = await getMonthlyAttendanceSummaryData(companyId, guardId.toString(), month, year);
+
+        if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+          const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
+          result.payrollSummary.taxAmount = taxAmount;
+          result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
+        } else {
+          result.payrollSummary.taxAmount = 0;
+          result.payrollSummary.netSalary = 0;
+        }
+
+        result.isSalaryGiven = false;
+        result.salaryReleasedAt = null;
+        result.salaryReleasedBy = null;
+        result.salaryStatus = null;
+        result.bonus = 0;
+        result.notes = "";
+
+        // delete result.payrollSummary.finalPay;
+
+        summaries.push({
+          ...result,
+          guardId,
+        });
+      }
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Monthly_summary_fetched_successfully",
+      summaries
+    );
+  } catch (error: any) {
+    console.error("Get monthly attendance summary error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+
+// Get gaurd list for payroll
 const getPayrollGuardList = async (req: Request, res: Response) => {
   try {
     const companyId = await getCompanyId(req);
@@ -1303,7 +1395,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     );
   }
 };
-
 
 const formatSalaryResponse = (
   salary: any,
@@ -1865,7 +1956,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.isSalaryGiven = salary.isSalaryGiven;
+    result.isSalaryGiven = salary.isSalaryGiven || false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
@@ -1918,6 +2009,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
 export default {
   getPayrollDashboardSummary,
   getMonthlyAttendanceSummary,
+  getMonthlyAttendanceSummaryInBulk,
   getPayrollGuardList,
   releaseSalaryFromAttendance,
   releaseBulkSalary,

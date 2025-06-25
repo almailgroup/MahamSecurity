@@ -20,6 +20,12 @@ const payrollRoutes = [
   },
   {
     method: "get",
+    path: "/bulk-monthly-summary",
+    handler: payrollController.getMonthlyAttendanceSummaryInBulk,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
+    method: "get",
     path: "/guard-list",
     handler: payrollController.getPayrollGuardList,
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
