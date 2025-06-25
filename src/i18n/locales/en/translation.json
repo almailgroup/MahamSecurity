@@ -1196,6 +1196,12 @@
     "enter_account_holder_name": "Enter account holder name",
     "enter_account_number": "Enter account number",
     "enter_bank_name": "Enter bank name",
-    "enter_swift_code": "Enter swift code"
+    "enter_swift_code": "Enter swift code",
+    "year": "Year",
+    "month": "Month",
+    "bonus": "Bonus",
+    "overtime": "Overtime",
+    "enter_bonus": "Enter Bonus",
+    "enter_overtime": "Enter overtime"
   }
 }

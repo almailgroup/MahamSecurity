@@ -403,6 +403,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <BonusOvertimeModal
                 isOpen={bonusModalOpen}
                 onClose={() => setBonusModalOpen(false)}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonthIndex}
                 t={t}
             />
         </>

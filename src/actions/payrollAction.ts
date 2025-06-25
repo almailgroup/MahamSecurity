@@ -263,8 +263,8 @@ interface payrollGuardListPayload {
   page?: number;
   limit?: number;
   search?: string
-  month?: string;
-  year?: string;
+  month?: number;
+  year?: number;
 }
 
 // Instruction

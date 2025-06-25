@@ -21,6 +21,8 @@ import { backDetailsUpdateValidationSchema } from "@/validation/validations"
 interface BonusModalProps {
     isOpen: boolean
     onClose: () => void
+    selectedYear: number;
+    selectedMonth: number;
     t: (key: string) => string
 }
 
@@ -34,7 +36,7 @@ interface GuardBankDetails {
 
 const currentMonth = new Date().toLocaleString("default", { month: "long" })
 
-const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) => {
+const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -56,12 +58,10 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
                 search: searchText,
                 page: currentPage,
                 limit,
-                month: "5",
-                year: "2025"
+                month: selectedMonth,
+                year: selectedYear,
             }
             const response = await payrollGuardList(params)
-            console.log(response, "responseresponseresponse");
-            
             setTotal(response.meta?.total || 0);
             return response.data || []
         },
@@ -73,7 +73,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
     )
 
     console.log(guardData, "guardDataguardData");
-    
+
 
     const { mutateAsync: updateMultipleBankDetailsApi } = useMutation(
         async (data: any) => {
@@ -260,10 +260,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
                                                             </TH>
                                                             <TH>{t("guard_module.guard_name")}</TH>
                                                             <TH>{t("guard_module.guard_email")}</TH>
-                                                            <TH>{t("bank_details.account_holder_name")}</TH>
-                                                            <TH>{t("bank_details.account_number")}</TH>
-                                                            <TH>{t("bank_details.bank_name")}</TH>
-                                                            <TH>{t("bank_details.swift_code")}</TH>
+                                                            <TH>{t("bank_details.bonus")}</TH>
+                                                            <TH>{t("bank_details.overtime")}</TH>
                                                         </TR>
                                                     </THead>
 
@@ -290,7 +288,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
                                                                                     onChange={(e) =>
                                                                                         handleFieldChange(guard._id, "accountHolderName", e.target.value)
                                                                                     }
-                                                                                    placeholder={t("bank_details.enter_account_holder_name")}
+                                                                                    placeholder={t("bank_details.enter_bonus")}
                                                                                     disabled={!isSelected}
                                                                                     className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
                                                                                     onKeyDown={(e) => {
@@ -314,7 +312,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
                                                                                     onChange={(e) =>
                                                                                         handleFieldChange(guard._id, "accountNumber", e.target.value)
                                                                                     }
-                                                                                    placeholder={t("bank_details.enter_account_number")}
+                                                                                    placeholder={t("bank_details.enter_overtime")}
                                                                                     disabled={!isSelected}
                                                                                     className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountNumber") ? "border-red-500" : ""}`}
                                                                                     onKeyDown={(e) => {
@@ -331,50 +329,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
                                                                                 )}
                                                                             </div>
                                                                         </TD>
-                                                                        <TD>
-                                                                            <div>
-                                                                                <Input
-                                                                                    value={guardValues.bankName || ""}
-                                                                                    onChange={(e) => handleFieldChange(guard._id, "bankName", e.target.value)}
-                                                                                    placeholder={t("bank_details.enter_bank_name")}
-                                                                                    disabled={!isSelected}
-                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "bankName") ? "border-red-500" : ""}`}
-                                                                                    onKeyDown={(e) => {
-                                                                                        const allowedRegex = /^[a-zA-Z0-9 ]$/
-                                                                                        if (e.key.length === 1 && !allowedRegex.test(e.key)) {
-                                                                                            e.preventDefault()
-                                                                                        }
-                                                                                    }}
-                                                                                />
-                                                                                {getFieldError(guard._id, "bankName") && (
-                                                                                    <span className="pt-1 text-red-600 text-sm block">
-                                                                                        {getFieldError(guard._id, "bankName")}
-                                                                                    </span>
-                                                                                )}
-                                                                            </div>
-                                                                        </TD>
-                                                                        <TD>
-                                                                            <div>
-                                                                                <Input
-                                                                                    value={guardValues.swiftCode || ""}
-                                                                                    onChange={(e) => handleFieldChange(guard._id, "swiftCode", e.target.value)}
-                                                                                    placeholder={t("bank_details.enter_swift_code")}
-                                                                                    disabled={!isSelected}
-                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "swiftCode") ? "border-red-500" : ""}`}
-                                                                                    onKeyDown={(e) => {
-                                                                                        const allowedRegex = /^[a-zA-Z0-9 ]$/
-                                                                                        if (e.key.length === 1 && !allowedRegex.test(e.key)) {
-                                                                                            e.preventDefault()
-                                                                                        }
-                                                                                    }}
-                                                                                />
-                                                                                {getFieldError(guard._id, "swiftCode") && (
-                                                                                    <span className="pt-1 text-red-600 text-sm block">
-                                                                                        {getFieldError(guard._id, "swiftCode")}
-                                                                                    </span>
-                                                                                )}
-                                                                            </div>
-                                                                        </TD>
+                                                                        
                                                                     </TR>
                                                                 )
                                                             })
