@@ -112,3 +112,9 @@ export enum SalaryStatus {
   PENDING = 0,
   RELEASED = 1,
 }
+
+export enum CmsType {
+  PRIVACY_POLICY = 1,
+  TERMS_AND_CONDITIONS = 2,
+  EULA = 3
+}
