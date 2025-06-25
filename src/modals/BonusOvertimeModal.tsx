@@ -56,8 +56,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, t }) =
                 search: searchText,
                 page: currentPage,
                 limit,
-                month: "5",
-                year: "2025"
+                month: 5,
+                year: 2025
             }
             const response = await payrollGuardList(params)
             console.log(response, "responseresponseresponse");

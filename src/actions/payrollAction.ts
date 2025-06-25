@@ -219,32 +219,12 @@ export async function updateMultipleBankDetails(payload: UpdateMultipleBankDetai
     }));
   }
 }
-interface GuardListPayload {
-  month: number;
-  year: number;
-  search?: string
-}
-
-export async function getPayrollGuardList(params: GuardListPayload) {
-  try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.getGuardList, { params: params, });
-    const responseDataObject: DataResponse = response.data
-    return responseDataObject
-  } catch (error: any) {
-    return JSON.parse(JSON.stringify({
-      error: error.response?.data,
-      status: 2,
-      errorCode: error.response?.status
-    }));
-  }
-}
-
 interface DashboardSummuryPayload {
   month: number;
   year: number;
 }
 
-export async function DashboardSummuryPayload(params: GuardListPayload) {
+export async function DashboardSummuryPayload(params: DashboardSummuryPayload) {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardSummury, { params: params, });
     const responseDataObject: DataResponse = response.data
@@ -263,8 +243,8 @@ interface payrollGuardListPayload {
   page?: number;
   limit?: number;
   search?: string
-  month?: string;
-  year?: string;
+  month?: number;
+  year?: number;
 }
 
 // Instruction
