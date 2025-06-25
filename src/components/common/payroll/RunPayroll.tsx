@@ -132,7 +132,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                             ))}
                         </div>
 
-                        <div className="border border-gray-200 dark:border-gray-600 rounded-xl p-2.5 bg-white dark:bg-secondary/80">
+                        {/* <div className="border border-gray-200 dark:border-gray-600 rounded-xl p-2.5 bg-white dark:bg-secondary/80">
                             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                                 {currentMonth.label}
                                 <span className="text-xs text-gray-400 dark:text-gray-500">
@@ -140,7 +140,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     ({currentMonth.start} - {currentMonth.end}, {currentMonth.days} days)
                                 </span>
                             </h2>
-                            {/* <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-2">
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-2">
                                 <div className="flex justify-between gap-8 text-sm border dark:border-gray-600 px-4 py-2 rounded-lg bg-gray-100 dark:bg-card xl:w-fit w-full">
                                     <div className="flex flex-col gap-y-0.5">
                                         <p className="text-xs text-gray-500 dark:text-gray-400">Total Employees</p>
@@ -197,8 +197,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </p>
                                     </div>
                                 </div>
-                            </div> */}
-                        </div>
+                            </div>
+                        </div> */}
 
                         <div className="">
                             <div className="border dark:border-gray-600 p-4 w-full rounded-md bg-white dark:bg-secondary/80">
@@ -223,7 +223,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 {
                                                     icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                     bg: "bg-indigo-200 dark:bg-indigo-900/50",
-                                                    title: "Bonus, Salary Revisions & Overtime",
+                                                    title: "Bonus & Overtime",
                                                 }
                                             ].map((item, index) => (
                                                 <div
@@ -247,9 +247,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <Button size={'sm'}>
                                                 Review all employees
                                             </Button>
-                                            <Button size={'sm'}>
+                                            {/* <Button size={'sm'}>
                                                 Lock Payroll
-                                            </Button>
+                                            </Button> */}
                                         </div>
                                     </div>
                                 </>
@@ -290,7 +290,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                         </div>
                         <div className="w-full">
                             <div className="p-6 bg-white dark:bg-secondary/80 rounded-md border dark:border-gray-600 pt-2 pb-2">
-                                <div className="flex justify-between items-center">
+                                {/* <div className="flex justify-between items-center">
                                     <div className="flex gap-2">
                                         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Payroll Outcome</p>
                                     </div>
@@ -304,9 +304,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             Manage PaySlip
                                         </p>
                                     </div>
-                                </div>
+                                </div> */}
 
-                                <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card">
+                                {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card"> */}
+                                <div>
                                     <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Employee payables</h3>
                                     <div className="grid grid-cols-5 gap-4 items-center">
                                         <div>
@@ -317,23 +318,23 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Bank Transfer</p>
                                             <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 2189726.31</p>
                                         </div>
-                                        <div>
+                                        {/* <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Cheques</p>
                                             <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 0.00</p>
                                         </div>
                                         <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Cash</p>
                                             <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 0.00</p>
-                                        </div>
-                                        <div className="text-right">
+                                        </div> */}
+                                        {/* <div className="text-right">
                                             <button className="px-4 py-2 bg-primary text-white rounded text-xs cursor-pointer hover:bg-primary/90">
                                                 Manage payments
                                             </button>
-                                        </div>
+                                        </div> */}
                                     </div>
                                 </div>
 
-                                <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card">
+                                {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card">
                                     <h3 className="text-lg font-medium mb-2 text-gray-900 dark:text-gray-100">Income Tax (TDS)</h3>
                                     <div className="flex justify-between gap-4 items-center">
                                         <div className="flex gap-36">
@@ -352,7 +353,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             </button>
                                         </div>
                                     </div>
-                                </div>
+                                </div> */}
                             </div>
                         </div>
                     </div>
