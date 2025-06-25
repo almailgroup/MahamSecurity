@@ -89,12 +89,13 @@ async function verifyMobileOtp(
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
         const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
-
-        const user = await User.findOne({ mobile: data, isDeleted: 0 });
-        if (!user) {
-            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        if (verifyType !== 3) {
+            const user = await User.findOne({ mobile: data, isDeleted: 0 });
+            if (!user) {
+                return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+            }
+            checkLoginUserType(user, loginUserType);
         }
-        checkLoginUserType(user, loginUserType);
 
         // Ensure the token type is mobile (1)
         if (tokenType !== 1)
@@ -143,12 +144,13 @@ async function verifyEmailOtp(
         if (!tokenData)
             return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
         const { data, otp: redisOtp, type: tokenType, verifyType: tokenVerifyType, isOldCedsVerified, timestamp } = JSON.parse(tokenData);
-
-        const user = await User.findOne({ email: data, isDeleted: 0 });
-        if (!user) {
-            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        if (verifyType !== 3) {
+            const user = await User.findOne({ email: data, isDeleted: 0 });
+            if (!user) {
+                return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+            }
+            checkLoginUserType(user, loginUserType);
         }
-        checkLoginUserType(user, loginUserType);
 
         if (otp != redisOtp)
             return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
