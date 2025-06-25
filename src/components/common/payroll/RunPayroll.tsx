@@ -4,23 +4,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react"
 import {
-    ArrowLeft,
-    Briefcase,
-    ChevronDown,
-    ChevronsUpDownIcon,
-    ChevronUp,
-    CircleCheck,
-    Hourglass,
-    Keyboard,
-    List,
-    ScrollText,
-    UserPlus,
-    UserRoundCheck,
+    ArrowLeft, Briefcase, ChevronDown, ChevronsUpDownIcon, ChevronUp, CircleCheck, Hourglass, Keyboard, List, ScrollText, UserPlus, UserRoundCheck,
 } from "lucide-react"
 import moment from "moment"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
 import BankDetailsModal from '@/modals/BankDetailsModal'
+import { useQuery } from "react-query"
+import { DashboardSummuryPayload } from "@/actions/payrollAction"
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -45,17 +36,17 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const currentYear = moment().year()
     const [selectedYear, setSelectedYear] = useState(currentYear)
     const [selectedMonthIndex, setSelectedMonthIndex] = useState(moment().year() === selectedYear ? moment().month() : 0)
-    const startYear = 2000
-    const endYear = 2500
+    const startYear = 1999
+    const endYear = moment().year();
     const years = Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i)
     const months = useMemo(() => generateMonthData(selectedYear), [selectedYear])
-    const startDate = moment().month(selectedMonthIndex).startOf("month").format("YYYY-MM-DD")
-    const endDate = moment().month(selectedMonthIndex).endOf("month").format("YYYY-MM-DD")
-    const currentMonth = months[selectedMonthIndex]
-    const isFutureMonth = currentMonth?.status === "UPCOMING"
+    // const startDate = moment().month(selectedMonthIndex).startOf("month").format("YYYY-MM-DD")
+    // const endDate = moment().month(selectedMonthIndex).endOf("month").format("YYYY-MM-DD")
+    // const currentMonth = months[selectedMonthIndex]
+    // const isFutureMonth = currentMonth?.status === "UPCOMING"
     const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
-
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
+    const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({})
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
@@ -64,6 +55,35 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const handleBankDetails = () => {
         setBankDetailsModalOpen(true)
     }
+
+    // Fetch guard list
+    const queryKey = useMemo(
+        () => ['payrollGuardList', selectedMonthIndex, selectedYear],
+        [selectedMonthIndex, selectedYear]
+    );
+
+    const { isFetching, refetch: fetchDashboardSummury } = useQuery(
+        queryKey,
+        async () => {
+            const params = {
+                month: selectedMonthIndex + 1, // because moment month is 0-indexed
+                year: selectedYear,
+            };
+            const response = await DashboardSummuryPayload(params);
+            setdDshboardSummuryData(response?.data)
+            return response.data || [];
+        },
+        {
+            enabled: !!selectedYear,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        }
+    );
+
+    useEffect(() => {
+        fetchDashboardSummury();
+    }, [selectedMonthIndex, selectedYear]);
+
 
     return (
         <>
@@ -109,7 +129,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     onClick={() => setSelectedMonthIndex(idx)}
                                     key={idx}
                                     className={`border dark:border-gray-600 rounded-lg 
-                            ${idx === selectedMonthIndex
+                                        ${idx === selectedMonthIndex
                                             ? "bg-primary/50 text-white"
                                             : "bg-white dark:bg-card text-gray-700 dark:text-gray-200"
                                         }`}
@@ -312,11 +332,11 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-5 gap-4 items-center">
                                         <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Employees to be paid</p>
-                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">103</p>
+                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.employeesToBePaid || 0}</p>
                                         </div>
                                         <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Bank Transfer</p>
-                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 2189726.31</p>
+                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.totalBankTransfer || 0}</p>
                                         </div>
                                         {/* <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Cheques</p>
@@ -362,6 +382,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <ProcessPayrollModal
                 isOpen={processPayrollModalOpen}
                 onClose={() => setProcessPayrollModalOpen(false)}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonthIndex}
                 t={t}
             />
 

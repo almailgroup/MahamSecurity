@@ -6,23 +6,24 @@ import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import PaginationCard from '@/components/common/PaginationCard';
-import Loading from '@/app/[lng]/[webUser]/(mainLayout)/loading';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useQuery, useMutation } from 'react-query';
-import { getGuardList } from '@/actions/authAction';
+import { useQuery } from 'react-query';
 import Loading2 from '@/components/common/loader2';
 import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
+import { getPayrollGuardList } from '@/actions/payrollAction';
 
 interface ProcessPayrollModalProps {
   isOpen: boolean;
   onClose: () => void;
+  selectedYear: number;
+  selectedMonth: number;
   t: (key: string) => string;
 }
 
 const currentMonth = new Date().toLocaleString('default', { month: 'long' });
 
-const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, t }) => {
+const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
   const [searchText, setSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -41,11 +42,13 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
     queryKey,
     async () => {
       const params = {
+        month: selectedMonth,
+        year: selectedYear,
         search: searchText,
         page: currentPage,
         limit,
       };
-      const response = await getGuardList(params);
+      const response = await getPayrollGuardList(params);
       setGuardData(response.data || []);
       setTotal(response.meta?.total || 0);
       return response.data || [];
@@ -121,38 +124,13 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
     }
   };
 
-  // Handle send payslips by email
-  const handleSendPayslipsByEmail = async () => {
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you want to send payslips by email to selected employees?",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, send",
-      cancelButtonText: "Cancel",
-      reverseButtons: true,
-    });
-
-    if (result.isConfirmed) {
-      try {
-        // Add your API call here
-        // await sendPayslipsByEmailApi({ employeeIds: Array.from(selectedRows) });
-        toast.success("Payslips sent by email successfully.");
-        setSelectedRows(new Set());
-        fetchGuardList();
-      } catch (error) {
-        toast.error("Failed to send payslips by email.");
-      }
-    }
-  };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
 
-  const handleLimitChange = (newLimit: number) => {
-    setLimit(newLimit);
-    setCurrentPage(1);
+  const handleLimitChange = (limit: Number) => {
+    setLimit(+limit);
   };
 
   // Update selectAll if all rows are selected
@@ -198,20 +176,13 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
                 {selectedRows.size > 0 && (
                   <div className="flex gap-2">
-                    <Button 
-                      size="sm" 
+                    <Button
+                      size="sm"
                       onClick={handleReleasePayslips}
                       variant="default"
                     >
                       {t('payroll.release_payslips') || 'Release Payslips'}
                     </Button>
-                    {/* <Button 
-                      size="sm" 
-                      onClick={handleSendPayslipsByEmail}
-                      variant="outline"
-                    >
-                      {t('payroll.send_payslips_by_email') || 'Send Payslips by email'}
-                    </Button> */}
                   </div>
                 )}
               </div>
@@ -220,7 +191,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                   <div className="mb-4">
                     {isFetching ? (
                       <Loading2 />
-                    ) : ( 
+                    ) : (
                       <Table>
                         <THead>
                           <TR>
@@ -233,13 +204,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                                 className="ml-1.5"
                               />
                             </TH>
-                            <TH>{t('payroll.employee_name') || 'Employee Name'}</TH>
-                            <TH>{t('payroll.department') || 'Department'}</TH>
-                            <TH>{t('payroll.job_title') || 'Job Title'}</TH>
+                            <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
                             <TH>{t('payroll.email') || 'Email'}</TH>
+                            <TH>{t('payroll.guard_type') || 'Department'}</TH>
+                            <TH>{t('payroll.job_title') || 'Job Title'}</TH>
                             <TH>{t('payroll.month') || 'Month'}</TH>
                             <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
-                            <TH>{t('payroll.email_sent') || 'Email Sent'}</TH>
                           </TR>
                         </THead>
                         <TBody>
@@ -255,12 +225,11 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                                   />
                                 </TD>
                                 <TD>{guard.name}</TD>
-                                <TD>{guard.department || '-'}</TD>
-                                <TD>{guard.jobTitle || '-'}</TD>
                                 <TD>{guard.email}</TD>
+                                <TD>{guard?.guardDetails?.guardType?.title || '-'}</TD>
+                                <TD>{guard.jobTitle || 'Security Guard'}</TD>
                                 <TD>{currentMonth}</TD>
                                 <TD>{guard.payslipReleased ? 'Yes' : 'No'}</TD>
-                                <TD>{guard.emailSent ? 'Yes' : 'No'}</TD>
                               </TR>
                             ))
                           ) : (
@@ -277,7 +246,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                   {guardData && guardData.length > 0 && (
                     <div className="flex items-center justify-between px-4 py-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-600">{t('common.rows_per_page') || 'Rows per page'}:</span>
+                        <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
                         <Select onValueChange={(value) => handleLimitChange(Number(value))} defaultValue={String(limit)}>
                           <SelectTrigger className="w-[100px]">
                             <SelectValue placeholder={String(limit)} />

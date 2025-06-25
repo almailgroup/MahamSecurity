@@ -153,10 +153,12 @@ const ADMIN_API_URL = {
   addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
   editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
   payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
+  updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
   monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
   releaseSalary: path(BASE_URL, "/payroll/release"),
   downloadSalarySlip: path(BASE_URL, "/payroll/download-salary-slip"),
-  updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
+  getGuardList: path(BASE_URL, "/payroll/guard-list"),
+  dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
 
   // Task Module
   taskList: path(BASE_URL, "/task/get-task"),

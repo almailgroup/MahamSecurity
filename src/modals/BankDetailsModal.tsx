@@ -32,8 +32,6 @@ interface GuardBankDetails {
     swiftCode?: string
 }
 
-const currentMonth = new Date().toLocaleString("default", { month: "long" })
-
 const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)

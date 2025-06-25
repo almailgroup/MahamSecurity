@@ -21,7 +21,6 @@ interface payrollListPayload {
   guardId?: string;
 }
 
-// Instruction
 export async function getPayrollList(params: payrollListPayload) {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollList, { params: params, });
@@ -39,7 +38,7 @@ export interface Attachment {
   name: string;
   path: string;
   type: string;
-  fileSize: number;    // Required
+  fileSize: number;
   thumbnail: string | null;
   _id?: string;
 
@@ -210,6 +209,44 @@ export interface UpdateMultipleBankDetailsPayload {
 export async function updateMultipleBankDetails(payload: UpdateMultipleBankDetailsPayload) {
   try {
     const response = await createAxiosPrivate().put(ADMIN_API_URL.updateMultipleBankDetails, payload);
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+interface GuardListPayload {
+  month: number;
+  year: number;
+  search?: string
+}
+
+export async function getPayrollGuardList(params: GuardListPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.getGuardList, { params: params, });
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+
+interface DashboardSummuryPayload {
+  month: number;
+  year: number;
+}
+
+export async function DashboardSummuryPayload(params: GuardListPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardSummury, { params: params, });
     const responseDataObject: DataResponse = response.data
     return responseDataObject
   } catch (error: any) {
