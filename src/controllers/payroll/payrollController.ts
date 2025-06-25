@@ -1268,6 +1268,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     }
 
     const monthName = moment().month(month - 1).format("MMMM");
+    const selectedMonthStart = moment().startOf("month").month(month - 1).utc().toDate();
     const result = await User.aggregate([
       {
         $match: {
@@ -1382,6 +1383,16 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
           },
           month: monthName,
         },
+      },
+      {
+        $match: {
+          $expr: {
+            $or: [
+              { $eq: ["$guardDetails.joinDate", null] },
+              { $lte: ["$guardDetails.joinDate", selectedMonthStart] }
+            ]
+          }
+        }
       },
       {
         $facet: {
@@ -1843,7 +1854,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           }
 
           if (status === SalaryStatus.PENDING && !isSalaryGiven) {
-            existingSalary.overtimeAmount = overtimeMinutes;
+            existingSalary.overtimeMinutes = overtimeMinutes;
             existingSalary.bonus = bonus;
             await existingSalary.save();
           }
@@ -1853,7 +1864,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             company: companyId,
             month,
             year,
-            overtimeAmount: overtimeMinutes,
+            overtimeMinutes: overtimeMinutes,
             bonus: bonus,
           });
         }
