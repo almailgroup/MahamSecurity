@@ -13,6 +13,12 @@ const payrollRoutes = [
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
   },
   {
+    method: "get",
+    path: "/guard-list",
+    handler: payrollController.getPayrollGuardList,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
     method: "post",
     path: "/release",
     handler: payrollController.releaseSalaryFromAttendance,
@@ -44,7 +50,7 @@ const payrollRoutes = [
     path: "/download-salary-slip",
     handler: payrollController.downloadSalaryslip,
     middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR,UserType.GUARD])],
-  }
+  },
 ];
 
 const router = Router();
