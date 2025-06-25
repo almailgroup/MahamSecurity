@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Check, Edit, EyeIcon, X } from "lucide-react"
 import { useMemo, useState } from "react"
-import {  useQuery } from "react-query"
+import { useQuery } from "react-query"
 import Loading from "../loader"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -20,6 +20,7 @@ import { approveRejectLeave, leaveList, LeavePayload, siteLeaveList } from "@/ac
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -30,14 +31,13 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     const [openLeaveModal, setOpenLeaveModal] = useState(false)
     const [editData, setEditData] = useState<LeavePayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
-    const [guardId, setGuardId] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
-
+    const { permissions } = permissionProvider();
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
 
@@ -183,7 +183,6 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 header: t("leave.user_name"),
             };
 
-    // Define table columns
     const columns: ColumnDef<LeavePayload>[] = [
         {
             accessorKey: "id",
@@ -199,7 +198,6 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 return t(`leave.types.${leaveTypeKey}`) || "-";
             },
         },
-
         {
             accessorKey: "totalDays",
             header: t("leave.total_days"),
@@ -239,67 +237,85 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.view")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            {String(row?.original?.status) === "1" && adminData?.userType !== UserType.SITES && (
-                                <>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(row.original)}>
-                                                <Edit size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.edit")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
-                                                <Check size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.approved")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleRejectData(row.original)}>
-                                                <X size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("general_module.rejected")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </>
-                            )}
-                        </div>
-                    </TooltipProvider>
-                );
-            },
-        }
-
     ]
+    const isSite = [UserType.SITES].includes(adminData.userType);
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("leave_view") ||
+        permissions.includes("leave_update") ||
+        permissions.includes("leave_status_update")
+    );
+    {
+        (isSite || isCompany || isSupervisorWithPermissions) &&
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_view"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                                    <EyeIcon size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.view")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {String(row?.original?.status) === "1" && adminData?.userType !== UserType.SITES && (
+                                    <>
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_update"))) && (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(row.original)}>
+                                                            <Edit size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("general_module.edit")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
+                                        {([UserType.COMPANY].includes(adminData.userType) ||
+                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_status_update"))) && (
+                                                <>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button size="icon-sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(row.original)}>
+                                                                <Check size={20} />
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{t("general_module.approved")}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleRejectData(row.original)}>
+                                                                <X size={20} />
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{t("general_module.rejected")}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </>
+                                            )}
+                                    </>
+                                )}
+                            </div>
+                        </TooltipProvider>
+                    );
+                },
+            })
+    }
 
     return (
         <>
@@ -397,9 +413,12 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                                 setEndDate={setEndDate}
                             />
                         </div>
-                        {adminData?.userType !== UserType.SITES && (
-                            <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
-                        )}
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("leave_add"))) && (
+                                <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
+                            )
+                        }
                     </>
                 }
             />

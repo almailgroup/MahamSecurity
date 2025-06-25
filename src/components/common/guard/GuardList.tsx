@@ -210,7 +210,7 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Define table columns
-    const baseColumns: ColumnDef<Guard>[] = [
+    const columns: ColumnDef<Guard>[] = [
         {
             accessorKey: "id",
             header: t("guard_module.id"),
@@ -303,112 +303,102 @@ const GuardList = ({ t }: { t: (key: string) => string }) => {
                 );
             },
         },
-
     ]
 
-    // Actions column
-    const actionsColumn: ColumnDef<Guard> = {
-        id: "actions",
-        header: t("company_module.actions"),
-        cell: ({ row }) => {
-            return (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        {(
-                            [UserType.ADMIN].includes(adminData.userType) ||
-                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view")) ||
-                            [UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view")) ||
-                            adminData.userType === UserType.SITES
-                        ) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="icon-sm"
-                                            variant="lightSecondary"
-                                            onClick={() => handleViewData(row.original)}
-                                        >
-                                            <EyeIcon size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("guard_module.view")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
+    const isSite = [UserType.SITES].includes(adminData.userType);
+    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdminWithPermissions =
+        [UserType.SUB_ADMIN].includes(adminData.userType) &&
+        (permissions.includes("company_guard_view"));
 
-                        {adminData?.userType !== UserType.SITES && (
-                            <>
-                                {!companyId && (
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("guard_view") ||
+        permissions.includes("guard_update") ||
+        permissions.includes("guard_delete")
+    );
+    {
+        (isSite || isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) && columns.push(
+            {
+                id: "actions",
+                header: t("company_module.actions"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {(
+                                    [UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_guard_view")) ||
+                                    [UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_view")) ||
+                                    adminData.userType === UserType.SITES
+                                ) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSecondary"
+                                                    onClick={() => handleViewData(row.original)}
+                                                >
+                                                    <EyeIcon size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_module.view")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
+                                {adminData?.userType !== UserType.SITES && (
                                     <>
-                                        {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_update"))) && (
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button
-                                                            size="icon-sm"
-                                                            variant="lightPrimary"
-                                                            onClick={() => handleEditData(row.original)}
-                                                        >
-                                                            <Edit size={20} />
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>{t("guard_module.edit")}</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            )}
+                                        {!companyId && (
+                                            <>
+                                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_update"))) && (
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Button
+                                                                    size="icon-sm"
+                                                                    variant="lightPrimary"
+                                                                    onClick={() => handleEditData(row.original)}
+                                                                >
+                                                                    <Edit size={20} />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t("guard_module.edit")}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
 
-                                        {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_delete"))) && (
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button
-                                                            size="icon-sm"
-                                                            variant="lightDanger"
-                                                            onClick={() => handleDelete(row.original)}
-                                                        >
-                                                            <Trash2 size={20} />
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>{t("guard_module.delete")}</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            )}
+                                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_delete"))) && (
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Button
+                                                                    size="icon-sm"
+                                                                    variant="lightDanger"
+                                                                    onClick={() => handleDelete(row.original)}
+                                                                >
+                                                                    <Trash2 size={20} />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t("guard_module.delete")}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                            </>
+                                        )}
                                     </>
                                 )}
-                            </>
-                        )}
-                    </div>
-                </TooltipProvider>
-            )
-        },
-    };
-
-    // Combine columns conditionally
-    // Check if user has any action permissions
-    const hasActionPermissions = useMemo(() => {
-        if (adminData.userType === UserType.SITES) {
-            return true;
-        }
-
-        const isAdmin = [UserType.ADMIN].includes(adminData.userType);
-        const isSubAdminWithPermissions =
-            [UserType.SUB_ADMIN].includes(adminData.userType) &&
-            (permissions.includes("company_guard_view"));
-
-        const isCompany = [UserType.COMPANY].includes(adminData.userType);
-        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-            permissions.includes("guard_view") ||
-            permissions.includes("guard_update") ||
-            permissions.includes("guard_delete")
-        );
-        return isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions;
-    }, [adminData.userType, permissions]);
-    const columns = useMemo(() => {
-        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
-    }, [hasActionPermissions, baseColumns, actionsColumn]);
+                            </div>
+                        </TooltipProvider>
+                    )
+                },
+            }
+        )
+    }
 
     return (
         <>

@@ -11,9 +11,14 @@ import { useMemo } from "react";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
 import Loading2 from "../loader2";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 
 const EmailSettings = ({ t }: { t: (key: string) => string }) => {
-
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const { data: emailSettingData, isFetching } = useQuery(
         useMemo(() => ["getEmailSettingData"], []),
         async () => {
@@ -253,11 +258,15 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                     </div>
 
                                 </div>
-                                <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
-                                    <Button disabled={btnLoading} type="submit" className="min-w-28">
-                                        {btnLoading ? <Loader /> : t("auth.save")}
-                                    </Button>
-                                </CardFooter>
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("smtp_update"))) && (
+                                        <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                            <Button disabled={btnLoading} type="submit" className="min-w-28">
+                                                {btnLoading ? <Loader /> : t("auth.save")}
+                                            </Button>
+                                        </CardFooter>
+                                    )}
                             </form>
                         </FormikProvider>
                     </CardContent>

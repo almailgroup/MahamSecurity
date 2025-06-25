@@ -24,7 +24,7 @@ interface Props {
     t: (key: string) => string;
 }
 
-const PrivacyPolicyContainer= ({ t }: Props) => {
+const PrivacyPolicyContainer = ({ t }: Props) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -37,7 +37,7 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
     } = useQuery(
         useMemo(() => ["get-privacy-policy", 1], []),
         async () => {
-            const response = await listCms(1);            
+            const response = await listCms(1);
             return response?.data;
         },
         {
@@ -107,18 +107,18 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                         <Tabs defaultValue="privacy-policy" className="">
                             {/* {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
-                                    <TabsList className="h-[unset] flex w-max gap-3 p-2">
-                                        <TabsTrigger value="privacy-policy" className="dark:data-[state=active]:bg-primary">
-                                            <span className="me-2">{t("cms.privacy_policy")}</span>
-                                        </TabsTrigger>
-                                        <TabsTrigger value="terms-condition" className="dark:data-[state=active]:bg-primary">
-                                            <span className="me-2">{t("cms.terms_condition")}</span>
-                                        </TabsTrigger>
-                                        <TabsTrigger value="end-user-license" className="dark:data-[state=active]:bg-primary">
-                                            <span className="me-2">{t("cms.end_user_license")}</span>
-                                        </TabsTrigger>
-                                    </TabsList>
-                                {/* )} */}
+                            <TabsList className="h-[unset] flex w-max gap-3 p-2">
+                                <TabsTrigger value="privacy-policy" className="dark:data-[state=active]:bg-primary">
+                                    <span className="me-2">{t("cms.privacy_policy")}</span>
+                                </TabsTrigger>
+                                <TabsTrigger value="terms-condition" className="dark:data-[state=active]:bg-primary">
+                                    <span className="me-2">{t("cms.terms_condition")}</span>
+                                </TabsTrigger>
+                                <TabsTrigger value="end-user-license" className="dark:data-[state=active]:bg-primary">
+                                    <span className="me-2">{t("cms.end_user_license")}</span>
+                                </TabsTrigger>
+                            </TabsList>
+                            {/* )} */}
                             <TabsContent value="privacy-policy">
                                 <FormikProvider value={formik}>
                                     <Form onSubmit={handleSubmit}>
@@ -146,8 +146,9 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                                         </CardContent>
                                         {
                                             <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                                {/* {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && ( */}
+                                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_update")) ||
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_update"))) && (
                                                         <Button
                                                             type="submit"
                                                             color="primary"
@@ -157,7 +158,7 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                                                         >
                                                             {btnLoading ? <Loader /> : "Save"}
                                                         </Button>
-                                                    {/* )} */}
+                                                    )}
                                             </div>
                                         }
                                     </Form>

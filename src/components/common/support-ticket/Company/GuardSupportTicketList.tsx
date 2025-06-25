@@ -14,6 +14,9 @@ import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
+import { UserType } from "@/actions/clientCommon"
 
 const GuardSupportTicket = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -22,6 +25,9 @@ const GuardSupportTicket = ({ t }: { t: (key: string) => string }) => {
     const [total, setTotal] = useState(0)
     const [openModal, setOpenModal] = useState(false)
     const [filterOption, setFilterOption] = useState("");
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const router = useRouter();
 
     const { data: listData, isFetching, refetch } = useQuery(
@@ -121,30 +127,38 @@ const GuardSupportTicket = ({ t }: { t: (key: string) => string }) => {
                 return value ? moment(value).format("DD-MM-YYYY") : "-";
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleMessageData(row.original)}>
-                                        <MessagesSquare size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.message")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
-
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("supervisor_support_ticket_view_chat")
+    );
+    {
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push(
+                {
+                    id: "actions",
+                    header: t("general_module.action"),
+                    cell: ({ row }) => {
+                        return (
+                            <TooltipProvider>
+                                <div className="flex items-center gap-2">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleMessageData(row.original)}>
+                                                <MessagesSquare size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.message")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </div>
+                            </TooltipProvider>
+                        )
+                    },
+                }
+            )
+    }
     return (
         <>
             <DataTable

@@ -14,6 +14,9 @@ import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction"
+import permissionProvider from "@/context/PermissionProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import { UserType } from "@/actions/clientCommon"
 
 const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
     const [searchText, setSearchText] = useState("")
@@ -23,6 +26,9 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
     const [filterOption, setFilterOption] = useState("");
     const [userOption, setUserOption] = useState("");
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["company-ticket-list", currentPage, limit, searchText, filterOption, userOption], [currentPage, limit, searchText, filterOption, userOption]),
@@ -120,8 +126,14 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
                 const value = getValue();
                 return value ? moment(value).format("DD-MM-YYYY") : "-";
             },
-        },
-        {
+        }
+    ]
+    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+        permissions.includes("admin_support_ticket_view_chat")
+    );
+    {
+        (isAdmin || isSubAdminWithPermissions) && columns.push({
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
@@ -142,9 +154,8 @@ const CompanySupportTicket = ({ t }: { t: (key: string) => string }) => {
                     </TooltipProvider>
                 )
             },
-        },
-    ]
-
+        })
+    }
     return (
         <>
             <DataTable

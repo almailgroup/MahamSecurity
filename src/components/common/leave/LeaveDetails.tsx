@@ -18,6 +18,9 @@ import Loading2 from "../loader2"
 import Swal from "sweetalert2"
 import LeaveRejectedModal from "@/modals/LeaveRejectModal"
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal"
+import permissionProvider from "@/context/PermissionProvider"
+import { UserType } from "@/actions/clientCommon"
+import { useAuthStore } from "@/hooks/useAuthStore"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -52,6 +55,9 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     const [editData, setEditData] = useState<LeavePayload | null>(null);
     const [editLeaveData, setEditLeaveData] = useState<LeavePayload | null>(null);
     const [openLeaveModal, setOpenLeaveModal] = useState(false)
+    const { permissions } = permissionProvider();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
 
     useEffect(() => {
         if (!leaveId) {
@@ -218,29 +224,36 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                         {/* Right side - Approve & Reject */}
                         {leaveData?.status === LeaveStatus.PENDING && (
                             <div className="flex gap-3">
-                                <Button
-                                    size="sm"
-                                    variant="lightPrimary"
-                                    onClick={() => handleLeaveApplyData(leaveData)}
-                                >
-                                    {t("leave.edit_leave")}
-                                </Button>
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_update"))) && (
+                                        <Button
+                                            size="sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleLeaveApplyData(leaveData)}
+                                        >
+                                            {t("leave.edit_leave")}
+                                        </Button>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_status_update"))) && (
+                                        <>
+                                            <Button
+                                                size="sm"
+                                                variant="lightSuccess"
+                                                onClick={() => handleLeaveApprovedData(leaveData)}
+                                            >
+                                                {t("leave.approve")}
+                                            </Button>
 
-                                <Button
-                                    size="sm"
-                                    variant="lightSuccess"
-                                    onClick={() => handleLeaveApprovedData(leaveData)}
-                                >
-                                    {t("leave.approve")}
-                                </Button>
-
-                                <Button
-                                    size="sm"
-                                    variant="lightDanger"
-                                    onClick={() => handleRejectData(leaveData)}
-                                >
-                                    {t("leave.reject")}
-                                </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="lightDanger"
+                                                onClick={() => handleRejectData(leaveData)}
+                                            >
+                                                {t("leave.reject")}
+                                            </Button>
+                                        </>
+                                    )}
                             </div>
                         )}
 

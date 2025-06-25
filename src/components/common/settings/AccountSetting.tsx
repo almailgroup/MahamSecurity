@@ -30,7 +30,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const { updateAdminData, userAuthData, updateUserAuthData, adminData } = useStore();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
-    const { admin, permissions } = permissionProvider();
+    const { permissions } = permissionProvider();
     const [updateEmailModalOpen, setUpdateEmailModalOpen] = useState<boolean>(false)
     const [updateMobileModalOpen, setUpdateMobileModalOpen] = useState<boolean>(false)
     const [verifyOtpModalOpen, setVerifyOtpModalOpen] = useState(false)
@@ -285,9 +285,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             </div>
                                         )}
                                     </div>
-                                    {(admin == 0 ||
-                                        (admin == 1 &&
-                                            permissions.includes("admin_update_profile"))) && (
+                                    {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                            permissions.includes("admin_profile_update")) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("company_profile_update"))) && (
                                             <div>
                                                 <label
                                                     htmlFor="upload-file"
@@ -368,19 +370,25 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         {...getFieldProps("email")}
                                         disabled={true}
                                     />
-                                    <Button
-                                        variant="default"
-                                        className='absolute top-1/2 transform -translate-y-1/2 right-2 min-w-[70px] rounded-full text-xs h-7'
-                                        type='button'
-                                        onClick={handleSendOtpToEmail}
-                                        disabled={emailChangeLoading}
-                                    >
-                                        {emailChangeLoading ? (
-                                            <Loader />
-                                        ) : (
-                                            t("general_module.change")
+                                    {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                            permissions.includes("admin_profile_update")) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("company_profile_update"))) && (
+                                            <Button
+                                                variant="default"
+                                                className='absolute top-1/2 transform -translate-y-1/2 right-2 min-w-[70px] rounded-full text-xs h-7'
+                                                type='button'
+                                                onClick={handleSendOtpToEmail}
+                                                disabled={emailChangeLoading}
+                                            >
+                                                {emailChangeLoading ? (
+                                                    <Loader />
+                                                ) : (
+                                                    t("general_module.change")
+                                                )}
+                                            </Button>
                                         )}
-                                    </Button>
                                 </div>
                                 <ErrorMessage
                                     name="email"
@@ -403,19 +411,25 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         }}
                                         disabled={true}
                                     />
-                                    <Button
-                                        variant="default"
-                                        className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7'
-                                        type='button'
-                                        onClick={handleSendOtpToMobile}
-                                        disabled={mobileChangeLoading}
-                                    >
-                                        {mobileChangeLoading ? (
-                                            <Loader />
-                                        ) : (
-                                            t("general_module.change")
+                                    {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                            permissions.includes("admin_profile_update")) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("company_profile_update"))) && (
+                                            <Button
+                                                variant="default"
+                                                className='absolute top-1.5 right-2 min-w-[70px] rounded-full text-xs h-7'
+                                                type='button'
+                                                onClick={handleSendOtpToMobile}
+                                                disabled={mobileChangeLoading}
+                                            >
+                                                {mobileChangeLoading ? (
+                                                    <Loader />
+                                                ) : (
+                                                    t("general_module.change")
+                                                )}
+                                            </Button>
                                         )}
-                                    </Button>
                                 </div>
                                 <ErrorMessage
                                     name="mobile"
@@ -424,9 +438,11 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 />
                             </div>
                         </div>
-                        {(admin == 0 ||
-                            (admin == 1 &&
-                                permissions.includes("admin_update_profile"))) && (
+                        {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                permissions.includes("admin_profile_update")) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("company_profile_update"))) && (
                                 <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
                                     <Button disabled={btnLoading} type="submit" className="min-w-28">
                                         {btnLoading ? <Loader /> : t("auth.save")}

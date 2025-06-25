@@ -20,6 +20,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { handleApiError } from "@/lib/validation"
 import PaySlipIcon from "@/components/icons/PaySlipIcon"
 import PayslipPage from "./PaySlipPage"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
+import { UserType } from "@/actions/clientCommon"
 
 
 
@@ -39,7 +42,9 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
     const [total, setTotal] = useState(0)
-
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const [companyModal, setCompanyModal] = useState(false)
     const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null)
     const [imagePreviewModal, setImagePreviewModal] = useState(false)
@@ -215,32 +220,6 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
             header: t("payroll.id"),
             cell: ({ row }) => <div>{row.index + 1 + limit * (currentPage - 1)}</div>,
         },
-        // {
-        //     accessorKey: "profileImage",
-        //     header: t("guard_module.profile_image"),
-        //     cell: ({ row }) => (
-        //         <div>
-        //             <Image
-        //                 src={
-        //                     row.original.profileImage
-        //                         ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-        //                         : "/assets/images/user-dummy.jpg"
-        //                 }
-        //                 width={200}
-        //                 height={200}
-        //                 className="size-11 object-contain rounded-full cursor-pointer"
-        //                 alt=""
-        //                 onClick={() =>
-        //                     handleClickImage(
-        //                         row.original.profileImage
-        //                             ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${row.original.profileImage}`
-        //                             : "/assets/images/user-dummy.jpg",
-        //                     )
-        //                 }
-        //             />
-        //         </div>
-        //     ),
-        // },
         {
             accessorKey: "guardDetails.name",
             header: t("payroll.name"),
@@ -271,50 +250,56 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
             cell: ({ getValue }) => `$${getValue()}`,
         },
 
-        {
-            id: "actions",
-            header: t("payroll.actions"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            {/* <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_module.view")}</p>
-                                </TooltipContent>
-                            </Tooltip> */}
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("guard_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
 
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="default" onClick={() => handlePaySlip(row.original)}>
-                                        <PaySlipIcon className={'size-5'} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>PaySlip</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("payroll_setting_update") ||
+        permissions.includes("payroll_summary")
+    );
+    {
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push({
+                id: "actions",
+                header: t("payroll.actions"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("payroll_setting_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("payroll_summary"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="default" onClick={() => handlePaySlip(row.original)}>
+                                                    <PaySlipIcon className={'size-5'} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>PaySlip</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    )
+                },
+            })
+    }
 
     return (
         <>
@@ -357,14 +342,21 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                 // }
                 headerActions={
                     <div className="flex items-center gap-3">
-                        <Button type="button" onClick={() => router.push("add")}>
-                            {/* <Plus className="mr-2 h-4 w-4" /> */}
-                            Run Payroll
-                        </Button>
-                        <Button type="button" onClick={() => router.push("add")}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("payroll.add_payroll")}
-                        </Button>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("payroll_release"))) && (
+                                <Button type="button" onClick={() => router.push("add")}>
+                                    Run Payroll
+                                </Button>
+                            )}
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("payroll_setting_add"))) && (
+                                <Button type="button" onClick={() => router.push("add")}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("payroll.add_payroll")}
+                                </Button>
+                            )}
                     </div>
                 }
 

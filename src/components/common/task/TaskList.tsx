@@ -1,29 +1,22 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {  useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Input } from "@/components/ui/input";
-import { SearchText } from "@/Constant";
-import { getTaskList, editTaskApi, deleteTaskAPi } from "@/actions/taskAction";
-import PaginationCard from "../PaginationCard";
+import { getTaskList, deleteTaskAPi } from "@/actions/taskAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskModal from "@/modals/TaskModal";
 import Swal from "sweetalert2";
-import { useMutation } from 'react-query';
-import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
-import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import { useRouter } from "next/navigation"
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 
 
 
@@ -55,6 +48,9 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const {
         data: taskData,
@@ -274,40 +270,52 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("task.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("task.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleTaskDetailsData(row.original)}>
-                                        <FileText size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("task.details")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    permissions.includes("task_main_update"))) && (
+                                    <>
+                                        {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                        <Edit size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("task.edit")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    </>
+                                )}
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    permissions.includes("task_main_delete"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("task.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    permissions.includes("task_scheduled_list"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightSecondary" onClick={() => handleTaskDetailsData(row.original)}>
+                                                <FileText size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("task.details")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                         </div>
                     </TooltipProvider>
                 )
@@ -355,10 +363,16 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                 //     </Select>
                 // }
                 headerActions={
-                    <Button type="button" onClick={() => setTaskModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("task.add_task")}
-                    </Button>
+                    <>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                permissions.includes("task_main_add"))) && (
+                                <Button type="button" onClick={() => setTaskModal(true)}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("task.add_task")}
+                                </Button>
+                            )}
+                    </>
                 }
             />
 

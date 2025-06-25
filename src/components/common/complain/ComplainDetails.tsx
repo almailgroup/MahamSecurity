@@ -16,6 +16,7 @@ import ComplainReplayModal from "@/modals/ComplainReplayModal"
 import IconPdf from "@/components/icons/IconPdf"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import { UserType } from "@/actions/clientCommon"
+import permissionProvider from "@/context/PermissionProvider"
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL
 
 // Add these helper functions after the BASE_URL declaration
@@ -35,6 +36,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const [initialMediaIndex, setInitialMediaIndex] = useState(0)
     const [openReplyModal, setOpenReplyModal] = useState(false)
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null)
+    const { permissions } = permissionProvider();
 
     useEffect(() => {
         if (!complainId) {
@@ -111,11 +113,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                 <Card className="md:col-span-2 xl:col-span-2">
                     <div className="flex justify-between items-center gap-2 p-4 border-b border-border">
                         <div className="flex gap-2">
-                            {[UserType.COMPANY,UserType.SUPERVISOR].includes(adminData?.userType) &&
-                                <Button size="sm" variant="lightPrimary" onClick={() => handleEditReplyData(complainData)}>
-                                    {t("complain.reply")}
-                                </Button>
-                            }
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    permissions.includes("complaint_reply"))) && (
+                                    <Button size="sm" variant="lightPrimary" onClick={() => handleEditReplyData(complainData)}>
+                                        {t("complain.reply")}
+                                    </Button>
+                                )}
                         </div>
                         <Button variant="lightPrimary" size="sm" onClick={() => router.back()} className="flex items-center gap-2">
                             <ArrowLeft className="w-4 h-4" />

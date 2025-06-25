@@ -1,30 +1,24 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Edit, Trash2, Plus, EyeIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Trash2, EyeIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { Input } from "@/components/ui/input";
-import { SearchText } from "@/Constant";
-import { getTaskDetailsList, editTaskApi, deleteTaskDetailsAPi } from "@/actions/taskAction";
-import PaginationCard from "../PaginationCard";
+import { getTaskDetailsList, deleteTaskDetailsAPi } from "@/actions/taskAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
 import Swal from "sweetalert2";
-import { useMutation } from 'react-query';
-import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
-import { t } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "../tables/DataTable"
 import { Badge, type BadgeProps } from "@/components/ui/badge";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment"
 import { useRouter, useSearchParams } from "next/navigation";
-import { Calendar, ChevronRight, Loader, Mail, X, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 
 type Props = {};
 
@@ -53,6 +47,9 @@ const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const taskId: any = searchParams.get("id");
@@ -233,16 +230,20 @@ const TaskDetailsList = ({ t }: { t: (key: string) => string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("task.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    permissions.includes("task_scheduled_delete"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("task.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                         </div>
                     </TooltipProvider>
                 )

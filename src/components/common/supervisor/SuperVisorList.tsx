@@ -16,6 +16,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import moment from "moment"
 import SubadminModal from "@/modals/SubadminModal"
 import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } from "@/actions/subadminAction"
+import permissionProvider from "@/context/PermissionProvider"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import { UserType } from "@/actions/clientCommon"
 
 const SupervisorList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -26,6 +29,9 @@ const SupervisorList = ({ t }: { t: TranslationFunction }) => {
     const [editData, setEditData] = useState<SubadminPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["supervisor-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
@@ -187,8 +193,12 @@ const SupervisorList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                const canUpdateStatus =
+                    [UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                        permissions.includes("supervisor_update"));
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link" disabled={!canUpdateStatus}>
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
                             {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
@@ -196,40 +206,54 @@ const SupervisorList = ({ t }: { t: TranslationFunction }) => {
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("supervisor_update") ||
+        permissions.includes("supervisor_delete")
+    );
+
+    {
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_delete"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    )
+                },
+            })
+    }
 
     return (
         <>
@@ -270,10 +294,15 @@ const SupervisorList = ({ t }: { t: TranslationFunction }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setOpenModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("subadmin.add_supervisor")}
-                    </Button>
+                    <>
+                        {([UserType.COMPANY].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_add"))) && (
+                                <Button type="button" onClick={() => setOpenModal(true)}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("subadmin.add_supervisor")}
+                                </Button>
+                            )}
+                    </>
                 }
             />
 
