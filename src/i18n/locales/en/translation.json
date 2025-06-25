@@ -1176,5 +1176,12 @@
     "unpaid": "Unpaid Leave",
     "comp_offs": "Comp Offs",
     "floater": "Floater Leave"
+  },
+    "cms": {
+    "cms": "CMS",
+    "cms_list": "CMS List",
+    "privacy_policy": "Privacy Policy",
+    "terms_condition": "Terms & Condition",
+    "end_user_license": "End User License"
   }
 }

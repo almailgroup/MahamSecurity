@@ -79,6 +79,8 @@ export function useMenuList(pathname: string): Group[] {
   const cmpInstructionList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_list"));
   const cmpSchedulingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("scheduling_list"));
   const cmpLeavePolicyList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_list"));
+  const cmpCMSList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"));
+
   const cmpLeaveList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
   const cmpPayrollList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("payroll_setting_list"));
   const cmpTaskList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_list"));
@@ -304,6 +306,24 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/leave-policy`,
               label: t("leavePolicy.leave_policy"),
               active: pathname.includes("/leave-policy"),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+      ]
+      : []),
+
+
+    ...(cmpCMSList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/cms`,
+              label: t("cms.cms"),
+              active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
               submenus: []
             }

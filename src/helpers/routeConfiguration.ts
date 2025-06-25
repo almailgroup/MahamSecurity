@@ -87,6 +87,11 @@ export const routeArray = [
         userType: [UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
+        routeName: "/cms",
+        permissionName: ["cms_list"],
+        userType: [UserType.COMPANY, UserType.SUPERVISOR,UserType.ADMIN, UserType.SUB_ADMIN]
+    },
+    {
         routeName: "/leave",
         permissionName: [""],
         userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]

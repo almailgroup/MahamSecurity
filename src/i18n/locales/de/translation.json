@@ -1072,5 +1072,12 @@
     "enter_amount": "Geben Sie einen Betrag ein",
     "enter_guard_limit": "Geben Sie ein Wachlimit ein",
     "enter_site_limit": "Geben Sie ein Standortlimit ein"
+  },
+  "cms": {
+    "cms": "CMS",
+    "cms_list": "CMS-Liste",
+    "privacy_policy": "Datenschutzrichtlinie",
+    "terms_condition": "Allgemeine Geschäftsbedingungen",
+    "end_user_license": "Endbenutzer-Lizenzvereinbarung"
   }
 }
