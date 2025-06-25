@@ -19,7 +19,7 @@ const cmsRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-cms",
         handler: cmsController.getcms,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES,UserType.GUARD])],
     }
 ]
 
