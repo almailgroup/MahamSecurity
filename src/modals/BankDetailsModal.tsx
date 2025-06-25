@@ -38,6 +38,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
+    const [total, setTotal] = useState(0);
     const [selected, setSelected] = useState<string[]>([])
     const [selectAll, setSelectAll] = useState(false)
     const [btnLoading, setBtnLoading] = useState(false)
@@ -57,6 +58,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                 limit,
             }
             const response = await getPayrollList(params)
+            setTotal(response.meta?.total || 0);
             return response.data || []
         },
         {
@@ -175,8 +177,15 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     };
 
     // Total count for pagination
-    const total = guardData?.length || 0
-    const totalPages = Math.ceil(total / limit)
+    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
+
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page);
+    };
+
+    const handleLimitChange = (limit: Number) => {
+        setLimit(+limit);
+    };
 
     // Handle search
     const handleSearchTransaction = () => {
@@ -410,7 +419,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                         <div className="flex items-center justify-between px-4 py-2">
                                             <div className="flex items-center gap-2">
                                                 <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
-                                                <Select onValueChange={(value) => setLimit(Number(value))} defaultValue={String(limit)}>
+                                                <Select onValueChange={(value) => handleLimitChange(Number(value))} defaultValue={String(limit)}>
                                                     <SelectTrigger className="w-[100px]">
                                                         <SelectValue placeholder={String(limit)} />
                                                     </SelectTrigger>
@@ -428,7 +437,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                     totalCount={total}
                                                     currentPage={currentPage}
                                                     totalPages={totalPages}
-                                                    onPageChange={setCurrentPage}
+                                                    onPageChange={handlePageChange}
                                                 />
                                             </div>
                                         </div>
