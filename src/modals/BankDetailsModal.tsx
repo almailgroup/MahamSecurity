@@ -15,7 +15,7 @@ import { getPayrollList, updateMultipleBankDetails } from "@/actions/payrollActi
 import { handleApiError } from "@/lib/validation"
 import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
-import { Loader } from "lucide-react"
+import { Loader, X } from "lucide-react"
 import { backDetailsUpdateValidationSchema } from "@/validation/validations"
 
 interface BankDetailsModalProps {
@@ -48,7 +48,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
         isFetching,
         refetch,
     } = useQuery(
-        useMemo(() => ["payroll-list", currentPage, limit, searchText], [currentPage, limit, searchText]),
+        useMemo(() => ["bank-payroll-list", currentPage, limit, searchText], [currentPage, limit, searchText]),
         async () => {
             const params = {
                 search: searchText,
@@ -229,6 +229,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
         setSelected([])
         setSelectAll(false)
         setBtnLoading(false)
+        setSearchText("")
     }
 
     return (
@@ -236,10 +237,13 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                 <div className="flex min-h-full items-center justify-center p-4">
-                    <DialogPanel className="w-full max-w-7xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                    <DialogPanel className="w-full max-w-7xl max-h-10xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
                         <Card className="mb-6">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>{t("bank_details.bank_details")}</CardTitle>
+                                <Button onClick={handleClose} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
+                                    <X className="h-3 w-3" />
+                                </Button>
                             </CardHeader>
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
                                 <div className="flex items-center gap-2">
@@ -284,6 +288,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                 <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
                                                             </TH>
                                                             <TH>{t("guard_module.guard_name")}</TH>
+                                                            <TH>{t("guard_module.guard_email")}</TH>
                                                             <TH>{t("bank_details.account_holder_name")}</TH>
                                                             <TH>{t("bank_details.account_number")}</TH>
                                                             <TH>{t("bank_details.bank_name")}</TH>
@@ -306,6 +311,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                             />
                                                                         </TD>
                                                                         <TD>{guard?.guardDetails?.name ?? "-"}</TD>
+                                                                        <TD>{guard?.guardDetails?.email ?? "-"}</TD>
                                                                         <TD>
                                                                             <div>
                                                                                 <Input
@@ -416,7 +422,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                     {guardData && guardData.length > 0 && (
                                         <div className="flex items-center justify-between px-4 py-2">
                                             <div className="flex items-center gap-2">
-                                                <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
+                                                <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}</span>
                                                 <Select onValueChange={(value) => handleLimitChange(Number(value))} defaultValue={String(limit)}>
                                                     <SelectTrigger className="w-[100px]">
                                                         <SelectValue placeholder={String(limit)} />

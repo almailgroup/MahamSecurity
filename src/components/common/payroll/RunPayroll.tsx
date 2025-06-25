@@ -12,6 +12,7 @@ import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
 import BankDetailsModal from '@/modals/BankDetailsModal'
 import { useQuery } from "react-query"
 import { DashboardSummuryPayload } from "@/actions/payrollAction"
+import BonusOvertimeModal from '@/modals/BonusOvertimeModal'
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -47,6 +48,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
     const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({})
+    const [bonusModalOpen, setBonusModalOpen] = useState(false)
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
@@ -84,6 +86,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         fetchDashboardSummury();
     }, [selectedMonthIndex, selectedYear]);
 
+
+    const handleBonusOvertime = () => {
+        setBonusModalOpen(true)
+    }
 
     return (
         <>
@@ -244,6 +250,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                     bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                     title: "Bonus & Overtime",
+                                                    onClick: handleBonusOvertime
                                                 }
                                             ].map((item, index) => (
                                                 <div
@@ -390,6 +397,12 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <BankDetailsModal
                 isOpen={bankDetailsModalOpen}
                 onClose={() => setBankDetailsModalOpen(false)}
+                t={t}
+            />
+
+            <BonusOvertimeModal
+                isOpen={bonusModalOpen}
+                onClose={() => setBonusModalOpen(false)}
                 t={t}
             />
         </>
