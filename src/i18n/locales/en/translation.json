@@ -854,6 +854,7 @@
     "delete_all_notification_success": "All notifications deleted successfully."
   },
   "salary": {
+    "Month_year_required" : "Month and year are required.",
     "Invalid_month_or_year": "Invalid month or year.",
     "Already_exists_for_month": "Salary already exists for this month.",
     "Released_successfully": "Salary released successfully.",

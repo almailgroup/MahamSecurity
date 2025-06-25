@@ -1111,6 +1111,152 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
   }
 };
 
+const getPayrollGuardList = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const month = parseInt(req.query.month as string);
+    const year = parseInt(req.query.year as string);
+    const search = (req.query.search as string)?.trim();
+    const regex = search ? { $regex: search, $options: "i" } : null;
+
+    if (!month || !year) {
+      return throwError("salary.Month_year_required", StatusCodes.NOT_FOUND);
+    }
+
+    const monthName = moment().month(month - 1).format("MMMM");
+    const guards = await User.aggregate([
+      {
+        $match: {
+          companyId,
+          userType: UserType.GUARD,
+          isDeleted: 0,
+        },
+      },
+      {
+        $lookup: {
+          from: "guards",
+          let: { userId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$user", "$$userId"] }
+                  ]
+                }
+              }
+            },
+            {
+              $lookup: {
+                from: "guardtypes",
+                localField: "guardType",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      _id: 1,
+                      title: 1
+                    }
+                  }
+                ],
+                as: "guardType"
+              }
+            },
+            {
+              $unwind: {
+                path: "$guardType",
+                preserveNullAndEmptyArrays: true
+              }
+            },
+            {
+              $project: {
+                _id: 1,
+                guardType: 1,
+                joinDate: 1,
+                guardNumber: 1,
+              }
+            }
+          ],
+          as: "guardDetails"
+        }
+      },
+      {
+        $unwind: {
+          path: "$guardDetails",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      ...(search
+        ? [{
+          $match: {
+            $or: [
+              { name: regex },
+              { email: regex },
+              { "guardDetails.guardNumber": regex },
+              { "guardDetails.guardType.title": regex },
+            ]
+          }
+        }]
+        : []),
+      {
+        $lookup: {
+          from: "salaries",
+          let: { guardId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$guard", "$$guardId"] },
+                    { $eq: ["$company", companyId] },
+                    { $eq: ["$month", month] },
+                    { $eq: ["$year", year] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            { $limit: 1 },
+          ],
+          as: "salaryData",
+        },
+      },
+      {
+        $addFields: {
+          payslipReleased: {
+            $cond: {
+              if: { $gt: [{ $size: "$salaryData" }, 0] },
+              then: true,
+              else: false,
+            },
+          },
+          month: monthName,
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          name: 1,
+          email: 1,
+          month: 1,
+          payslipReleased: 1,
+          guardDetails: 1
+        },
+      },
+    ]);
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "Guard list fetched", guards);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+
 const formatSalaryResponse = (
   salary: any,
   guardDetails: any,
@@ -1723,6 +1869,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
 
 export default {
   getMonthlyAttendanceSummary,
+  getPayrollGuardList,
   releaseSalaryFromAttendance,
   releaseBulkSalary,
   updateOvertimeAndBonus,
