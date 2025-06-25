@@ -4,6 +4,7 @@ import type { ISalary } from "../../models/salaryModel";
 import { StatusCodes } from "http-status-codes";
 import {
   prepareErrorResponse,
+  preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { findCompanyGuardById, findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
@@ -1267,7 +1268,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     }
 
     const monthName = moment().month(month - 1).format("MMMM");
-    const guards = await User.aggregate([
+    const result = await User.aggregate([
       {
         $match: {
           companyId,
@@ -1382,21 +1383,35 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
           month: monthName,
         },
       },
-      ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
       {
-        $project: {
-          _id: 1,
-          name: 1,
-          email: 1,
-          month: 1,
-          payslipReleased: 1,
-          guardDetails: 1,
-          salaryData: { $arrayElemAt: ["$salaryData", 0] },
+        $facet: {
+          data: [
+            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+                month: 1,
+                payslipReleased: 1,
+                guardDetails: 1,
+                salaryData: { $arrayElemAt: ["$salaryData", 0] },
+              },
+            },
+          ],
+          total: [{ $count: "count" }],
         },
       },
     ]);
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "Guard list fetched", guards);
+    const guards = result[0]?.data || [];
+    const total = result[0]?.total[0]?.count || 0;
+    
+    return await preparePaginationResponse(StatusCodes.OK, req, res, guards, {
+      total,
+      page: page || 1,
+      limit: limit || total,
+    });
   } catch (error: any) {
     return prepareErrorResponse(
       req,
