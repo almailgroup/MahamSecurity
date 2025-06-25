@@ -261,3 +261,29 @@ export async function payrollGuardList(params: payrollGuardListPayload) {
     }));
   }
 }
+
+
+export interface GuardPaymentItem {
+  id: string;
+  bonus?: number;
+  overTime?: number;
+}
+export interface updateBonusOvertimePayload {
+  month: number;
+  year: number;
+  guards: GuardPaymentItem[];
+}
+
+export async function updateBonusOvertime(payload: updateBonusOvertimePayload) {
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.updateBonusOvertime, payload);
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}

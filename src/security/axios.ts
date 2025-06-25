@@ -159,6 +159,7 @@ const ADMIN_API_URL = {
   downloadSalarySlip: path(BASE_URL, "/payroll/download-salary-slip"),
   dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
   payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
+  updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
 
 
   // Task Module
