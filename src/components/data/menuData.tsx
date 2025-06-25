@@ -71,6 +71,7 @@ export function useMenuList(pathname: string): Group[] {
   const adminPackageList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_list"));
   const adminRolePermissionList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && (permissions.includes("admin_role_list") || permissions.includes("sub_admin_list")))
   const adminSupportTicketList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_list"));
+  const adminCmsList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_list"));
 
   const cmpGuardTypeList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_list"));
   const cmpGuardList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
@@ -186,6 +187,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("general_module.support_ticket"),
               active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
               icon: <SupportTicketIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
+      ]
+      : []),
+
+    ...(adminCmsList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/cms`,
+              label: t("cms.cms"),
+              active: pathname.includes("/cms"),
+              icon: <LeavePolicyIcon className="size-5" />,
               submenus: []
             }
           ]
