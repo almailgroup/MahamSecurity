@@ -1268,7 +1268,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     }
 
     const monthName = moment().month(month - 1).format("MMMM");
-    const selectedMonthStart = moment().startOf("month").month(month - 1).utc().toDate();
+    const selectedMonthStart = moment().startOf("month").month(month).utc().toDate();
     const result = await User.aggregate([
       {
         $match: {
@@ -1788,7 +1788,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           await salary.save();
         }
 
-        results.push({ guardId, name: guardName, message: req.t("salary.Released_successfully") });
+        // results.push({ guardId, name: guardName, message: req.t("salary.Released_successfully") });
 
       } catch (err: any) {
         results.push({ guardId, error: err.message });
