@@ -13,6 +13,7 @@ import BankDetailsModal from '@/modals/BankDetailsModal'
 import { useQuery } from "react-query"
 import { DashboardSummuryPayload } from "@/actions/payrollAction"
 import BonusOvertimeModal from '@/modals/BonusOvertimeModal'
+import ReviewAllGuardModal from '@/modals/ReviewAllGuardModal'
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -49,12 +50,17 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
     const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({})
     const [bonusModalOpen, setBonusModalOpen] = useState(false)
+    const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false)
     const currentMonthData = months[selectedMonthIndex];
     const isDisabled = currentMonthData?.status !== "COMPLETED";
 
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
+    }
+
+    const handlReviewAllGuard = () => {
+        setReviewAllGuardModalOpen(true)
     }
 
     const handleBankDetails = () => {
@@ -249,6 +255,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <Button
                                                 size={'sm'}
                                                 disabled={isDisabled}
+                                                onClick={handlReviewAllGuard}
                                             >
                                                 Review all employees
                                             </Button>
@@ -418,6 +425,15 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 selectedYear={selectedYear}
                 selectedMonth={selectedMonthIndex + 1}
                 t={t}
+            />
+
+            <ReviewAllGuardModal
+                isOpen={reviewAllGuardModalOpen}
+                onClose={() => setReviewAllGuardModalOpen(false)}
+                // data={dashboardSummuryData?.data || []}
+                t={t}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonthIndex + 1}
             />
         </>
     )

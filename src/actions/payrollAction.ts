@@ -307,3 +307,22 @@ export async function updateBonusOvertime(payload: updateBonusOvertimePayload) {
     }));
   }
 }
+
+export interface BulkMonthlySummaryPayload {
+  month: number;
+  year: number;
+}
+
+export async function bulkMonthlySummary(params: BulkMonthlySummaryPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.bulkMonthlySummary, { params });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}

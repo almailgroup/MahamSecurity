@@ -363,7 +363,8 @@
     "addtional_notes": "Additional Notes",
     "no_addtional_notes": "No Additional Notes Provided",
     "guard_doc_images": "Guard Document & Images",
-    "document": "Documents"
+    "document": "Documents",
+    "guard_number": "Guard Number"
   },
   "site": {
     "sites": "Sites",
@@ -590,7 +591,11 @@
     "not_available": "Not available",
     "unlimited_days": "∞ days available",
     "insufficient_days": "Insufficient days ({{count}} available)",
-    "days_available": "{{count}} days available"
+    "days_available": "{{count}} days available",
+    "paid": "Paid Leave",
+    "unpaid": "Unpaid Leave",
+    "comp_offs": "Comp Offs",
+    "floater": "Floater Leave"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -655,7 +660,11 @@
     "full_day_off": "Full Day Off",
     "missing": "MISSING",
     "no_attendance_records": "No attendance records",
-    "schedule_not_found": "Schedule not found"
+    "schedule_not_found": "Schedule not found",
+    "total_working_days": "Total Working Days",
+    "total_present_days": "Total Present Days",
+    "total_holidays": "Total Holidays",
+    "overtime_minutes": "Overtime Minutes"
   },
   "month": {
     "jan": "Jan",
@@ -750,7 +759,15 @@
     "job_title": "Job Title",
     "month": "Month",
     "payslip_release": "Payslip Release",
-    "email_sent": "Email Sent"
+    "email_sent": "Email Sent",
+    "review_all_guards": "Review All Guards",
+    "year": "Year",
+    "total_wage": "Total Wage",
+    "final_pay": "Final Pay",
+    "net_salary": "Net Salary",
+    "salary_status": "Salary Status",
+    "given": "Given",
+    "not_given": "Not Given"
   },
   "task": {
     "id": "ID",
@@ -1053,7 +1070,9 @@
     "image_too_large": "Each image must be under 5 MB.",
     "video_too_large": "Each video must be under 30 MB.",
     "upload_file": "Upload File",
-    "data_not_found": "Data not found"
+    "data_not_found": "Data not found",
+    "email": "Email",
+    "mobile": "Mobile"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
