@@ -72,8 +72,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         },
     )
 
-    console.log(guardData, "guardDataguardData");
-
 
     const { mutateAsync: updateMultipleBankDetailsApi } = useMutation(
         async (data: any) => {

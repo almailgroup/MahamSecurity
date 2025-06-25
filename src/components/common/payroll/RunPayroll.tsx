@@ -49,6 +49,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
     const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({})
     const [bonusModalOpen, setBonusModalOpen] = useState(false)
+    const currentMonthData = months[selectedMonthIndex];
+    const isDisabled = currentMonthData?.status !== "COMPLETED";
+
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
@@ -60,7 +63,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     // Fetch guard list
     const queryKey = useMemo(
-        () => ['payrollGuardList', selectedMonthIndex, selectedYear],
+        () => ['payroll-dashboard-summury', selectedMonthIndex, selectedYear],
         [selectedMonthIndex, selectedYear]
     );
 
@@ -233,6 +236,26 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 </div>
                                 <>
                                     <div className="flex flex-col gap-4 text-sm flex-grow mt-6">
+
+                                        <div className="flex justify-end space-x-2 mt-2">
+                                            <Button
+                                                size="sm"
+                                                onClick={handleProcessPayroll}
+                                                disabled={isDisabled}
+                                                title={isDisabled ? "Payroll can only be processed for completed months" : ""}
+                                            >
+                                                Process Payroll
+                                            </Button>
+                                            <Button
+                                                size={'sm'}
+                                                disabled={isDisabled}
+                                            >
+                                                Review all employees
+                                            </Button>
+                                            {/* <Button size={'sm'}>
+                                                Lock Payroll
+                                            </Button> */}
+                                        </div>
                                         <div className="grid xl:grid-cols-3 lg:grid-cols-1 md:grid-cols-2 grid-cols-1 gap-2.5">
                                             {[
                                                 {
@@ -267,17 +290,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             ))}
                                         </div>
 
-                                        <div className="flex justify-end space-x-2 mt-2">
-                                            <Button size={'sm'} onClick={handleProcessPayroll}>
-                                                Process Payroll
-                                            </Button>
-                                            <Button size={'sm'}>
-                                                Review all employees
-                                            </Button>
-                                            {/* <Button size={'sm'}>
-                                                Lock Payroll
-                                            </Button> */}
-                                        </div>
                                     </div>
                                 </>
                             </div>
@@ -390,7 +402,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 isOpen={processPayrollModalOpen}
                 onClose={() => setProcessPayrollModalOpen(false)}
                 selectedYear={selectedYear}
-                selectedMonth={selectedMonthIndex}
+                selectedMonth={selectedMonthIndex + 1}
                 t={t}
             />
 
@@ -404,7 +416,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 isOpen={bonusModalOpen}
                 onClose={() => setBonusModalOpen(false)}
                 selectedYear={selectedYear}
-                selectedMonth={selectedMonthIndex}
+                selectedMonth={selectedMonthIndex + 1}
                 t={t}
             />
         </>

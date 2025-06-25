@@ -261,3 +261,23 @@ export async function payrollGuardList(params: payrollGuardListPayload) {
     }));
   }
 }
+
+interface ReleaseSalaryPayload {
+  guardIds : string[]
+  month: number;
+  year: number;
+}
+
+export const releaseSalaryInBulk = async (payload: ReleaseSalaryPayload) => {
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.releaseSalaryInBulk, payload);
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+};

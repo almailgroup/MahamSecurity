@@ -983,7 +983,8 @@
     "payable_salary": "Payable Salary",
     "security_guard": "Security Guard",
     "no_salary_data": "No Salary Data",
-    "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available."
+    "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available.",
+    "Bulk_release_success": "Bulk salary released successfully."
   },
   "dashboard": {
     "total_companies": "Total Companies",
