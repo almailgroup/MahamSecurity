@@ -12,9 +12,9 @@ import Loading from "../../loader";
 import { Loader } from "lucide-react";
 import { listCms, addUpdateCms } from "@/actions/cmsAction";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import UnpaidLeaveContainer from "../../leave-policy/UnpaidLeave";
-import FloaterLeaveContainer from "../../leave-policy/FloaterLeave";
-import CompOffLeaveContainer from "../../leave-policy/CompOffLeave";
+import EndUserLicenseContainer from "../../cms/EndUserLicense";
+import TermsAndConditionContainer from "../../cms/TermsCondition";
+
 
 import permissionProvider from "@/context/PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -164,10 +164,10 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                                 </FormikProvider>
                             </TabsContent>
                             <TabsContent value="terms-condition">
-                                <UnpaidLeaveContainer t={t} title={t("cms.terms_condition")} />
+                                <TermsAndConditionContainer t={t} title={t("cms.terms_condition")} />
                             </TabsContent>
                             <TabsContent value="end-user-license">
-                                <FloaterLeaveContainer t={t} title={t("cms.end_user_license")} />
+                                <EndUserLicenseContainer t={t} title={t("cms.end_user_license")} />
                             </TabsContent>
                         </Tabs>
                     </div>
