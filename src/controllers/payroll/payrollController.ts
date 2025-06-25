@@ -1041,7 +1041,7 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
       return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
     }
 
-    const salaryStats = await Salary.aggregate([
+    const [salaryStats] = await Salary.aggregate([
       {
         $match: {
           company: companyId,
@@ -1256,6 +1256,9 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const regex = search ? { $regex: search, $options: "i" } : null;
 
@@ -1356,6 +1359,12 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 },
               },
             },
+            {
+              $project: {
+                overtimeMinutes : 1,
+                bonus: 1
+              }
+            },
             { $limit: 1 },
           ],
           as: "salaryData",
@@ -1373,6 +1382,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
           month: monthName,
         },
       },
+      ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
       {
         $project: {
           _id: 1,
@@ -1380,7 +1390,8 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
           email: 1,
           month: 1,
           payslipReleased: 1,
-          guardDetails: 1
+          guardDetails: 1,
+          salaryData: { $arrayElemAt: ["$salaryData", 0] },
         },
       },
     ]);
