@@ -1966,3 +1966,46 @@ export const ComplainReplyValidationSchema = (t: any) =>
       })
       .optional()
   });
+
+export const backDetailsUpdateValidationSchema = (t: any) =>
+  z.object({
+    guards: z.array(
+      z.object({
+        accountHolderName: z
+          .string()
+          .trim()
+          .min(2, { message: t("bank_details.accountHolderName_min") })
+          .max(55, { message: t("bank_details.accountHolderName_max") })
+          .refine(val => val !== "", {
+            message: t("bank_details.accountHolderName_required"),
+          }),
+
+        accountNumber: z
+          .string()
+          .trim()
+          .min(16, { message: t("bank_details.accountNumber_min") })
+          .max(30, { message: t("bank_details.accountNumber_max") })
+          .refine(val => val !== "", {
+            message: t("bank_details.accountNumber_required"),
+          }),
+
+        bankName: z
+          .string()
+          .trim()
+          .min(2, { message: t("bank_details.bankName_min") })
+          .max(55, { message: t("bank_details.bankName_max") })
+          .refine(val => val !== "", {
+            message: t("bank_details.bankName_required"),
+          }),
+
+        swiftCode: z
+          .string()
+          .trim()
+          .min(8, { message: t("bank_details.swiftCode_min") })
+          .max(16, { message: t("bank_details.swiftCode_max") })
+          .refine(val => val !== "", {
+            message: t("bank_details.swiftCode_required"),
+          }),
+      })
+    ).nonempty({ message: t("bank_details.guards_must_be_array") }),
+  });

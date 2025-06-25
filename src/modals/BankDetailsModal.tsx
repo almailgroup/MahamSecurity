@@ -1,0 +1,446 @@
+"use client"
+
+import React, { useState, useMemo } from "react"
+import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
+import PaginationCard from "@/components/common/PaginationCard"
+import { Checkbox } from "@/components/ui/checkbox"
+import { useMutation, useQuery } from "react-query"
+import Loading2 from "@/components/common/loader2"
+import { getPayrollList, updateMultipleBankDetails } from "@/actions/payrollAction"
+import { handleApiError } from "@/lib/validation"
+import { toast } from "react-toastify"
+import { useFormik, FormikProvider } from "formik"
+import { Loader } from "lucide-react"
+import { backDetailsUpdateValidationSchema } from "@/validation/validations"
+
+interface BankDetailsModalProps {
+    isOpen: boolean
+    onClose: () => void
+    t: (key: string) => string
+}
+
+interface GuardBankDetails {
+    guardId: string
+    accountNumber: string
+    accountHolderName: string
+    bankName: string
+    swiftCode?: string
+}
+
+const currentMonth = new Date().toLocaleString("default", { month: "long" })
+
+const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }) => {
+    const [searchText, setSearchText] = useState("")
+    const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(10)
+    const [selected, setSelected] = useState<string[]>([])
+    const [selectAll, setSelectAll] = useState(false)
+    const [btnLoading, setBtnLoading] = useState(false)
+    const schema = backDetailsUpdateValidationSchema(t)
+
+    // Fetch guard list
+    const {
+        data: guardData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(() => ["payroll-list", currentPage, limit, searchText], [currentPage, limit, searchText]),
+        async () => {
+            const params = {
+                search: searchText,
+                page: currentPage,
+                limit,
+            }
+            const response = await getPayrollList(params)
+            return response.data || []
+        },
+        {
+            enabled: isOpen,
+            refetchOnWindowFocus: false,
+            keepPreviousData: true,
+        },
+    )
+
+    const { mutateAsync: updateMultipleBankDetailsApi } = useMutation(
+        async (data: any) => {
+            return await updateMultipleBankDetails(data)
+        },
+        {
+            onSuccess: (data) => {
+                const errorStatus = data?.status
+                if (errorStatus == 2) {
+                    handleApiError(data?.error, setFieldError)
+                } else {
+                    const message = data?.message
+                    toast.success(message)
+                    refetch()
+                    setSelected([])
+                    setSelectAll(false)
+                }
+                setBtnLoading(false)
+            },
+            onError: (error) => {
+                setBtnLoading(false)
+            },
+        },
+    )
+
+    // Initialize form with guard data
+    const initialValues = useMemo(() => {
+        const guardValues: { [key: string]: GuardBankDetails } = {}
+
+        if (guardData && guardData.length > 0) {
+            guardData.forEach((guard: any) => {
+                guardValues[guard._id] = {
+                    guardId: guard?.guard,
+                    accountNumber: guard?.bankDetails?.accountNumber || "",
+                    accountHolderName: guard?.bankDetails?.accountHolderName || "",
+                    bankName: guard?.bankDetails?.bankName || "",
+                    swiftCode: guard?.bankDetails?.swiftCode || "",
+                }
+            })
+        }
+
+        return guardValues
+    }, [guardData])
+
+    // Custom validation function that transforms data for Zod validation
+    const validateForm = (values: typeof initialValues) => {
+        // Transform the form values to match the schema structure
+        const selectedGuardData = selected.map((guardId) => values[guardId]).filter(Boolean)
+
+        const transformedData = {
+            guards: selectedGuardData,
+        }
+
+        try {
+            schema.parse(transformedData)
+            return {}
+        } catch (error: any) {
+            const errors: any = {}
+
+            if (error.errors) {
+                error.errors.forEach((err: any) => {
+                    const path = err.path
+                    if (path.length >= 3 && path[0] === "guards") {
+                        const guardIndex = path[1]
+                        const fieldName = path[2]
+                        const guardId = selected[guardIndex]
+
+                        if (guardId) {
+                            if (!errors[guardId]) {
+                                errors[guardId] = {}
+                            }
+                            errors[guardId][fieldName] = err.message
+                        }
+                    }
+                })
+            }
+
+            return errors
+        }
+    }
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues,
+        validateOnBlur: false,
+        validate: validateForm,
+        onSubmit: async (values) => {
+            setBtnLoading(true)
+            try {
+                // Filter only selected guards and prepare payload
+                const selectedGuardData = selected.map((guardId) => values[guardId]).filter(Boolean)
+
+                const payload = {
+                    guards: selectedGuardData,
+                }
+
+                await updateMultipleBankDetailsApi(payload)
+            } catch (error) {
+                setBtnLoading(false)
+            }
+        },
+    })
+
+    const { handleSubmit, setFieldError, setFieldValue, values, errors, resetForm } = formik
+
+    const getFieldError = (guardId: string, fieldName: string) => {
+        return errors[guardId]?.[fieldName as keyof GuardBankDetails];
+    };
+
+    // Total count for pagination
+    const total = guardData?.length || 0
+    const totalPages = Math.ceil(total / limit)
+
+    // Handle search
+    const handleSearchTransaction = () => {
+        setCurrentPage(1)
+    }
+
+    // Handle select all
+    const handleSelectAll = (checked: boolean) => {
+        setSelectAll(checked)
+        if (checked && guardData) {
+            setSelected(guardData.map((g: any) => g._id))
+        } else {
+            setSelected([])
+        }
+    }
+
+    // Handle select one
+    const handleSelectOne = (id: string, checked: boolean) => {
+        if (checked) {
+            setSelected((prev) => [...prev, id])
+        } else {
+            setSelected((prev) => prev.filter((sid) => sid !== id))
+        }
+    }
+
+    // Update selectAll if all rows are selected
+    React.useEffect(() => {
+        if (guardData && guardData.length > 0) {
+            setSelectAll(selected.length === guardData.length)
+        } else {
+            setSelectAll(false)
+        }
+    }, [selected, guardData])
+
+    // Handle field changes
+    const handleFieldChange = (guardId: string, field: keyof GuardBankDetails, value: string) => {
+        setFieldValue(`${guardId}.${field}`, value)
+    }
+
+    const handleClose = () => {
+        onClose()
+        resetForm()
+        setSelected([])
+        setSelectAll(false)
+        setBtnLoading(false)
+    }
+
+    return (
+        <Dialog open={isOpen} onClose={handleClose} as="div" className="relative z-20 focus:outline-none">
+            <DialogBackdrop className="fixed inset-0 bg-black/60" />
+            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
+                <div className="flex min-h-full items-center justify-center p-4">
+                    <DialogPanel className="w-full max-w-7xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                        <Card className="mb-6">
+                            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                                <CardTitle>{t("bank_details.bank_details")}</CardTitle>
+                            </CardHeader>
+                            <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
+                                <div className="flex items-center gap-2">
+                                    <FormikProvider value={formik}>
+                                        <Button
+                                            size="sm"
+                                            disabled={selected.length === 0 || btnLoading}
+                                            onClick={() => handleSubmit()}
+                                            type="button"
+                                        >
+                                            {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                            {t("auth.save")}
+                                        </Button>
+                                    </FormikProvider>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        placeholder={t("common.search")}
+                                        onKeyDown={(ev: any) => {
+                                            if (ev.keyCode === 13) {
+                                                handleSearchTransaction()
+                                            }
+                                        }}
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
+                                        type="search"
+                                        value={searchText}
+                                        className="rounded-end-0"
+                                    />
+                                </div>
+                            </div>
+                            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                                <div className="w-full">
+                                    <div className="mb-4">
+                                        {isFetching ? (
+                                            <Loading2 />
+                                        ) : (
+                                            <FormikProvider value={formik}>
+                                                <Table>
+                                                    <THead>
+                                                        <TR>
+                                                            <TH>
+                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                            </TH>
+                                                            <TH>{t("guard_module.guard_name")}</TH>
+                                                            <TH>{t("bank_details.account_holder_name")}</TH>
+                                                            <TH>{t("bank_details.account_number")}</TH>
+                                                            <TH>{t("bank_details.bank_name")}</TH>
+                                                            <TH>{t("bank_details.swift_code")}</TH>
+                                                        </TR>
+                                                    </THead>
+
+                                                    <TBody>
+                                                        {guardData && guardData.length > 0 ? (
+                                                            guardData.map((guard: any, index: number) => {
+                                                                const isSelected = selected.includes(guard._id)
+                                                                const guardValues = values[guard._id] || {}
+
+                                                                return (
+                                                                    <TR key={guard._id}>
+                                                                        <TD>
+                                                                            <Checkbox
+                                                                                checked={isSelected}
+                                                                                onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                            />
+                                                                        </TD>
+                                                                        <TD>{guard?.guardDetails?.name ?? "-"}</TD>
+                                                                        <TD>
+                                                                            <div>
+                                                                                <Input
+                                                                                    value={guardValues.accountHolderName || ""}
+                                                                                    onChange={(e) =>
+                                                                                        handleFieldChange(guard._id, "accountHolderName", e.target.value)
+                                                                                    }
+                                                                                    placeholder={t("bank_details.enter_account_holder_name")}
+                                                                                    disabled={!isSelected}
+                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
+                                                                                    onKeyDown={(e) => {
+                                                                                        const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                        if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                            e.preventDefault()
+                                                                                        }
+                                                                                    }}
+                                                                                />
+                                                                                {getFieldError(guard._id, "accountHolderName") && (
+                                                                                    <span className="pt-1 text-red-600 text-sm block">
+                                                                                        {getFieldError(guard._id, "accountHolderName")}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </TD>
+                                                                        <TD>
+                                                                            <div>
+                                                                                <Input
+                                                                                    value={guardValues.accountNumber || ""}
+                                                                                    onChange={(e) =>
+                                                                                        handleFieldChange(guard._id, "accountNumber", e.target.value)
+                                                                                    }
+                                                                                    placeholder={t("bank_details.enter_account_number")}
+                                                                                    disabled={!isSelected}
+                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountNumber") ? "border-red-500" : ""}`}
+                                                                                    onKeyDown={(e) => {
+                                                                                        const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                        if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                            e.preventDefault()
+                                                                                        }
+                                                                                    }}
+                                                                                />
+                                                                                {getFieldError(guard._id, "accountNumber") && (
+                                                                                    <span className="pt-1 text-red-600 text-sm block">
+                                                                                        {getFieldError(guard._id, "accountNumber")}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </TD>
+                                                                        <TD>
+                                                                            <div>
+                                                                                <Input
+                                                                                    value={guardValues.bankName || ""}
+                                                                                    onChange={(e) => handleFieldChange(guard._id, "bankName", e.target.value)}
+                                                                                    placeholder={t("bank_details.enter_bank_name")}
+                                                                                    disabled={!isSelected}
+                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "bankName") ? "border-red-500" : ""}`}
+                                                                                    onKeyDown={(e) => {
+                                                                                        const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                        if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                            e.preventDefault()
+                                                                                        }
+                                                                                    }}
+                                                                                />
+                                                                                {getFieldError(guard._id, "bankName") && (
+                                                                                    <span className="pt-1 text-red-600 text-sm block">
+                                                                                        {getFieldError(guard._id, "bankName")}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </TD>
+                                                                        <TD>
+                                                                            <div>
+                                                                                <Input
+                                                                                    value={guardValues.swiftCode || ""}
+                                                                                    onChange={(e) => handleFieldChange(guard._id, "swiftCode", e.target.value)}
+                                                                                    placeholder={t("bank_details.enter_swift_code")}
+                                                                                    disabled={!isSelected}
+                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "swiftCode") ? "border-red-500" : ""}`}
+                                                                                    onKeyDown={(e) => {
+                                                                                        const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                        if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                            e.preventDefault()
+                                                                                        }
+                                                                                    }}
+                                                                                />
+                                                                                {getFieldError(guard._id, "swiftCode") && (
+                                                                                    <span className="pt-1 text-red-600 text-sm block">
+                                                                                        {getFieldError(guard._id, "swiftCode")}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </TD>
+                                                                    </TR>
+                                                                )
+                                                            })
+                                                        ) : (
+                                                            <TR>
+                                                                <TD colSpan={6} className="h-24 text-center">
+                                                                    {t("common.data_not_found") || "Data not found"}
+                                                                </TD>
+                                                            </TR>
+                                                        )}
+                                                    </TBody>
+                                                </Table>
+                                            </FormikProvider>
+                                        )}
+                                    </div>
+                                    {guardData && guardData.length > 0 && (
+                                        <div className="flex items-center justify-between px-4 py-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
+                                                <Select onValueChange={(value) => setLimit(Number(value))} defaultValue={String(limit)}>
+                                                    <SelectTrigger className="w-[100px]">
+                                                        <SelectValue placeholder={String(limit)} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="10">10</SelectItem>
+                                                        <SelectItem value="20">20</SelectItem>
+                                                        <SelectItem value="30">30</SelectItem>
+                                                        <SelectItem value="40">40</SelectItem>
+                                                        <SelectItem value="50">50</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div>
+                                                <PaginationCard
+                                                    totalCount={total}
+                                                    currentPage={currentPage}
+                                                    totalPages={totalPages}
+                                                    onPageChange={setCurrentPage}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </DialogPanel>
+                </div>
+            </div>
+        </Dialog>
+    )
+}
+
+export default BankDetailModal

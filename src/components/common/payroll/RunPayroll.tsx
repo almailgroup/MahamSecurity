@@ -20,6 +20,7 @@ import {
 import moment from "moment"
 import { useMemo, useState } from "react"
 import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
+import BankDetailsModal from '@/modals/BankDetailsModal'
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -54,78 +55,14 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const isFutureMonth = currentMonth?.status === "UPCOMING"
     const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
 
-    const currentMonth1 = {
-        label: "May 2025",
-        start: "May 01",
-        end: "May 31",
-        days: 31,
-    }
-    const employeeList = {
-        totalEmployee: 103,
-        employeesJoined: 2,
-        employeesLeft: 0,
-        processedEmployees: 103,
-        totalPayrollCost: 2190121.39,
-        totalSalary: 2189726.31,
-        totalDeductions: 395.08,
-    }
-    const pastEmployeeList = {
-        monthName: "Apr",
-        totalPayrollCost: 2114246.25,
-        totalSalary: 2114246.25,
-        totalDeductions: 22272.73,
-    }
-
-    const activityLog = [
-        {
-            userName: "Rakesh Ramani",
-            createdAt: "2025-06-18T12:34:00",
-            module: "Override (PT, ESI, TDS, LWF)",
-            action: "Update TDS Overrides",
-        },
-        {
-            userName: "Rakesh Ramani",
-            createdAt: "2025-06-18T12:33:00",
-            module: "Review All Employee",
-            action: "View Net Salary Review",
-        },
-        {
-            userName: "Rakesh Ramani",
-            createdAt: "2025-06-18T12:33:00",
-            module: "Process Payroll",
-            action: "Updated Process Payroll",
-        },
-        {
-            userName: "Rakesh Ramani",
-            createdAt: "2025-06-18T12:33:00",
-            module: "Leave , Attendance & Payable Units",
-            action: "View Loss of Pay",
-        },
-        {
-            userName: "Rakesh Ramani",
-            createdAt: "2025-06-18T12:33:00",
-            module: "",
-            action: "",
-        },
-    ]
-
-    const payrollOutcome = {
-        employeePayables: {
-            processedEmployees: 103,
-            paymentBreakdown: {
-                bankTransfer: 2189726.31,
-                cheque: 0.0,
-                cash: 0.0,
-            },
-        },
-        incomeTaxTDS: {
-            totalEmployees: 0,
-            totalTax: 0.0,
-        },
-    }
+    const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
+    }
+
+    const handleBankDetails = () => {
+        setBankDetailsModalOpen(true)
     }
 
     return (
@@ -203,7 +140,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     ({currentMonth.start} - {currentMonth.end}, {currentMonth.days} days)
                                 </span>
                             </h2>
-                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-2">
+                            {/* <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-2">
                                 <div className="flex justify-between gap-8 text-sm border dark:border-gray-600 px-4 py-2 rounded-lg bg-gray-100 dark:bg-card xl:w-fit w-full">
                                     <div className="flex flex-col gap-y-0.5">
                                         <p className="text-xs text-gray-500 dark:text-gray-400">Total Employees</p>
@@ -260,7 +197,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </p>
                                     </div>
                                 </div>
-                            </div>
+                            </div> */}
                         </div>
 
                         <div className="">
@@ -280,27 +217,19 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 {
                                                     icon: <UserPlus className="w-4 h-4 text-pink-700" />,
                                                     bg: "bg-pink-200 dark:bg-pink-900/50",
-                                                    title: "New Joinees & Exits",
+                                                    title: "Bank Details",
+                                                    onClick: handleBankDetails
                                                 },
                                                 {
                                                     icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                     bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                     title: "Bonus, Salary Revisions & Overtime",
-                                                },
-                                                {
-                                                    icon: <Hourglass className="w-4 h-4 text-lime-500" />,
-                                                    bg: "bg-lime-100 dark:bg-lime-900/70",
-                                                    title: "Salaries on Hold & Arrears",
-                                                },
-                                                {
-                                                    icon: <UserRoundCheck className="w-4 h-4 text-orange-500" />,
-                                                    bg: "bg-orange-100 dark:bg-orange-900/70",
-                                                    title: "Override (PT, ESI, TDS, LWF)",
-                                                },
+                                                }
                                             ].map((item, index) => (
                                                 <div
                                                     key={index}
-                                                    className="border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card"
+                                                    className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card ${item.onClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50' : ''}`}
+                                                    onClick={item.onClick}
                                                 >
                                                     <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
                                                     <div className="flex flex-col">
@@ -432,6 +361,12 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <ProcessPayrollModal
                 isOpen={processPayrollModalOpen}
                 onClose={() => setProcessPayrollModalOpen(false)}
+                t={t}
+            />
+
+            <BankDetailsModal
+                isOpen={bankDetailsModalOpen}
+                onClose={() => setBankDetailsModalOpen(false)}
                 t={t}
             />
         </>

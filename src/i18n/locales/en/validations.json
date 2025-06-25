@@ -164,5 +164,20 @@
     "reply_min": "Reply must be at least 5 characters long.",
     "reply_max": "Reply must be at most 500 characters long.",
     "reply_required": "Reply is required."
+  },
+  "bank_details": {
+    "accountHolderName_min": "Account holder name must be at least 2 characters.",
+    "accountHolderName_max": "Account holder name must not exceed 55 characters.",
+    "accountHolderName_required": "Account holder name is required.",
+    "accountNumber_min": "Account number must be at least 16 characters.",
+    "accountNumber_max": "Account number must not exceed 30 characters.",
+    "accountNumber_required": "Account number is required.",
+    "bankName_min": "Bank name must be at least 2 characters.",
+    "bankName_max": "Bank name must not exceed 55 characters.",
+    "bankName_required": "Bank name is required.",
+    "swiftCode_min": "SWIFT code must be at least 8 characters.",
+    "swiftCode_max": "SWIFT code must not exceed 16 characters.",
+    "swiftCode_required": "SWIFT code is required.",
+    "guards_must_be_array": "At least one guard must be provided with valid bank details."
   }
 }
