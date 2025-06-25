@@ -325,7 +325,7 @@ async function deleteAccount(req: Request, res: Response) {
                     {
                         $set: {
                             isActive: 2,
-                            isDeleted : 1
+                            // isDeleted : 1
                         }
                     }
                 );
@@ -344,7 +344,7 @@ async function deleteAccount(req: Request, res: Response) {
             case UserType.SUPERVISOR:
                 // Deactivate single site/guard user
                 user.isActive = 2;
-                user.isDeleted = 1;
+                // user.isDeleted = 1;
                 await user.save();
 
                 await emitForceLogout(user._id.toString(), "Your account has been deleted");
