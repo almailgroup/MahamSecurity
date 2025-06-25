@@ -105,8 +105,8 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                     </CardHeader>
                     <div className="tabs p-4 xl:p-6 pt-0 xl:pt-0">
                         <Tabs defaultValue="privacy-policy" className="">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && (
+                            {/* {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"))) && ( */}
                                     <TabsList className="h-[unset] flex w-max gap-3 p-2">
                                         <TabsTrigger value="privacy-policy" className="dark:data-[state=active]:bg-primary">
                                             <span className="me-2">{t("cms.privacy_policy")}</span>
@@ -118,7 +118,7 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                                             <span className="me-2">{t("cms.end_user_license")}</span>
                                         </TabsTrigger>
                                     </TabsList>
-                                )}
+                                {/* )} */}
                             <TabsContent value="privacy-policy">
                                 <FormikProvider value={formik}>
                                     <Form onSubmit={handleSubmit}>
@@ -146,8 +146,8 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                                         </CardContent>
                                         {
                                             <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
+                                                {/* {([UserType.COMPANY].includes(adminData.userType) ||
+                                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && ( */}
                                                         <Button
                                                             type="submit"
                                                             color="primary"
@@ -157,7 +157,7 @@ const PrivacyPolicyContainer= ({ t }: Props) => {
                                                         >
                                                             {btnLoading ? <Loader /> : "Save"}
                                                         </Button>
-                                                    )}
+                                                    {/* )} */}
                                             </div>
                                         }
                                     </Form>

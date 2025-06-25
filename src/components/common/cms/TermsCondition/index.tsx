@@ -114,8 +114,8 @@ const TermsAndConditionContainer = ({ t, title }: Props) => {
                         </CardContent>
                         {
                             <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && (
+                                {/* {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_upsert"))) && ( */}
                                         <Button
                                             type="submit"
                                             color="primary"
@@ -125,7 +125,7 @@ const TermsAndConditionContainer = ({ t, title }: Props) => {
                                         >
                                             {btnLoading ? <Loader /> : "Save"}
                                         </Button>
-                                    )}
+                                    {/* )} */}
                             </div>
                         }
                     </Form>
