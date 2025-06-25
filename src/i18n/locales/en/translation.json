@@ -1201,8 +1201,9 @@
     "year": "Year",
     "month": "Month",
     "bonus": "Bonus",
-    "overtime": "Overtime",
+    "overtime": "Overtime (Minutes)",
     "enter_bonus": "Enter Bonus",
-    "enter_overtime": "Enter overtime"
+    "enter_overtime": "Enter overtime",
+    "bonus_and_overtime_modal": "Bonus & Overtime Details"
   }
 }
