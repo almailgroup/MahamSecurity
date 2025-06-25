@@ -364,6 +364,14 @@ const getLeaveList = async (req: Request, res: Response) => {
       }).select('_id');
       const companyUserIds = companyUsers.map(u => u._id);
       matchFilter.userId = { $in: companyUserIds };
+    } else if (user.userType === UserType.SUPERVISOR) {
+      const supervisor = await User.findById(user._id).select('companyId');
+      const companyUsers = await User.find({
+        companyId: supervisor.companyId,
+        isDeleted: 0,
+      }).select('_id');
+      const companyUserIds = companyUsers.map(u => u._id);
+      matchFilter.userId = { $in: companyUserIds };
     }
 
     // Status filter
