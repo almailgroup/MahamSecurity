@@ -1733,7 +1733,7 @@ export const taskAddValidationSchema = (t: any) =>
   })
     .refine((data) => {
       if (data.startDate && data.endDate) {
-        return data.endDate > data.startDate;
+        return data.endDate >= data.startDate;
       }
       return true;
     }, {
