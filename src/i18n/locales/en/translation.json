@@ -1050,7 +1050,8 @@
     "support_img_video_file_types": "File Supported: PNG, JPG, JPEG, WEBP, MP4, MOV, AVI, MKV, WEBM",
     "image_too_large": "Each image must be under 5 MB.",
     "video_too_large": "Each video must be under 30 MB.",
-    "upload_file": "Upload File"
+    "upload_file": "Upload File",
+    "data_not_found": "Data not found"
   },
   "notification": {
     "sos_details": "SOS Alert Details",

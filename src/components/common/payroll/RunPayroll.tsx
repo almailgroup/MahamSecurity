@@ -21,6 +21,7 @@ import moment from "moment"
 import { useMemo, useState } from "react"
 import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
 import BankDetailsModal from '@/modals/BankDetailsModal'
+import BonusOvertimeModal from '@/modals/BonusOvertimeModal'
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -54,8 +55,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const currentMonth = months[selectedMonthIndex]
     const isFutureMonth = currentMonth?.status === "UPCOMING"
     const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
-
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
+    const [bonusModalOpen, setBonusModalOpen] = useState(false)
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
@@ -63,6 +64,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const handleBankDetails = () => {
         setBankDetailsModalOpen(true)
+    }
+
+    const handleBonusOvertime = () => {
+        setBonusModalOpen(true)
     }
 
     return (
@@ -224,6 +229,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                     bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                     title: "Bonus & Overtime",
+                                                    onClick: handleBonusOvertime
                                                 }
                                             ].map((item, index) => (
                                                 <div
@@ -368,6 +374,12 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <BankDetailsModal
                 isOpen={bankDetailsModalOpen}
                 onClose={() => setBankDetailsModalOpen(false)}
+                t={t}
+            />
+
+            <BonusOvertimeModal
+                isOpen={bonusModalOpen}
+                onClose={() => setBonusModalOpen(false)}
                 t={t}
             />
         </>
