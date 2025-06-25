@@ -11,7 +11,7 @@ import { useQuery } from 'react-query';
 import Loading2 from '@/components/common/loader2';
 import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
-import { getPayrollGuardList } from '@/actions/payrollAction';
+import { payrollGuardList } from '@/actions/payrollAction';
 
 interface ProcessPayrollModalProps {
   isOpen: boolean;
@@ -48,7 +48,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         page: currentPage,
         limit,
       };
-      const response = await getPayrollGuardList(params);
+      const response = await payrollGuardList(params);
       setGuardData(response.data || []);
       setTotal(response.meta?.total || 0);
       return response.data || [];
