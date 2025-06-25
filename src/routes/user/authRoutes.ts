@@ -23,7 +23,7 @@ const authRoutesArray: RouteProps[] = [
     path: "/generate-google-2fa",
     handler: authController.generateGoogle2fa,
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
     ],
   },
   {
@@ -32,7 +32,7 @@ const authRoutesArray: RouteProps[] = [
     handler: authController.google2faCheck,
     validation: validation("google2faCheckValidator"),
     middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]),
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY,UserType.SITES]),
     ],
   },
   {

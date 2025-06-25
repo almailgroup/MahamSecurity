@@ -18,6 +18,7 @@ import { PackageSummary } from "../../models/packageSummuryModel";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
+import { getCompanyId } from "../../utils/helper/userHelper";
 dotenv.config();
 
 
@@ -402,15 +403,16 @@ export const createGeneralSetting = async (req: Request, res: Response) => {
 
 export const createCompanySettigs = async (req: Request, res: Response) => {
     try {
-        const userId = (req.user as UserPayload)._id;
+        // const userId = (req.user as UserPayload)._id;
+        const companyId = await getCompanyId(req);
         const { companyName, address, city, state, country, street, zipcode, countryId, stateId, cityId, clientNumberPrefix, logo } = req.body;
-        const findData = await Company.findOne({ company: userId });
+        const findData = await Company.findOne({ company: companyId });
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
         if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
 
         const update = await Company.findOneAndUpdate(
-            { company: userId, isDeleted: 0 },
+            { company: companyId, isDeleted: 0 },
             {
                 $set: {
                     companyName, 
@@ -449,10 +451,9 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
 
 export const getCompanySettings = async (req: Request, res: Response) => {
     try {
-        const userId = (req.user as UserPayload)._id;
-        const settings = await Company.findOne({ company: userId, isDeleted: 0 });
+        const companyId = await getCompanyId(req);
+        const settings = await Company.findOne({ company: companyId, isDeleted: 0 });
         if (!settings) {
-            // First-time setup: return empty object with success status
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "companySettings.Company_settings_not_found", {});
         }
         const { company, isDeleted, __v, isActive, createdAt, updatedAt, ...filteredSettings } = settings.toObject() as any;
