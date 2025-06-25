@@ -37,6 +37,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const updatePermission = ([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update")))
 
     const getDaysInMonth = (month: number, year: number) => {
         return new Date(year, month, 0).getDate()
@@ -53,12 +54,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         const dayKeyFormate = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`
         const existingDate = selectedDates.find((d) => d.date === dateKey)
         if (existingDate) {
-            if (existingDate?._id) {
-                setSelecteRemoveDate([...selecteRemoveDate, existingDate?._id])
-            }
-            const updatedDates = selectedDates.filter((d) => d.date !== dateKey)
-            setSelectedDates(updatedDates)
-            handleDeleteHoliday(existingDate);
+            handleDeleteHoliday(existingDate, existingDate?._id);
         } else {
             if (dayKeyFormate <= today) {
                 toast.error(t("holiday.past_day_error"));
@@ -69,7 +65,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         }
     }
 
-    const handleDeleteHoliday = async (holiday: SelectedDate) => {
+    const handleDeleteHoliday = async (existingDate: SelectedDate, existingId: any) => {
         const confirmed = await Swal.fire({
             title: t("holiday.confirm_remove_title"),
             text: t("holiday.confirm_remove_message"),
@@ -82,11 +78,11 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    if (holiday._id) {
-                        setSelecteRemoveDate([...selecteRemoveDate, holiday._id]);
+                    if (existingId) {
+                        setSelecteRemoveDate([...selecteRemoveDate, existingId])
                     }
-                    const updatedDates = selectedDates.filter((d) => d.date !== holiday.date);
-                    setSelectedDates(updatedDates);
+                    const updatedDates = selectedDates.filter((d) => d.date !== existingDate.date)
+                    setSelectedDates(updatedDates)
                     return true;
                 } catch (error: any) {
                     Swal.showValidationMessage(`Request failed: ${error.message}`);
@@ -186,6 +182,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                 <button
                     key={day}
                     onClick={() => handleDateClick(day)}
+                    disabled={!updatePermission}
                     className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${isSelected
                         ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
                         : todayClass
@@ -465,26 +462,27 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                                                     <div className="font-medium text-gray-900 text-sm">{formatSelectedDate(selectedDate)}</div>
                                                                     <div className="text-gray-600 text-xs mt-1 truncate">{selectedDate.title}</div>
                                                                 </div>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => removeSelectedDate(selectedDate.date)}
-                                                                    className="h-8 w-8 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg ml-2"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </Button>
+                                                                {updatePermission &&
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={() => removeSelectedDate(selectedDate.date)}
+                                                                        className="h-8 w-8 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg ml-2"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4" />
+                                                                    </Button>
+                                                                }
                                                             </div>
                                                         ))}
                                                     </div>
                                                 )}
                                             </div>
                                         </div>
-                                        {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("holiday_setting_update"))) && (
-                                                <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
-                                                    {btnLoading ? <Loader /> : t("button.save_changes")}
-                                                </Button>
-                                            )}
+                                        {updatePermission && (
+                                            <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
+                                                {btnLoading ? <Loader /> : t("button.save_changes")}
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
                             </div>

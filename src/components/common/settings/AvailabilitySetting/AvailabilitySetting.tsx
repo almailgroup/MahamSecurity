@@ -31,6 +31,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const [availability, setAvailability] = useState<number[]>([])
+    const updatePermission = ([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_update")))
     const handleDayToggle = (dayId: number, enabled: boolean) => {
         setAvailability((prev) => {
             if (enabled) {
@@ -154,6 +155,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                             )}
                                                         </div>
                                                         <Switch
+                                                            disabled={!updatePermission}
                                                             checked={availability.includes(day.id)}
                                                             onCheckedChange={(checked) => handleDayToggle(day.id, checked)}
                                                             className=""
@@ -185,8 +187,7 @@ const AvailabilitySetting = ({ t }: { t: (key: string) => string }) => {
                                                 ))}
                                             </div>
                                         </div>
-                                        {([UserType.COMPANY].includes(adminData.userType) ||
-                                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("availability_setting_update"))) && (
+                                        {updatePermission && (
                                                 <Button
                                                     onClick={handleSave}
                                                     className="w-full text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200"
