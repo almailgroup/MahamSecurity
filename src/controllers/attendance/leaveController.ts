@@ -762,12 +762,17 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
     } else if ([UserType.SITES].includes(userType)) {
+      const leaveDates = leave.leaveDate || [];
+      const startDate = leaveDates.length ? leaveDates[0].date : undefined;
+      const endDate = leaveDates.length ? leaveDates[leaveDates.length - 1].date : undefined;
       const schedulingData = await Scheduling.find({
         siteId: userId,
         guardId: leave.userId,
-        fromDate: { $lte: leave.endDate },
-        toDate: { $gte: leave.startDate }
+        fromDate: { $lte: endDate },
+        toDate: { $gte: startDate }
       });
+      console.log(schedulingData);
+      
       if (!schedulingData.length) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
