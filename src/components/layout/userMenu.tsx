@@ -31,18 +31,19 @@ import { useContext } from "react";
 import { SocketContext } from "@/context/SocketProvider";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 type userMenuProps = {};
 
-const UserMenu = ({}: userMenuProps) => {
+const UserMenu = ({ }: userMenuProps) => {
   const params = useParams() as { lng: string; webUser: string };
   const { lng, webUser } = params;
   const { t } = useTranslation(lng);
   const route = useRouter();
   const useStore = useAuthStore();
   const { removeAdminData, adminData } = useStore();
-  const { admin, permissions } = permissionProvider();
+  const { permissions } = permissionProvider();
   const { chatClient } = useContext(SocketContext);
 
   const { mutateAsync: logoutApi } = useMutation(
@@ -61,12 +62,12 @@ const UserMenu = ({}: userMenuProps) => {
           removeAdminData();
           route.push(`./auth/login`);
           toast.success(message);
-          if(chatClient){
+          if (chatClient) {
             chatClient.disconnect();
           }
         }
       },
-      onError: (error: any) => {},
+      onError: (error: any) => { },
     }
   );
 
@@ -93,10 +94,20 @@ const UserMenu = ({}: userMenuProps) => {
     });
   };
 
-  const permissionGranted = [
-    "admin_view_profile",
-    "admin_change_password",
-  ].some((permission: any) => permissions.includes(permission));
+  const isSite = [UserType.SITES].includes(adminData.userType);
+  const isCompany = [UserType.COMPANY].includes(adminData.userType);
+  const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+    permissions.includes("company_profile_view") ||
+    permissions.includes("company_changes_password") ||
+    permissions.includes("company_setting_view")
+  );
+  const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+  const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+    permissions.includes("admin_profile_view") ||
+    permissions.includes("admin_changes_password") ||
+    permissions.includes("smtp_view")
+  );
+
 
   return (
     <DropdownMenu>
@@ -179,7 +190,7 @@ const UserMenu = ({}: userMenuProps) => {
               {t("general_module.authenticator")}
             </Link>
           </DropdownMenuItem>
-          {(admin == 0 || (admin == 1 && permissionGranted)) && (
+          {(isSite || isCompany || isAdmin || isSupervisorWithPermissions || isSubAdminWithPermissions) && (
             <DropdownMenuItem
               className="hover:cursor-pointer focus:bg-primary"
               asChild

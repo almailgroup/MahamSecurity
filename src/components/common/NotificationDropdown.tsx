@@ -32,7 +32,7 @@ export function formatTime(dateString: string) {
   })
 }
 
-const NotificationDropdown = ({ t,webUser }: { t: TranslationFunction, webUser: string }) => {
+const NotificationDropdown = ({ t,lng,webUser }: { t: TranslationFunction, webUser: string,lng:string }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [openViewModal, setOpenViewModal] = useState(false)
   const [selectedNotification, setSelectedNotification] = useState<any | null>({})
@@ -100,7 +100,7 @@ const NotificationDropdown = ({ t,webUser }: { t: TranslationFunction, webUser: 
 
   const handleViewAll = () => {
     setIsDropdownOpen(false)
-    router.push(`./notification`)
+    router.push(`/${lng}/${webUser}/notification`)
   }
 
   const handleViewModalClose = () => {

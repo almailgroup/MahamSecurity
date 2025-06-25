@@ -71,7 +71,7 @@ export function useMenuList(pathname: string): Group[] {
   const adminPackageList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_list"));
   const adminRolePermissionList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && (permissions.includes("admin_role_list") || permissions.includes("sub_admin_list")))
   const adminSupportTicketList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_list"));
-  const adminCmsList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_list"));
+  const adminCmsList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_page_view"));
 
   const cmpGuardTypeList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_list"));
   const cmpGuardList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
@@ -80,7 +80,7 @@ export function useMenuList(pathname: string): Group[] {
   const cmpInstructionList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_list"));
   const cmpSchedulingList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("scheduling_list"));
   const cmpLeavePolicyList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_policy_list"));
-  const cmpCMSList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("cms_list"));
+  const cmpCMSList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_page_view"));
 
   const cmpLeaveList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
   const cmpPayrollList = [UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("payroll_setting_list"));

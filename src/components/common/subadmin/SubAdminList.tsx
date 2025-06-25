@@ -16,6 +16,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import moment from "moment"
 import SubadminModal from "@/modals/SubadminModal"
 import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } from "@/actions/subadminAction"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
+import { UserType } from "@/actions/clientCommon"
 
 const SubadminList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -26,6 +29,9 @@ const SubadminList = ({ t }: { t: TranslationFunction }) => {
     const [editData, setEditData] = useState<SubadminPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["subadmin-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
@@ -178,8 +184,12 @@ const SubadminList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                const canUpdateStatus =
+                    [UserType.ADMIN].includes(adminData.userType) ||
+                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                        permissions.includes("sub_admin_update"));
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link" disabled={!canUpdateStatus}>
                         <Badge variant={data?.isActive === 1 ? "lightSuccess" : "lightDanger"}>
                             {data?.isActive === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
@@ -187,40 +197,58 @@ const SubadminList = ({ t }: { t: TranslationFunction }) => {
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+        permissions.includes("sub_admin_delete") ||
+        permissions.includes("sub_admin_update")
+    );
+
+    {
+        (isAdmin || isSupervisorWithPermissions) && columns.push(
+            {
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("sub_admin_update"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                    <Edit size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                        permissions.includes("sub_admin_delete"))) && (
+
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                    <Trash2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.delete")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                            </div>
+                        </TooltipProvider>
+                    )
+                },
+            }
+        )
+    }
 
     return (
         <>
@@ -261,10 +289,16 @@ const SubadminList = ({ t }: { t: TranslationFunction }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => setOpenModal(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("subadmin.add_subadmin")}
-                    </Button>
+                    <>
+                        {([UserType.ADMIN].includes(adminData.userType) ||
+                            ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+                                permissions.includes("sub_admin_add"))) && (
+                                <Button type="button" onClick={() => setOpenModal(true)}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("subadmin.add_subadmin")}
+                                </Button>
+                            )}
+                    </>
                 }
             />
 

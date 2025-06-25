@@ -14,6 +14,9 @@ import { useRouter } from "next/navigation"
 import { handleApiError } from "@/lib/validation"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { deleteRole, roleList, RolePayload, updateRoleStatus } from "@/actions/roleAction"
+import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
+import { UserType } from "@/actions/clientCommon"
 
 const RoleList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -22,6 +25,9 @@ const RoleList = ({ t }: { t: TranslationFunction }) => {
     const [total, setTotal] = useState(0)
     const [filterOption, setFilterOption] = useState("");
     const router = useRouter();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(() => ["role-list", currentPage, limit, searchText, filterOption], [currentPage, limit, searchText, filterOption]),
@@ -155,8 +161,13 @@ const RoleList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
+                const canUpdateStatus =
+                    [UserType.COMPANY].includes(adminData.userType) ||
+                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_update")) ||
+                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                        permissions.includes("supervisor_role_update"));
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link" disabled={!canUpdateStatus}>
                         <Badge variant={data?.status === 1 ? "lightSuccess" : "lightDanger"}>
                             {data?.status === 1 ? t("common.actived") : t("common.inactived")}
                         </Badge>
@@ -164,40 +175,61 @@ const RoleList = ({ t }: { t: TranslationFunction }) => {
                 );
             },
         },
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                        <Edit size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
     ]
+
+    const isCompany = [UserType.COMPANY, UserType.ADMIN].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("supervisor_role_delete") ||
+        permissions.includes("supervisor_role_update")
+    );
+    const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+        permissions.includes("admin_role_delete") ||
+        permissions.includes("admin_role_update")
+    );
+
+    {
+        (isCompany || isSupervisorWithPermissions || isSubAdminWithPermissions) &&
+            columns.push(
+                {
+                    id: "actions",
+                    header: t("general_module.action"),
+                    cell: ({ row }) => {
+                        return (
+                            <TooltipProvider>
+                                <div className="flex items-center gap-2">
+                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_update")) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_update"))) && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                        <Edit size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("general_module.edit")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_delete")) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_delete"))) && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                        <Trash2 size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("general_module.delete")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                </div>
+                            </TooltipProvider>
+                        )
+                    },
+                }
+            )
+    }
 
     return (
         <>
@@ -238,10 +270,15 @@ const RoleList = ({ t }: { t: TranslationFunction }) => {
                     </Select>
                 }
                 headerActions={
-                    <Button type="button" onClick={() => router.push("add")}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t("role.add_role")}
-                    </Button>
+                    <>
+                        {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_add")) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_add"))) && (
+                                <Button type="button" onClick={() => router.push("add")}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("role.add_role")}
+                                </Button>
+                            )}
+                    </>
                 }
             />
         </>

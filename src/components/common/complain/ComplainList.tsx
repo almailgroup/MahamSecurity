@@ -19,6 +19,7 @@ import { complainListApi, ComplainPayload, deleteComplain } from "@/actions/comp
 import ComplainModal from "@/modals/ComplainModal"
 import ComplainReplayModal from "@/modals/ComplainReplayModal"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 const ComplainList = ({ t }: { t: TranslationFunction }) => {
     const [searchText, setSearchText] = useState("")
@@ -34,6 +35,7 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList",], []),
@@ -195,16 +197,13 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-
                 const statusMap: Record<number, { label: string; variant: string }> = {
                     1: { label: t("complain.pending"), variant: "lightWarning" },
                     2: { label: t("complain.in_progress"), variant: "lightPrimary" },
                     3: { label: t("complain.resolved"), variant: "lightSuccess" },
                     4: { label: t("complain.closed"), variant: "lightDanger" },
                 };
-
                 const statusInfo: any = statusMap[data?.status] || { label: t("complain.unknown"), variant: "light" };
-
                 return (
                     <div>
                         <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
@@ -213,28 +212,94 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
             },
         },
 
-        {
-            id: "actions",
-            header: t("general_module.action"),
-            cell: ({ row }) => {
-                const data = row.original
-                return (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.view")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            {adminData?.userType === UserType.SITES && (
-                                <>
-
+    ]
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("complaint_view_details") ||
+        permissions.includes("complaint_reply") ||
+        permissions.includes("complaint_delete")
+    );
+    {
+        (isCompany || isSupervisorWithPermissions) &&
+            columns.push(
+                {
+                    id: "actions",
+                    header: t("general_module.action"),
+                    cell: ({ row }) => {
+                        const data = row.original
+                        return (
+                            <TooltipProvider>
+                                <div className="flex items-center gap-2">
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("complaint_view_details"))) && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                                        <EyeIcon size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("general_module.view")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("complaint_reply"))) && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditReplyData(row.original)}>
+                                                        <Reply size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("complain.reply")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("complaint_delete"))) && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                        <Trash2 size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("general_module.delete")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                </div>
+                            </TooltipProvider>
+                        )
+                    },
+                },
+            )
+    }
+    {
+        [UserType.SITES].includes(adminData.userType) &&
+            columns.push(
+                {
+                    id: "actions",
+                    header: t("general_module.action"),
+                    cell: ({ row }) => {
+                        const data = row.original
+                        return (
+                            <TooltipProvider>
+                                <div className="flex items-center gap-2">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                                <EyeIcon size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.view")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
@@ -245,40 +310,23 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
                                             <p>{t("general_module.edit")}</p>
                                         </TooltipContent>
                                     </Tooltip>
-                                </>
-                            )}
-
-                            {(adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditReplyData(row.original)}>
-                                            <Reply size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("complain.reply")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-
-
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                        <Trash2 size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                )
-            },
-        },
-    ]
-
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </div>
+                            </TooltipProvider>
+                        )
+                    },
+                },
+            )
+    }
     return (
         <>
             <DataTable

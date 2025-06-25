@@ -13,6 +13,7 @@ import { deleteAttendance } from "@/actions/attendanceAction"
 import { useQueryClient } from "react-query"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 
 export interface AttendanceData {
@@ -103,6 +104,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const queryClient = useQueryClient();
   const useStore = useAuthStore();
   const { adminData } = useStore();
+  const { permissions } = permissionProvider();
 
   useEffect(() => {
     if (!isPopupOpen) return
@@ -385,11 +387,11 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                 <p className="text-sm font-semibold">{attendanceData?.site?.name}</p>
                 <p className="text-sm">{attendanceData?.guard?.name}</p>
               </div>
-              {attendanceData?.schedule && adminData?.userType !== UserType.SITES &&
+              {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && attendanceData?.schedule && (
                 <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCreateAttendanceData(attendanceData)}>
                   <Plus size={16} />
                 </Button>
-              }
+              )}
             </div>
 
             <div className="border-b border-gray-300 my-2"></div>
@@ -403,7 +405,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                         <ArrowDownLeft className="text-green-400 h-4 w-4" />
                         <span className="text-sm">{moment(attendance.checkIn).format("DD/MM/YYYY hh:mm A")}</span>
 
-                        {adminData?.userType !== UserType.SITES && (
+                        {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && (
                           <Button size="icon-sm" variant="lightPrimary" onClick={() => handleCheckInEditData(attendance, attendanceData)}>
                             <Edit size={16} />
                           </Button>
@@ -424,7 +426,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                           </>
                         )}
 
-                        {adminData?.userType !== UserType.SITES && (
+                        {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_upsert_manual"))) && (
                           <Button
                             size="icon-sm"
                             variant="lightPrimary"
@@ -436,7 +438,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       </span>
                     </div>
                     <div>
-                      {adminData?.userType !== UserType.SITES && (
+                      {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_delete"))) && (
                         <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(attendance)}>
                           <Trash2 size={16} />
                         </Button>

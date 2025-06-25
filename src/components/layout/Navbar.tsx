@@ -30,7 +30,7 @@ export function Navbar({ title }: NavbarProps) {
         </div>
         <div className="flex flex-1 items-center space-x-2 justify-end">
           {![UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) && (
-            <NotificationDropdown t={t} webUser={webUser} />
+            <NotificationDropdown t={t} webUser={webUser} lng={lng} />
           )}
           <SwitchLanguage />
           <ModeSwitch />

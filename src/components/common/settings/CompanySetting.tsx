@@ -17,6 +17,9 @@ import { uploadFile } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import { InputIcon } from "@/components/ui/input-icon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const EmailSettings = ({ t }: { t: (key: string) => string }) => {
@@ -26,6 +29,9 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
     const [uploadedImage, setUploadedImage] = useState("");
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
 
     const { data: companySettingData, isFetching } = useQuery(
         useMemo(() => ["getCompanySettingData"], []),
@@ -461,12 +467,16 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             >
                                                 {t("general_module.logo")}
                                             </label>
-                                            <input
-                                                type="file"
-                                                id="upload-file"
-                                                accept="image/*"
-                                                onChange={handleImageChange}
-                                            />
+                                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                                    permissions.includes("company_setting_update"))) && (
+                                                    <input
+                                                        type="file"
+                                                        id="upload-file"
+                                                        accept="image/*"
+                                                        onChange={handleImageChange}
+                                                    />
+                                                )}
                                             {selectedImage && <div className="mt-4">
                                                 <div className="profile-preview-wrapper w-[120px] h-[120px] border-border relative rounded-md border flex items-center justify-center p-2">
                                                     <span className="absolute -top-0 -right-0 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"><X className="w-3 h-3 text:red" onClick={() => removeImage()} /></span>
@@ -477,12 +487,15 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                     </div>
-
-                                    <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
-                                        <Button disabled={btnLoading} type="submit" className="min-w-28">
-                                            {btnLoading ? <Loader /> : t("auth.save")}
-                                        </Button>
-                                    </CardFooter>
+                                    {([UserType.COMPANY].includes(adminData.userType) ||
+                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                            permissions.includes("company_setting_update"))) && (
+                                            <CardFooter className="p-0 xl:p-0 flex items-center justify-end">
+                                                <Button disabled={btnLoading} type="submit" className="min-w-28">
+                                                    {btnLoading ? <Loader /> : t("auth.save")}
+                                                </Button>
+                                            </CardFooter>
+                                        )}
                                 </form>
                             </FormikProvider>
                         </CardContent>
