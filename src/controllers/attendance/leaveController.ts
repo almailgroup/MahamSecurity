@@ -771,7 +771,6 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         fromDate: { $lte: endDate },
         toDate: { $gte: startDate }
       });
-      console.log(schedulingData);
       
       if (!schedulingData.length) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
