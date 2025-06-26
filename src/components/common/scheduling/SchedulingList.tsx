@@ -412,7 +412,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerFilters={
-                    <>
+                    <div className="flex flex-wrap gap-2 w-full">
                         <Select
                             value={filterOption}
                             onValueChange={(value) => {
@@ -420,7 +420,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                                 setCurrentPage(1);
                             }}
                         >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
+                            <SelectTrigger className="input-class text-muted w-[150px]">
                                 <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -441,7 +441,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                                         setCurrentPage(1);
                                     }}
                                 >
-                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectTrigger className="input-class text-muted w-[150px]">
                                         <SelectValue placeholder={t("shifting.select_site")} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -463,7 +463,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                                         setCurrentPage(1);
                                     }}
                                 >
-                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectTrigger className="input-class text-muted w-[150px]">
                                         <SelectValue placeholder={t("scheduling.select_guard")} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -489,7 +489,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                                 setEndDate={setEndDate}
                             />
                         </div>
-                    </>
+                    </div>
                 }
                 headerActions={
                     adminData?.userType !== UserType.SITES &&

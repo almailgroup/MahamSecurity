@@ -309,7 +309,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                     setCurrentPage(1)
                   }}
                 >
-                  <SelectTrigger className="input-class text-muted w-[160px]">
+                  <SelectTrigger className="input-class text-muted w-[150px]">
                     <SelectValue placeholder={t("scheduling.select_guard")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -332,7 +332,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       setCurrentPage(1)
                     }}
                   >
-                    <SelectTrigger className="input-class text-muted w-[160px]">
+                    <SelectTrigger className="input-class text-muted w-[150px]">
                       <SelectValue placeholder={t("shifting.select_site")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -431,8 +431,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
           </div>
 
           <div className="flex-grow">
-            <div className="h-full">
-              <div className="h-full flex flex-col min-w-[960px]">
+            <div className="h-full max-w-full overflow-x-auto">
+              <div className="h-full flex flex-col min-w-[960px] overflow-x-auto max-w-full">
                 {/* Table Header */}
                 <div className="header w-full flex bg-gray-50 dark:bg-gray-800 rounded-md text-gray-700 dark:text-gray-100 font-semibold text-sm py-3 border-b">
                   <div className="w-[24%] px-3.5">{t("attendance.date")}</div>

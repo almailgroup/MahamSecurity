@@ -28,6 +28,8 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker"
 
 import moment from "moment"
 import FileUploader from "@/components/ui/FileUploader";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 
 
@@ -484,7 +486,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-md">{t("guard_module.name")}</label>
+                                    <label htmlFor="name" className="block text-md">{t("guard_module.name")}<span className='text-red-600'>*</span></label>
                                     <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
                                     <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
@@ -893,50 +895,50 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 {/* Notes */}
                                 <div>
                                     <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
-                                    <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
+                                    <Textarea id="notes" placeholder={t("guard_module.enter_notes")} className={cn("h-full max-h-[calc(100%-34px)]",formik.values.guardDocument.length > 0 && 'max-h-[calc(100%-22px)]')} {...getFieldProps("notes")} />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 {/* File Upload */}
-                                <div className="mt-0">
-                                    <label className="block text-sm">{t('guard_module.guard_image')}</label>
+                                <div className={cn("mt-0")}>
+                                    <label className="block text-md">{t('guard_module.guard_image')}</label>
                                     {/* <input type="file" accept="image/*" multiple onChange={handleFileChange} /> */}
-                                    <FileUploader
-                                        onChange={handleFileChange}
-                                        multiple
-                                        maxFiles={5}
-                                        accept="image/*"
-                                        className="my-custom-class"
-                                        selectedFiles={values.guardDocument
-                                            .filter((file: any) => file?.file instanceof File)
-                                            .map((doc: any) => doc.file)} // Extract the File objects
-                                        selectFileText={t("common.select_image")}
-                                        selectedFilesText={t("common.image_selected")}
-                                        fileTypeText={t("common.supported_guard_file_types")}
+                                    <div className={cn("", formik.values.guardDocument.length > 0 && 'border rounded-md')}>
+                                        <FileUploader
+                                            onChange={handleFileChange}
+                                            multiple
+                                            maxFiles={5}
+                                            accept="image/*"
+                                            className={cn("my-custom",formik.values.guardDocument.length > 0 && 'border-none')}
+                                            selectedFiles={values.guardDocument
+                                                .filter((file: any) => file?.file instanceof File)
+                                                .map((doc: any) => doc.file)} // Extract the File objects
+                                            selectFileText={t("common.select_image")}
+                                            selectedFilesText={t("common.image_selected")}
+                                            fileTypeText={t("common.supported_guard_file_types")}
 
-                                    />
-                                    <ErrorMessage name="guardDocument" component="span" className="pt-1 text-red-500 text-sm" />
+                                        />
+                                        <ErrorMessage name="guardDocument" component="span" className="pt-1 text-red-500 text-sm" />
 
-                                    <div className="flex flex-wrap mt-2 gap-2">
-                                        {formik.values.guardDocument.map((file, idx) => (
-                                            <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
-                                                <Image
-                                                    src={file.path}
-                                                    alt={`preview-${idx}`}
-                                                    className="object-cover"
-                                                    fill
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveImage(idx)}
-                                                    className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
-                                                >
-                                                    <X className="w-4 h-4 text-red-600" />
-                                                </button>
-                                            </div>
-                                        ))}
-
-
+                                        <div className="flex flex-wrap p-2 gap-2">
+                                            {formik.values.guardDocument.map((file, idx) => (
+                                                <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                                                    <Image
+                                                        src={file.path}
+                                                        alt={`preview-${idx}`}
+                                                        className="object-cover"
+                                                        fill
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveImage(idx)}
+                                                        className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                                                    >
+                                                        <X className="w-4 h-4 text-red-600" />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
                             </div>

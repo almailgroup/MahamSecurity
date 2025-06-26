@@ -193,9 +193,9 @@ export function DataTable<TData, TValue>({
                     )}
 
                     {/* Second Row: Search + Filters on left, Actions on right */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ")}>
                         {/* Left side: Search + Filters */}
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-wrap">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-wrap w-full">
                             {searchKey && (
                                 <div className="relative flex items-center gap-2 max-w-xs">
                                     <div className="relative flex-1">
@@ -278,7 +278,7 @@ export function DataTable<TData, TValue>({
                                 <TBody className="[&_tr:last-child]:border-b">
                                     {table.getRowModel().rows?.length ? (
                                         table.getRowModel().rows.map((row) => (
-                                            <TR key={row.id} data-state={row.getIsSelected() && "selected"}>
+                                            <TR key={row.id} className="whitespace-nowrap" data-state={row.getIsSelected() && "selected"}>
                                                 {row.getVisibleCells().map((cell) => (
                                                     <TD key={cell.id} className={cell.id.includes("_actions") ? "text-end" : "text-start"}>
                                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
