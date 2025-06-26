@@ -596,7 +596,8 @@
     "paid": "Paid Leave",
     "unpaid": "Unpaid Leave",
     "comp_offs": "Comp Offs",
-    "floater": "Floater Leave"
+    "floater": "Floater Leave",
+    "rejectionreason_required": "Please provide a reject reason for all selected requests."
   },
   "visitor": {
     "visitor": "Visitor",
@@ -769,7 +770,8 @@
     "salary_status": "Salary Status",
     "given": "Given",
     "not_given": "Not Given",
-    "guard_list": "Guard List"
+    "guard_list": "Guard List",
+    "guard" : "Guard"
   },
   "task": {
     "id": "ID",

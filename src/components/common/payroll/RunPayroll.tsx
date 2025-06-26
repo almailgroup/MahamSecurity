@@ -97,8 +97,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [bonusModalOpen, setBonusModalOpen] = useState(false)
     const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false)
     const currentMonthData = months[selectedMonthIndex];
-    const isDisabled = currentMonthData?.status !== "COMPLETED";
-    const isFutureDisabled = currentMonthData?.status === "UPCOMING";
     const [leaveModalOpen, setLeaveModalOpen] = useState(false)
     const currentMonthIndex = currentMonthData?.month + 1
 
@@ -391,7 +389,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-teal-100 dark:bg-teal-900/70",
                                                         title: "Leave, Attendance & Payable Units",
                                                         onClick: handleLeaveDetails,
-                                                        disabled: isFutureDisabled,
+                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
                                                     },
                                                     {
                                                         icon: <UserPlus className="w-4 h-4 text-pink-700" />,
@@ -405,7 +403,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                         title: "Bonus & Overtime",
                                                         onClick: handleBonusOvertime,
-                                                        disabled: isDisabled,
+                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+
                                                     },
                                                 ].map((item: any, index) => (
                                                     <div
@@ -481,11 +480,11 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                     {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card"> */}
                                     <div>
-                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Employee payables</h3>
+                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Guards payables</h3>
                                         <div className="grid grid-cols-5 gap-4 items-center">
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">Employees to be paid</p>
-                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.employeesToBePaid || 0}</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">Guard to be paid</p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.guardToBePaid || 0}</p>
                                             </div>
                                             <div>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">Bank Transfer</p>

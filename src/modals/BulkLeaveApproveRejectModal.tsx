@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectGroup } from "@/components/ui/select"
 import PaginationCard from "@/components/common/PaginationCard"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useMutation, useQuery } from "react-query"
@@ -48,6 +48,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
     const [editData, setEditData] = useState<LeavePayload | null>(null);
     const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null)
     const schema = buckLeaveUpdateValidationSchema(t)
+    const [filterOption, setFilterOption] = useState("");
     const [rejectReasons, setRejectReasons] = useState<{ [key: string]: string }>({})
 
     // Fetch guard list
@@ -57,8 +58,8 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
         refetch,
     } = useQuery(
         useMemo(
-            () => ["bulk-leave-list", currentPage, limit, searchText, selectedMonth, selectedYear],
-            [currentPage, limit, searchText, selectedMonth, selectedYear],
+            () => ["bulk-leave-list", currentPage, limit, selectedMonth, selectedYear, filterOption],
+            [currentPage, limit, selectedMonth, selectedYear, filterOption],
         ),
         async () => {
             const startDate = moment(`${selectedYear}-${selectedMonth}`, "YYYY-M").startOf("month").format("YYYY-MM-DD");
@@ -67,6 +68,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                 search: searchText,
                 page: currentPage,
                 limit,
+                status: filterOption,
                 startDate,
                 endDate
             }
@@ -80,6 +82,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
             keepPreviousData: true,
         },
     )
+    const pendingLeave = guardData?.filter((data: any) => data.status == 1)
 
     const { mutateAsync: bulkApprovedRejectLeaveApi } = useMutation(
         async (data: any) => {
@@ -179,17 +182,13 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
         validateOnBlur: false,
         validate: validateForm,
         onSubmit: async (values) => {
-            console.log(values, "valuesvaluesvalues");
-
             setBtnLoading(true)
             try {
                 // Filter only selected guards and prepare payload
                 const selectedGuardData = selected.map((guardId) => values[guardId]).filter(Boolean)
-
                 const payload = {
                     leaves: selectedGuardData,
                 }
-
                 await bulkApprovedRejectLeaveApi(payload)
             } catch (error) {
                 setBtnLoading(false)
@@ -237,7 +236,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
         });
 
         if (missingReasons.length > 0) {
-            toast.error(t("leave.rejectionReason_required") || "Rejection reason is required for all selected items");
+            toast.error(t("leave.rejectionreason_required"));
             return;
         }
 
@@ -366,14 +365,13 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
         setCurrentPage(page)
     }
 
-    const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1)
-    }
-
+    const handleLimitChange = (limit: Number) => {
+        setLimit(+limit);
+    };
     // Handle search
     const handleSearchTransaction = () => {
         setCurrentPage(1)
+        refetch();
     }
 
     const handleClose = () => {
@@ -410,30 +408,56 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
                                 <div className="flex items-center gap-2">
                                     <FormikProvider value={formik}>
-                                        <Button
-                                            size="sm"
-                                            disabled={selected.length === 0 || btnLoading}
-                                            onClick={handleApprove}
-                                            type="button"
-                                            variant="lightSuccess"
-                                        >
-                                            {btnLoading && actionType === 'approve' ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                            {t("general_module.approved")}
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            disabled={selected.length === 0 || btnLoading}
-                                            onClick={handleReject}
-                                            type="button"
-                                            variant="lightDanger"
-                                        >
-                                            {btnLoading && actionType === 'reject' ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                            {t("general_module.rejected")}
-                                        </Button>
+                                        {selected?.length > 0 && (
+                                            <>
+                                                <Button
+                                                    size="sm"
+                                                    // disabled={selected.length === 0 || btnLoading}
+                                                    onClick={handleApprove}
+                                                    type="button"
+                                                    variant="lightSuccess"
+                                                >
+                                                    {btnLoading && actionType === 'approve' ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                    {t("general_module.approved")}
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    // disabled={selected.length === 0 || btnLoading}
+                                                    onClick={handleReject}
+                                                    type="button"
+                                                    variant="lightDanger"
+                                                >
+                                                    {btnLoading && actionType === 'reject' ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                    {t("general_module.rejected")}
+                                                </Button>
+                                            </>
+                                        )}
                                     </FormikProvider>
 
                                 </div>
                                 <div className="flex items-center gap-2">
+                                    <Select
+                                        value={filterOption}
+                                        onValueChange={(value) => {
+                                            setFilterOption(value.trim());
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectValue placeholder={t("common.select_status")} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                                                <SelectItem value="2">{t("leave.approved")}</SelectItem>
+                                                <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                                                <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+
+
                                     <Input
                                         placeholder={t("common.search")}
                                         onKeyDown={(ev: any) => {
@@ -447,6 +471,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                         className="w-64"
                                     />
                                 </div>
+
                             </div>
 
                             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 overflow-auto max-h-[60vh]">
@@ -459,9 +484,11 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                 <Table>
                                                     <THead>
                                                         <TR>
-                                                            <TH>
-                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                            </TH>
+                                                            {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                                <TH>
+                                                                    <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                </TH>
+                                                            )}
                                                             <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
                                                             <TH>{t("guard_module.guard_email") || "Email"}</TH>
                                                             <TH>{t("leave.leave_type")}</TH>
@@ -482,16 +509,18 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
 
                                                                 return (
                                                                     <TR key={guard._id}>
-                                                                        <TD>
-                                                                            {guard.status === 1 ? (
-                                                                                <Checkbox
-                                                                                    checked={isSelected}
-                                                                                    onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                                />
-                                                                            ) : (
-                                                                                null
-                                                                            )}
-                                                                        </TD>
+                                                                        {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                                            <TD>
+                                                                                {guard.status === 1 ? (
+                                                                                    <Checkbox
+                                                                                        checked={isSelected}
+                                                                                        onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                    />
+                                                                                ) : (
+                                                                                    null
+                                                                                )}
+                                                                            </TD>
+                                                                        )}
                                                                         <TD>{guard?.userId?.name ?? "-"}</TD>
                                                                         <TD>{guard?.userId?.email ?? "-"}</TD>
 
@@ -546,13 +575,12 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                             </div>
                                                                         </TD>
 
-
                                                                         <TD>
                                                                             {/* Action Buttons */}
-                                                                            <TooltipProvider>
-                                                                                <div className="flex items-center gap-2">
-                                                                                    {String(guard.status) === "1" && adminData?.userType !== UserType.SITES && (
-                                                                                        <>
+                                                                            <TD>
+                                                                                <TooltipProvider>
+                                                                                    {String(guard.status) === "1" && adminData?.userType !== UserType.SITES ? (
+                                                                                        <div className="flex items-center gap-2">
                                                                                             <Tooltip>
                                                                                                 <TooltipTrigger asChild>
                                                                                                     <Button
@@ -584,10 +612,13 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                                                     <p>{t("general_module.rejected")}</p>
                                                                                                 </TooltipContent>
                                                                                             </Tooltip>
-                                                                                        </>
+                                                                                        </div>
+                                                                                    ) : (
+                                                                                        <span className="text-gray-400 text-sm">-</span>
                                                                                     )}
-                                                                                </div>
-                                                                            </TooltipProvider>
+                                                                                </TooltipProvider>
+                                                                            </TD>
+
                                                                         </TD>
 
                                                                     </TR>
@@ -595,7 +626,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                             })
                                                         ) : (
                                                             <TR>
-                                                                <TD colSpan={6} className="h-24 text-center">
+                                                                <TD colSpan={12} className="h-24 text-center">
                                                                     {t("common.data_not_found") || "Data not found"}
                                                                 </TD>
                                                             </TR>
