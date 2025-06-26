@@ -1207,7 +1207,9 @@
     "paid": "Paid Leave",
     "unpaid": "Unpaid Leave",
     "comp_offs": "Comp Offs",
-    "floater": "Floater Leave"
+    "floater": "Floater Leave",
+    "leave_details_modal": "Leave Details"
+
   },
   "bank_details": {
     "bank_details": "Bank Details",

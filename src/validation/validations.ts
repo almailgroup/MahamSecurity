@@ -2009,3 +2009,20 @@ export const backDetailsUpdateValidationSchema = (t: any) =>
       })
     ).nonempty({ message: t("bank_details.guards_must_be_array") }),
   });
+
+export const buckLeaveUpdateValidationSchema = (t: any) =>
+  z.object({
+    leaves: z.array(
+      z.object({
+        rejectionReason: z
+          .string()
+          .trim()
+          .min(5, { message: t("leave.rejectionReason_min") })
+          .max(100, { message: t("leave.rejectionReason_maxs") })
+          .refine(val => val !== "", {
+            message: t("leave.rejectionReason_required"),
+          }),
+      })
+    ).nonempty({ message: t("leave.leaves_must_be_array") }),
+  });
+

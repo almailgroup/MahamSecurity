@@ -141,6 +141,7 @@ const ADMIN_API_URL = {
   getLeaveById: path(BASE_URL, "/leave/leave-details"),
   applyLeave: path(BASE_URL, "/leave/apply-leave"),
   siteLeaveList: path(BASE_URL, "/leave/get-site-leave-list"),
+  bulkApprovedRejectLeave: path(BASE_URL, "/leave/bulk-update-leave-status"),
 
   // attendance
   attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),

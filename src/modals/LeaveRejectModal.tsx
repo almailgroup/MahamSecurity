@@ -41,6 +41,7 @@ const LeaveRejectedModal: FC<Props> = ({
                     toast.success(message);
                     handleClose();
                     queryClient.invalidateQueries(['leave-list']);
+                    queryClient.invalidateQueries(['bulk-leave-list']);
                 }
                 setBtnLoading(false);
             },

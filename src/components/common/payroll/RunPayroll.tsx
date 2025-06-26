@@ -15,6 +15,7 @@ import { DashboardSummuryPayload, bulkMonthlySummary } from "@/actions/payrollAc
 import { handleApiError } from "@/lib/validation"
 import BonusOvertimeModal from '@/modals/BonusOvertimeModal'
 import ReviewAllGuardModal from '@/modals/ReviewAllGuardModal'
+import BulkLeaveApproveRejectModal from '@/modals/BulkLeaveApproveRejectModal'
 
 // const generateMonthData = (year: any, salaryStatusByMonth: any) => {
 //     const months = []
@@ -90,6 +91,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false)
     const currentMonthData = months[selectedMonthIndex];
     const isDisabled = currentMonthData?.status !== "COMPLETED";
+    const isFutureDisabled = currentMonthData?.status === "UPCOMING";
+    const [leaveModalOpen, setLeaveModalOpen] = useState(false)
 
 
     const handleProcessPayroll = () => {
@@ -102,6 +105,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const handleBankDetails = () => {
         setBankDetailsModalOpen(true)
+    }
+
+    const handleLeaveDetails = () => {
+        setLeaveModalOpen(true)
     }
 
     // Fetch guard list
@@ -306,33 +313,39 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     icon: <List className="w-4 h-4 text-teal-600" />,
                                                     bg: "bg-teal-100 dark:bg-teal-900/70",
                                                     title: "Leave, Attendance & Payable Units",
+                                                    onClick: handleLeaveDetails,
+                                                    disabled: isFutureDisabled,
                                                 },
                                                 {
                                                     icon: <UserPlus className="w-4 h-4 text-pink-700" />,
                                                     bg: "bg-pink-200 dark:bg-pink-900/50",
                                                     title: "Bank Details",
-                                                    onClick: handleBankDetails
+                                                    onClick: handleBankDetails,
+                                                    disabled: false,
                                                 },
                                                 {
                                                     icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                     bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                     title: "Bonus & Overtime",
-                                                    onClick: handleBonusOvertime
-                                                }
-                                            ].map((item, index) => (
+                                                    onClick: handleBonusOvertime,
+                                                    disabled: isDisabled,
+                                                },
+                                            ].map((item: any, index) => (
                                                 <div
                                                     key={index}
-                                                    className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card ${item.onClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50' : ''}`}
-                                                    onClick={item.onClick}
+                                                    className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card
+                ${item.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
+                                                    onClick={() => !item.disabled && item.onClick?.()}
                                                 >
                                                     <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
                                                     <div className="flex flex-col">
-                                                        <p className={`font-medium text-gray-900 dark:text-gray-100`}>{item.title}</p>
+                                                        <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
                                                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">No Action taken</p>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
+
 
                                     </div>
                                 </>
@@ -470,6 +483,14 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 t={t}
                 selectedYear={selectedYear}
                 selectedMonth={selectedMonthIndex + 1}
+            />
+
+            <BulkLeaveApproveRejectModal
+                isOpen={leaveModalOpen}
+                onClose={() => setLeaveModalOpen(false)}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonthIndex + 1}
+                t={t}
             />
         </>
     )

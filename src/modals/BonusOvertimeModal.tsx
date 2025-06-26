@@ -387,7 +387,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                     {guardData && guardData.length > 0 && (
                                         <div className="flex items-center justify-between px-4 py-2 border-t">
                                             <div className="flex items-center gap-2">
-                                                <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
+                                                <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}</span>
                                                 <Select
                                                     onValueChange={(value) => handleLimitChange(Number(value))}
                                                     defaultValue={String(limit)}

@@ -158,3 +158,26 @@ export async function applyLeave(payload: ApplyLeavePayload) {
         }));
     }
 }
+
+export interface LeaveEntry {
+    leaveId: string;
+    status?: number
+    rejectionReason?: string;
+}
+export interface bulkApprovedRejectLeavePayload {
+    leaves: LeaveEntry[];
+}
+
+export async function bulkApprovedRejectLeave(payload: bulkApprovedRejectLeavePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.bulkApprovedRejectLeave, payload);
+        const responseDataObject: DataResponse = response.data
+        return responseDataObject
+    } catch (error: any) {
+        return JSON.parse(JSON.stringify({
+            error: error.response?.data,
+            status: 2,
+            errorCode: error.response?.status
+        }));
+    }
+}
