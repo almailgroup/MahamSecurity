@@ -102,7 +102,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="senderName"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.sender_name")}
+                                            {t("general_module.sender_name")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="senderName"
@@ -122,7 +122,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="senderEmail"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.sender_email")}
+                                            {t("general_module.sender_email")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="senderEmail"
@@ -142,7 +142,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.smtp_driver")}
+                                            {t("general_module.smtp_driver")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -162,7 +162,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.smtp_host")}
+                                            {t("general_module.smtp_host")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -182,7 +182,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.smtp_username")}
+                                            {t("general_module.smtp_username")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -202,7 +202,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.smtp_password")}
+                                            {t("general_module.smtp_password")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -222,7 +222,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.smtp_encryption")}
+                                            {t("general_module.smtp_encryption")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="title"
@@ -242,7 +242,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("general_module.smtp_port")}
+                                            {t("general_module.smtp_port")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Input
                                             id="title"

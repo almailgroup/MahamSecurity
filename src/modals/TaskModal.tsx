@@ -487,12 +487,15 @@ const TaskModal: FC<Props> = ({
                                         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                             <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible">
                                                 {/* Title */}
-                                                <div>
+                                                    <div>
+                                                        <label htmlFor="name" className="block text-sm font-medium mb-1">
+                                                            {t("task.title")}<span className='text-red-600'>*</span>
+                                                        </label>
                                                     <Input
                                                         id="name"
                                                         type="text"
                                                         placeholder={t("task.enter_title")}
-                                                        labelText={t("task.title")}
+                                                        // labelText={t("task.title")}
                                                         {...getFieldProps("title")}
                                                     />
                                                     <ErrorMessage
@@ -506,7 +509,7 @@ const TaskModal: FC<Props> = ({
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div>
                                                         <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                                            {t("task.guard")}
+                                                            {t("task.guard")}<span className='text-red-600'>*</span>
                                                         </label>
                                                         <Select
                                                             value={getFieldProps("guardId").value}
@@ -535,7 +538,7 @@ const TaskModal: FC<Props> = ({
 
                                                     <div>
                                                         <label htmlFor="type" className="block text-sm font-medium mb-1">
-                                                            {t("task.type")}
+                                                            {t("task.type")}<span className='text-red-600'>*</span>
                                                         </label>
                                                         <Select
                                                             value={values.type.toString()}
@@ -564,7 +567,7 @@ const TaskModal: FC<Props> = ({
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div>
                                                         <label htmlFor="startDate" className="block text-sm font-medium mb-1">
-                                                            {t("task.startDate")}
+                                                            {t("task.startDate")}<span className='text-red-600'>*</span>
                                                         </label>
                                                         <AdvanceDatePicker
                                                             date={values.startDate ? new Date(values.startDate) : undefined}
@@ -582,7 +585,7 @@ const TaskModal: FC<Props> = ({
 
                                                     <div>
                                                         <label htmlFor="endDate" className="block text-sm font-medium mb-1">
-                                                            {t("task.endDate")}
+                                                            {t("task.endDate")}<span className='text-red-600'>*</span>
                                                         </label>
                                                         <AdvanceDatePicker
                                                             date={values.endDate ? new Date(values.endDate) : undefined}
@@ -607,7 +610,7 @@ const TaskModal: FC<Props> = ({
                                                 {/* Description */}
                                                 <div>
                                                     <label htmlFor="description" className="block text-sm font-medium mb-1">
-                                                        {t("task.description")}
+                                                        {t("task.description")}<span className='text-red-600'>*</span>
                                                     </label>
                                                     <textarea
                                                         id="description"

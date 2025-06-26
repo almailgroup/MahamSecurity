@@ -236,7 +236,7 @@ const ShiftingModal: FC<Props> = ({
                                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                         <div>
                                             <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                {t("shifting.site")}
+                                                {t("shifting.site")}<span className='text-red-600'>*</span>
                                             </label>
 
                                             {!editData ? (
@@ -338,7 +338,7 @@ const ShiftingModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                {t("shifting.shift_name")}
+                                                {t("shifting.shift_name")}<span className='text-red-600'>*</span>
                                             </label>
 
                                             <Select
@@ -365,8 +365,11 @@ const ShiftingModal: FC<Props> = ({
                                         </div>
 
                                         <div>
+                                            <label htmlFor="startTime" className="block text-sm font-medium mb-1">
+                                                {t("shifting.start_time")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <TimeInput
-                                                label={t("shifting.start_time")}
+                                                // label={t("shifting.start_time")}
                                                 value={values.startTime}
                                                 onChange={(value) => setFieldValue('startTime', value)}
                                                 placeholder={t("shifting.select_start_time")}
@@ -379,8 +382,11 @@ const ShiftingModal: FC<Props> = ({
                                         </div>
 
                                         <div>
+                                            <label htmlFor="endTime" className="block text-sm font-medium mb-1">
+                                                {t("shifting.end_time")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <TimeInput
-                                                label={t("shifting.end_time")}
+                                                // label={t("shifting.end_time")}
                                                 value={values.endTime}
                                                 onChange={(value) => setFieldValue('endTime', value)}
                                                 placeholder={t("shifting.select_end_time")}

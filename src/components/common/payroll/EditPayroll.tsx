@@ -341,7 +341,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label htmlFor="guard" className="block text-md">
-                                                {t("payroll.select_guard")}
+                                                {t("payroll.select_guard")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Select
                                                 value={values.guardId}
@@ -443,25 +443,25 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="accountNumber" className="block text-sm">{t("payroll.accountNumber")}</label>
+                                            <label htmlFor="accountNumber" className="block text-sm">{t("payroll.accountNumber")}<span className='text-red-600'>*</span></label>
                                             <Input id="accountNumber" type="text" placeholder={t("payroll.enter_accountNumber")} {...getFieldProps("accountNumber")} />
                                             <ErrorMessage name="accountNumber" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="accountHolderName" className="block text-sm">{t("payroll.accountHolderName")}</label>
+                                            <label htmlFor="accountHolderName" className="block text-sm">{t("payroll.accountHolderName")}<span className='text-red-600'>*</span></label>
                                             <Input id="accountHolderName" type="text" placeholder={t("payroll.enter_accountHolderName")} {...getFieldProps("accountHolderName")} />
                                             <ErrorMessage name="accountHolderName" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="bankName" className="block text-sm">{t("payroll.bankName")}</label>
+                                            <label htmlFor="bankName" className="block text-sm">{t("payroll.bankName")}<span className='text-red-600'>*</span></label>
                                             <Input id="bankName" type="text" placeholder={t("payroll.enter_bankName")} {...getFieldProps("bankName")} />
                                             <ErrorMessage name="bankName" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>
-                                            <label htmlFor="swiftCode" className="block text-sm">{t("payroll.swiftCode")}</label>
+                                            <label htmlFor="swiftCode" className="block text-sm">{t("payroll.swiftCode")}<span className='text-red-600'>*</span></label>
                                             <Input id="swiftCode" type="text" placeholder={t("payroll.enter_swiftCode")} {...getFieldProps("swiftCode")} />
                                             <ErrorMessage name="swiftCode" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>

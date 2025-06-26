@@ -181,7 +181,7 @@ const LoginForm = () => {
                             htmlFor="email"
                             className="block text-sm font-medium mb-2"
                           >
-                            {t("auth.email")}
+                            {t("auth.email")}<span className='text-red-600'>*</span>
                           </label>
                           <Input
                             type="email"
@@ -204,7 +204,7 @@ const LoginForm = () => {
                             htmlFor="mobile"
                             className="block text-sm font-medium mb-2"
                           >
-                            {t("auth.mobile_no")}
+                            {t("auth.mobile_no")}<span className='text-red-600'>*</span>
                           </label>
                           <PhoneInput
                             className="!max-h-44"
@@ -225,9 +225,15 @@ const LoginForm = () => {
                       )}
 
                       {/* Password field */}
-                      <div className="relative">
+                        <div className="relative">
+                          <label
+                            htmlFor="password"
+                            className="block text-sm font-medium mb-2"
+                          >
+                            {t("auth.Password")}<span className='text-red-600'>*</span>
+                          </label>
                         <InputPassWord
-                          labelText={t("auth.Password")}
+                          // labelText={t("auth.Password")}
                           type="password"
                           {...getFieldProps("password")}
                           size="lg"

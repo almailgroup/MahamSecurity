@@ -487,14 +487,14 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* Name */}
                                         <div>
-                                            <label htmlFor="name" className="block text-sm">{t("guard_module.name")}</label>
+                                            <label htmlFor="name" className="block text-sm">{t("guard_module.name")}<span className='text-red-600'>*</span></label>
                                             <Input id="name" type="text" placeholder={t("guard_module.enter_name")} {...getFieldProps("name")} />
                                             <ErrorMessage name="name" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
                                         {/* Email */}
                                         <div>
-                                            <label htmlFor="email" className="block text-sm">{t("guard_module.email")}</label>
+                                            <label htmlFor="email" className="block text-sm">{t("guard_module.email")}<span className='text-red-600'>*</span></label>
                                             <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} />
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
@@ -502,7 +502,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         {/* Mobile */}
                                         <div>
                                             <label htmlFor="number" className="block text-sm font-medium">
-                                                {t("guard_module.mobile")}
+                                                {t("guard_module.mobile")}<span className='text-red-600'>*</span>
                                             </label>
                                             <PhoneInput
                                                 field={{
@@ -521,7 +521,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <div>
                                             <label htmlFor="gender" className="block text-sm font-medium">
-                                                {t("guard_module.gender")}
+                                                {t("guard_module.gender")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Select
                                                 value={values.gender || guardData?.guard?.gender || ""}
@@ -553,7 +553,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <div>
                                             <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
-                                                {t("guard_module.date_of_birth")}
+                                                {t("guard_module.date_of_birth")}<span className='text-red-600'>*</span>
                                             </label>
                                             <AdvanceDatePicker
                                                 date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
@@ -585,7 +585,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <div>
                                             <label htmlFor="guardType" className="block text-sm font-medium">
-                                                {t("guard_module.select_guard_type")}
+                                                {t("guard_module.select_guard_type")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Select
                                                 value={values.guardType}
@@ -641,7 +641,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Location */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t('guard_module.address')}</label>
+                                            <label className="block text-md font-medium mb-2">{t('guard_module.address')}<span className='text-red-600'>*</span></label>
                                             <div className="relative">
                                                 <InputIcon
                                                     id="address"
@@ -664,7 +664,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         {/* Country */}
                                         <div>
                                             {/* {CountrySelect} */}
-                                            <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.country")}<span className='text-red-600'>*</span></label>
                                             <Select
                                                 value={getFieldProps("countryId").value}
                                                 onValueChange={(value) => {
@@ -812,7 +812,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Notes */}
                                         <div>
-                                            <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
+                                            <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}<span className='text-red-600'>*</span></label>
                                             <Input id="notes" type="text" placeholder={t("guard_module.enter_notes")} {...getFieldProps("notes")} />
                                             <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>

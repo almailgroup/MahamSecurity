@@ -219,7 +219,7 @@ const CompanyModal: FC<Props> = ({
                                             htmlFor="name"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("company_module.name")}
+                                            {t("company_module.name")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <Input
@@ -238,7 +238,7 @@ const CompanyModal: FC<Props> = ({
                                             htmlFor="email"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("company_module.email")}
+                                            {t("company_module.email")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <InputIcon
@@ -281,7 +281,7 @@ const CompanyModal: FC<Props> = ({
                                             htmlFor="number"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("company_module.phone_number")}
+                                            {t("company_module.phone_number")}<span className='text-red-600'>*</span>
 
                                         </label>
                                         <div>
@@ -300,7 +300,7 @@ const CompanyModal: FC<Props> = ({
                                             />
                                         </div>
                                         <label htmlFor="package" className="block text-sm font-medium">
-                                            {t("company_module.select_package")}
+                                            {t("company_module.select_package")}<span className='text-red-600'>*</span>
                                         </label>
 
                                         <div className="flex flex-col gap-1 min-w-[130px]">
@@ -338,6 +338,13 @@ const CompanyModal: FC<Props> = ({
                                             />
                                         </div>
                                         <div>
+                                            <label
+                                            htmlFor="expiryDate"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("company_module.expiry_date")}<span className='text-red-600'>*</span>
+
+                                        </label>
                                             <InputIcon
                                                 name="expiryDate"
                                                 type="date"
@@ -349,7 +356,7 @@ const CompanyModal: FC<Props> = ({
                                                 onBlur={() => setFieldTouched("expiryDate", true)}
                                                 min={todayDate}
                                                 prefixIcon={<Calendar className="text-primary" />}
-                                                labelText={t("company_module.expiry_date")}
+                                                // labelText={t("company_module.expiry_date")}
                                                 placeholder={t("company_module.expiryDatePlaceholder")}
                                                 className="w-full"
                                             />

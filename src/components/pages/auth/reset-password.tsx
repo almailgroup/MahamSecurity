@@ -124,8 +124,14 @@ const ResetPassword = () => {
                             <form onSubmit={handleSubmit}>
                                 <div className="grid grid-cols-1 gap-4 mt-5">
                                     <div className="md:col-span-2">
+                                        <label
+                                            htmlFor="password"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("auth.Password")}<span className='text-red-600'>*</span>
+                                        </label>
                                         <InputPassWord
-                                            labelText={t("auth.Password")}
+                                            // labelText={t("auth.Password")}
                                             type="password"
                                             {...getFieldProps("password")}
                                             size="lg"
@@ -140,8 +146,14 @@ const ResetPassword = () => {
                                     </div>
 
                                     <div className="md:col-span-2">
+                                        <label
+                                            htmlFor="confirmPassword"
+                                            className="block text-sm font-medium"
+                                        >
+                                            {t("general_module.confirm_password")}<span className='text-red-600'>*</span>
+                                        </label>
                                         <InputPassWord
-                                            labelText={t("general_module.confirm_password")}
+                                            // labelText={t("general_module.confirm_password")}
                                             type="password"
                                             {...getFieldProps("confirmPassword")}
                                             size="lg"

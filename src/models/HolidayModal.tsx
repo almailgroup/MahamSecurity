@@ -79,7 +79,7 @@ const HolidayModal: FC<HolidayModalProps> = ({
                     </div>
                     <div>
                         <Label htmlFor="holiday-title" className="text-sm font-medium text-gray-700 dark:text-white/90 mb-2">
-                            {t("holiday.holiday_title")}
+                            {t("holiday.holiday_title")}<span className='text-red-600'>*</span>
                         </Label>
                         <Input
                             id="leave-title"

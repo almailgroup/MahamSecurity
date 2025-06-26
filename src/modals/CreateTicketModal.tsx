@@ -200,11 +200,14 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                 <FormikProvider value={formik}>
                                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                         <div>
+                                            <label htmlFor="subject" className="block text-sm font-medium">
+                                                {t("ticket.subject")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <Input
                                                 id="subject"
                                                 type="text"
                                                 placeholder={t("ticket.enter_subject")}
-                                                labelText={t("ticket.subject")}
+                                                // labelText={t("ticket.subject")}
                                                 {...getFieldProps("subject")}
                                                 onKeyDown={(e) => {
                                                     const allowedRegex = /^[a-zA-Z0-9 ]$/;
@@ -222,7 +225,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
 
                                         <div>
                                             <label htmlFor="message" className="block text-sm font-medium mb-2">
-                                                {t("ticket.write_msg")}
+                                                {t("ticket.write_msg")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Textarea
                                                 id="message"

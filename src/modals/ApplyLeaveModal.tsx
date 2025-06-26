@@ -471,7 +471,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                     <div className="p-4 max-h-[500px] overflow-y-auto overflow-x-visible">
                                         <div className="mb-3">
                                             <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                                {t("scheduling.guard")}
+                                                {t("scheduling.guard")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Select
                                                 value={getFieldProps("guardId").value}
@@ -503,7 +503,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                                         <div className="w-full flex items-center justify-between bg-[#fbfbff] dark:bg-secondary gap-2.5 sm:gap-4 border rounded-lg p-2 mb-2.5 relative z-50">
                                             <div className="flex items-start flex-col relative">
-                                                <label className="text-sm text-gray-500 mb-1">{t("leave.from")}</label>
+                                                <label className="text-sm text-gray-500 mb-1">{t("leave.from")}<span className='text-red-600'>*</span></label>
                                                 <AdvanceDatePicker
                                                     // date={fromDate ? moment(fromDate).format("DD-MM-YYYY") : ""}
                                                     date={fromDate ? moment(fromDate).toDate() : undefined}
@@ -517,7 +517,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                 {daysDifference} {t("leave.days")}
                                             </p>
                                             <div className="flex items-end flex-col relative">
-                                                <label className="text-sm text-gray-500 mb-1">{t("leave.to")}</label>
+                                                <label className="text-sm text-gray-500 mb-1">{t("leave.to")}<span className='text-red-600'>*</span></label>
                                                 <AdvanceDatePicker
                                                     // date={toDate ? moment(toDate).format("DD-MM-YYYY") : ""}
                                                     date={toDate ? moment(toDate).toDate() : undefined}
@@ -533,7 +533,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                                         <div className="mb-3">
                                             <label htmlFor="leaveType" className="block text-sm font-medium mb-1">
-                                                {t("leave.leave_type_title")}
+                                                {t("leave.leave_type_title")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Select
                                                 value={String(getFieldProps("leaveType").value)}

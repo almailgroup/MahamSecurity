@@ -352,7 +352,7 @@ const ComplainModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="description" className="block text-sm font-medium">
-                                                {t("ticket.subject")}
+                                                {t("ticket.subject")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Input
                                                 id="subject"
@@ -375,7 +375,7 @@ const ComplainModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="description" className="block text-sm font-medium">
-                                                {t("shifting.description")}
+                                                {t("shifting.description")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Textarea
                                                 id="description"

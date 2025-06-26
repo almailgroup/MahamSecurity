@@ -233,7 +233,7 @@ const InstructionModal: FC<Props> = ({
                                     <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                         <div>
                                             <label htmlFor="siteId" className="block text-sm font-medium mb-1">
-                                                {t("instruction.site")}
+                                                {t("instruction.site")}<span className='text-red-600'>*</span>
                                             </label>
 
                                             <Select
@@ -262,11 +262,14 @@ const InstructionModal: FC<Props> = ({
                                         </div>
 
                                         <div>
+                                            <label className="block text-sm font-medium mb-1">
+                                                {t("instruction.title")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <Input
                                                 id="name"
                                                 type="text"
                                                 placeholder={t("instruction.enter_title")}
-                                                labelText={t("instruction.title")}
+                                                // labelText={t("instruction.title")}
                                                 {...getFieldProps("title")}
                                             />
                                             <ErrorMessage
@@ -278,7 +281,7 @@ const InstructionModal: FC<Props> = ({
 
 
                                         <label htmlFor="description" className="block text-sm font-medium">
-                                            {t("instruction.description")}
+                                            {t("instruction.description")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <ReactQuill

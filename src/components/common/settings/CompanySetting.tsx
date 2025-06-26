@@ -254,7 +254,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 htmlFor="companyName"
                                                 className="block text-md font-medium mb-2"
                                             >
-                                                {t("general_module.company_name")}
+                                                {t("general_module.company_name")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Input
                                                 type="text"
@@ -273,7 +273,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 htmlFor="address"
                                                 className="block text-md font-medium mb-2"
                                             >
-                                                {t("general_module.address")}
+                                                {t("general_module.address")}<span className='text-red-600'>*</span>
                                             </label>
                                             <InputIcon
                                                 type="text"
@@ -289,7 +289,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
 
                                         {/* Country */}
                                         <div>
-                                            <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                            <label className="block text-md font-medium mb-2">{t("site.country")}<span className='text-red-600'>*</span></label>
                                             <Select
                                                 value={values.countryId || ""}
                                                 onValueChange={(value) => {
@@ -435,7 +435,7 @@ const EmailSettings = ({ t }: { t: (key: string) => string }) => {
                                                 htmlFor="code"
                                                 className="block text-md font-medium mb-2"
                                             >
-                                                {t("general_module.zipcode")}
+                                                {t("general_module.zipcode")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Input
                                                 id="zipcode"

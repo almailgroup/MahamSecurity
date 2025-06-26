@@ -72,9 +72,12 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 xl:gap-6 mb-4 xl:mb-6">
                             <div>
+                                <label htmlFor="password" className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                    {t("general_module.old_password")}<span className='text-red-600'>*</span>
+                                </label>
                                 <InputPassWord
                                     type="password"
-                                    labelText={t("general_module.old_password")}
+                                    // labelText={t("general_module.old_password")}
                                     placeholder={t("general_module.enter_old_password")}
                                     {...getFieldProps("currentPassword")}
                                 />
@@ -86,9 +89,12 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
                             </div>
 
                             <div>
+                                <label htmlFor="password" className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                    {t("general_module.new_password")}<span className='text-red-600'>*</span>
+                                </label>
                                 <InputPassWord
                                     type="password"
-                                    labelText={t("general_module.new_password")}
+                                    // labelText={t("general_module.new_password")}
                                     placeholder={t("general_module.enter_new_password")}
                                     {...getFieldProps("newPassword")}
                                 />
@@ -100,10 +106,13 @@ const ChangePassword = ({ t }: { t: (key: string) => string }) => {
                             </div>
 
                             <div>
+                                <label htmlFor="password" className="text-sm text-foreground inline-block mb-1.5 font-normal">
+                                    {t("general_module.confirm_password")}<span className='text-red-600'>*</span>
+                                </label>
                                 <InputPassWord
                                     type="password"
                                     groupClassName="md:col-span-2"
-                                    labelText={t("general_module.confirm_password")}
+                                    // labelText={t("general_module.confirm_password")}
                                     placeholder={t("general_module.enter_confirm_password")}
                                     {...getFieldProps("confirmPassword")}
                                 />

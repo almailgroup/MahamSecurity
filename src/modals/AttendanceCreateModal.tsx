@@ -262,8 +262,11 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                         </div>
 
                                         <div>
+                                             <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
+                                                {t("attendance.select_time")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <TimeInput
-                                                label={t("attendance.check_in_time")}
+                                                // label={t("attendance.check_in_time")}
                                                 value={values.checkInTime}
                                                 onChange={(value) => setFieldValue("checkInTime", value)}
                                                 placeholder={t("attendance.select_time")}
@@ -272,8 +275,11 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                         </div>
 
                                         <div>
+                                            <label htmlFor="checkOutTime" className="block text-sm font-medium mb-1">
+                                                {t("attendance.select_time")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <TimeInput
-                                                label={t("attendance.check_out_time")}
+                                                // label={t("attendance.check_out_time")}
                                                 value={values.checkOutTime}
                                                 onChange={(value) => setFieldValue("checkOutTime", value)}
                                                 placeholder={t("attendance.select_time")}

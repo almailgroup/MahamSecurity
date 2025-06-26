@@ -123,7 +123,7 @@ const ForgotPassword = () => {
                                     {forgotPasswordMethod === "email" && (
                                         <div>
                                             <label htmlFor="email" className="block text-sm font-medium mb-2">
-                                                {t("auth.email")}
+                                                {t("auth.email")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Input
                                                 type="email"
@@ -143,7 +143,7 @@ const ForgotPassword = () => {
                                     {forgotPasswordMethod === "mobile" && (
                                         <div>
                                             <label htmlFor="mobile" className="block text-sm font-medium mb-2">
-                                                {t("auth.mobile_no")}
+                                                {t("auth.mobile_no")}<span className='text-red-600'>*</span>
                                             </label>
                                             <PhoneInput
                                                 field={{

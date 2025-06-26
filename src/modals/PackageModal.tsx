@@ -211,7 +211,7 @@ const PackageModal: FC<Props> = ({
                                             htmlFor="title"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("package.title")}
+                                            {t("package.title")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <Input
@@ -233,7 +233,7 @@ const PackageModal: FC<Props> = ({
                                             htmlFor="amount"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("package.amount")}
+                                            {t("package.amount")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <Input
@@ -261,7 +261,7 @@ const PackageModal: FC<Props> = ({
                                             htmlFor="guardLimit"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("package.guardLimit")}
+                                            {t("package.guardLimit")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <Input
@@ -284,7 +284,7 @@ const PackageModal: FC<Props> = ({
                                             htmlFor="siteLimit"
                                             className="block text-sm font-medium"
                                         >
-                                            {t("package.siteLimit")}
+                                            {t("package.siteLimit")}<span className='text-red-600'>*</span>
                                         </label>
                                         <div>
                                             <Input

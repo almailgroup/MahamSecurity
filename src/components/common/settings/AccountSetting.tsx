@@ -312,7 +312,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                             {adminData?.userType !== UserType.SITES && (
                                 <div>
                                     <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                        {t("general_module.name")}
+                                        {t("general_module.name")}<span className='text-red-600'>*</span>
                                     </Label>
                                     <div className="relative">
                                         <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
@@ -339,7 +339,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                             {adminData?.userType === UserType.SITES && (
                                 <div>
                                     <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                        {t("site.site_name")}
+                                        {t("site.site_name")}<span className='text-red-600'>*</span>
                                     </Label>
                                     <div className="relative">
                                         <User className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
@@ -360,7 +360,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
                             <div>
                                 <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                    {t("general_module.email_address")}
+                                    {t("general_module.email_address")}<span className='text-red-600'>*</span>
                                 </Label>
                                 <div className="relative">
                                     <Mail className="text-primary absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" />
@@ -399,7 +399,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
 
                             <div>
                                 <Label className="text-sm text-foreground inline-block mb-1.5 font-normal">
-                                    {t("general_module.contact_number")}
+                                    {t("general_module.contact_number")}<span className='text-red-600'>*</span>
                                 </Label>
                                 <div className="relative">
                                     <PhoneInput

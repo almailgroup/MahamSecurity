@@ -364,7 +364,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 {/* Name */}
                                 <div>
-                                    <label htmlFor="name" className="block text-md font-medium mb-2">{t("site.site_name")}</label>
+                                    <label htmlFor="name" className="block text-md font-medium mb-2">{t("site.site_name")}<span className='text-red-600'>*</span></label>
                                     <InputIcon id="name" type="text" placeholder={t("site.enter_site_name")} {...getFieldProps("name")}
                                         onKeyDown={(e) => {
                                             const allowedRegex = /^[a-zA-Z0-9 ]$/;
@@ -382,7 +382,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Email */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.email")}</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.email")}<span className='text-red-600'>*</span></label>
                                     <InputIcon
                                         type="email"
                                         prefixIcon={<Mail className="text-primary" />}
@@ -395,7 +395,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Mobile */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.mobile")}</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.mobile")}<span className='text-red-600'>*</span></label>
                                     <PhoneInput
                                         field={{
                                             name: "mobile",
@@ -409,7 +409,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.password")}</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.password")}<span className='text-red-600'>*</span></label>
                                     <InputPassWord
                                         type="password"
                                         placeholder={t("site.enter_password")}
@@ -420,7 +420,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Location */}
                                 <div>
-                                    <label className="block text-md font-medium mb-2">{t("site.address")}</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.address")}<span className='text-red-600'>*</span></label>
                                     <div className="relative">
                                         <InputIcon
                                             id="address"
@@ -442,7 +442,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 {/* Country */}
                                 <div>
                                     {/* {CountrySelect} */}
-                                    <label className="block text-md font-medium mb-2">{t("site.country")}</label>
+                                    <label className="block text-md font-medium mb-2">{t("site.country")}<span className='text-red-600'>*</span></label>
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {

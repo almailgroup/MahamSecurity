@@ -183,6 +183,7 @@ const GuardTypeModal: FC<Props> = ({
                                         className="block text-sm font-medium"
                                     >
                                         {t("guard_type_module.guard_type")}
+                                        <span className='text-red-600'>*</span>
                                     </label>
                                     <div>
                                         <Input

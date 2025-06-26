@@ -141,7 +141,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
                         <div className="dialog-body">
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="space-y-6 px-6 py-4">
-                                    <label className="block text-sm font-medium">{t("role.role_name")}</label>
+                                    <label className="block text-sm font-medium">{t("role.role_name")}<span className='text-red-600'>*</span></label>
                                     <div>
                                         <Input
                                             id="name"
@@ -196,7 +196,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
                                                     }}
                                                 />
                                                 <label htmlFor="permission-select-all" className="ml-2 block text-sm font-medium">
-                                                    {t("role.select_all_permission")}
+                                                    {t("role.select_all_permission")}<span className='text-red-600'>*</span>
                                                 </label>
                                             </div>
                                         </div>

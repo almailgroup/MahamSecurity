@@ -8,7 +8,7 @@ const TimeInput: FC<{
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
-    label: string;
+    label?: string;
 }> = ({ value, onChange, placeholder = "HH:MM", label }) => {
     const [showTimePicker, setShowTimePicker] = useState(false);
     const [selectedHour, setSelectedHour] = useState(12);

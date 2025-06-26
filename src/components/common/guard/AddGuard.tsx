@@ -493,7 +493,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Email */}
                                 <div>
-                                    <label htmlFor="email" className="block text-md">{t("guard_module.email")}</label>
+                                    <label htmlFor="email" className="block text-md">{t("guard_module.email")}<span className='text-red-600'>*</span></label>
                                     <Input id="email" type="email" placeholder={t("guard_module.enter_email")} {...getFieldProps("email")} autoComplete="" value={formik.values.email || ''} />
                                     <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
@@ -507,7 +507,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <div>
                                     <label htmlFor="number" className="block text-md">
-                                        {t("guard_module.mobile")}
+                                        {t("guard_module.mobile")}<span className='text-red-600'>*</span>
                                     </label>
                                     <PhoneInput
                                         field={{
@@ -526,14 +526,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Password */}
                                 <div>
-                                    <label htmlFor="password" className="block text-md">{t("guard_module.password")}</label>
+                                    <label htmlFor="password" className="block text-md">{t("guard_module.password")}<span className='text-red-600'>*</span></label>
                                     <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
                                 <div>
                                     <label htmlFor="gender" className="block text-md">
-                                        {t("guard_module.gender")}
+                                        {t("guard_module.gender")}<span className='text-red-600'>*</span>
                                     </label>
 
                                     <Select
@@ -582,7 +582,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     /> */}
 
                                     <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
-                                        {t("guard_module.date_of_birth")}
+                                        {t("guard_module.date_of_birth")}<span className='text-red-600'>*</span>
                                     </label>
                                     <AdvanceDatePicker
                                         date={values.dateOfBirth ? new Date(values.dateOfBirth) : undefined}
@@ -621,7 +621,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <div>
                                     <label htmlFor="package" className="block text-md">
-                                        {t("guard_module.select_guard_type")}
+                                        {t("guard_module.select_guard_type")}<span className='text-red-600'>*</span>
                                     </label>
                                     <Select
                                         value={values.guardType}
@@ -701,7 +701,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         className="w-full"
                                     /> */}
                                     <label htmlFor="package" className="block text-md">
-                                        {t("guard_module.join_date")}
+                                        {t("guard_module.join_date")}<span className='text-red-600'>*</span>
                                     </label>
                                     <AdvanceDatePicker
                                         date={values.joinDate ? new Date(values.joinDate) : undefined}
@@ -720,7 +720,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
 
                                 <div>
-                                    <label className="block text-md mb-2">{t('guard_module.address')}</label>
+                                    <label className="block text-md mb-2">{t('guard_module.address')}<span className='text-red-600'>*</span></label>
                                     <div className="relative">
                                         <Input
                                             id="address"
@@ -742,7 +742,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Country */}
                                 <div>
-                                    <label className="block text-md mb-2">{t("site.country")}</label>
+                                    <label className="block text-md mb-2">{t("site.country")}<span className='text-red-600'>*</span></label>
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
@@ -894,7 +894,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Notes */}
                                 <div>
-                                    <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}</label>
+                                    <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}<span className='text-red-600'>*</span></label>
                                     <Textarea id="notes" placeholder={t("guard_module.enter_notes")} className={cn("h-full max-h-[calc(100%-34px)]",formik.values.guardDocument.length > 0 && 'max-h-[calc(100%-22px)]')} {...getFieldProps("notes")} />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>

@@ -75,28 +75,28 @@ const VisitorModel: FC<Props> = ({
               <div className="space-y-4 px-6 py-4">
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("visitor.visitor_name")}
+                    {t("visitor.visitor_name")}<span className='text-red-600'>*</span>
                   </div>
                   <div className="w-1/2">{editData?.name ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("visitor.visitor_mobile")}
+                    {t("visitor.visitor_mobile")}<span className='text-red-600'>*</span>
                   </div>
                   <div className="w-1/2">{editData?.mobile ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("visitor.vehicle_no")}
+                    {t("visitor.vehicle_no")}<span className='text-red-600'>*</span>
                   </div>
                   <div className="w-1/2">{editData?.vehicleNo ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("visitor.purpose")}
+                    {t("visitor.purpose")}<span className='text-red-600'>*</span>
                   </div>
                   <div className="w-1/2">
                     {editData?.purpose !== undefined ? getPurposeText(editData.purpose) : "-"}
@@ -105,14 +105,14 @@ const VisitorModel: FC<Props> = ({
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("visitor.guard_name")}
+                    {t("visitor.guard_name")}<span className='text-red-600'>*</span>
                   </div>
                   <div className="w-1/2">{editData?.guard?.name ?? "-"}</div>
                 </div>
 
                 <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("visitor.site_name")}
+                    {t("visitor.site_name")}<span className='text-red-600'>*</span>
                   </div>
                   <div className="w-1/2">{editData?.site?.name ?? "-"}</div>
                 </div>
@@ -134,7 +134,7 @@ const VisitorModel: FC<Props> = ({
                 {editData?.notes && (
                   <div className="flex">
                     <div className="text-sm font-medium w-1/2 text-muted">
-                      {t("visitor.notes")}
+                      {t("visitor.notes")}<span className='text-red-600'>*</span>
                     </div>
                     <div className="w-1/2">{editData?.notes ?? "-"}</div>
                   </div>
@@ -143,7 +143,7 @@ const VisitorModel: FC<Props> = ({
                 {editData?.checkIn && editData?.checkOut && (
                   <div className="flex">
                     <div className="text-sm font-medium w-1/2 text-muted">
-                      {t("visitor.total_duration")}
+                      {t("visitor.total_duration")}<span className='text-red-600'>*</span>
                     </div>
                     <div className="w-1/2">
                       {(() => {

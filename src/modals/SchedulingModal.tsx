@@ -292,7 +292,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                         <div className="space-y-4">
                                             <div>
                                                 <label htmlFor="guardId" className="block text-sm font-medium mb-1">
-                                                    {t("scheduling.guard")}
+                                                    {t("scheduling.guard")}<span className='text-red-600'>*</span>
                                                 </label>
                                                 <Select
                                                     value={getFieldProps("guardId").value}
@@ -321,7 +321,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
                                             <div>
                                                 <label htmlFor="siteId" className="block text-sm font-medium mb-1">
-                                                    {t("shifting.site")}
+                                                    {t("shifting.site")}<span className='text-red-600'>*</span>
                                                 </label>
                                                 <Select
                                                     value={getFieldProps("siteId").value}
@@ -350,7 +350,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
                                             <div>
                                                 <label htmlFor="shiftId" className="block text-sm font-medium mb-1">
-                                                    {t("shifting.shifting")}
+                                                    {t("shifting.shifting")}<span className='text-red-600'>*</span>
                                                 </label>
                                                 <Select
                                                     value={getFieldProps("shiftId").value}
@@ -393,7 +393,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
                                             <div>
                                                 <label htmlFor="instructions" className="block text-sm font-medium mb-1">
-                                                    {t("scheduling.instructions")}
+                                                    {t("scheduling.instructions")}<span className='text-red-600'>*</span>
                                                 </label>
 
                                                 <MultiSelect
@@ -410,7 +410,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
                                             <div>
                                                 <label htmlFor="fromDate" className="block text-sm font-medium mb-1">
-                                                    {t("scheduling.from_date")}
+                                                    {t("scheduling.from_date")}<span className='text-red-600'>*</span>
                                                 </label>
                                                 <SingleDatePicker
                                                     date={values.fromDate ? moment(values.fromDate).format("DD-MM-YYYY") : undefined}
@@ -424,7 +424,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
                                             <div>
                                                 <label htmlFor="toDate" className="block text-sm font-medium mb-1">
-                                                    {t("scheduling.to_date")}
+                                                    {t("scheduling.to_date")}<span className='text-red-600'>*</span>
                                                 </label>
                                                 <SingleDatePicker
                                                     date={values.toDate ? moment(values.toDate).format("DD-MM-YYYY") : undefined}

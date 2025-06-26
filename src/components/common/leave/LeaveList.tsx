@@ -361,7 +361,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
 
                             {adminData?.userType !== UserType.SITES && (
                                 <Select
-                                    value={filterOption}
+                                    value={filterLeave}
                                     onValueChange={(value) => {
                                         setFilterLeave(value.trim());
                                         setCurrentPage(1);
@@ -384,7 +384,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
 
                             {adminData?.userType === UserType.SITES && (
                                 <Select
-                                    value={filterOption}
+                                    value={filterLeave}
                                     onValueChange={(value) => {
                                         setFilterLeaveSite(value.trim());
                                         setCurrentPage(1);

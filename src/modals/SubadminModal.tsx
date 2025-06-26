@@ -162,7 +162,7 @@ const SubadminModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                {t("subadmin.names")}
+                                                {t("subadmin.names")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Input
                                                 id="name"
@@ -189,7 +189,7 @@ const SubadminModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="email" className="block text-sm font-medium mb-2">
-                                                {t("auth.email")}
+                                                {t("auth.email")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Input
                                                 type="email"
@@ -206,7 +206,7 @@ const SubadminModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="mobile" className="block text-sm font-medium mb-2">
-                                                {t("auth.mobile_no")}
+                                                {t("auth.mobile_no")}<span className='text-red-600'>*</span>
                                             </label>
                                             <PhoneInput
                                                 field={{
@@ -226,7 +226,7 @@ const SubadminModal: FC<Props> = ({
                                         {!editData && (
                                             <div>
                                                 <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                    {t("auth.Password")}
+                                                    {t("auth.Password")}<span className='text-red-600'>*</span>
                                                 </label>
                                                 <InputPassWord
                                                     type="password"
@@ -243,7 +243,7 @@ const SubadminModal: FC<Props> = ({
 
                                         <div>
                                             <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                                {t("subadmin.role")}
+                                                {t("subadmin.role")}<span className='text-red-600'>*</span>
                                             </label>
                                             <Select
                                                 value={getFieldProps("roleId").value}

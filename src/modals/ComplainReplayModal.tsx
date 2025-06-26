@@ -303,7 +303,7 @@ const ComplainReplayModal: FC<Props> = ({
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                     <div>
                                         <label htmlFor="name" className="block text-sm font-medium mb-1">
-                                            {t("general_module.status")}
+                                            {t("general_module.status")}<span className='text-red-600'>*</span>
                                         </label>
 
                                         <Select
@@ -331,7 +331,7 @@ const ComplainReplayModal: FC<Props> = ({
 
                                     <div>
                                         <label htmlFor="description" className="block text-sm font-medium">
-                                            {t("complain.reply")}
+                                            {t("complain.reply")}<span className='text-red-600'>*</span>
                                         </label>
                                         <Textarea
                                             id="reply"
