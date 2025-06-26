@@ -133,38 +133,33 @@ export const approveLeaveValidator = (req: Request) =>
 
 export const bulkApproveLeaveValidator = (req: Request) =>
   z.object({
-    leaveIds: z
-      .array(objectIdValidator(req, "leaveId"), { required_error: req.t("leave.leaveId_must_be_array") })
-      .min(1, req.t("validation.leave_array_required")),
+    leaves: z.array(z.object({
+      leaveId: z.string({
+        required_error: req.t("validation.leaveId_required"),
+        invalid_type_error: req.t("validation.leaveId_invalid")
+      }).min(1, req.t("validation.leaveId_required")),
 
-    status: z
-      .number({ required_error: req.t("validation.status_required") })
-      .int()
-      .int(req.t("validation.status_invalid"))
-      .refine(val => [2, 3].includes(val), {
-        message: req.t("validation.status_invalid"),
-      }),
+      status: z
+        .number({ required_error: req.t("validation.status_required") })
+        .int()
+        .int(req.t("validation.status_invalid"))
+        .refine(val => [2, 3].includes(val), {
+          message: req.t("validation.status_invalid"),
+        }),
 
-    rejectionReason: z.string().optional()
-  })
-// .superRefine((data, ctx) => {
-//   if (data.status === 3) {
-//     if (!data.rejectionReason || data.rejectionReason.trim().length === 0) {
-//       ctx.addIssue({
-//         path: ["rejectionReason"],
-//         code: z.ZodIssueCode.custom,
-//         message: req.t("validation.rejectionReason_required"),
-//       });
-//     } else if (data.rejectionReason.trim().length < 2) {
-//       ctx.addIssue({
-//         path: ["rejectionReason"],
-//         code: z.ZodIssueCode.custom,
-//         message: req.t("validation.rejectionReason_too_short"),
-//       });
-//     }
-//   }
-// });
-
+      rejectionReason: z.string().optional()
+    }), { required_error: req.t("leave.Leaves_required") }).min(1, req.t("validation.leave_array_required"))
+  }).superRefine((data, ctx) => {
+    data.leaves.forEach((leave, index) => {
+      if (leave.status === 3 && (!leave.rejectionReason || leave.rejectionReason.trim().length < 2)) {
+        ctx.addIssue({
+          path: ["leaves", index, "rejectionReason"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.rejectionReason_required")
+        });
+      }
+    });
+  });
 
 export default {
   leaveValidator,

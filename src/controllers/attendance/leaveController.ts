@@ -653,13 +653,15 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
 export const bulkLeaveApproval = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
-    const { leaveIds, status, rejectionReason } = req.body;
+    const { leaves } = req.body;
     const approvedBy = req.user._id;
     const approver = req.user;
 
     const results = [];
 
-    for (const leaveId of leaveIds) {
+    for (const leaveItem of leaves) {
+      const { leaveId, status, rejectionReason } = leaveItem;
+
       const leave = await Leave.findOne({
         _id: new mongoose.Types.ObjectId(leaveId),
         isDeleted: 0

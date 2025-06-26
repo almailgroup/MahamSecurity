@@ -783,7 +783,8 @@
     "Cannot_apply_on_holiday": "Cannot apply leave on a holiday",
     "Cannot_apply_on_unavailable_day": "Leave can't be applied – no availability set for this day",
     "Bulk_leave_status_updated": "Leave requests processed successfully.",
-    "leaveId_must_be_array" : "leaveId's must be an array.",
+    "LeaveId_required" : "leaveId required.",
+    "Leaves_required" : "leaves are required.",
     "Approve_successful": "Leave request approved successfully.",
     "Reject_successful": "Leave request rejected successfully."
   },
