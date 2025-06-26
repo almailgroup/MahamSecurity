@@ -82,6 +82,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
             keepPreviousData: true,
         },
     )
+    const pendingLeave = guardData?.filter((data: any) => data.status == 1)
 
     const { mutateAsync: bulkApprovedRejectLeaveApi } = useMutation(
         async (data: any) => {
@@ -483,9 +484,11 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                 <Table>
                                                     <THead>
                                                         <TR>
-                                                            <TH>
-                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                            </TH>
+                                                            {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                                <TH>
+                                                                    <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                </TH>
+                                                            )}
                                                             <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
                                                             <TH>{t("guard_module.guard_email") || "Email"}</TH>
                                                             <TH>{t("leave.leave_type")}</TH>
@@ -506,16 +509,18 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
 
                                                                 return (
                                                                     <TR key={guard._id}>
-                                                                        <TD>
-                                                                            {guard.status === 1 ? (
-                                                                                <Checkbox
-                                                                                    checked={isSelected}
-                                                                                    onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                                />
-                                                                            ) : (
-                                                                                null
-                                                                            )}
-                                                                        </TD>
+                                                                        {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                                            <TD>
+                                                                                {guard.status === 1 ? (
+                                                                                    <Checkbox
+                                                                                        checked={isSelected}
+                                                                                        onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                    />
+                                                                                ) : (
+                                                                                    null
+                                                                                )}
+                                                                            </TD>
+                                                                        )}
                                                                         <TD>{guard?.userId?.name ?? "-"}</TD>
                                                                         <TD>{guard?.userId?.email ?? "-"}</TD>
 
@@ -621,7 +626,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                             })
                                                         ) : (
                                                             <TR>
-                                                                <TD colSpan={6} className="h-24 text-center">
+                                                                <TD colSpan={12} className="h-24 text-center">
                                                                     {t("common.data_not_found") || "Data not found"}
                                                                 </TD>
                                                             </TR>

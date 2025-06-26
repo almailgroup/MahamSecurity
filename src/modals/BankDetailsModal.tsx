@@ -300,9 +300,11 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                 <Table>
                                                     <THead>
                                                         <TR>
-                                                            <TH>
-                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                            </TH>
+                                                            {guardData && guardData.length > 0 && (
+                                                                <TH>
+                                                                    <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                </TH>
+                                                            )}
                                                             <TH>{t("guard_module.guard_name")}</TH>
                                                             <TH>{t("guard_module.guard_email")}</TH>
                                                             <TH>{t("bank_details.account_holder_name")}</TH>

@@ -85,6 +85,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         },
     )
 
+    const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false)
 
     const { mutateAsync: updateBonusOvertimeApi } = useMutation(
         async (data: any) => {
@@ -327,9 +328,11 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                 <Table>
                                                     <THead>
                                                         <TR>
-                                                            <TH>
-                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                            </TH>
+                                                            {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                <TH>
+                                                                    <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                </TH>
+                                                            )}
                                                             <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
                                                             <TH>{t("guard_module.guard_email") || "Email"}</TH>
                                                             <TH>{t("payroll.bonus")}</TH>
@@ -352,16 +355,22 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                         key={guard._id}
                                                                         className={payslipReleased ? "bg-gray-50 dark:bg-gray-800/50" : ""}
                                                                     >
-                                                                        <TD>
-                                                                            <Checkbox
-                                                                                checked={isSelected}
-                                                                                onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                                disabled={payslipReleased}
-                                                                                className={payslipReleased ? "opacity-50" : ""}
-                                                                            />
-                                                                        </TD>
-                                                                        <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
-                                                                        <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
+                                                                        {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                            <TD>
+                                                                                {guard.payslipReleased == false ? (
+                                                                                    <Checkbox
+                                                                                        checked={isSelected}
+                                                                                        onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                        disabled={payslipReleased}
+                                                                                        className={payslipReleased ? "opacity-50" : ""}
+                                                                                    />
+                                                                                ) : (
+                                                                                    null
+                                                                                )}
+                                                                            </TD>
+                                                                        )}
+                                                                        <TD>{guard?.name ?? "-"}</TD>
+                                                                        <TD>{guard?.email ?? "-"}</TD>
 
                                                                         <TD>
                                                                             <div>
