@@ -247,7 +247,7 @@ const InstructionModal: FC<Props> = ({
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium mb-1">{t("instruction.instruction")}</label>
+                                            <label className="block text-sm font-medium mb-1">{t("instruction.description")}</label>
                                             <div className="border rounded p-2 min-h-[200px] bg-gray-50 dark:bg-[#222]" dangerouslySetInnerHTML={{ __html: editData?.description || "-" }} />
                                         </div>
                                     </div>

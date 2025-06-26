@@ -756,6 +756,7 @@
     "status": "Status",
     "details": "Details",
     "task_details": "Task Details",
+    "task_detail": "Task Detail",
     "view_task_detail": "View Task Details",
     "view_task": "View Task",
     "notes": "Notes",
@@ -804,7 +805,11 @@
     "statusSuccess": "This task has been {{status}} successfully",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this task?",
-    "deleteSuccess": "This task has been deleted successfully"
+    "deleteSuccess": "This task has been deleted successfully",
+    "pending":"Pending",
+    "in_progress":"In Progress",
+    "completed":"Completed",
+    "cancelled":"Cancelled"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",

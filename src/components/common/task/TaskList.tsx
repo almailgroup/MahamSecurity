@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
-import {  useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getTaskList, deleteTaskAPi } from "@/actions/taskAction";
 import Loading from "../loader";
@@ -291,16 +291,20 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_main_delete"))) && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                                <Trash2 size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("task.delete")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                    <>
+                                        {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                        <Trash2 size={20} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t("task.delete")}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    </>
                                 )}
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
