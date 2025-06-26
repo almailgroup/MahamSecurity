@@ -15,6 +15,7 @@ import { DataTable } from "../tables/DataTable"
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import InstructionViewModel from "../../../modals/InstructionViewModel";
 
 
 type Props = {};
@@ -346,13 +347,21 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 }
             />
 
-            {instructionModal && (
+            {instructionModal && !viewMode && (
                 <InstructionModal
                     open={instructionModal}
                     close={handleModalClose}
                     editData={editData}
                     t={t}
-                    viewMode={viewMode}
+                />
+            )}
+
+            {instructionModal && viewMode && (
+                <InstructionViewModel
+                    open={instructionModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    t={t}
                 />
             )}
 
