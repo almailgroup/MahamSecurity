@@ -33,6 +33,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   const [guardData, setGuardData] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const queryClient = useQueryClient();
+  const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false)
 
   const queryKey = useMemo(
     () => ['guardList', currentPage, limit, searchText],
@@ -212,7 +213,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
           <DialogPanel className="w-full max-w-6xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
             <Card className="mb-6">
               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t('payroll.guard_list') || 'Guard List'}</CardTitle>
+                <CardTitle>{t('payroll.guard') || 'Guards'} - {currentMonth}, {selectedYear}</CardTitle>
                 <Button
                   onClick={handleClose}
                   variant="outline"
@@ -258,20 +259,23 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                       <Table>
                         <THead>
                           <TR>
-                            <TH className="w-[50px]">
-                              <Checkbox
-                                id="select-all"
-                                checked={isAllSelected}
-                                onCheckedChange={(value) => handleSelectAll(!!value)}
-                                aria-label="Select all"
-                                className="ml-1.5"
-                              />
-                            </TH>
+                            {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                              <TH className="w-[50px]">
+                                <Checkbox
+                                  id="select-all"
+                                  checked={isAllSelected}
+                                  onCheckedChange={(value) => handleSelectAll(!!value)}
+                                  aria-label="Select all"
+                                  className="ml-1.5"
+                                />
+                              </TH>
+                            )}
+
                             <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
                             <TH>{t('payroll.email') || 'Email'}</TH>
                             <TH>{t('payroll.guard_type') || 'Department'}</TH>
                             <TH>{t('payroll.job_title') || 'Job Title'}</TH>
-                            <TH>{t('payroll.month') || 'Month'}</TH>
+                            {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
                             <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
                           </TR>
                         </THead>
@@ -279,7 +283,22 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                           {guardData && guardData.length > 0 ? (
                             guardData.map((guard: any, index: number) => (
                               <TR key={guard._id}>
-                                <TD>
+                                {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                  <TD>
+                                    {guard.payslipReleased == false ? (
+                                      <Checkbox
+                                        id={`select-row-${index}`}
+                                        checked={isRowSelected(guard._id)}
+                                        onCheckedChange={() => handleSelectRow(guard._id)}
+                                        aria-label={`Select row ${index}`}
+                                        disabled={guard.payslipReleased}
+                                      />
+                                    ) : (
+                                      null
+                                    )}
+                                  </TD>
+                                )}
+                                {/* <TD>
                                   <Checkbox
                                     id={`select-row-${index}`}
                                     checked={isRowSelected(guard._id)}
@@ -287,12 +306,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                                     aria-label={`Select row ${index}`}
                                     disabled={guard.payslipReleased}
                                   />
-                                </TD>
+                                </TD> */}
                                 <TD>{guard.name}</TD>
                                 <TD>{guard.email}</TD>
                                 <TD>{guard?.guardDetails?.guardType?.title || '-'}</TD>
                                 <TD>{guard.jobTitle || 'Security Guard'}</TD>
-                                <TD>{currentMonth}</TD>
+                                {/* <TD>{currentMonth}</TD> */}
                                 <TD>{guard.payslipReleased ? 'Yes' : 'No'}</TD>
                               </TR>
                             ))

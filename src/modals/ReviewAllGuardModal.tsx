@@ -102,8 +102,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: "Bank Details",
             cell: ({ row }) => {
                 const bank = row.original?.payrollSetting?.bankDetails || {};
-                console.log(row.original);
-
                 return (
                     <div className="flex flex-col text-xs text-gray-800 dark:text-gray-200">
                         <span><strong>Acc:</strong> {bank.accountNumber || "N/A"}</span>

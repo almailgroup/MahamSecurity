@@ -97,8 +97,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const [bonusModalOpen, setBonusModalOpen] = useState(false)
     const [reviewAllGuardModalOpen, setReviewAllGuardModalOpen] = useState(false)
     const currentMonthData = months[selectedMonthIndex];
-    const isDisabled = currentMonthData?.status !== "COMPLETED";
-    const isFutureDisabled = currentMonthData?.status === "UPCOMING";
     const [leaveModalOpen, setLeaveModalOpen] = useState(false)
     const currentMonthIndex = currentMonthData?.month + 1
 
