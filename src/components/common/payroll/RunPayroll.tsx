@@ -62,6 +62,7 @@ const generateMonthData = (
             end: month.endOf("month").format("MMM DD"),
             days: month.daysInMonth(),
             status,
+            month: month.month(),
         });
     }
 
@@ -89,7 +90,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
         if (!salaryStatusByMonth.length || !startYear) return [];
         return generateMonthData(selectedYear, salaryStatusByMonth, startYear, startMonthIndex);
     }, [selectedYear, salaryStatusByMonth, startYear, startMonthIndex]);
-    
+
     const [processPayrollModalOpen, setProcessPayrollModalOpen] = useState(false)
     const [bankDetailsModalOpen, setBankDetailsModalOpen] = useState(false)
     const [dashboardSummuryData, setdDshboardSummuryData] = useState<any>({})
@@ -99,7 +100,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const isDisabled = currentMonthData?.status !== "COMPLETED";
     const isFutureDisabled = currentMonthData?.status === "UPCOMING";
     const [leaveModalOpen, setLeaveModalOpen] = useState(false)
-
+    const currentMonthIndex = currentMonthData?.month + 1
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
@@ -152,15 +153,15 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     // Fetch guard list
     const queryKey = useMemo(
-        () => ['payroll-dashboard-summury', selectedMonthIndex, selectedYear],
-        [selectedMonthIndex, selectedYear]
+        () => ['payroll-dashboard-summury', currentMonthIndex, selectedYear],
+        [currentMonthIndex, selectedYear]
     );
 
     const { isFetching, refetch: fetchDashboardSummury } = useQuery(
         queryKey,
         async () => {
             const params = {
-                month: selectedMonthIndex + 1, // because moment month is 0-indexed
+                month: currentMonthIndex, // because moment month is 0-indexed
                 year: selectedYear,
             };
             const response = await dashboardSummuryPayload(params);
@@ -193,7 +194,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
     useEffect(() => {
         fetchDashboardSummury();
-    }, [selectedMonthIndex, selectedYear]);
+    }, [currentMonthIndex, selectedYear]);
 
 
     const handleBonusOvertime = () => {
@@ -390,27 +391,27 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-teal-100 dark:bg-teal-900/70",
                                                         title: "Leave, Attendance & Payable Units",
                                                         onClick: handleLeaveDetails,
-                                                    disabled: isFutureDisabled,
-                                                },
+                                                        disabled: isFutureDisabled,
+                                                    },
                                                     {
                                                         icon: <UserPlus className="w-4 h-4 text-pink-700" />,
                                                         bg: "bg-pink-200 dark:bg-pink-900/50",
                                                         title: "Bank Details",
                                                         onClick: handleBankDetails,
-                                                    disabled: false,
+                                                        disabled: false,
                                                     },
                                                     {
                                                         icon: <Briefcase className="w-4 h-4 text-indigo-600" />,
                                                         bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                         title: "Bonus & Overtime",
                                                         onClick: handleBonusOvertime,
-                                                    disabled: isDisabled,
+                                                        disabled: isDisabled,
                                                     },
                                                 ].map((item: any, index) => (
                                                     <div
                                                         key={index}
                                                         className={`border dark:border-gray-600 rounded-lg py-3 px-4 flex gap-4 items-center bg-white dark:bg-card
-                ${item.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
+                                                        ${item.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"}`}
                                                         onClick={() => !item.disabled && item.onClick?.()}
                                                     >
                                                         <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
@@ -536,7 +537,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 isOpen={processPayrollModalOpen}
                 onClose={() => setProcessPayrollModalOpen(false)}
                 selectedYear={selectedYear}
-                selectedMonth={selectedMonthIndex + 1}
+                selectedMonth={currentMonthIndex}
                 t={t}
             />
 
@@ -550,7 +551,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 isOpen={bonusModalOpen}
                 onClose={() => setBonusModalOpen(false)}
                 selectedYear={selectedYear}
-                selectedMonth={selectedMonthIndex + 1}
+                selectedMonth={currentMonthIndex}
                 t={t}
             />
 
@@ -559,14 +560,14 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                 onClose={() => setReviewAllGuardModalOpen(false)}
                 t={t}
                 selectedYear={selectedYear}
-                selectedMonth={selectedMonthIndex + 1}
+                selectedMonth={currentMonthIndex}
             />
 
             <BulkLeaveApproveRejectModal
                 isOpen={leaveModalOpen}
                 onClose={() => setLeaveModalOpen(false)}
                 selectedYear={selectedYear}
-                selectedMonth={selectedMonthIndex + 1}
+                selectedMonth={currentMonthIndex}
                 t={t}
             />
         </>

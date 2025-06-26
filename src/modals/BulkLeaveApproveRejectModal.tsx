@@ -81,8 +81,6 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
         },
     )
 
-    console.log(selectedMonth, selectedYear, "guar1111111111111111");
-
     const { mutateAsync: bulkApprovedRejectLeaveApi } = useMutation(
         async (data: any) => {
             return await bulkApprovedRejectLeave(data)
