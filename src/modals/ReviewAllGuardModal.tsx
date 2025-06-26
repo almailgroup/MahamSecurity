@@ -101,6 +101,23 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             ),
         },
         {
+            accessorKey: "bankDetails",
+            header: "Bank Details",
+            cell: ({ row }) => {
+                const bank = row.original?.payrollSetting?.bankDetails || {};
+                console.log(row.original);
+                
+                return (
+                    <div className="flex flex-col text-xs text-gray-800 dark:text-gray-200">
+                        <span><strong>Acc:</strong> {bank.accountNumber || "N/A"}</span>
+                        <span><strong>Name:</strong> {bank.accountHolderName || "N/A"}</span>
+                        <span><strong>Bank:</strong> {bank.bankName || "N/A"}</span>
+                        <span><strong>SWIFT:</strong> {bank.swiftCode || "N/A"}</span>
+                    </div>
+                );
+            },
+        },
+        {
             accessorKey: "guard.guardDetails.guardType.title",
             header: "Department",
             cell: ({ row }) => (
@@ -169,8 +186,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: "Basic Wage",
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-medium">₹{row.original.payrollSetting?.basicWage?.toLocaleString() || 0}</span>
-                    <span className="text-xs text-gray-500">Per Day: ₹{row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}</span>
+                    <span className="font-medium">${+row.original.payrollSetting?.basicWage + +row.original.payrollSetting?.grossWage + +row.original.payrollSetting?.netWage || 0}</span>
+                    <span className="text-xs text-gray-500">Per Day: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}</span>
                 </div>
             ),
         },
@@ -179,7 +196,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: "Present Days Wage",
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-medium">₹{row.original.payrollSummary?.presentDaysWage?.toLocaleString() || 0}</span>
+                    <span className="font-medium">${row.original.payrollSummary?.presentDaysWage?.toLocaleString() || 0}</span>
                     <span className="text-xs text-gray-500">
                         {row.original.summary?.totalPresentDays || 0} days
                     </span>
@@ -191,10 +208,16 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: "Overtime",
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-medium">₹{row.original.payrollSummary?.overTimeAmount?.toLocaleString() || 0}</span>
+                    <span className="font-medium">${row.original.payrollSummary?.overTimeAmount?.toLocaleString() || 0}</span>
                     <span className="text-xs text-gray-500">
-                        {row.original.summary?.overtimeMinutes || 0} mins
+                        {(() => {
+                            const minutes = row.original.summary?.overtimeMinutes || 0;
+                            const hrs = Math.floor(minutes / 60);
+                            const mins = minutes % 60;
+                            return `${hrs > 0 ? `${hrs} hr${hrs > 1 ? "s" : ""} ` : ""}${mins} min${mins !== 1 ? "s" : ""}`;
+                        })()}
                     </span>
+
                 </div>
             ),
         },
@@ -203,10 +226,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: "Deductions",
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-medium text-red-600">₹{row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}</span>
-                    <span className="text-xs text-gray-500">
-                        Tax: ₹{row.original.payrollSummary?.taxAmount?.toLocaleString() || 0}
-                    </span>
+                    <span className="font-medium text-red-600">${row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}</span>
+                    {/* <span className="text-xs text-gray-500">
+                        Tax: ${row.original.payrollSummary?.taxAmount?.toLocaleString() || 0}
+                    </span> */}
                 </div>
             ),
         },
@@ -215,10 +238,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: "Net Salary",
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-bold text-lg">₹{row.original.payrollSummary?.netSalary?.toLocaleString() || 0}</span>
-                    <span className="text-xs text-gray-500">
-                        Final: ₹{row.original.payrollSummary?.finalPay?.toLocaleString() || 0}
-                    </span>
+                    <span className="font-bold text-lg">${row.original.payrollSummary?.netSalary?.toLocaleString() || 0}</span>
+                    {/* <span className="text-xs text-gray-500">
+                        Final: ${row.original.payrollSummary?.finalPay?.toLocaleString() || 0}
+                    </span> */}
                 </div>
             ),
         },
@@ -228,7 +251,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             cell: ({ row }) => (
                 <div className="flex items-center gap-2">
                     {row.original.isSalaryGiven ? (
-                        <Badge variant="lightPrimary" className="bg-green-100 text-green-800">
+                        <Badge variant="lightSuccess">
                             <CheckCircle className="h-3 w-3 mr-1" />
                             Paid
                         </Badge>
@@ -264,7 +287,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
 
                 <div className="mt-4 space-y-4">
                     {/* Summary Statistics Cards */}
-                    {summaryStats && !isFetching && (
+                    {/* {summaryStats && !isFetching && (
                         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
                             <Card>
                                 <CardHeader className="pb-2">
@@ -286,7 +309,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-bold">₹{summaryStats.totalSalary.toLocaleString()}</div>
+                                    <div className="text-2xl font-bold">${summaryStats.totalSalary.toLocaleString()}</div>
                                 </CardContent>
                             </Card>
 
@@ -316,10 +339,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 </CardContent>
                             </Card>
                         </div>
-                    )}
+                    )} */}
 
                     {/* Data Table */}
-                    <div className="overflow-y-auto" style={{ maxHeight: '60vh' }}>
+                    <div className="overflow-y-auto" style={{ maxHeight: '100vh' }}>
                         {isFetching ? (
                             <Loading2 />
                         ) : (
@@ -333,79 +356,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                             />
                         )}
                     </div>
-
-                    {/* Additional Information */}
-                    {/* {paySlipData && paySlipData.length > 0 && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-sm">Salary Distribution</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="space-y-2">
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Basic Wage Total:</span>
-                                            <span className="font-medium">
-                                                ₹{paySlipData.reduce((sum: number, item: any) => sum + (item.payrollSetting?.basicWage || 0), 0).toLocaleString()}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Overtime Total:</span>
-                                            <span className="font-medium">
-                                                ₹{paySlipData.reduce((sum: number, item: any) => sum + (item.payrollSummary?.overTimeAmount || 0), 0).toLocaleString()}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Deductions Total:</span>
-                                            <span className="font-medium text-red-600">
-                                                ₹{paySlipData.reduce((sum: number, item: any) => sum + (item.payrollSummary?.unpaidLeaveCut || 0), 0).toLocaleString()}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between border-t pt-2">
-                                            <span className="text-sm font-medium">Net Salary Total:</span>
-                                            <span className="font-bold">
-                                                ₹{paySlipData.reduce((sum: number, item: any) => sum + (item.payrollSummary?.netSalary || 0), 0).toLocaleString()}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-sm">Leave Summary</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="space-y-2">
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Total Paid Leaves:</span>
-                                            <span className="font-medium text-green-600">
-                                                {paySlipData.reduce((sum: number, item: any) => sum + (item.summary?.leaves?.paid || 0), 0)}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Total Unpaid Leaves:</span>
-                                            <span className="font-medium text-red-600">
-                                                {paySlipData.reduce((sum: number, item: any) => sum + (item.summary?.leaves?.unpaid || 0), 0)}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Total Comp-Off:</span>
-                                            <span className="font-medium text-blue-600">
-                                                {paySlipData.reduce((sum: number, item: any) => sum + (item.summary?.leaves?.compOffs || 0), 0)}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-sm">Total Floater:</span>
-                                            <span className="font-medium text-purple-600">
-                                                {paySlipData.reduce((sum: number, item: any) => sum + (item.summary?.leaves?.floater || 0), 0)}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    )} */}
                 </div>
             </DialogContent>
         </Dialog>

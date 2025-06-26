@@ -159,6 +159,7 @@ const ADMIN_API_URL = {
   releaseSalary: path(BASE_URL, "/payroll/release"),
   downloadSalarySlip: path(BASE_URL, "/payroll/download-salary-slip"),
   dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
+  monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
   payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
   releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),  
   updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),

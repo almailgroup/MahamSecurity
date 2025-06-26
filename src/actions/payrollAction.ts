@@ -224,9 +224,27 @@ interface DashboardSummuryPayload {
   year: number;
 }
 
-export async function DashboardSummuryPayload(params: DashboardSummuryPayload) {
+export async function dashboardSummuryPayload(params: DashboardSummuryPayload) {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardSummury, { params: params, });
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+
+interface MonthlyPayrollStatusPayload {
+  year: number;
+}
+
+export async function monthlyPayrollStatus(params: MonthlyPayrollStatusPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.monthlyPayrollStatus, { params: params, });
     const responseDataObject: DataResponse = response.data
     return responseDataObject
   } catch (error: any) {

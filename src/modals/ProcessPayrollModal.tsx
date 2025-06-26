@@ -156,6 +156,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         });
       } else {
         queryClient.invalidateQueries(["payroll-dashboard-summury"])
+        queryClient.invalidateQueries(["payroll-monthly-status"])
         Swal.fire(
           t("common.success"),
           t("salary.Bulk_release_success"),
