@@ -596,7 +596,8 @@
     "paid": "Paid Leave",
     "unpaid": "Unpaid Leave",
     "comp_offs": "Comp Offs",
-    "floater": "Floater Leave"
+    "floater": "Floater Leave",
+    "rejectionreason_required": "Please provide a reject reason for all selected requests."
   },
   "visitor": {
     "visitor": "Visitor",

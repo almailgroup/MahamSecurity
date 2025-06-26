@@ -48,7 +48,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
         isFetching,
         refetch,
     } = useQuery(
-        useMemo(() => ["bank-payroll-list", currentPage, limit, searchText], [currentPage, limit, searchText]),
+        useMemo(() => ["bank-payroll-list", currentPage, limit], [currentPage, limit]),
         async () => {
             const params = {
                 search: searchText,
@@ -188,6 +188,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     // Handle search
     const handleSearchTransaction = () => {
         setCurrentPage(1)
+        refetch();
     }
 
     // Handle select all
@@ -197,6 +198,8 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
             setSelected(guardData.map((g: any) => g._id))
         } else {
             setSelected([])
+            // Clear all errors when unselecting all
+            formik.setErrors({})
         }
     }
 
@@ -206,6 +209,12 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
             setSelected((prev) => [...prev, id])
         } else {
             setSelected((prev) => prev.filter((sid) => sid !== id))
+            // Clear errors for this guard when unselected
+            const newErrors = { ...errors }
+            if (newErrors[id]) {
+                delete newErrors[id]
+                formik.setErrors(newErrors)
+            }
         }
     }
 
@@ -252,15 +261,18 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
                                 <div className="flex items-center gap-2">
                                     <FormikProvider value={formik}>
-                                        <Button
-                                            size="sm"
-                                            disabled={selected.length === 0 || btnLoading}
-                                            onClick={() => handleSubmit()}
-                                            type="button"
-                                        >
-                                            {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                            {t("auth.save")}
-                                        </Button>
+                                        {selected?.length > 0 && (
+                                            <Button
+                                                size="sm"
+                                                disabled={btnLoading}
+                                                onClick={() => handleSubmit()}
+                                                type="button"
+                                            >
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                {t("auth.save")}
+                                            </Button>
+                                        )}
+
                                     </FormikProvider>
                                 </div>
                                 <div className="flex items-center gap-2">

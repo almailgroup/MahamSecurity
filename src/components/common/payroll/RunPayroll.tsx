@@ -391,7 +391,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-teal-100 dark:bg-teal-900/70",
                                                         title: "Leave, Attendance & Payable Units",
                                                         onClick: handleLeaveDetails,
-                                                        disabled: isFutureDisabled,
+                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
                                                     },
                                                     {
                                                         icon: <UserPlus className="w-4 h-4 text-pink-700" />,
@@ -405,7 +405,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-indigo-200 dark:bg-indigo-900/50",
                                                         title: "Bonus & Overtime",
                                                         onClick: handleBonusOvertime,
-                                                        disabled: isDisabled,
+                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
+
                                                     },
                                                 ].map((item: any, index) => (
                                                     <div

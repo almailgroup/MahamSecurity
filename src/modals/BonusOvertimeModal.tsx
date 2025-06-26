@@ -15,7 +15,7 @@ import { payrollGuardList, updateBonusOvertime } from "@/actions/payrollAction"
 import { handleApiError } from "@/lib/validation"
 import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
-import { Loader, X } from "lucide-react"
+import { Clock, Loader, X } from "lucide-react"
 
 interface BonusModalProps {
     isOpen: boolean
@@ -29,6 +29,22 @@ interface GuardBonusOvertime {
     id: string
     bonus: number
     overTime: number
+}
+
+// Helper function to convert minutes to hours and minutes format
+const formatMinutesToHoursAndMinutes = (totalMinutes: number): string => {
+    if (!totalMinutes || totalMinutes === 0) return ""
+
+    const hours = Math.floor(totalMinutes / 60)
+    const minutes = totalMinutes % 60
+
+    if (hours === 0) {
+        return `(${minutes}m)`
+    } else if (minutes === 0) {
+        return `(${hours}h)`
+    } else {
+        return `(${hours}h:${minutes}m)`
+    }
 }
 
 const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
@@ -47,8 +63,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         refetch,
     } = useQuery(
         useMemo(
-            () => ["payroll-guard-list", currentPage, limit, searchText, selectedMonth, selectedYear],
-            [currentPage, limit, searchText, selectedMonth, selectedYear],
+            () => ["payroll-guard-list", currentPage, limit, selectedMonth, selectedYear],
+            [currentPage, limit, selectedMonth, selectedYear],
         ),
         async () => {
             const params = {
@@ -167,14 +183,14 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         setCurrentPage(page)
     }
 
-    const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit)
-        setCurrentPage(1)
-    }
+    const handleLimitChange = (limit: Number) => {
+        setLimit(+limit);
+    };
 
     // Handle search
     const handleSearchTransaction = () => {
         setCurrentPage(1)
+        refetch();
     }
 
     // Handle select all (only non-payslip-released guards)
@@ -223,20 +239,20 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
 
     const handleFieldChange = (guardId: string, field: "bonus" | "overTime", value: string) => {
-        // Allow empty string or numbers with up to 2 decimal places
-        const regex = /^(\d+\.?\d{0,2}|\.\d{1,2})?$/;
-
-        if (value === "" || regex.test(value)) {
-            // Convert to number, but keep as string in state to allow decimal input
-            setFieldValue(`${guardId}.${field}`, value);
+        // For overtime, only allow positive integers (minutes)
+        if (field === "overTime") {
+            const regex = /^\d*$/; // Only digits
+            if (value === "" || regex.test(value)) {
+                setFieldValue(`${guardId}.${field}`, value);
+            }
+        } else {
+            // For bonus, allow decimal numbers
+            const regex = /^(\d+\.?\d{0,2}|\.\d{1,2})?$/;
+            if (value === "" || regex.test(value)) {
+                setFieldValue(`${guardId}.${field}`, value);
+            }
         }
     }
-
-    // Handle field changes
-    // const handleFieldChange = (guardId: string, field: "bonus" | "overTime", value: string) => {
-    //     const numericValue = value === "" ? 0 : Number.parseInt(value) || 0
-    //     setFieldValue(`${guardId}.${field}`, numericValue)
-    // }
 
     const handleClose = () => {
         onClose()
@@ -270,17 +286,19 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
                                 <div className="flex items-center gap-2">
-                                    <FormikProvider value={formik}>
-                                        <Button
-                                            size="sm"
-                                            disabled={selected.length === 0 || btnLoading}
-                                            onClick={() => handleSubmit()}
-                                            type="button"
-                                        >
-                                            {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                            {t("auth.save") || "Save"}
-                                        </Button>
-                                    </FormikProvider>
+                                    {selected?.length > 0 && (
+                                        <FormikProvider value={formik}>
+                                            <Button
+                                                size="sm"
+                                                // disabled={selected.length === 0 || btnLoading}
+                                                onClick={() => handleSubmit()}
+                                                type="button"
+                                            >
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                {t("auth.save") || "Save"}
+                                            </Button>
+                                        </FormikProvider>
+                                    )}
 
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -326,6 +344,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                 const guardValues = values[guard._id] || {}
                                                                 const payslipReleased = guard.payslipReleased || false // Get from API data
                                                                 const isDisabled = isFieldDisabled(guard._id)
+                                                                const overtimeMinutes = Number(guardValues.overTime) || 0
+                                                                const timeFormat = formatMinutesToHoursAndMinutes(overtimeMinutes)
 
                                                                 return (
                                                                     <TR
@@ -356,18 +376,19 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                 />
                                                                             </div>
                                                                         </TD>
-                                                                        <TD>
-                                                                            <div>
-                                                                                <Input
-                                                                                    type="text"
-                                                                                    value={guardValues.overTime || ""}
-                                                                                    onChange={(e) => handleFieldChange(guard._id, "overTime", e.target.value)}
-                                                                                    placeholder={t("bank_details.enter_overtime") || "Enter overtime minutes"}
-                                                                                    disabled={isDisabled}
-                                                                                    className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                />
-                                                                            </div>
-                                                                        </TD>
+
+                                                                        <div className="flex items-center gap-2 mt-2.5">
+                                                                            <Input
+                                                                                type="text"
+                                                                                value={guardValues.overTime || ""}
+                                                                                onChange={(e) => handleFieldChange(guard._id, "overTime", e.target.value)}
+                                                                                placeholder="Enter overtime minutes"
+                                                                                disabled={isDisabled}
+                                                                                className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                            />
+                                                                            <span className="text-sm text-gray-500">{timeFormat}</span>
+                                                                        </div>
+
                                                                     </TR>
                                                                 )
                                                             })
