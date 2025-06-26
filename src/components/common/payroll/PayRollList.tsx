@@ -345,7 +345,7 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
                         {([UserType.COMPANY].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                 permissions.includes("payroll_release"))) && (
-                                <Button type="button" onClick={() => router.push("add")}>
+                                <Button type="button" onClick={() => router.push("run")}>
                                     Run Payroll
                                 </Button>
                             )}

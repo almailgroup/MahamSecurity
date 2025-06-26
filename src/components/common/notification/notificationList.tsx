@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
-import { BellOff, Clock, MessageSquareMore, Trash2 } from "lucide-react";
+import { BellOff, Clock, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

@@ -32,7 +32,7 @@
     "save": "Save",
     "resend_otp_in": "Resend OTP in",
     "user_not_login_web": "This user has not logged in through the web",
-    "invalid_user":"Invalid user"
+    "invalid_user": "Invalid user"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -160,7 +160,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "status": "Status",
-    "submit":"Submit",
+    "submit": "Submit",
     "is_active": "Is Active",
     "guard_list": "Guard List",
     "site_list": "Site List",
@@ -203,7 +203,6 @@
     "enterPassword": "Enter Password",
     "selectPackage": "Select Package",
     "select_package_type": "Select Package Type"
-
   },
   "guard_type_module": {
     "guard_type": "Guard Type",
@@ -287,7 +286,7 @@
     "enter_country": "Enter Country",
     "zipcode": "Zip Code",
     "enter_zipcode": "Enter Zip Code",
-    "address":"Address",
+    "address": "Address",
     "enterAddress": "Enter Address",
     "notes": "Notes",
     "guard_image": "Guard Image",
@@ -355,16 +354,17 @@
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this guard?",
     "deleteSuccess": "This guard has been deleted successfully",
-    "guard_info":"Comprehensive guard information and details",
-    "guard_profile":"Guard Profile",
-    "guard_personal__info":"Personal Information",
-    "physical_detail":"Physical Details",
-    "guard_professional_info":"Professional Information",
-    "guard_location_info":"Location Information",
-    "addtional_notes":"Additional Notes",
-    "no_addtional_notes":"No Additional Notes Provided",
-    "guard_doc_images":"Guard Document & Images",
-    "document":"Documents"
+    "guard_info": "Comprehensive guard information and details",
+    "guard_profile": "Guard Profile",
+    "guard_personal__info": "Personal Information",
+    "physical_detail": "Physical Details",
+    "guard_professional_info": "Professional Information",
+    "guard_location_info": "Location Information",
+    "addtional_notes": "Additional Notes",
+    "no_addtional_notes": "No Additional Notes Provided",
+    "guard_doc_images": "Guard Document & Images",
+    "document": "Documents",
+    "guard_number": "Guard Number"
   },
   "site": {
     "sites": "Sites",
@@ -493,9 +493,9 @@
     "description_max": "Description must be at most 500 characters long",
     "enter_description": "Enter description",
     "enter_instruction": "Enter instruction",
-    "deleteConfirmTitle":"Are you sure?",
-    "deleteConfirmText":"Do you want to delete this Instruction?",
-    "deleteSuccess":"This instruction has been deleted successfully"
+    "deleteConfirmTitle": "Are you sure?",
+    "deleteConfirmText": "Do you want to delete this Instruction?",
+    "deleteSuccess": "This instruction has been deleted successfully"
   },
   "leavePolicy": {
     "leave_policy": "Leave-Policy",
@@ -592,7 +592,11 @@
     "not_available": "Not available",
     "unlimited_days": "∞ days available",
     "insufficient_days": "Insufficient days ({{count}} available)",
-    "days_available": "{{count}} days available"
+    "days_available": "{{count}} days available",
+    "paid": "Paid Leave",
+    "unpaid": "Unpaid Leave",
+    "comp_offs": "Comp Offs",
+    "floater": "Floater Leave"
   },
   "visitor": {
     "visitor": "Visitor",
@@ -657,7 +661,11 @@
     "full_day_off": "Full Day Off",
     "missing": "MISSING",
     "no_attendance_records": "No attendance records",
-    "schedule_not_found": "Schedule not found"
+    "schedule_not_found": "Schedule not found",
+    "total_working_days": "Total Working Days",
+    "total_present_days": "Total Present Days",
+    "total_holidays": "Total Holidays",
+    "overtime_minutes": "Overtime Minutes"
   },
   "month": {
     "jan": "Jan",
@@ -742,7 +750,26 @@
     "swift_code_required": "SWIFT code is required",
     "swift_code_min": "SWIFT code must be at least 8 characters",
     "swift_code_max": "SWIFT code must not exceed 11 characters",
-    "swift_code_alpha_numeric_only": "SWIFT code must contain only letters and numbers"
+    "swift_code_alpha_numeric_only": "SWIFT code must contain only letters and numbers",
+    "transaction_list": "Transaction List",
+    "release_payslips": "Release Payslips",
+    "send_payslips_by_email": "Send Payslips by email",
+    "guard_name": "Guard Name",
+    "department": "Department",
+    "guard_type": "Guard Type ",
+    "job_title": "Job Title",
+    "month": "Month",
+    "payslip_release": "Payslip Release",
+    "email_sent": "Email Sent",
+    "review_all_guards": "Review All Guards",
+    "year": "Year",
+    "total_wage": "Total Wage",
+    "final_pay": "Final Pay",
+    "net_salary": "Net Salary",
+    "salary_status": "Salary Status",
+    "given": "Given",
+    "not_given": "Not Given",
+    "guard_list": "Guard List"
   },
   "task": {
     "id": "ID",
@@ -756,6 +783,7 @@
     "status": "Status",
     "details": "Details",
     "task_details": "Task Details",
+    "task_detail": "Task Detail",
     "view_task_detail": "View Task Details",
     "view_task": "View Task",
     "notes": "Notes",
@@ -777,8 +805,8 @@
     "description_required": "Description is required",
     "enter_description": "Enter description",
     "type": "Type",
-    "daily":"Daily",
-    "weekly":"Weekly",
+    "daily": "Daily",
+    "weekly": "Weekly",
     "upload_image": "Upload Image",
     "select_type": "Select Type",
     "guard_required": "Guard is required",
@@ -804,7 +832,11 @@
     "statusSuccess": "This task has been {{status}} successfully",
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this task?",
-    "deleteSuccess": "This task has been deleted successfully"
+    "deleteSuccess": "This task has been deleted successfully",
+    "pending":"Pending",
+    "in_progress":"In Progress",
+    "completed":"Completed",
+    "cancelled":"Cancelled"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -975,7 +1007,9 @@
     "payable_salary": "Payable Salary",
     "security_guard": "Security Guard",
     "no_salary_data": "No Salary Data",
-    "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available."
+    "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available.",
+    "Bulk_release_success": "Bulk salary released successfully.",
+    "not_released": "Not Released"
   },
   "dashboard": {
     "total_companies": "Total Companies",
@@ -1043,7 +1077,10 @@
     "support_img_video_file_types": "File Supported: PNG, JPG, JPEG, WEBP, MP4, MOV, AVI, MKV, WEBM",
     "image_too_large": "Each image must be under 5 MB.",
     "video_too_large": "Each video must be under 30 MB.",
-    "upload_file": "Upload File"
+    "upload_file": "Upload File",
+    "data_not_found": "Data not found",
+    "email": "Email",
+    "mobile": "Mobile"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
@@ -1153,13 +1190,13 @@
     "site_limit_required": "Site limit is required.",
     "site_limit_must_be_number": "Site limit must be a number.",
     "interval_must_be_number": "Interval must be a number.",
-    "packagedeleteconfirmtitle":"Are you sure?",
-    "packagedeletetext":"Do you want to delete this package?",
-    "deleteSuccess":"This package has been deleted successfully",
-    "enter_title":"Enter a title",
-    "enter_amount":"Enter a Amount",
-    "enter_guard_limit":"Enter a Guard Limit",
-    "enter_site_limit":"Enter a Site Limit"
+    "packagedeleteconfirmtitle": "Are you sure?",
+    "packagedeletetext": "Do you want to delete this package?",
+    "deleteSuccess": "This package has been deleted successfully",
+    "enter_title": "Enter a title",
+    "enter_amount": "Enter a Amount",
+    "enter_guard_limit": "Enter a Guard Limit",
+    "enter_site_limit": "Enter a Site Limit"
   },
   "leave_status": {
     "pending": "Pending",
@@ -1176,7 +1213,27 @@
     "paid": "Paid Leave",
     "unpaid": "Unpaid Leave",
     "comp_offs": "Comp Offs",
-    "floater": "Floater Leave"
+    "floater": "Floater Leave",
+    "leave_details_modal": "Leave Details"
+
+  },
+  "bank_details": {
+    "bank_details": "Bank Details",
+    "account_holder_name": "Account Holder Name",
+    "account_number": "Account Number",
+    "bank_name": "Bank Name",
+    "swift_code": "Swift Code",
+    "enter_account_holder_name": "Enter account holder name",
+    "enter_account_number": "Enter account number",
+    "enter_bank_name": "Enter bank name",
+    "enter_swift_code": "Enter swift code",
+    "year": "Year",
+    "month": "Month",
+    "bonus": "Bonus",
+    "overtime": "Overtime (Minutes)",
+    "enter_bonus": "Enter Bonus",
+    "enter_overtime": "Enter overtime",
+    "bonus_and_overtime_modal": "Bonus & Overtime Details"
   },
     "cms": {
     "cms": "CMS",

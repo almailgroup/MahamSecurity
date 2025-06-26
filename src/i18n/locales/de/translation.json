@@ -31,7 +31,7 @@
     "enter_confirm_password": "Geben Sie Ihr Bestätigungspasswort ein",
     "save": "Speichern",
     "resend_otp_in": "OTP erneut senden in",
-    "invalid_user":"Ungültiger Benutzer"
+    "invalid_user": "Ungültiger Benutzer"
   },
   "general_module": {
     "dashboard": "Dashboard",
@@ -467,7 +467,7 @@
     "actions": "Aktionen",
     "add_instruction": "Anweisung hinzufügen",
     "edit_instruction": "Anweisung bearbeiten",
-    "view_instruction":"Anweisungsdetails anzeigen",
+    "view_instruction": "Anweisungsdetails anzeigen",
     "enter_title": "Titel eingeben",
     "site": "Standort",
     "select_site": "Standort auswählen",
@@ -792,7 +792,11 @@
     "statusSuccess": "Diese Aufgabe wurde erfolgreich {{status}}",
     "deleteConfirmTitle": "Bist du sicher?",
     "deleteConfirmText": "Möchten Sie diese Aufgabe löschen?",
-    "deleteSuccess": "Diese Aufgabe wurde erfolgreich gelöscht"
+    "deleteSuccess": "Diese Aufgabe wurde erfolgreich gelöscht",
+    "pending": "Ausstehend",
+    "in_progress": "In Bearbeitung",
+    "completed": "Abgeschlossen",
+    "cancelled": "Abgebrochen"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",
@@ -1042,7 +1046,7 @@
     "start_date": "Startdatum",
     "end_date": "Enddatum"
   },
-  "package":{
+  "package": {
     "package": "Paket",
     "package_list": "Paketliste",
     "add_package": "Paket hinzufügen",
@@ -1066,9 +1070,9 @@
     "site_limit_required": "Standortlimit ist erforderlich.",
     "site_limit_must_be_number": "Standortlimit muss eine Zahl sein.",
     "interval_must_be_number": "Intervall muss eine Zahl sein.",
-    "packagedeleteconfirmtitle":"Bist du sicher?",
-    "packagedeletetext":"Möchten Sie dieses Paket löschen?",
-    "deleteSuccess":"Dieses Paket wurde erfolgreich gelöscht",
+    "packagedeleteconfirmtitle": "Bist du sicher?",
+    "packagedeletetext": "Möchten Sie dieses Paket löschen?",
+    "deleteSuccess": "Dieses Paket wurde erfolgreich gelöscht",
     "enter_title": "Geben Sie einen Titel ein",
     "enter_amount": "Geben Sie einen Betrag ein",
     "enter_guard_limit": "Geben Sie ein Wachlimit ein",

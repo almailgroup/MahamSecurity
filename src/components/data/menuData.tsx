@@ -607,7 +607,18 @@ export function useMenuList(pathname: string): Group[] {
             }
           ]
         },
-
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/guard-task`,
+              label: t("task.task"),
+              active: pathname.includes("/task-detail"),
+              icon: <TaskIcon className="size-5" />,
+              submenus: []
+            }
+          ]
+        },
         {
           groupLabel: "",
           menus: [

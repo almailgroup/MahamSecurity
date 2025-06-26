@@ -141,6 +141,7 @@ const ADMIN_API_URL = {
   getLeaveById: path(BASE_URL, "/leave/leave-details"),
   applyLeave: path(BASE_URL, "/leave/apply-leave"),
   siteLeaveList: path(BASE_URL, "/leave/get-site-leave-list"),
+  bulkApprovedRejectLeave: path(BASE_URL, "/leave/bulk-update-leave-status"),
 
   // attendance
   attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
@@ -153,9 +154,17 @@ const ADMIN_API_URL = {
   addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
   editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
   payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
+  updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
   monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
+  bulkMonthlySummary: path(BASE_URL, "/payroll/bulk-monthly-summary"),
   releaseSalary: path(BASE_URL, "/payroll/release"),
   downloadSalarySlip: path(BASE_URL, "/payroll/download-salary-slip"),
+  dashboardSummury: path(BASE_URL, "/payroll/dashboard-summary"),
+  monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
+  payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
+  releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),  
+  updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
+
 
   // Task Module
   taskList: path(BASE_URL, "/task/get-task"),
@@ -164,6 +173,8 @@ const ADMIN_API_URL = {
   deleteTask: path(BASE_URL, "/task/delete-task"),
   taskDetailsList: path(BASE_URL, "/task/get-task-details"),
   taskDetailsDelete: path(BASE_URL, "/task/delete-scheduled-task"),
+  getTaskDetail: path(BASE_URL, "/task/get-scheduled-task"),
+
 
 
 
