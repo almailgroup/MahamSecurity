@@ -8,19 +8,16 @@ import { bulkMonthlySummary } from "@/actions/payrollAction";
 import { handleApiError } from "@/lib/validation";
 import Loading2 from '@/components/common/loader2';
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-    User,
     Calendar,
-    DollarSign,
     Building,
     Phone,
     Mail,
     CheckCircle,
     XCircle,
-    AlertCircle,
     X
 } from "lucide-react";
+import moment from "moment";
 
 interface ReviewAllGuardModalProps {
     isOpen: boolean;
@@ -106,7 +103,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             cell: ({ row }) => {
                 const bank = row.original?.payrollSetting?.bankDetails || {};
                 console.log(row.original);
-                
+
                 return (
                     <div className="flex flex-col text-xs text-gray-800 dark:text-gray-200">
                         <span><strong>Acc:</strong> {bank.accountNumber || "N/A"}</span>
@@ -222,6 +219,16 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             ),
         },
         {
+            accessorKey: "payrollSummary.bonus",
+            header: "Bonus",
+            cell: ({ row }) => (
+                <div className="flex flex-col">
+                    <span className="font-medium">${row.original?.bonus?.toLocaleString() || 0}</span>
+
+                </div>
+            ),
+        },
+        {
             accessorKey: "payrollSummary.unpaidLeaveCut",
             header: "Deductions",
             cell: ({ row }) => (
@@ -272,7 +279,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building className="h-5 w-5" />
-                        Monthly Salary Summary - {selectedMonth}/{selectedYear}
+                        Monthly Salary Summary - {moment().month(selectedMonth).format("MMMM")}, {selectedYear}
                     </DialogTitle>
                     <DialogClose asChild>
                         <Button

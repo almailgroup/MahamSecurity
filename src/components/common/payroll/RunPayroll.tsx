@@ -482,11 +482,11 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
 
                                     {/* <div className="border dark:border-gray-600 rounded-lg p-4 mb-6 pt-2 bg-gray-50 dark:bg-card"> */}
                                     <div>
-                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Employee payables</h3>
+                                        <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Guards payables</h3>
                                         <div className="grid grid-cols-5 gap-4 items-center">
                                             <div>
-                                                <p className="text-sm text-gray-500 dark:text-gray-400">Employees to be paid</p>
-                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.employeesToBePaid || 0}</p>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">Guard to be paid</p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.guardToBePaid || 0}</p>
                                             </div>
                                             <div>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">Bank Transfer</p>
