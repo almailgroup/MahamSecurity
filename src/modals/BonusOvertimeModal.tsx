@@ -69,8 +69,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         },
     )
 
-    // console.log(guardData, "guardDataguardData");
-
 
     const { mutateAsync: updateBonusOvertimeApi } = useMutation(
         async (data: any) => {
@@ -78,7 +76,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         },
         {
             onSuccess: (data) => {
-                console.log(data, "shital");
 
                 const errorStatus = data?.status
                 if (errorStatus == 2) {
@@ -131,8 +128,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
                         const payload: any = {
                             id: guardData.id,
-                            bonus: guardData.bonus || 0,
-                            overTime: guardData?.overTime || 0
+                            bonus: Number(guardData.bonus) || 0,
+                            overTime: Number(guardData.overTime) || 0
                         }
 
                         return payload
@@ -223,20 +220,22 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         }
     }, [selected, guardData])
 
-    // Handle field changes
+
+
     const handleFieldChange = (guardId: string, field: "bonus" | "overTime", value: string) => {
-        const numericValue = value === "" ? 0 : Number.parseInt(value) || 0
-        setFieldValue(`${guardId}.${field}`, numericValue)
+        // Allow empty string or numbers with up to 2 decimal places
+        const regex = /^(\d+\.?\d{0,2}|\.\d{1,2})?$/;
+
+        if (value === "" || regex.test(value)) {
+            // Convert to number, but keep as string in state to allow decimal input
+            setFieldValue(`${guardId}.${field}`, value);
+        }
     }
 
+    // Handle field changes
     // const handleFieldChange = (guardId: string, field: "bonus" | "overTime", value: string) => {
-    //     // Allow empty string or numbers with up to 2 decimal places
-    //     const regex = /^(\d+\.?\d{0,2}|\.\d{1,2})?$/;
-
-    //     if (value === "" || regex.test(value)) {
-    //         // Convert to number, but keep as string in state to allow decimal input
-    //         setFieldValue(`${guardId}.${field}`, value);
-    //     }
+    //     const numericValue = value === "" ? 0 : Number.parseInt(value) || 0
+    //     setFieldValue(`${guardId}.${field}`, numericValue)
     // }
 
     const handleClose = () => {
