@@ -241,4 +241,9 @@ export const routeArray = [
         permissionName: [""],
         userType: [UserType.SITES]
     },
+    {
+        routeName: "/guard-task",
+        permissionName: [""],
+        userType: [UserType.SITES]
+    },
 ];
