@@ -106,7 +106,7 @@ const TaskDetailsModal: FC<Props> = ({
     },
     validateOnBlur: false,
     validate: isViewMode ? undefined : createZodValidator(schema), // Skip validation in view mode
-    onSubmit: async (values) => {},
+    onSubmit: async (values) => { },
   })
 
   const {
@@ -261,16 +261,20 @@ const TaskDetailsModal: FC<Props> = ({
                       {/* Guard and Type */}
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.guard")}</label>
-                          <div className="p-3 bg-gray-50 rounded-md border text-sm">
+                          <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                            {t("task.guard")}
+                          </label>
+                          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
                             {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
                               t("general_module.not_assigned")}
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.type")}</label>
-                          <div className="p-3 bg-gray-50 rounded-md border text-sm">
+                          <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                            {t("task.type")}
+                          </label>
+                          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
                             {values.type === "1" ? "DAILY" : "WEEKLY"}
                           </div>
                         </div>
@@ -279,59 +283,64 @@ const TaskDetailsModal: FC<Props> = ({
                       {/* Start Date and End Date */}
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
-                          <div className="p-3 bg-gray-50 rounded-md border text-sm">
+                          <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                            {t("task.startDate")}
+                          </label>
+                          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
                             {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
-                          <div className="p-3 bg-gray-50 rounded-md border text-sm">
+                          <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
+                            {t("task.endDate")}
+                          </label>
+                          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100">
                             {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
                           </div>
                         </div>
                       </div>
+                    {/* </div> */}
 
                       {/* Notes */}
-                      {editData?.note && (
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                          <div className="p-3 bg-gray-50 rounded-md border text-sm min-h-[60px]">
-                            {values.note || "-"}
-                          </div>
-                        </div>
-                      )}
+                  {editData?.note && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
+                      <div className="p-3 bg-gray-50 rounded-md border text-sm min-h-[60px]">
+                        {values.note || "-"}
+                      </div>
+                    </div>
+                  )}
 
-                      {/* Images */}
-                      {formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0 && (
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
-                          <div className="flex flex-wrap mt-2 gap-2">
-                            {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
-                              <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
-                                <Image
-                                  src={file.path || "/placeholder.svg"}
-                                  alt={`preview-${idx}`}
-                                  className="object-cover"
-                                  fill
-                                />
-                              </div>
-                            ))}
+                  {/* Images */}
+                  {formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
+                      <div className="flex flex-wrap mt-2 gap-2">
+                        {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
+                          <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                            <Image
+                              src={file.path || "/placeholder.svg"}
+                              alt={`preview-${idx}`}
+                              className="object-cover"
+                              fill
+                            />
                           </div>
-                        </div>
-                      )}
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                      {/* <div className="border-border pt-6">
+                  {/* <div className="border-border pt-6">
                         <Button type="button" onClick={handleClose} className="w-full" variant="secondary">
                           {t("task.close")}
                         </Button>
                       </div> */}
-                    </div>
-                  ) : (
-                    <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
-                      {/* Title */}
-                      {/* <div>
+              </div>
+              ) : (
+              <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
+                {/* Title */}
+                {/* <div>
                                             <Input
                                                 id="name"
                                                 type="text"
@@ -350,172 +359,172 @@ const TaskDetailsModal: FC<Props> = ({
                                             )}
                                         </div> */}
 
-                      {/* Guard and Type */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.guard")}</label>
-                          {isViewMode ? (
-                            <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                              {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
-                                t("general_module.not_assigned")}
-                            </div>
-                          ) : (
-                            <>
-                              <Select
-                                value={getFieldProps("guardId").value}
-                                onValueChange={(value) => setFieldValue("guardId", value)}
-                                disabled={isFieldDisabled("guardId")}
-                              >
-                                <SelectTrigger className="input-class h-10 text-sm">
-                                  <SelectValue placeholder={t("task.select_guard")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {guardData && guardData.length > 0 ? (
-                                    guardData.map((guard: any) => (
-                                      <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                        {guard.name}
-                                      </SelectItem>
-                                    ))
-                                  ) : (
-                                    <div className="px-3 py-2 text-sm text-muted-foreground">
-                                      {t("general_module.no_guards_found")}
-                                    </div>
-                                  )}
-                                </SelectContent>
-                              </Select>
-                              <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
-                            </>
-                          )}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.type")}</label>
-                          {isViewMode ? (
-                            <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                              {values.type === "1" ? "DAILY" : "WEEKLY"}
-                            </div>
-                          ) : (
-                            <>
-                              <Select
-                                value={values.type.toString()}
-                                onValueChange={(value) => setFieldValue("type", Number(value))}
-                              >
-                                <SelectTrigger className="input-class text-muted h-10 text-sm">
-                                  <SelectValue placeholder="Select Type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                    <SelectItem value="1">DAILY</SelectItem>
-                                    <SelectItem value="2">WEEKLY</SelectItem>
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                              <ErrorMessage name="type" component="span" className="text-red-600 text-sm mt-1" />
-                            </>
-                          )}
-                        </div>
+                {/* Guard and Type */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">{t("task.guard")}</label>
+                    {isViewMode ? (
+                      <div className="p-2 bg-gray-50 rounded-md border text-sm">
+                        {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
+                          t("general_module.not_assigned")}
                       </div>
+                    ) : (
+                      <>
+                        <Select
+                          value={getFieldProps("guardId").value}
+                          onValueChange={(value) => setFieldValue("guardId", value)}
+                          disabled={isFieldDisabled("guardId")}
+                        >
+                          <SelectTrigger className="input-class h-10 text-sm">
+                            <SelectValue placeholder={t("task.select_guard")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {guardData && guardData.length > 0 ? (
+                              guardData.map((guard: any) => (
+                                <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                  {guard.name}
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <div className="px-3 py-2 text-sm text-muted-foreground">
+                                {t("general_module.no_guards_found")}
+                              </div>
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
+                      </>
+                    )}
+                  </div>
 
-                      {/* Start Date and End Date */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
-                          {isViewMode ? (
-                            <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                              {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
-                            </div>
-                          ) : (
-                            <>
-                              <AdvanceDatePicker
-                                date={values.startDate ? new Date(values.startDate) : undefined}
-                                onDateChange={handleStartDateChange}
-                                placeholder="dd/mm/yyyy"
-                                minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
-                                disabled={isFieldDisabled("startDate")}
-                              />
-                              <ErrorMessage name="startDate" component="div" className="text-red-500 text-sm mt-1" />
-                            </>
-                          )}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
-                          {isViewMode ? (
-                            <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                              {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
-                            </div>
-                          ) : (
-                            <>
-                              <AdvanceDatePicker
-                                date={values.endDate ? new Date(values.endDate) : undefined}
-                                onDateChange={handleEndDateChange}
-                                placeholder="dd/mm/yyyy"
-                                minDate={
-                                  values.startDate
-                                    ? new Date(
-                                        new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1),
-                                      )
-                                    : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
-                                }
-                                disabled={isEndDateDisabled("endDate")}
-                              />
-                              <ErrorMessage name="endDate" component="div" className="text-red-500 text-sm mt-1" />
-                            </>
-                          )}
-                        </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">{t("task.type")}</label>
+                    {isViewMode ? (
+                      <div className="p-2 bg-gray-50 rounded-md border text-sm">
+                        {values.type === "1" ? "DAILY" : "WEEKLY"}
                       </div>
+                    ) : (
+                      <>
+                        <Select
+                          value={values.type.toString()}
+                          onValueChange={(value) => setFieldValue("type", Number(value))}
+                        >
+                          <SelectTrigger className="input-class text-muted h-10 text-sm">
+                            <SelectValue placeholder="Select Type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectLabel>{t("task.select_type")}</SelectLabel>
+                              <SelectItem value="1">DAILY</SelectItem>
+                              <SelectItem value="2">WEEKLY</SelectItem>
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        <ErrorMessage name="type" component="span" className="text-red-600 text-sm mt-1" />
+                      </>
+                    )}
+                  </div>
+                </div>
 
-                      {/* note */}
-                      {editData?.note && (
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                          {isViewMode ? (
-                            <div className="p-2 bg-gray-50 rounded-md border text-sm min-h-[40px]">
-                              {values.note || "-"}
-                            </div>
-                          ) : (
-                            <>
-                              <Input id="note" type="text" {...getFieldProps("note")} />
-                              <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
-                            </>
-                          )}
-                        </div>
-                      )}
+                {/* Start Date and End Date */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
+                    {isViewMode ? (
+                      <div className="p-2 bg-gray-50 rounded-md border text-sm">
+                        {values.startDate ? moment(values.startDate).format("DD/MM/YYYY") : "-"}
+                      </div>
+                    ) : (
+                      <>
+                        <AdvanceDatePicker
+                          date={values.startDate ? new Date(values.startDate) : undefined}
+                          onDateChange={handleStartDateChange}
+                          placeholder="dd/mm/yyyy"
+                          minDate={new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))}
+                          disabled={isFieldDisabled("startDate")}
+                        />
+                        <ErrorMessage name="startDate" component="div" className="text-red-500 text-sm mt-1" />
+                      </>
+                    )}
+                  </div>
 
-                      {/* Images */}
-                      <div>
-                        {((formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0) ||
-                          !isViewMode) && <label className="block text-sm font-medium mb-1">{t("task.images")}</label>}
+                  <div>
+                    <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
+                    {isViewMode ? (
+                      <div className="p-2 bg-gray-50 rounded-md border text-sm">
+                        {values.endDate ? moment(values.endDate).format("DD/MM/YYYY") : "-"}
+                      </div>
+                    ) : (
+                      <>
+                        <AdvanceDatePicker
+                          date={values.endDate ? new Date(values.endDate) : undefined}
+                          onDateChange={handleEndDateChange}
+                          placeholder="dd/mm/yyyy"
+                          minDate={
+                            values.startDate
+                              ? new Date(
+                                new Date(values.startDate).setDate(new Date(values.startDate).getDate() + 1),
+                              )
+                              : new Date(new Date(todayDate).setDate(new Date(todayDate).getDate() + 1))
+                          }
+                          disabled={isEndDateDisabled("endDate")}
+                        />
+                        <ErrorMessage name="endDate" component="div" className="text-red-500 text-sm mt-1" />
+                      </>
+                    )}
+                  </div>
+                </div>
 
+                {/* note */}
+                {editData?.note && (
+                  <div>
+                    <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
+                    {isViewMode ? (
+                      <div className="p-2 bg-gray-50 rounded-md border text-sm min-h-[40px]">
+                        {values.note || "-"}
+                      </div>
+                    ) : (
+                      <>
+                        <Input id="note" type="text" {...getFieldProps("note")} />
+                        <ErrorMessage name="title" component="span" className="pt-1 text-red-600 text-sm" />
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Images */}
+                <div>
+                  {((formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0) ||
+                    !isViewMode) && <label className="block text-sm font-medium mb-1">{t("task.images")}</label>}
+
+                  {!isViewMode && (
+                    <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileChange} />
+                  )}
+
+                  <div className="flex flex-wrap mt-2 gap-2">
+                    {(formik.values.scheduledTaskDocuments || []).map((file: any, idx: any) => (
+                      <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
+                        <Image
+                          src={file.path || "/placeholder.svg"}
+                          alt={`preview-${idx}`}
+                          className="object-cover"
+                          fill
+                        />
                         {!isViewMode && (
-                          <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileChange} />
+                          <button
+                            type="button"
+                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"
+                            onClick={() => handleRemoveImage(idx)}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
                         )}
-
-                        <div className="flex flex-wrap mt-2 gap-2">
-                          {(formik.values.scheduledTaskDocuments || []).map((file: any, idx: any) => (
-                            <div key={idx} className="relative w-24 h-24 border rounded overflow-hidden">
-                              <Image
-                                src={file.path || "/placeholder.svg"}
-                                alt={`preview-${idx}`}
-                                className="object-cover"
-                                fill
-                              />
-                              {!isViewMode && (
-                                <button
-                                  type="button"
-                                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"
-                                  onClick={() => handleRemoveImage(idx)}
-                                >
-                                  <X className="h-3 w-3" />
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
                       </div>
+                    ))}
+                  </div>
+                </div>
 
-                      {/* <div className="border-border pt-9">
+                {/* <div className="border-border pt-9">
                         <Button
                           type={isViewMode ? "button" : "submit"}
                           onClick={isViewMode ? handleClose : undefined}
@@ -526,14 +535,14 @@ const TaskDetailsModal: FC<Props> = ({
                           {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : getButtonText()}
                         </Button>
                       </div> */}
-                    </form>
+              </form>
                   )}
-                </FormikProvider>
-              </div>
-            </DialogPanel>
+            </FormikProvider>
           </div>
-        </div>
-      </Dialog>
+        </DialogPanel>
+      </div>
+    </div >
+      </Dialog >
     </>
   )
 }
