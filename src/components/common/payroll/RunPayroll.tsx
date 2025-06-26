@@ -7,7 +7,7 @@ import {
     ArrowLeft, Briefcase, ChevronsUpDownIcon, CircleCheck, List, UserPlus,
 } from "lucide-react"
 import moment from "moment"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
 import BankDetailsModal from '@/modals/BankDetailsModal'
 import { useQuery } from "react-query"
@@ -99,6 +99,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const currentMonthData = months[selectedMonthIndex];
     const [leaveModalOpen, setLeaveModalOpen] = useState(false)
     const currentMonthIndex = currentMonthData?.month + 1
+    const prevSelectedMonth = useRef<{ month: number, year: number } | null>(null);
 
     const handleProcessPayroll = () => {
         setProcessPayrollModalOpen(true)
@@ -200,10 +201,31 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     }
 
     useEffect(() => {
+        // Store the previous selected month before months change
+        if (months.length && selectedMonthIndex < months.length) {
+            prevSelectedMonth.current = {
+                month: months[selectedMonthIndex].month,
+                year: selectedYear,
+            };
+        }
+    }, [selectedMonthIndex, selectedYear]);
+
+    useEffect(() => {
         if (months.length) {
-            const currentMonthIdx = months.findIndex(m => m.status === PayrollStatus.CURRENT);
-            const defaultIdx = currentMonthIdx !== -1 ? currentMonthIdx : months.length - 1;
-            setSelectedMonthIndex(defaultIdx);
+            let idx = -1;
+            // Try to find the previously selected month
+            if (prevSelectedMonth.current) {
+                idx = months.findIndex(
+                    m => m.month === prevSelectedMonth.current?.month
+                    // If you have year in month object, compare year too
+                );
+            }
+            // If not found, use your default logic
+            if (idx === -1) {
+                const currentMonthIdx = months.findIndex(m => m.status === PayrollStatus.CURRENT);
+                idx = currentMonthIdx !== -1 ? currentMonthIdx : months.length - 1;
+            }
+            setSelectedMonthIndex(idx);
         }
     }, [months]);
 
@@ -416,7 +438,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
                                                         <div className="flex flex-col">
                                                             <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
-                                                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">No Action taken</p>
+                                                            {[PayrollStatus.COMPLETED].includes(currentMonthData?.status || "") ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">No Action taken</p> : ""}
                                                         </div>
                                                     </div>
                                                 ))}
@@ -482,6 +504,10 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                     <div>
                                         <h3 className="text-base font-medium mb-2 text-gray-900 dark:text-gray-100">Guards payables</h3>
                                         <div className="grid grid-cols-5 gap-4 items-center">
+                                            <div>
+                                                <p className="text-sm text-gray-500 dark:text-gray-400">Total Guard</p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.totalGuards || 0}</p>
+                                            </div>
                                             <div>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">Guard to be paid</p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">{dashboardSummuryData?.guardToBePaid || 0}</p>

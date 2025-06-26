@@ -24,8 +24,20 @@ interface ProcessPayrollModalProps {
 
 const currentMonth = new Date().toLocaleString('default', { month: 'long' });
 
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
 const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
   const [searchText, setSearchText] = useState('');
+  const debouncedSearchText = useDebounce(searchText, 500);
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -36,8 +48,8 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false)
 
   const queryKey = useMemo(
-    () => ['guardList', currentPage, limit, searchText],
-    [currentPage, limit, searchText]
+    () => ['guardList', currentPage, limit, debouncedSearchText],
+    [currentPage, limit, debouncedSearchText]
   );
 
   // Fetch guard list
@@ -47,7 +59,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
       const params = {
         month: selectedMonth,
         year: selectedYear,
-        search: searchText,
+        search: debouncedSearchText,
         page: currentPage,
         limit,
       };
@@ -65,12 +77,6 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
   // Total pages for pagination
   const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
-
-  // Handle search with debouncing
-  const handleSearchTransaction = () => {
-    setCurrentPage(1);
-    fetchGuardList();
-  };
 
   // Handle select all
   const handleSelectAll = (isChecked: boolean) => {
@@ -223,14 +229,14 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                 </Button>
               </CardHeader>
               <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 p-2">
                   <Input
                     placeholder={t('common.search') || 'Search by name...'}
-                    onKeyDown={(ev: any) => {
-                      if (ev.keyCode === 13) {
-                        handleSearchTransaction();
-                      }
-                    }}
+                    // onKeyDown={(ev: any) => {
+                    //   if (ev.keyCode === 13) {
+                    //     handleSearchTransaction();
+                    //   }
+                    // }}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
                     type="search"
                     value={searchText}
@@ -239,6 +245,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                 </div>
 
                 {selectedRows.size > 0 && (
+                  <>
                   <div className="flex gap-2">
                     <Button
                       size="sm"
@@ -247,7 +254,15 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                     >
                       {t('payroll.release_payslips') || 'Release Payslips'}
                     </Button>
+                    <Button
+                      size="sm"
+                      // onClick={handleReleasePayslips}
+                      variant="default"
+                    >
+                        {t('payroll.send_payslips_by_email') || 'Send Payslips by email'}
+                    </Button>
                   </div>
+                  </>
                 )}
               </div>
               <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">

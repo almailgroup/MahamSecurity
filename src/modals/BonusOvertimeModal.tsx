@@ -302,7 +302,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                     )}
 
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 py-2">
                                     <Input
                                         placeholder={t("common.search") || "Search..."}
                                         onKeyDown={(ev: any) => {
@@ -391,7 +391,8 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                 type="text"
                                                                                 value={guardValues.overTime || ""}
                                                                                 onChange={(e) => handleFieldChange(guard._id, "overTime", e.target.value)}
-                                                                                placeholder="Enter overtime minutes"
+                                                                                placeholder={t("salary.overtime_minutes")}
+                                                                                min={0}
                                                                                 disabled={isDisabled}
                                                                                 className={`${isDisabled ? "opacity-50" : ""}`}
                                                                             />
