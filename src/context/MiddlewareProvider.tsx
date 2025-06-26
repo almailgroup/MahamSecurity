@@ -70,9 +70,17 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const permissionGranted = routeArray.some((routes: any) =>
-        routes?.routeName === cleanPathname && routes?.userType.includes(adminData?.userType)
-      // routes?.routeName === cleanPathname && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
+    const permissionGranted = routeArray.some((routes: any) => {
+      if ([UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType)) {
+        return routes?.routeName === cleanPathname && routes?.userType.includes(adminData?.userType)
+      } else {
+        if(routes?.permissionName?.length != 0){
+          return routes?.routeName === cleanPathname && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
+        }else{
+          return true
+        }
+      }
+    }
     );
 
     if (isAuthenticated) {
