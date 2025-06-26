@@ -5,41 +5,40 @@ import { createAxiosPrivate } from "@/security/useAxios";
 import { string } from "zod";
 
 export interface DataResponse {
-    data?: any
-    meta?: any
-    error?: any
-    message?: string
-    status: 1
+  data?: any
+  meta?: any
+  error?: any
+  message?: string
+  status: 1
 }
 
 
 interface payrollListPayload {
-    page?: number;
-    limit?: number;
-    search?: string
-    isActive?: string;
-    guardId?: string;
+  page?: number;
+  limit?: number;
+  search?: string
+  isActive?: string;
+  guardId?: string;
 }
 
-// Instruction
 export async function getPayrollList(params: payrollListPayload) {
-    try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollList, { params: params, });
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
-    }
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollList, { params: params, });
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
 }
 export interface Attachment {
   name: string;
   path: string;
   type: string;
-  fileSize: number;    // Required
+  fileSize: number;
   thumbnail: string | null;
   _id?: string;
 
@@ -53,11 +52,11 @@ export interface payrollAddPayload {
   netWage: number;
   hourlyWage: number;
   overTimeWage: number;
-//   taxDeductions: number;
-//   taxDeductionsType: number;
-//   pfContribution: number;
-//   pfContributionType: number;
-//   bonus: number;
+  //   taxDeductions: number;
+  //   taxDeductionsType: number;
+  //   pfContribution: number;
+  //   pfContributionType: number;
+  //   bonus: number;
   accountNumber: string;
   accountHolderName: string;
   bankName: string;
@@ -68,17 +67,17 @@ export interface payrollAddPayload {
 }
 
 export async function addPayrollApi(payload: payrollAddPayload) {
-    try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addPayroll, payload);
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-    } catch (error: any) {
-        return {
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status,
-        };
-    }
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.addPayroll, payload);
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return {
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status,
+    };
+  }
 }
 
 interface AttachmentEdit {
@@ -117,32 +116,32 @@ export interface payrollEditPayload {
 }
 
 export async function editPayrollApi(payload: payrollEditPayload) {
-    try {
-        const response = await createAxiosPrivate().put(ADMIN_API_URL.editPayroll,payload);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
-    }
+  try {
+    const response = await createAxiosPrivate().put(ADMIN_API_URL.editPayroll, payload);
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
 }
 
 
 export async function getOnePayroll(id: string) {
-    try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.payrollByIdApi}?payrollSettingId=${id}`);
-        const responseDataObject: DataResponse = response.data
-        return responseDataObject
-    } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status
-        }));
-    }
+  try {
+    const response = await createAxiosPrivate().get(`${ADMIN_API_URL.payrollByIdApi}?payrollSettingId=${id}`);
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
 }
 
 export interface MonthlySummaryPayload {
@@ -166,22 +165,22 @@ export async function getMonthlySummary(params: MonthlySummaryPayload) {
 }
 
 export const releaseSalary = async (payload: any) => {
-    try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.releaseSalary, payload);
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-      } catch (error: any) {
-        return JSON.parse(JSON.stringify({
-          error: error.response?.data,
-          status: 2,
-          errorCode: error.response?.status
-        }));
-      }
-  };
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.releaseSalary, payload);
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+};
 
 export const downloadSalarySlip = async (params: { guardId: string; month: number; year: number }) => {
   try {
-    const response = await createAxiosPrivate().get(ADMIN_API_URL.downloadSalarySlip, { 
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.downloadSalarySlip, {
       params,
       responseType: 'arraybuffer'
     });
@@ -194,3 +193,154 @@ export const downloadSalarySlip = async (params: { guardId: string; month: numbe
     }));
   }
 };
+
+interface GuardBankDetails {
+  guardId: string;
+  accountNumber: string;
+  accountHolderName: string;
+  bankName: string;
+  swiftCode?: string;
+}
+
+export interface UpdateMultipleBankDetailsPayload {
+  guards: GuardBankDetails[];
+}
+
+export async function updateMultipleBankDetails(payload: UpdateMultipleBankDetailsPayload) {
+  try {
+    const response = await createAxiosPrivate().put(ADMIN_API_URL.updateMultipleBankDetails, payload);
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+interface DashboardSummuryPayload {
+  month: number;
+  year: number;
+}
+
+export async function dashboardSummuryPayload(params: DashboardSummuryPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.dashboardSummury, { params: params, });
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+
+interface MonthlyPayrollStatusPayload {
+  year: number;
+}
+
+export async function monthlyPayrollStatus(params: MonthlyPayrollStatusPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.monthlyPayrollStatus, { params: params, });
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+
+
+interface payrollGuardListPayload {
+  page?: number;
+  limit?: number;
+  search?: string
+  month?: number;
+  year?: number;
+}
+
+// Instruction
+export async function payrollGuardList(params: payrollGuardListPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollGuardList, { params: params, });
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+
+interface ReleaseSalaryPayload {
+  guardIds : string[]
+  month: number;
+  year: number;
+}
+
+export const releaseSalaryInBulk = async (payload: ReleaseSalaryPayload) => {
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.releaseSalaryInBulk, payload);
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+};
+
+
+export interface GuardPaymentItem {
+  id: string;
+  bonus?: number;
+  overTime?: number;
+}
+export interface updateBonusOvertimePayload {
+  month: number;
+  year: number;
+  guards: GuardPaymentItem[];
+}
+
+export async function updateBonusOvertime(payload: updateBonusOvertimePayload) {
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.updateBonusOvertime, payload);
+    const responseDataObject: DataResponse = response.data
+    return responseDataObject
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
+
+export interface BulkMonthlySummaryPayload {
+  month: number;
+  year: number;
+}
+
+export async function bulkMonthlySummary(params: BulkMonthlySummaryPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.bulkMonthlySummary, { params });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(JSON.stringify({
+      error: error.response?.data,
+      status: 2,
+      errorCode: error.response?.status
+    }));
+  }
+}
