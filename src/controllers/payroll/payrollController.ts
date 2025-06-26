@@ -1269,6 +1269,23 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
 
     const monthName = moment().month(month - 1).format("MMMM");
     const selectedMonthStart = moment().startOf("month").month(month).utc().toDate();
+    
+    // Calculate start and end dates for the month
+    const startDate = moment()
+      .year(year)
+      .month(month - 1)
+      .date(1)
+      .utc()
+      .startOf("month")
+      .format("YYYY-MM-DD");
+    const endDate = moment()
+      .year(year)
+      .month(month - 1)
+      .date(1)
+      .utc()
+      .endOf("month")
+      .format("YYYY-MM-DD");
+
     const result = await User.aggregate([
       {
         $match: {
@@ -1364,7 +1381,8 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $project: {
                 overtimeMinutes : 1,
-                bonus: 1
+                bonus: 1,
+                isSalaryGiven: 1
               }
             },
             { $limit: 1 },
@@ -1372,16 +1390,140 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
           as: "salaryData",
         },
       },
+      // Get payroll settings for overtime calculation
+      {
+        $lookup: {
+          from: "payrollsettings",
+          let: {
+            guardId: "$_id",
+            companyId: companyId,
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$guard", "$$guardId"] },
+                    { $eq: ["$company", "$$companyId"] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                hourlyWage: 1,
+                overTimeWage: 1,
+              },
+            },
+          ],
+          as: "payrollSetting",
+        },
+      },
+      {
+        $unwind: { path: "$payrollSetting", preserveNullAndEmptyArrays: true },
+      },
+      // Get daily attendance records for overtime calculation when salary data doesn't exist
+      {
+        $lookup: {
+          from: "dailyattendances",
+          let: { guardId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$guardId", "$$guardId"] },
+                    { $eq: ["$isDeleted", 0] },
+                    { $gte: ["$date", new Date(startDate)] },
+                    { $lte: ["$date", new Date(endDate)] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                grossMinutes: 1,
+                effectiveMinutes: 1,
+              }
+            }
+          ],
+          as: "dailyAttendances",
+        },
+      },
       {
         $addFields: {
           payslipReleased: {
             $cond: {
-              if: { $gt: [{ $size: "$salaryData" }, 0] },
+              if: { 
+                $and: [
+                  { $gt: [{ $size: "$salaryData" }, 0] },
+                  { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
+                ]
+              },
               then: true,
               else: false,
             },
           },
           month: monthName,
+          // Calculate overtime minutes
+          overtimeMinutes: {
+            $cond: {
+              if: { 
+                $and: [
+                  { $gt: [{ $size: "$salaryData" }, 0] },
+                  { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
+                ]
+              },
+              then: {
+                // If salary data exists and isSalaryGiven is true, use overtime minutes from salary
+                $arrayElemAt: ["$salaryData.overtimeMinutes", 0]
+              },
+              else: {
+                // If no salary data or isSalaryGiven is false, calculate overtime from daily attendance
+                $let: {
+                  vars: {
+                    totalGrossMinutes: {
+                      $sum: "$dailyAttendances.grossMinutes",
+                    },
+                    totalEffectiveMinutes: {
+                      $sum: "$dailyAttendances.effectiveMinutes",
+                    },
+                  },
+                  in: {
+                    $cond: {
+                      if: {
+                        $gt: [
+                          "$$totalEffectiveMinutes",
+                          "$$totalGrossMinutes",
+                        ],
+                      },
+                      then: {
+                        $subtract: [
+                          "$$totalEffectiveMinutes",
+                          "$$totalGrossMinutes",
+                        ],
+                      },
+                      else: 0,
+                    },
+                  }
+                }
+              }
+            }
+          },
+          // Get bonus amount
+          bonusAmount: {
+            $cond: {
+              if: { 
+                $and: [
+                  { $gt: [{ $size: "$salaryData" }, 0] },
+                  { $eq: [{ $arrayElemAt: ["$salaryData.isSalaryGiven", 0] }, true] }
+                ]
+              },
+              then: { $arrayElemAt: ["$salaryData.bonus", 0] },
+              else: 0
+            }
+          }
         },
       },
       {
@@ -1407,6 +1549,8 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 payslipReleased: 1,
                 guardDetails: 1,
                 salaryData: { $arrayElemAt: ["$salaryData", 0] },
+                overtimeMinutes: 1,
+                bonusAmount: 1,
               },
             },
           ],
