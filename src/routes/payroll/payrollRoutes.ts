@@ -11,7 +11,7 @@ const payrollRoutes = [
     path: "/dashboard-summary",
     handler: payrollController.getPayrollDashboardSummary,
     middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
-  },  
+  },
   {
     method: "get",
     path: "/monthly-summary",
@@ -63,6 +63,12 @@ const payrollRoutes = [
     handler: payrollController.downloadSalaryslip,
     middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR,UserType.GUARD])],
   },
+  {
+    method: "get",
+    path: "/monthly-status",
+    handler: payrollController.getPayrollMonthlyStatus,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+  }  
 ];
 
 const router = Router();

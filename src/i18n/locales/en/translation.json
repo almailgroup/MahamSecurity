@@ -839,7 +839,8 @@
     "Invoice_download_failed": "Invoice download failed",
     "Bank_details_updated": "Bank details updated successfully",
     "Bank_details_not_updated": "Bank details not updated",
-    "Dashboard_summary_fetched": "Payroll dashboard summary fetched successfully."
+    "Dashboard_summary_fetched": "Payroll dashboard summary fetched successfully.",
+    "Monthly_status_fetched": "Monthly status fetch successfully."
   },
   "note": {
     "title_required": "Title is required.",
