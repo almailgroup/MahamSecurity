@@ -364,6 +364,14 @@ const getLeaveList = async (req: Request, res: Response) => {
       }).select('_id');
       const companyUserIds = companyUsers.map(u => u._id);
       matchFilter.userId = { $in: companyUserIds };
+    } else if (user.userType === UserType.SUPERVISOR) {
+      const supervisor = await User.findById(user._id).select('companyId');
+      const companyUsers = await User.find({
+        companyId: supervisor.companyId,
+        isDeleted: 0,
+      }).select('_id');
+      const companyUserIds = companyUsers.map(u => u._id);
+      matchFilter.userId = { $in: companyUserIds };
     }
 
     // Status filter
@@ -856,12 +864,16 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
     } else if ([UserType.SITES].includes(userType)) {
+      const leaveDates = leave.leaveDate || [];
+      const startDate = leaveDates.length ? leaveDates[0].date : undefined;
+      const endDate = leaveDates.length ? leaveDates[leaveDates.length - 1].date : undefined;
       const schedulingData = await Scheduling.find({
         siteId: userId,
         guardId: leave.userId,
-        fromDate: { $lte: leave.endDate },
-        toDate: { $gte: leave.startDate }
+        fromDate: { $lte: endDate },
+        toDate: { $gte: startDate }
       });
+      
       if (!schedulingData.length) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
