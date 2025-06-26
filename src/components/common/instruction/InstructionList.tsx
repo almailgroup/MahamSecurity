@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, Trash2, Plus } from "lucide-react";
+import { Edit, Trash2, Plus, EyeIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getInstructionList, deleteInstructionApi, updateInstructionStatusApi } from "@/actions/instruction";
@@ -38,6 +38,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const [viewMode, setViewMode] = useState(false);
 
     const {
         data: instructionData,
@@ -72,6 +73,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             keepPreviousData: true,
         }
     );
+    
 
     const handleSearch = (value: string) => {
         setSearchText(value)
@@ -81,11 +83,19 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     const handleModalClose = () => {
         setInstructionModal(false);
         setEditData(null);
+        setViewMode(false)
     };
 
     const handleEditData = (data: any) => {
         setInstructionModal(true);
         setEditData(data);
+        setViewMode(false);
+    };
+
+    const handleViewData = (data: any) => {
+        setInstructionModal(true);
+        setEditData(data);
+        setViewMode(true);
     };
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
@@ -209,6 +219,25 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         id: "actions",
         header: t("instruction.actions"),
         cell: ({ row }) => {
+            // Show only View button for UserType.SITES
+            if (adminData.userType === UserType.SITES) {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size= {20}/>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                );
+            }
             return (
                 <TooltipProvider>
                     <div className="flex items-center gap-2">
@@ -248,6 +277,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     // Conditionally include actions column based on user type
     // Check if user has any action permissions
     const hasActionPermissions = useMemo(() => {
+        if (adminData.userType === UserType.SITES) return true; // Show actions column for SITES (for View)
         const isCompany = [UserType.COMPANY].includes(adminData.userType);
         const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
             permissions.includes("instruction_update") ||
@@ -322,6 +352,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                     close={handleModalClose}
                     editData={editData}
                     t={t}
+                    viewMode={viewMode}
                 />
             )}
 

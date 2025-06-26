@@ -479,6 +479,7 @@
     "actions": "Actions",
     "add_instruction": "Add Instruction",
     "edit_instruction": "Edit Instruction",
+    "view_instruction":"View Instruction Details",
     "enter_title": "Enter a Title",
     "site": "Site",
     "select_site": "Select Site",

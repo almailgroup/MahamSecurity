@@ -467,6 +467,7 @@
     "actions": "Aktionen",
     "add_instruction": "Anweisung hinzufügen",
     "edit_instruction": "Anweisung bearbeiten",
+    "view_instruction":"Anweisungsdetails anzeigen",
     "enter_title": "Titel eingeben",
     "site": "Standort",
     "select_site": "Standort auswählen",
