@@ -271,7 +271,7 @@ const RoleList = ({ t }: { t: TranslationFunction }) => {
                 }
                 headerActions={
                     <>
-                        {([UserType.COMPANY].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_add")) ||
+                        {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_role_add")) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_role_add"))) && (
                                 <Button type="button" onClick={() => router.push("add")}>
                                     <Plus className="mr-2 h-4 w-4" />

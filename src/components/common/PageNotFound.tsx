@@ -15,7 +15,7 @@ function PageNotFound({ }: Props) {
                 <div className='flex flex-col items-center justify-center h-full'>
                     <Image src={'/assets/images/not-found.gif'} className='max-w-sm' alt='' height={800} width={800} />
                     {/* <H3 className={'text-red-600 mb-5'}>Permission Denied</H3> */}
-                    <Button className='min-w-48' size={'sm'} onClick={() => router.push("/dashboard")} >GO Back</Button>
+                    <Button className='min-w-48' size={'sm'} onClick={() => router.back()}>GO Back</Button>
                 </div>
             </CardContent >
         </Card >

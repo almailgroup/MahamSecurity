@@ -15,6 +15,7 @@ import { DataTable } from "../tables/DataTable"
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import InstructionViewModel from "../../../modals/InstructionViewModel";
 
 
 type Props = {};
@@ -73,7 +74,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
             keepPreviousData: true,
         }
     );
-    
+
 
     const handleSearch = (value: string) => {
         setSearchText(value)
@@ -198,7 +199,7 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
     };
 
     // Base columns without actions
-    const baseColumns: ColumnDef<guardType>[] = [
+    const columns: ColumnDef<guardType>[] = [
         {
             accessorKey: "id",
             header: t("instruction.id"),
@@ -214,80 +215,72 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
         },
     ];
 
-    // Actions column definition
-    const actionsColumn: ColumnDef<guardType> = {
-        id: "actions",
-        header: t("instruction.actions"),
-        cell: ({ row }) => {
-            // Show only View button for UserType.SITES
-            if (adminData.userType === UserType.SITES) {
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("instruction_update") ||
+        permissions.includes("instruction_delete")
+    );
+
+    {
+        (isCompany || isSupervisorWithPermissions) && columns.push({
+            id: "actions",
+            header: t("instruction.actions"),
+            cell: ({ row }) => {
+                // Show only View button for UserType.SITES
+                if (adminData.userType === UserType.SITES) {
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
+                                            <EyeIcon size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.view")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </div>
+                        </TooltipProvider>
+                    );
+                }
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size= {20}/>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("task.view")}</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_update"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("instruction.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_delete"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("instruction.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                         </div>
                     </TooltipProvider>
-                );
-            }
-            return (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_update"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("instruction.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("instruction_delete"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                            <Trash2 size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("instruction.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-                    </div>
-                </TooltipProvider>
-            )
-        },
-    };
-
-    // Conditionally include actions column based on user type
-    // Check if user has any action permissions
-    const hasActionPermissions = useMemo(() => {
-        if (adminData.userType === UserType.SITES) return true; // Show actions column for SITES (for View)
-        const isCompany = [UserType.COMPANY].includes(adminData.userType);
-        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-            permissions.includes("instruction_update") ||
-            permissions.includes("instruction_delete")
-        );
-        return isCompany || isSupervisorWithPermissions;
-    }, [adminData.userType, permissions]);
-    const columns = useMemo(() => {
-        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
-    }, [hasActionPermissions, baseColumns, actionsColumn]);
+                )
+            },
+        })
+    }
 
     return (
         <>
@@ -346,13 +339,21 @@ const InstructionList = ({ t }: { t: (key: string) => string }) => {
                 }
             />
 
-            {instructionModal && (
+            {instructionModal && !viewMode && (
                 <InstructionModal
                     open={instructionModal}
                     close={handleModalClose}
                     editData={editData}
                     t={t}
-                    viewMode={viewMode}
+                />
+            )}
+
+            {instructionModal && viewMode && (
+                <InstructionViewModel
+                    open={instructionModal}
+                    close={handleModalClose}
+                    editData={editData}
+                    t={t}
                 />
             )}
 

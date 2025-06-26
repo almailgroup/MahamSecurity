@@ -184,7 +184,7 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
     };
 
     // Define base columns
-    const baseColumns: ColumnDef<Shift>[] = [
+    const columns: ColumnDef<Shift>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
@@ -248,60 +248,53 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
         }
 
     ];
-
     // Actions column
-    const actionsColumn: ColumnDef<Shift> = {
-        id: "actions",
-        header: t("general_module.action"),
-        cell: ({ row }) => {
-            return (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_update"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("shifting_update") ||
+        permissions.includes("shifting_delete")
+    );
+    {
+        (isCompany || isSupervisorWithPermissions) && columns.push({
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_update"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
 
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_delete"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                            <Trash2 size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-                    </div>
-                </TooltipProvider>
-            )
-        },
-    };
-
-    // Check if user has any action permissions
-    const hasActionPermissions = useMemo(() => {
-        const isCompany = [UserType.COMPANY].includes(adminData.userType);
-        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-            permissions.includes("shifting_update") ||
-            permissions.includes("shifting_delete")
-        );
-        return isCompany || isSupervisorWithPermissions;
-    }, [adminData.userType, permissions]);
-    const columns = useMemo(() => {
-        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
-    }, [hasActionPermissions, baseColumns, actionsColumn]);
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_delete"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        })
+    }
 
     return (
         <>

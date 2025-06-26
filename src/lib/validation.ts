@@ -28,7 +28,7 @@ export const handleApiError = (
     const dataNewError = errorData.error.error;
 
     if (errorCode == 406) {
-      window.location.href = "/permission_denied"
+      window.location.href = "permission_denied"
     } else if (typeof dataError === "string") {
       toast.error(dataError);
     } else if (typeof dataNewError === "string") {
