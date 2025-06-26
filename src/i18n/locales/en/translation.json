@@ -767,7 +767,8 @@
     "net_salary": "Net Salary",
     "salary_status": "Salary Status",
     "given": "Given",
-    "not_given": "Not Given"
+    "not_given": "Not Given",
+    "guard_list": "Guard List"
   },
   "task": {
     "id": "ID",
@@ -1001,7 +1002,8 @@
     "security_guard": "Security Guard",
     "no_salary_data": "No Salary Data",
     "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available.",
-    "Bulk_release_success": "Bulk salary released successfully."
+    "Bulk_release_success": "Bulk salary released successfully.",
+    "not_released": "Not Released"
   },
   "dashboard": {
     "total_companies": "Total Companies",

@@ -268,7 +268,8 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
             </Listbox>
             {
               !paySlipData?.isSalaryGiven ?
-                <Button onClick={() => setModalOpen(true)}>{t("salary.create_payslip")}</Button>
+                <Button>{t("salary.not_released")}</Button>
+                // onClick={() => setModalOpen(true)}
                 :
                 <Button
                   className="px-2 text-sm rounded border border-primary bg-white text-primary hover:text-white font-semibold dark:bg-card dark:text-primary-foreground"
@@ -480,39 +481,39 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
         </div>
         :
         <Card className="md:col-span-3 flex items-center justify-center h-[700px]">
-        <CardContent className="text-center">
-          <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-          
-          <h4 className="text-lg font-semibold mb-1">
-            {t("salary.no_salary_data")}
-          </h4>
-          
-          <p className="text-sm text-muted-foreground mb-2">
-            {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."}
-          </p>
-      
-          {paySlipData?.guard?.guardDetails?.joinDate && (
-            <p className="text-sm text-muted-foreground mb-4">
-              <strong>{t("general_module.joining_date")}:</strong>{" "}
-              {new Date(paySlipData?.guard?.guardDetails?.joinDate).toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              })}
+          <CardContent className="text-center">
+            <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+
+            <h4 className="text-lg font-semibold mb-1">
+              {t("salary.no_salary_data")}
+            </h4>
+
+            <p className="text-sm text-muted-foreground mb-2">
+              {t("salary.guard_not_joined_yet") || "This guard has not joined yet, so no salary data is available."}
             </p>
-          )}
-      
-          <Button
-            variant="lightPrimary"
-            size="sm"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t("general_module.back")}
-          </Button>
-        </CardContent>
-      </Card>
-      
+
+            {paySlipData?.guard?.guardDetails?.joinDate && (
+              <p className="text-sm text-muted-foreground mb-4">
+                <strong>{t("general_module.joining_date")}:</strong>{" "}
+                {new Date(paySlipData?.guard?.guardDetails?.joinDate).toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </p>
+            )}
+
+            <Button
+              variant="lightPrimary"
+              size="sm"
+              onClick={() => router.back()}
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t("general_module.back")}
+            </Button>
+          </CardContent>
+        </Card>
+
       }
     </>
   );

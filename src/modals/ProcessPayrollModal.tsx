@@ -65,7 +65,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   // Total pages for pagination
   const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
-  // Handle search
+  // Handle search with debouncing
   const handleSearchTransaction = () => {
     setCurrentPage(1);
     fetchGuardList();
@@ -81,13 +81,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
       setSelectedRows(new Set([...Array.from(selectedRows), ...selectableIds]));
     } else {
       const updatedSet = new Set(selectedRows);
-      selectableIds.forEach((id) => updatedSet.delete(id));
+      selectableIds.forEach((id: string) => updatedSet.delete(id));
       setSelectedRows(updatedSet);
     }
 
     setIsAllSelected(isChecked);
   };
-
 
   // Handle select one row
   const handleSelectRow = (rowId: string) => {
@@ -123,7 +122,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
             year: selectedYear,
             guardIds: Array.from(selectedRows),
           };
-  
+
           const response = await releaseSalaryInBulk(payloadData);
           return response;
         } catch (error) {
@@ -132,22 +131,22 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         }
       },
     });
-  
+
     // This runs AFTER the modal closes
     if (result.isConfirmed && result.value) {
       const response = result.value;
-  
+
       if (response.status === 2) {
         Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
         return;
       }
-  
+
       const failedGuards = response?.data || [];
       if (failedGuards.length > 0) {
         const errorListHtml = failedGuards
           .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
           .join("");
-  
+
         Swal.fire({
           icon: "warning",
           title: "Some salaries were not released",
@@ -163,15 +162,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
           "success"
         );
       }
-  
+
       setSelectedRows(new Set());
       fetchGuardList();
       onClose();
     }
   };
-  
-  
-
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -191,6 +187,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
     );
   }, [selectedRows, guardData]);
 
+  // Prefetch data when modal is about to open
   useEffect(() => {
     if (isOpen) {
       fetchGuardList();
@@ -204,7 +201,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
     setIsAllSelected(false)
     // setBtnLoading(false)
     setSearchText("")
-}
+  }
 
   return (
     <Dialog open={isOpen} onClose={handleClose} as="div" className="relative z-20 focus:outline-none">
@@ -214,10 +211,14 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
           <DialogPanel className="w-full max-w-6xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
             <Card className="mb-6">
               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t('payroll.transaction_list') || 'Transaction List'}</CardTitle>
-                <Button onClick={handleClose} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
-                                    <X className="h-3 w-3" />
-                                </Button>
+                <CardTitle>{t('payroll.guard_list') || 'Guard List'}</CardTitle>
+                <Button
+                  onClick={handleClose}
+                  variant="outline"
+                  className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
               </CardHeader>
               <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
                 <div className="flex items-center gap-2">

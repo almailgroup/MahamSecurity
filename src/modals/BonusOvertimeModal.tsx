@@ -69,7 +69,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
         },
     )
 
-    console.log(guardData, "guardDataguardData");
+    // console.log(guardData, "guardDataguardData");
 
 
     const { mutateAsync: updateBonusOvertimeApi } = useMutation(
@@ -108,7 +108,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                 guardValues[guard._id] = {
                     id: guard._id,
                     bonus: guard?.salaryData?.bonus || 0,
-                    overTime: guard?.salaryData?.overtimeMinutes || 0,
+                    overTime: guard?.salaryData?.overtimeMinutes || guard?.overtimeMinutes || 0,
                 }
             })
         }

@@ -11,9 +11,44 @@ import { useEffect, useMemo, useState } from "react"
 import ProcessPayrollModal from '@/modals/ProcessPayrollModal'
 import BankDetailsModal from '@/modals/BankDetailsModal'
 import { useQuery } from "react-query"
-import { DashboardSummuryPayload } from "@/actions/payrollAction"
+import { DashboardSummuryPayload, bulkMonthlySummary } from "@/actions/payrollAction"
+import { handleApiError } from "@/lib/validation"
 import BonusOvertimeModal from '@/modals/BonusOvertimeModal'
 import ReviewAllGuardModal from '@/modals/ReviewAllGuardModal'
+
+// const generateMonthData = (year: any, salaryStatusByMonth: any) => {
+//     const months = []
+//     for (let i = 0; i < 12; i++) {
+//         const month = moment().year(year).month(i)
+//         const monthNum = i + 1
+//         let status = "UPCOMING"
+//         const today = moment()
+
+//         if (month.isBefore(today, "month")) {
+//             const stat = salaryStatusByMonth[monthNum]
+//             if (!stat) {
+//                 status = "PENDING"
+//             } else if (stat.paid === 0) {
+//                 status = "PENDING"
+//             } else if (stat.paid === stat.total) {
+//                 status = "COMPLETED"
+//             } else {
+//                 status = "PARTIAL"
+//             }
+//         } else if (month.isSame(today, "month")) {
+//             status = "CURRENT"
+//         }
+
+//         months.push({
+//             label: month.format("MMM YYYY"),
+//             start: month.startOf("month").format("MMM DD"),
+//             end: month.endOf("month").format("MMM DD"),
+//             days: month.daysInMonth(),
+//             status,
+//         })
+//     }
+//     return months
+// }
 
 const generateMonthData = (year: any) => {
     const months = []
@@ -41,7 +76,9 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const startYear = 1999
     const endYear = moment().year();
     const years = Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i)
+    const [salaryStatusByMonth, setSalaryStatusByMonth] = useState({})
     const months = useMemo(() => generateMonthData(selectedYear), [selectedYear])
+    // const months = useMemo(() => generateMonthData(selectedYear, salaryStatusByMonth), [selectedYear, salaryStatusByMonth])
     // const startDate = moment().month(selectedMonthIndex).startOf("month").format("YYYY-MM-DD")
     // const endDate = moment().month(selectedMonthIndex).endOf("month").format("YYYY-MM-DD")
     // const currentMonth = months[selectedMonthIndex]
@@ -430,7 +467,6 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <ReviewAllGuardModal
                 isOpen={reviewAllGuardModalOpen}
                 onClose={() => setReviewAllGuardModalOpen(false)}
-                // data={dashboardSummuryData?.data || []}
                 t={t}
                 selectedYear={selectedYear}
                 selectedMonth={selectedMonthIndex + 1}
