@@ -38,13 +38,14 @@ export interface InputProps
   labelClassName?: string,
   labelText?: string | React.ReactNode | any,
   error?: string | any,
+  required?: any,
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, groupClassName, size, variant, type, labelClassName, labelText, error, id, ...props }, ref) => {
+  ({ className, groupClassName, size, variant, type, labelClassName, labelText, error, id, required, ...props }, ref) => {
     return (
       <div className={cn("form-input-item", groupClassName)}>
-        {labelText && <label htmlFor={id} className={cn("text-sm text-foreground inline-block mb-1.5", labelClassName)}>{labelText}</label>}
+        {labelText && <label htmlFor={id} className={cn("text-sm text-foreground inline-block mb-1.5", labelClassName)}>{labelText} {required && <span className='text-red-600'>*</span>}</label>}
         <input
           type={type}
           className={cn(inputVariants({ size, className, variant }))} ref={ref} {...props}

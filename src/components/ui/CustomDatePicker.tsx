@@ -210,7 +210,7 @@ export function SingleDatePicker({
 
     // Dynamic classes for calendar positioning
     const getCalendarClasses = () => {
-        const baseClasses = "absolute z-50 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700"
+        const baseClasses = "absolute z-50 bg-white rounded-lg shadow-lg border border-gray-200 w-auto dark:bg-background dark:border-gray-700 max-sm:-ms-5"
 
         if (calendarPosition === 'top') {
             return `${baseClasses} bottom-full mb-2`
@@ -294,8 +294,8 @@ export function SingleDatePicker({
 
                 {isCalendarVisible && !disabled && (
                     <div className={getCalendarClasses()}>
-                        <div className="flex flex-col sm:flex-row max-h-full overflow-hidden">
-                            <div className="p-4 flex-shrink-0 overflow-y-auto max-h-[310px]">
+                        <div className="flex max-h-full overflow-hidden">
+                            <div className="p-4 flex-shrink-0 ">
                                 <DayPicker
                                     mode="single"
                                     selected={dateObject}
@@ -315,12 +315,21 @@ export function SingleDatePicker({
                                     showOutsideDays={false}
                                     disabled={getDisabledDates()}
                                     styles={{
-                                        root: { width: "100%" },
+                                        root: {
+                                            width: "100%",
+                                            "--rdp-day_button-height": "28px",
+                                            "--rdp-day_button-width": "28px",
+                                            "--rdp-day-height": "28px",
+                                            "--rdp-day-width": "28px",
+                                            fontSize: "14px",
+                                        }
                                     }}
                                     modifiersClassNames={{
-                                        selected: "bg-teal-500 text-white hover:bg-teal-600",
-                                        today: "bg-purple-300",
+                                        selected: "bg-teal-500 rounded text-white hover:bg-teal-600",
+                                        today: "bg-purple-300 rounded",
+                                        
                                     }}
+
                                     classNames={classNames}
                                     weekStartsOn={1} // Start week on Monday
                                     footer={
@@ -339,7 +348,7 @@ export function SingleDatePicker({
                                 />
                             </div>
 
-                            <div className="border-t sm:border-t-0 sm:border-l border-gray-200 min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700 overflow-y-auto max-h-[300px]">
+                            <div className="border-l border-gray-200 min-w-[120px] sm:min-w-[150px] dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-700">
                                 <div className="space-y-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Month</label>
@@ -384,6 +393,6 @@ export function SingleDatePicker({
                 )}
             </div>
         </div>
-    
+
     )
 }

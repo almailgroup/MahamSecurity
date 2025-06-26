@@ -156,108 +156,114 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 </div>
 
                                 {complainData?.documents?.length > 0 && (
-                                    <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-12">
+                                    <div className="col-span-full flex flex-col xl:flex-row items-center border border-border p-4 rounded-sm gap-4">
                                         <p className="text-primary font-medium whitespace-nowrap">{t("complain.document")} :</p>
-                                        {complainData?.documents.map((attachment: any, idx: number) => {
-                                            const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
-                                            const videoTypes = [
-                                                "video/mp4",
-                                                "video/mov",
-                                                "video/avi",
-                                                "video/mkv",
-                                                "video/webm",
-                                                "video/quicktime",
-                                                "video/x-msvideo",
-                                            ]
-                                            const isImageFile = imageTypes.includes(attachment.fileType)
-                                            const isVideoFile = videoTypes.includes(attachment.fileType)
+                                        <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
+                                            {complainData?.documents.map((attachment: any, idx: number) => {
+                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+                                                const videoTypes = [
+                                                    "video/mp4",
+                                                    "video/mov",
+                                                    "video/avi",
+                                                    "video/mkv",
+                                                    "video/webm",
+                                                    "video/quicktime",
+                                                    "video/x-msvideo",
+                                                ]
+                                                const isImageFile = imageTypes.includes(attachment.fileType)
+                                                const isVideoFile = videoTypes.includes(attachment.fileType)
 
-                                            return (
-                                                <div
-                                                    key={idx}
-                                                    className="border border-border p-5 rounded-lg bg-background flex flex-col items-center justify-center"
-                                                >
-                                                    {isImageFile ? (
-                                                        <Image
-                                                            onClick={() => handleMediaClick(complainData.documents, idx)}
-                                                            src={`${BASE_URL}/${attachment.fileUrl}`}
-                                                            alt="media"
-                                                            height={180}
-                                                            width={200}
-                                                            className="object-cover cursor-pointer"
-                                                        />
-                                                    ) : isVideoFile ? (
-                                                        <video
-                                                            onClick={() => handleMediaClick(complainData.documents, idx)}
-                                                            className="object-cover w-full h-[180px] rounded-md cursor-pointer"
-                                                            controls
-                                                        >
-                                                            <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                                        </video>
-                                                    ) : (
-                                                        <div
-                                                            className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
-                                                            onClick={() => handleMediaClick(complainData.documents, idx)}
-                                                        >
-                                                            <IconPdf className="w-[40%]" />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )
-                                        })}
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        className="border border-border p-5 rounded-lg bg-background flex items-center justify-center max-h-[200px]"
+                                                    >
+                                                        {isImageFile ? (
+                                                            <Image
+                                                                onClick={() => handleMediaClick(complainData.documents, idx)}
+                                                                src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                                alt="media"
+                                                                height={180}
+                                                                width={180}
+                                                                className="object-cover cursor-pointer"
+                                                            />
+                                                        ) : isVideoFile ? (
+                                                            <video
+                                                                onClick={() => handleMediaClick(complainData.documents, idx)}
+                                                                className="object-cover w-full h-full rounded-md cursor-pointer"
+                                                                controls
+                                                            >
+                                                                <source src={`${BASE_URL}/${attachment.fileUrl}`} />
+                                                            </video>
+                                                        ) : (
+                                                            <div
+                                                                className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
+                                                                onClick={() => handleMediaClick(complainData.documents, idx)}
+                                                            >
+                                                                <IconPdf className="w-[40%]" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
                                     </div>
                                 )}
 
                                 {complainData?.replyDocuments?.length > 0 && (
-                                    <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-12">
+                                    <div className="flex flex-col xl:flex-row items-center gap-4 border border-border p-4 rounded-sm col-span-full">
                                         <p className="text-primary font-medium whitespace-nowrap">{t("complain.reply_document")} :</p>
-                                        {complainData?.replyDocuments.map((attachment: any, idx: number) => {
-                                            const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
-                                            const videoTypes = [
-                                                "video/mp4",
-                                                "video/mov",
-                                                "video/avi",
-                                                "video/mkv",
-                                                "video/webm",
-                                                "video/quicktime",
-                                                "video/x-msvideo",
-                                            ]
-                                            const isImageFile = imageTypes.includes(attachment.fileType)
-                                            const isVideoFile = videoTypes.includes(attachment.fileType)
+                                        <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
+                                            {complainData?.replyDocuments.map((attachment: any, idx: number) => {
+                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+                                                const videoTypes = [
+                                                    "video/mp4",
+                                                    "video/mov",
+                                                    "video/avi",
+                                                    "video/mkv",
+                                                    "video/webm",
+                                                    "video/quicktime",
+                                                    "video/x-msvideo",
+                                                ]
+                                                const isImageFile = imageTypes.includes(attachment.fileType)
+                                                const isVideoFile = videoTypes.includes(attachment.fileType)
 
-                                            return (
-                                                <div
-                                                    key={idx}
-                                                    className="border border-border p-5 rounded-lg bg-background flex flex-col items-center justify-center"
-                                                >
-                                                    {isImageFile ? (
-                                                        <Image
-                                                            onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
-                                                            src={`${BASE_URL}/${attachment.fileUrl}`}
-                                                            alt="media"
-                                                            height={180}
-                                                            width={200}
-                                                            className="object-cover cursor-pointer"
-                                                        />
-                                                    ) : isVideoFile ? (
-                                                        <video
-                                                            onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
-                                                            className="object-cover w-full h-[180px] rounded-md cursor-pointer"
-                                                            controls
-                                                        >
-                                                            <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                                        </video>
-                                                    ) : (
-                                                        <div
-                                                            className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
-                                                            onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
-                                                        >
-                                                            <IconPdf className="w-[40%]" />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )
-                                        })}
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        className="border border-border p-5 rounded-lg bg-background flex items-center justify-center max-h-[200px]"
+                                                    >
+                                                        {isImageFile ? (
+                                                            <Image
+                                                                onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
+                                                                src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                                alt="media"
+                                                                height={180}
+                                                                width={180}
+                                                                className="object-cover cursor-pointer"
+                                                            />
+                                                        ) : isVideoFile ? (
+                                                            <div className="rounded-md size-full">
+                                                                <video
+                                                                    onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
+                                                                    className="object-cover w-full h-full cursor-pointer"
+                                                                    controls
+                                                                >
+                                                                    <source src={`${BASE_URL}/${attachment.fileUrl}`} />
+                                                                </video>
+                                                            </div>
+                                                        ) : (
+                                                            <div
+                                                                className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
+                                                                onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
+                                                            >
+                                                                <IconPdf className="w-[40%]" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
                                     </div>
                                 )}
                             </div>

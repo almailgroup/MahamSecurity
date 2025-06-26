@@ -337,82 +337,90 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>
-                        <Select
-                            value={filterOption}
-                            onValueChange={(value) => {
-                                setFilterOption(value.trim());
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[160px]">
-                                <SelectValue placeholder={t("common.select_status")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("leave.pending")}</SelectItem>
-                                    <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                                    <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
-                        {adminData?.userType !== UserType.SITES && (
+                        <div className="flex flex-wrap gap-2">
                             <Select
                                 value={filterOption}
                                 onValueChange={(value) => {
-                                    setFilterLeave(value.trim());
+                                    setFilterOption(value.trim());
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
-                                    <SelectValue placeholder={t("leave.select_leave_type")} />
+                                <SelectTrigger className="input-class text-muted w-[150px]">
+                                    <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
                                         <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="1">{t("leavePolicy.paid_leave")}</SelectItem>
-                                        <SelectItem value="2">{t("leavePolicy.unpaid_leave")}</SelectItem>
-                                        <SelectItem value="3">{t("leavePolicy.compoff_leave")}</SelectItem>
-                                        <SelectItem value="4">{t("leavePolicy.floater_leave")}</SelectItem>
+                                        <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                                        <SelectItem value="2">{t("leave.approved")}</SelectItem>
+                                        <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                                        <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        )}
 
-                        {adminData?.userType === UserType.SITES && (
-                            <Select
-                                value={filterOption}
-                                onValueChange={(value) => {
-                                    setFilterLeaveSite(value.trim());
-                                    setCurrentPage(1);
-                                }}
-                            >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
-                                    <SelectValue placeholder={t("leave.select_leave_type")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="1">{t("leavePolicy.paid_leave")}</SelectItem>
-                                        <SelectItem value="2">{t("leavePolicy.unpaid_leave")}</SelectItem>
-                                        <SelectItem value="3">{t("leavePolicy.compoff_leave")}</SelectItem>
-                                        <SelectItem value="4">{t("leavePolicy.floater_leave")}</SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
+                            {adminData?.userType !== UserType.SITES && (
+                                <Select
+                                    value={filterOption}
+                                    onValueChange={(value) => {
+                                        setFilterLeave(value.trim());
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger className="input-class text-muted w-[150px]">
+                                        <SelectValue placeholder={t("leave.select_leave_type")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                            <SelectItem value="1">{t("leavePolicy.paid_leave")}</SelectItem>
+                                            <SelectItem value="2">{t("leavePolicy.unpaid_leave")}</SelectItem>
+                                            <SelectItem value="3">{t("leavePolicy.compoff_leave")}</SelectItem>
+                                            <SelectItem value="4">{t("leavePolicy.floater_leave")}</SelectItem>
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )}
 
-                        <div>
-                            <DatePickerRange
-                                noMaxDate={true}
-                                startDate={startDate}
-                                endDate={endDate}
-                                setStartDate={setStartDate}
-                                setEndDate={setEndDate}
-                            />
+                            {adminData?.userType === UserType.SITES && (
+                                <Select
+                                    value={filterOption}
+                                    onValueChange={(value) => {
+                                        setFilterLeaveSite(value.trim());
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                        <SelectValue placeholder={t("leave.select_leave_type")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                            <SelectItem value="1">{t("leavePolicy.paid_leave")}</SelectItem>
+                                            <SelectItem value="2">{t("leavePolicy.unpaid_leave")}</SelectItem>
+                                            <SelectItem value="3">{t("leavePolicy.compoff_leave")}</SelectItem>
+                                            <SelectItem value="4">{t("leavePolicy.floater_leave")}</SelectItem>
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )}
+
+                            <div>
+                                <DatePickerRange
+                                    className="w-full !px-0"
+                                    noMaxDate={true}
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    setStartDate={setStartDate}
+                                    setEndDate={setEndDate}
+                                />
+                            </div>
+
                         </div>
+                    </>
+                }
+                headerActions={
+                    <>
                         {([UserType.COMPANY].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                 permissions.includes("leave_add"))) && (
@@ -420,6 +428,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                             )
                         }
                     </>
+
                 }
             />
             {openModal && (
