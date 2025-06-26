@@ -1083,69 +1083,79 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
     if (!month || !year) {
       return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
     }
-    const selectedMonthStart = moment().startOf("month").month(month).year(year).utc().toDate();
-    const [salaryStats] = await Salary.aggregate([
-      {
-        $match: {
-          company: companyId,
-          month,
-          year,
-          isDeleted: 0,
-          isSalaryGiven: true, // ✅ Only paid salaries
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          guardToBePaid: { $sum: 1 },
-          totalBankTransfer: { $sum: "$finalSalary" },
-        },
-      },
-      // {
-      //   $lookup: {
-      //     from: "users",
-      //     let: {
-      //       companyId,
-      //       endOfMonth: selectedMonthStart, // Last day of month
-      //     },
-      //     pipeline: [
-      //       {
-      //         $match: {
-      //           $expr: {
-      //             $and: [
-      //               { $eq: ["$companyId", "$$companyId"] },
-      //               { $eq: ["$userType", "GUARD"] },
-      //               { $eq: ["$isDeleted", false] },
-      //               { $lte: ["$guardDetails.joinDate", "$$endOfMonth"] }, // ✅ Joined on or before end of month
-      //             ],
-      //           },
-      //         },
-      //       },
-      //       {
-      //         $count: "totalGuardsToBePaid"
-      //       },
-      //     ],
-      //     as: "guardStats"
-      //   },
-      // },
-      // {
-      //   $unwind: {
-      //     path: "$guardStats",
-      //     preserveNullAndEmptyArrays: true,
-      //   },
-      // },
-      {
-        $project: {
-          _id: 0,
-          guardToBePaid: 1,
-          totalBankTransfer: { $round: ["$totalBankTransfer", 2] },
-          // totalGuardsToBePaid: { $ifNull: ["$guardStats.totalGuardsToBePaid", 0] }, // ✅ New key
-        },
-      },
-    ]);
-     
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "payroll.Dashboard_summary_fetched", salaryStats);
+    const selectedMonthStart = moment().month(month).year(year).startOf("month").utc().toDate();
+
+    const [totalGuardsResult, salaryStats] = await Promise.all([
+      // Count total guards joined on or before selected month
+      User.aggregate([
+        {
+          $match: {
+            companyId,
+            userType: UserType.GUARD,
+            isDeleted: 0,
+          },
+        },
+        {
+          $lookup: {
+            from: "guards",
+            let: { userId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$user", "$$userId"] },
+                      {
+                        $or: [
+                          { $eq: ["$joinDate", null] },
+                          { $lte: ["$joinDate", selectedMonthStart] },
+                        ],
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+            as: "guardDetails",
+          },
+        },
+        { $unwind: "$guardDetails" },
+        { $count: "totalGuards" },
+      ]),
+      // Fetch salary aggregation
+      Salary.aggregate([
+        {
+          $match: {
+            company: companyId,
+            month,
+            year,
+            isDeleted: 0,
+            isSalaryGiven: true,
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            guardToBePaid: { $sum: 1 },
+            totalBankTransfer: { $sum: "$finalSalary" },
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            guardToBePaid: 1,
+            totalBankTransfer: { $round: ["$totalBankTransfer", 2] },
+          },
+        },
+      ]),
+    ]);
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "payroll.Dashboard_summary_fetched", {
+      totalGuards: totalGuardsResult[0]?.totalGuards || 0,
+      guardToBePaid: salaryStats[0]?.guardToBePaid || 0,
+      totalBankTransfer: salaryStats[0]?.totalBankTransfer || 0,
+    });
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -1155,6 +1165,7 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
     );
   }
 };
+
 
 // Get monthly attendance summary for payslip generation
 const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
