@@ -116,7 +116,9 @@
     "rejectionReason_min": "Reason must be at least 5 characters",
     "rejectionReason_max": "Reason must be at most 500 characters",
     "leave_type_required": "Leave type is required",
-    "date_required": "Date is "
+    "date_required": "Date is required",
+    "leaves_must_be_array": "Leave must be in array.",
+    "rejectionReason_maxs": "Reason must be at most 100 characters"
   },
   "attendance": {
     "attendanceId_required": "Attendance id is required",

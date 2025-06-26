@@ -241,8 +241,12 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                         <Card className="mb-6">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>{t("bank_details.bank_details")}</CardTitle>
-                                <Button onClick={handleClose} variant={"outline"} className="absolute right-4 top-2 mt-0 w-5 h-5 p-0 rounded-lg">
-                                    <X className="h-3 w-3" />
+                                <Button
+                                    onClick={handleClose}
+                                    variant="outline"
+                                    className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg"
+                                >
+                                    <X className="h-4 w-4" />
                                 </Button>
                             </CardHeader>
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
