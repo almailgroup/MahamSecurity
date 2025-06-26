@@ -200,7 +200,7 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
     };
 
 
-    const baseColumns: ColumnDef<guardType>[] = [
+    const columns: ColumnDef<guardType>[] = [
         {
             accessorKey: "id",
             header: t("guard_type_module.id"),
@@ -234,61 +234,52 @@ const GuardTypeList = ({ t }: { t: (key: string) => string }) => {
             },
         },
     ]
+    const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
+        permissions.includes("guard_type_update") ||
+        permissions.includes("guard_type_delete")
+    );
+    {
+        (isCompany || isSupervisorWithPermissions) && columns.push({
+            id: "actions",
+            header: t("company_module.actions"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_update"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("guard_type_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+                            {([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_delete"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("guard_type_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
 
-    // Actions column
-    const actionsColumn: ColumnDef<guardType> = {
-        id: "actions",
-        header: t("company_module.actions"),
-        cell: ({ row }) => {
-            return (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_update"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData({ guardTypeId: String(row.original._id), title: row.original.title, isActive: row.original.isActive })}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("guard_type_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-                        {([UserType.COMPANY].includes(adminData.userType) ||
-                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_delete"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete({ _id: String(row.original._id), title: row.original.title })}>
-                                            <Trash2 size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("guard_type_module.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-
-                    </div>
-                </TooltipProvider>
-            )
-        },
-    };
-
-    // Combine columns conditionally
-    // Check if user has any action permissions
-    const hasActionPermissions = useMemo(() => {
-        const isCompany = [UserType.COMPANY].includes(adminData.userType);
-        const isSupervisorWithPermissions = [UserType.SUPERVISOR].includes(adminData.userType) && (
-            permissions.includes("guard_type_update") ||
-            permissions.includes("guard_type_delete")
-        );
-        return isCompany || isSupervisorWithPermissions;
-    }, [adminData.userType, permissions]);
-    const columns = useMemo(() => {
-        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
-    }, [hasActionPermissions, baseColumns, actionsColumn]);
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        })
+    }
 
     return (
         <>

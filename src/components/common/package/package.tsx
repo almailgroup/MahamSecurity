@@ -169,7 +169,7 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
     }
 
     // Define table columns
-    const baseColumns: ColumnDef<Package>[] = [
+    const columns: ColumnDef<Package>[] = [
         {
             accessorKey: "id",
             header: t("package.id"),
@@ -193,62 +193,52 @@ const PackageList = ({ t }: { t: (key: string) => string }) => {
             header: t("package.siteLimit"),
         },
     ]
+    const isAdmin = [UserType.ADMIN].includes(adminData.userType);
+    const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
+        permissions.includes("package_update") ||
+        permissions.includes("package_delete")
+    );
+    {
+        (isAdmin || isSubAdminWithPermissions) && columns.push({
+            id: "actions",
+            header: t("company_module.actions"),
+            cell: ({ row }) => {
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            {([UserType.ADMIN].includes(adminData.userType) ||
+                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_update"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("package.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
 
-    // Actions column
-    const actionsColumn: ColumnDef<Package> = {
-        id: "actions",
-        header: t("company_module.actions"),
-        cell: ({ row }) => {
-            return (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        {([UserType.ADMIN].includes(adminData.userType) ||
-                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_update"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("package.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-
-                        {([UserType.ADMIN].includes(adminData.userType) ||
-                            ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_delete"))) && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
-                                            <Trash2 size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("package.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            )}
-                    </div>
-                </TooltipProvider>
-            )
-        },
-    };
-
-    // Combine columns conditionally
-    // Check if user has any action permissions
-    const hasActionPermissions = useMemo(() => {
-        const isAdmin = [UserType.ADMIN].includes(adminData.userType);
-        const isSubAdminWithPermissions = [UserType.SUB_ADMIN].includes(adminData.userType) && (
-            permissions.includes("package_update") ||
-            permissions.includes("package_delete") 
-        );
-        return isAdmin || isSubAdminWithPermissions;
-    }, [adminData.userType, permissions]);
-    const columns = useMemo(() => {
-        return hasActionPermissions ? [...baseColumns, actionsColumn] : baseColumns;
-    }, [hasActionPermissions, baseColumns, actionsColumn]);
-
+                            {([UserType.ADMIN].includes(adminData.userType) ||
+                                ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_delete"))) && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button size="icon-sm" variant="lightPrimary" onClick={() => handleDelete(row.original)}>
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("package.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+                        </div>
+                    </TooltipProvider>
+                )
+            },
+        })
+    }
 
     return (
         <>
