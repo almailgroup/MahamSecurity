@@ -36,7 +36,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
-    const [total, setTotal] = useState(0);
+    const [total, setTotal] = useState(0)
     const [selected, setSelected] = useState<string[]>([])
     const [selectAll, setSelectAll] = useState(false)
     const [btnLoading, setBtnLoading] = useState(false)
@@ -56,7 +56,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                 limit,
             }
             const response = await getPayrollList(params)
-            setTotal(response.meta?.total || 0);
+            setTotal(response.meta?.total || 0)
             return response.data || []
         },
         {
@@ -111,8 +111,13 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
 
     // Custom validation function that transforms data for Zod validation
     const validateForm = (values: typeof initialValues) => {
-        // Transform the form values to match the schema structure
+        // Only validate selected guards
         const selectedGuardData = selected.map((guardId) => values[guardId]).filter(Boolean)
+
+        // If no guards are selected, return no errors
+        if (selectedGuardData.length === 0) {
+            return {}
+        }
 
         const transformedData = {
             guards: selectedGuardData,
@@ -168,27 +173,27 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
         },
     })
 
-    const { handleSubmit, setFieldError, setFieldValue, values, errors, resetForm } = formik
+    const { handleSubmit, setFieldError, setFieldValue, values, errors, resetForm, setErrors } = formik
 
     const getFieldError = (guardId: string, fieldName: string) => {
-        return errors[guardId]?.[fieldName as keyof GuardBankDetails];
-    };
+        return errors[guardId]?.[fieldName as keyof GuardBankDetails]
+    }
 
     // Total count for pagination
-    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
+    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit])
 
     const handlePageChange = (page: number) => {
-        setCurrentPage(page);
-    };
+        setCurrentPage(page)
+    }
 
-    const handleLimitChange = (limit: Number) => {
-        setLimit(+limit);
-    };
+    const handleLimitChange = (limit: number) => {
+        setLimit(+limit)
+    }
 
     // Handle search
     const handleSearchTransaction = () => {
         setCurrentPage(1)
-        refetch();
+        refetch()
     }
 
     // Handle select all
@@ -199,22 +204,47 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
         } else {
             setSelected([])
             // Clear all errors when unselecting all
-            formik.setErrors({})
+            setErrors({})
+
+            // Reset all values to original
+            guardData?.forEach((guard: any) => {
+                setFieldValue(`${guard._id}.accountHolderName`, guard.bankDetails?.accountHolderName || "")
+                setFieldValue(`${guard._id}.accountNumber`, guard.bankDetails?.accountNumber || "")
+                setFieldValue(`${guard._id}.bankName`, guard.bankDetails?.bankName || "")
+                setFieldValue(`${guard._id}.swiftCode`, guard.bankDetails?.swiftCode || "")
+            })
         }
     }
 
-    // Handle select one
+    // Handle select one - Fixed version
     const handleSelectOne = (id: string, checked: boolean) => {
         if (checked) {
             setSelected((prev) => [...prev, id])
         } else {
+            // When unchecking:
             setSelected((prev) => prev.filter((sid) => sid !== id))
-            // Clear errors for this guard when unselected
+
+            // Clear errors for this specific guard by creating a new errors object without this guard's errors
             const newErrors = { ...errors }
             if (newErrors[id]) {
                 delete newErrors[id]
-                formik.setErrors(newErrors)
             }
+            // Force update the errors state
+            setErrors(newErrors)
+
+            // Reset the form values for this guard to their original state
+            const guard = guardData?.find((g: any) => g._id === id)
+            if (guard) {
+                setFieldValue(`${id}.accountHolderName`, guard.bankDetails?.accountHolderName || "")
+                setFieldValue(`${id}.accountNumber`, guard.bankDetails?.accountNumber || "")
+                setFieldValue(`${id}.bankName`, guard.bankDetails?.bankName || "")
+                setFieldValue(`${id}.swiftCode`, guard.bankDetails?.swiftCode || "")
+            }
+
+            // Trigger validation for remaining selected items to ensure consistency
+            setTimeout(() => {
+                formik.validateForm()
+            }, 0)
         }
     }
 
@@ -230,6 +260,19 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     // Handle field changes
     const handleFieldChange = (guardId: string, field: keyof GuardBankDetails, value: string) => {
         setFieldValue(`${guardId}.${field}`, value)
+
+        // Clear the specific field error when user starts typing
+        if (errors[guardId]?.[field]) {
+            const newErrors = { ...errors }
+            if (newErrors[guardId]) {
+                delete newErrors[guardId][field]
+                // If no more errors for this guard, remove the guard from errors
+                if (Object.keys(newErrors[guardId]).length === 0) {
+                    delete newErrors[guardId]
+                }
+            }
+            setErrors(newErrors)
+        }
     }
 
     const handleClose = () => {
@@ -253,29 +296,23 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                 <Button
                                     onClick={handleClose}
                                     variant="outline"
-                                    className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg"
+                                    className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg bg-transparent"
                                 >
                                     <X className="h-4 w-4" />
                                 </Button>
                             </CardHeader>
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 py-2">
                                     <FormikProvider value={formik}>
                                         {selected?.length > 0 && (
-                                            <Button
-                                                size="sm"
-                                                disabled={btnLoading}
-                                                onClick={() => handleSubmit()}
-                                                type="button"
-                                            >
+                                            <Button size="sm" disabled={btnLoading} onClick={() => handleSubmit()} type="button">
                                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
                                                 {t("auth.save")}
                                             </Button>
                                         )}
-
                                     </FormikProvider>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 py-2">
                                     <Input
                                         placeholder={t("common.search")}
                                         onKeyDown={(ev: any) => {
@@ -347,7 +384,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                                         }
                                                                                     }}
                                                                                 />
-                                                                                {getFieldError(guard._id, "accountHolderName") && (
+                                                                                {isSelected && getFieldError(guard._id, "accountHolderName") && (
                                                                                     <span className="pt-1 text-red-600 text-sm block">
                                                                                         {getFieldError(guard._id, "accountHolderName")}
                                                                                     </span>
@@ -371,7 +408,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                                         }
                                                                                     }}
                                                                                 />
-                                                                                {getFieldError(guard._id, "accountNumber") && (
+                                                                                {isSelected && getFieldError(guard._id, "accountNumber") && (
                                                                                     <span className="pt-1 text-red-600 text-sm block">
                                                                                         {getFieldError(guard._id, "accountNumber")}
                                                                                     </span>
@@ -393,7 +430,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                                         }
                                                                                     }}
                                                                                 />
-                                                                                {getFieldError(guard._id, "bankName") && (
+                                                                                {isSelected && getFieldError(guard._id, "bankName") && (
                                                                                     <span className="pt-1 text-red-600 text-sm block">
                                                                                         {getFieldError(guard._id, "bankName")}
                                                                                     </span>
@@ -415,7 +452,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                                         }
                                                                                     }}
                                                                                 />
-                                                                                {getFieldError(guard._id, "swiftCode") && (
+                                                                                {isSelected && getFieldError(guard._id, "swiftCode") && (
                                                                                     <span className="pt-1 text-red-600 text-sm block">
                                                                                         {getFieldError(guard._id, "swiftCode")}
                                                                                     </span>
@@ -441,7 +478,10 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                         <div className="flex items-center justify-between px-4 py-2">
                                             <div className="flex items-center gap-2">
                                                 <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}</span>
-                                                <Select onValueChange={(value) => handleLimitChange(Number(value))} defaultValue={String(limit)}>
+                                                <Select
+                                                    onValueChange={(value) => handleLimitChange(Number(value))}
+                                                    defaultValue={String(limit)}
+                                                >
                                                     <SelectTrigger className="w-[100px]">
                                                         <SelectValue placeholder={String(limit)} />
                                                     </SelectTrigger>

@@ -406,7 +406,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                             </CardHeader>
 
                             <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 py-2">
                                     <FormikProvider value={formik}>
                                         {selected?.length > 0 && (
                                             <>
@@ -435,7 +435,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                     </FormikProvider>
 
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 py-2">
                                     <Select
                                         value={filterOption}
                                         onValueChange={(value) => {

@@ -395,7 +395,14 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                 min={0}
                                                                                 disabled={isDisabled}
                                                                                 className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                onInput={(e) => {
+                                                                                    const value = e.currentTarget.value;
+                                                                                    if (value.length > 5) {
+                                                                                        e.currentTarget.value = value.slice(0, 5);
+                                                                                    }
+                                                                                }}
                                                                             />
+                                                                            
                                                                             <span className="text-sm text-gray-500">{timeFormat}</span>
                                                                         </div>
 
