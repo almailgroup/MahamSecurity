@@ -54,7 +54,7 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
             onSuccess: (res) => {
                 setBtnLoading(false);
                 refetch();
-                toast.success("Privacy policy updated successfully.");
+                toast.success(t("cms.privacy_policy_updated_successfully"));
             },
             onError: (error: any) => {
                 setBtnLoading(false);
@@ -62,7 +62,7 @@ const PrivacyPolicyContainer = ({ t }: Props) => {
                 if (errorMessage) {
                     toast.error(errorMessage);
                 } else {
-                    toast.error("Something went wrong! Please try again");
+                    toast.error(t("cms.something_went_wrong"));
                 }
             },
         }

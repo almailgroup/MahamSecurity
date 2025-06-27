@@ -54,7 +54,7 @@ const PaidLeaveContainer = ({ t }: Props) => {
             onSuccess: (res) => {
                 setBtnLoading(false);
                 refetch();
-                toast.success("Paid leave updated successfully.");
+                toast.success(t("leavePolicy.paid_leave_updated_successfully"));
             },
             onError: (error: any) => {
                 setBtnLoading(false);
@@ -62,7 +62,7 @@ const PaidLeaveContainer = ({ t }: Props) => {
                 if (errorMessage) {
                     toast.error(errorMessage);
                 } else {
-                    toast.error("Something went wrong! Please try again");
+                    toast.error(t("leavePolicy.something_went_wrong"));
                 }
             },
         }

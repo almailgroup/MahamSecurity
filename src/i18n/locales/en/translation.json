@@ -506,7 +506,12 @@
     "paid_leave": "Paid Leave",
     "unpaid_leave": "Unpaid Leave",
     "floater_leave": "Floater Leave",
-    "compoff_leave": "CompOff Leave"
+    "compoff_leave": "CompOff Leave",
+    "paid_leave_updated_successfully": "Paid leave updated successfully.",
+    "something_went_wrong": "Something went wrong! Please try again.",
+    "unpaid_leave_updated_successfully": "Unpaid leave updated successfully.",
+    "floater_leave_updated_successfully": "Floater leave updated successfully.",
+    "compoff_leave_updated_successfully": "CompOff leave updated successfully."
   },
   "leaveSettings": {
     "annualPaidLeave": "Annual Paid Leave Days",
@@ -1242,6 +1247,10 @@
     "cms_list": "CMS List",
     "privacy_policy": "Privacy Policy",
     "terms_condition": "Terms & Condition",
-    "end_user_license": "End User License"
+    "end_user_license": "End User License",
+    "privacy_policy_updated_successfully": "Privacy policy updated successfully.",
+    "something_went_wrong": "Something went wrong! Please try again.",
+    "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
+    "end_user_license_updated_successfully": "End User License updated successfully."
   }
 }

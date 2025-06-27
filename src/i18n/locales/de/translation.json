@@ -494,7 +494,12 @@
     "paid_leave": "Bezahlter Urlaub",
     "unpaid_leave": "Unbezahlter Urlaub",
     "floater_leave": "Flexibler Urlaub",
-    "compoff_leave": "Freizeitausgleich"
+    "compoff_leave": "Freizeitausgleich",
+    "paid_leave_updated_successfully": "Bezahlter Urlaub wurde erfolgreich aktualisiert.",
+    "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
+    "unpaid_leave_updated_successfully": "Unbezahlter Urlaub wurde erfolgreich aktualisiert.",
+    "floater_leave_updated_successfully": "Gleitender Urlaub wurde erfolgreich aktualisiert.",
+    "compoff_leave_updated_successfully": "Ausgleichsurlaub wurde erfolgreich aktualisiert."
   },
   "leaveSettings": {
     "annualPaidLeave": "Jährliche bezahlte Urlaubstage",
@@ -1083,6 +1088,10 @@
     "cms_list": "CMS-Liste",
     "privacy_policy": "Datenschutzrichtlinie",
     "terms_condition": "Allgemeine Geschäftsbedingungen",
-    "end_user_license": "Endbenutzer-Lizenzvereinbarung"
+    "end_user_license": "Endbenutzer-Lizenzvereinbarung",
+    "privacy_policy_updated_successfully": "Die Datenschutzrichtlinie wurde erfolgreich aktualisiert.",
+    "something_went_wrong": "Etwas ist schiefgelaufen! Bitte versuchen Sie es erneut.",
+    "terms_condition_updated_successfully": "Die Allgemeinen Geschäftsbedingungen wurden erfolgreich aktualisiert.",
+    "end_user_license_updated_successfully": "Die Endbenutzer-Lizenzvereinbarung wurde erfolgreich aktualisiert."
   }
 }

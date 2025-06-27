@@ -51,7 +51,7 @@ const EndUserLicenseContainer = ({ t, title }: Props) => {
             onSuccess: (res) => {
                 setBtnLoading(false);
                 refetch();
-                toast.success("EndUserLicense updated successfully.");
+                toast.success(t("cms.end_user_license_updated_successfully"));
             },
             onError: (error: any) => {
                 setBtnLoading(false);
@@ -59,7 +59,7 @@ const EndUserLicenseContainer = ({ t, title }: Props) => {
                 if (errorMessage) {
                     toast.error(errorMessage);
                 } else {
-                    toast.error("Something went wrong! Please try again");
+                    toast.error(t("cms.something_went_wrong"));
                 }
             },
         }
