@@ -177,6 +177,72 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
     }
   };
 
+  const handleEmailSend = async () => {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "Do you want to send email for selected guards?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, send",
+      cancelButtonText: "Cancel",
+      reverseButtons: true,
+      showLoaderOnConfirm: true, // ✅ enables loader
+      allowOutsideClick: () => !Swal.isLoading(), // optional
+      preConfirm: async () => {
+        try {
+          const payloadData = {
+            month: selectedMonth,
+            year: selectedYear,
+            guardIds: Array.from(selectedRows),
+          };
+
+          const response = await releaseSalaryInBulk(payloadData);
+          return response;
+        } catch (error) {
+          Swal.showValidationMessage("Failed to release payslips.");
+          return false;
+        }
+      },
+    });
+
+    // This runs AFTER the modal closes
+    if (result.isConfirmed && result.value) {
+      const response = result.value;
+
+      if (response.status === 2) {
+        Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
+        return;
+      }
+
+      const failedGuards = response?.data || [];
+      if (failedGuards.length > 0) {
+        const errorListHtml = failedGuards
+          .map((item: any) => `<li><strong>${item.name}:</strong> ${item.error}</li>`)
+          .join("");
+
+        Swal.fire({
+          icon: "warning",
+          title: "Some salaries were not released",
+          html: `<ul style="text-align:left">${errorListHtml}</ul>`,
+          confirmButtonText: "Okay",
+          width: 600,
+        });
+      } else {
+        queryClient.invalidateQueries(["payroll-dashboard-summury"])
+        queryClient.invalidateQueries(["payroll-monthly-status"])
+        Swal.fire(
+          t("common.success"),
+          t("salary.Bulk_release_success"),
+          "success"
+        );
+      }
+
+      setSelectedRows(new Set());
+      fetchGuardList();
+      onClose();
+    }
+  };
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -292,6 +358,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                             <TH>{t('payroll.job_title') || 'Job Title'}</TH>
                             {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
                             <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
+                            <TH>{t('payroll.email_sent') || 'Payslip Release'}</TH>
                           </TR>
                         </THead>
                         <TBody>
@@ -322,6 +389,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                                   <TD>{guard?.guardDetails?.guardType?.title || '-'}</TD>
                                   <TD>{guard.jobTitle || 'Security Guard'}</TD>
                                   <TD>{guard.payslipReleased ? 'Yes' : 'No'}</TD>
+                                  <TD>{guard.isEmailSent ? 'Yes' : 'No'}</TD>
                                 </TR>
                               );
                             })
