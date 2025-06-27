@@ -876,7 +876,8 @@
     "Salary_updated_successfully": "Salary updated successfully.",
     "Salary_updated_successfully_bulk": "Salary updated successfully for all guards.",
     "Salary_already_released": "Salary already released.",
-    "overtime_bonus_updated_successfully": "Overtime and bonus updated successfully."
+    "overtime_bonus_updated_successfully": "Overtime and bonus updated successfully.",
+    "email_sent_sucessfully": "Email Sent sucessfully."
   },
   "sos": {
     "sos_send": "Alert sent successfully."

@@ -46,6 +46,13 @@ const payrollRoutes = [
   },
   {
     method: "post",
+    path: "/send-payslip-email",
+    handler: payrollController.sendPayslipEmail,
+    validation: validation("ReleaseBulkSalaryValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
+    method: "post",
     path: "/update-overtime-bonus",
     handler: payrollController.updateOvertimeAndBonus,
     validation: validation("updateOvertimeBonusValidator"),

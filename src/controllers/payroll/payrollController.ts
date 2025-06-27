@@ -1483,7 +1483,9 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               $project: {
                 overtimeMinutes: 1,
                 bonus: 1,
-                isSalaryGiven: 1
+                isSalaryGiven: 1,
+                isEmailSent: 1,
+                bankDetails: 1,
               }
             },
             { $limit: 1 },
@@ -1515,7 +1517,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 _id: 1,
                 hourlyWage: 1,
                 overTimeWage: 1,
-                bankDetails : 1,
+                bankDetails: 1,
               },
             },
           ],
@@ -1535,6 +1537,19 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               else: false,
             },
           },
+          bankDetails: {
+            $cond: {
+              if: {
+                $and: [
+                  { $isArray: "$salaryData" },
+                  { $gt: [{ $size: "$salaryData" }, 0] },
+                  { $ne: [{ $arrayElemAt: ["$salaryData.bankDetails", 0] }, null] }
+                ]
+              },
+              then: { $arrayElemAt: ["$salaryData.bankDetails", 0] },
+              else: { $arrayElemAt: ["$payrollSetting.bankDetails", 0] }
+            }
+          }
         }
       },
       {
@@ -1669,7 +1684,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 overtimeMinutes: 1,
                 bonusAmount: 1,
                 paysettingExist: 1,
-                bankDetails: "$payrollSetting.bankDetails"
+                bankDetails: 1
               },
             },
           ],
@@ -2087,6 +2102,36 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
   }
 };
 
+// Send Payslip Email
+const sendPayslipEmail = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const { guardIds, month, year } = req.body;
+    await Salary.updateMany(
+      {
+        guard: { $in: guardIds },
+        company: companyId,
+        month,
+        year
+      }, 
+      { $set: { isEmailSent: true } });
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "salary.email_sent_sucessfully"
+    );
+
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 // Update overtime and bonus for multiple guards
 const updateOvertimeAndBonus = async (req: Request, res: Response) => {
   try {
@@ -2412,6 +2457,7 @@ export default {
   getPayrollGuardList,
   releaseSalaryFromAttendance,
   releaseBulkSalary,
+  sendPayslipEmail,
   updateOvertimeAndBonus,
   getSalaryList,
   downloadSalaryslip,

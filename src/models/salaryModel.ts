@@ -46,6 +46,7 @@ export interface ISalary extends Document {
   releasedAt?: Date;
   releasedBy?: mongoose.Types.ObjectId;
   isSalaryGiven: boolean;
+  isEmailSent: boolean;
   notes?: string;
   isDeleted: number;
   createdAt: Date;
@@ -228,6 +229,11 @@ const salarySchema = new Schema(
       ref: AppStatic.modelConstants.UserModel,
     },
     isSalaryGiven: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    isEmailSent: {
       type: Boolean,
       required: true,
       default: false,
