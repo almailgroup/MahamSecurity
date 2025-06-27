@@ -479,7 +479,7 @@
     "actions": "Actions",
     "add_instruction": "Add Instruction",
     "edit_instruction": "Edit Instruction",
-    "view_instruction":"View Instruction Details",
+    "view_instruction": "View Instruction Details",
     "enter_title": "Enter a Title",
     "site": "Site",
     "select_site": "Select Site",
@@ -771,12 +771,49 @@
     "year": "Year",
     "total_wage": "Total Wage",
     "final_pay": "Final Pay",
-    "net_salary": "Net Salary",
-    "salary_status": "Salary Status",
     "given": "Given",
     "not_given": "Not Given",
     "guard_list": "Guard List",
-    "guard" : "Guard"
+    "guard": "Guard",
+    "s_no": "S.No",
+    "employee_name": "Employee Name",
+    "employee_id": "Employee ID",
+    "phone": "Phone",
+    "account_number": "Account Number",
+    "account_holder": "Account Holder",
+    "bank_name": "Bank Name",
+    "swift_code": "SWIFT Code",
+    "attendance": "Attendance",
+    "attendance_percentage": "Attendance %",
+    "total_leaves": "Total Leaves",
+    "paid_leaves": "Paid Leaves",
+    "unpaid_leaves": "Unpaid Leaves",
+    "comp_offs": "Comp Offs",
+    "floater_leaves": "Floater Leaves",
+    "basic_wage": "Basic Wage",
+    "per_day_wage": "Per Day Wage",
+    "present_days_wage": "Present Days Wage",
+    "overtime_amount": "Overtime Amount",
+    "overtime_hours": "Overtime Hours",
+    "deductions": "Deductions",
+    "net_salary": "Net Salary",
+    "salary_status": "Salary Status",
+    "paid": "Paid",
+    "pending": "Pending",
+    "contact": "Contact",
+    "bank_details": "Bank Details",
+    "account_number_short": "Acc",
+    "account_holder_short": "Name",
+    "bank_name_short": "Bank",
+    "swift_code_short": "SWIFT",
+    "leaves": "Leaves",
+    "unpaid": "Unpaid",
+    "total": "Total",
+    "days": "days",
+    "per_day": "Per Day",
+    "overtime": "Overtime",
+    "hr": "hr",
+    "min": "min"
   },
   "task": {
     "id": "ID",
@@ -840,10 +877,10 @@
     "deleteConfirmTitle": "Are you sure?",
     "deleteConfirmText": "You want to delete this task?",
     "deleteSuccess": "This task has been deleted successfully",
-    "pending":"Pending",
-    "in_progress":"In Progress",
-    "completed":"Completed",
-    "cancelled":"Cancelled"
+    "pending": "Pending",
+    "in_progress": "In Progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -1087,7 +1124,8 @@
     "upload_file": "Upload File",
     "data_not_found": "Data not found",
     "email": "Email",
-    "mobile": "Mobile"
+    "mobile": "Mobile",
+    "download": "Download"
   },
   "notification": {
     "sos_details": "SOS Alert Details",
@@ -1222,7 +1260,6 @@
     "comp_offs": "Comp Offs",
     "floater": "Floater Leave",
     "leave_details_modal": "Leave Details"
-
   },
   "bank_details": {
     "bank_details": "Bank Details",
@@ -1242,7 +1279,7 @@
     "enter_overtime": "Enter overtime",
     "bonus_and_overtime_modal": "Bonus & Overtime Details"
   },
-    "cms": {
+  "cms": {
     "cms": "CMS",
     "cms_list": "CMS List",
     "privacy_policy": "Privacy Policy",

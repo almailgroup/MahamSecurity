@@ -17,6 +17,7 @@ import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
 import { Clock, Loader, X } from "lucide-react"
 import { SearchInput } from "@/components/ui/search-input"
+import moment from "moment"
 
 interface BonusModalProps {
     isOpen: boolean
@@ -239,7 +240,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
     }, [selected, guardData])
 
 
-
     const handleFieldChange = (guardId: string, field: "bonus" | "overTime", value: string) => {
         // For overtime, only allow positive integers (minutes)
         if (field === "overTime") {
@@ -275,7 +275,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                         <Card className="mb-6 h-full">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>
-                                    {t("bank_details.bonus_and_overtime_modal")}
+                                    {t("bank_details.bonus_and_overtime_modal")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
                                 </CardTitle>
                                 <Button
                                     onClick={handleClose}
@@ -365,8 +365,9 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                 )}
                                                                             </TD>
                                                                         )}
-                                                                        <TD>{guard?.name ?? "-"}</TD>
-                                                                        <TD>{guard?.email ?? "-"}</TD>
+
+                                                                        <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
+                                                                        <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
 
                                                                         <TD>
                                                                             <div>

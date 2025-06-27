@@ -18,6 +18,7 @@ import { useFormik, FormikProvider } from "formik"
 import { Loader, X } from "lucide-react"
 import { backDetailsUpdateValidationSchema } from "@/validation/validations"
 import { SearchInput } from "@/components/ui/search-input"
+import moment from "moment"
 
 interface BankDetailsModalProps {
     isOpen: boolean
@@ -98,8 +99,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
         },
     )
 
-    console.log("Guard Data:", guardData);
-    
+    const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false)
 
     const { mutateAsync: updateMultipleBankDetailsApi } = useMutation(
         async (data: any) => {
@@ -235,9 +235,13 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
     const handleSelectAll = (checked: boolean) => {
         setSelectAll(checked)
         if (checked && guardData) {
-            setSelected(guardData.map((g: any) => g._id))
+            // Only select guards where payslipReleased is false
+            const eligibleGuards = guardData.filter((g: any) => !g.payslipReleased)
+            setSelected(eligibleGuards.map((g: any) => g._id))
+            setSelectAll(eligibleGuards.length === guardData.filter((g: any) => !g.payslipReleased).length)
         } else {
             setSelected([])
+            setSelectAll(false)
             // Clear all errors when unselecting all
             setErrors({})
 
@@ -253,6 +257,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
 
     // Handle select one - Fixed version
     const handleSelectOne = (id: string, checked: boolean) => {
+        
         if (checked) {
             setSelected((prev) => [...prev, id])
         } else {
@@ -283,14 +288,22 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
         }
     }
 
-    // Update selectAll if all rows are selected
+
+    // Update selectAll if all selectable rows are selected
     React.useEffect(() => {
         if (guardData && guardData.length > 0) {
-            setSelectAll(selected.length === guardData.length)
+            const selectableGuards = guardData.filter((guard: any) => !guard.payslipReleased)
+            const selectedSelectableGuards = selected.filter((id) => {
+                const guard = guardData.find((g: any) => g._id === id)
+                return guard && !guard.payslipReleased
+            })
+
+            setSelectAll(selectableGuards.length > 0 && selectedSelectableGuards.length === selectableGuards.length)
         } else {
             setSelectAll(false)
         }
     }, [selected, guardData])
+
 
     // Handle field changes
     const handleFieldChange = (guardId: string, field: keyof GuardBankDetails, value: string) => {
@@ -310,6 +323,14 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
         }
     }
 
+    const isFieldDisabled = (guardId: string) => {
+        const isSelected = selected.includes(guardId)
+        const guard = guardData?.find((g: any) => g._id === guardId)
+        const payslipReleased = guard?.payslipReleased || false
+
+        return !isSelected || payslipReleased
+    }
+
     const handleClose = () => {
         onClose()
         resetForm()
@@ -327,7 +348,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                     <DialogPanel className="w-full max-w-7xl max-h-10xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
                         <Card className="mb-6">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                                <CardTitle>{t("bank_details.bank_details")}</CardTitle>
+                                <CardTitle>{t("bank_details.bank_details")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}</CardTitle>
                                 <Button
                                     onClick={handleClose}
                                     variant="outline"
@@ -368,7 +389,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                 <Table>
                                                     <THead>
                                                         <TR>
-                                                            {guardData && guardData.length > 0 && (
+                                                            {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
                                                                 <TH>
                                                                     <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
                                                                 </TH>
@@ -387,17 +408,27 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                             guardData.map((guard: any, index: number) => {
                                                                 const isSelected = selected.includes(guard._id)
                                                                 const guardValues = values[guard._id] || {}
+                                                                const payslipReleased = guard.payslipReleased || false // Get from API data
+                                                                const isDisabled = isFieldDisabled(guard._id)
 
                                                                 return (
                                                                     <TR key={guard._id}>
-                                                                        <TD>
-                                                                            <Checkbox
-                                                                                checked={isSelected}
-                                                                                onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                            />
-                                                                        </TD>
-                                                                        <TD>{guard?.name ?? "-"}</TD>
-                                                                        <TD>{guard?.email ?? "-"}</TD>
+                                                                        {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                            <TD>
+                                                                                {guard.payslipReleased == false ? (
+                                                                                    <Checkbox
+                                                                                        checked={isSelected}
+                                                                                        onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                        disabled={payslipReleased}
+                                                                                        className={payslipReleased ? "opacity-50" : ""}
+                                                                                    />
+                                                                                ) : (
+                                                                                    null
+                                                                                )}
+                                                                            </TD>
+                                                                        )}
+                                                                        <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
+                                                                        <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
                                                                         <TD>
                                                                             <div>
                                                                                 <Input
@@ -406,8 +437,10 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                                                         handleFieldChange(guard._id, "accountHolderName", e.target.value)
                                                                                     }
                                                                                     placeholder={t("bank_details.enter_account_holder_name")}
-                                                                                    disabled={!isSelected}
-                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
+                                                                                    disabled={isDisabled}
+                                                                                    className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                    // disabled={!isSelected}
+                                                                                    // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
                                                                                     onKeyDown={(e) => {
                                                                                         const allowedRegex = /^[a-zA-Z0-9 ]$/
                                                                                         if (e.key.length === 1 && !allowedRegex.test(e.key)) {
@@ -430,8 +463,10 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                                                         handleFieldChange(guard._id, "accountNumber", e.target.value)
                                                                                     }
                                                                                     placeholder={t("bank_details.enter_account_number")}
-                                                                                    disabled={!isSelected}
-                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountNumber") ? "border-red-500" : ""}`}
+                                                                                    disabled={isDisabled}
+                                                                                    className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                    // disabled={!isSelected}
+                                                                                    // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountNumber") ? "border-red-500" : ""}`}
                                                                                     onKeyDown={(e) => {
                                                                                         const allowedRegex = /^[a-zA-Z0-9 ]$/
                                                                                         if (e.key.length === 1 && !allowedRegex.test(e.key)) {
@@ -452,8 +487,10 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                                                     value={guardValues.bankName || ""}
                                                                                     onChange={(e) => handleFieldChange(guard._id, "bankName", e.target.value)}
                                                                                     placeholder={t("bank_details.enter_bank_name")}
-                                                                                    disabled={!isSelected}
-                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "bankName") ? "border-red-500" : ""}`}
+                                                                                    disabled={isDisabled}
+                                                                                    className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                    // disabled={!isSelected}
+                                                                                    // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "bankName") ? "border-red-500" : ""}`}
                                                                                     onKeyDown={(e) => {
                                                                                         const allowedRegex = /^[a-zA-Z0-9 ]$/
                                                                                         if (e.key.length === 1 && !allowedRegex.test(e.key)) {
@@ -474,8 +511,10 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                                                     value={guardValues.swiftCode || ""}
                                                                                     onChange={(e) => handleFieldChange(guard._id, "swiftCode", e.target.value)}
                                                                                     placeholder={t("bank_details.enter_swift_code")}
-                                                                                    disabled={!isSelected}
-                                                                                    className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "swiftCode") ? "border-red-500" : ""}`}
+                                                                                    disabled={isDisabled}
+                                                                                    className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                    // disabled={!isSelected}
+                                                                                    // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "swiftCode") ? "border-red-500" : ""}`}
                                                                                     onKeyDown={(e) => {
                                                                                         const allowedRegex = /^[a-zA-Z0-9 ]$/
                                                                                         if (e.key.length === 1 && !allowedRegex.test(e.key)) {

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { DataTable } from "@/components/common/tables/DataTable";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -15,9 +15,12 @@ import {
     Mail,
     CheckCircle,
     XCircle,
-    X
+    X,
+    Loader
 } from "lucide-react";
 import moment from "moment";
+import { downloadExcel } from '@/lib/excelUtils';
+import { toast } from "react-toastify";
 
 interface ReviewAllGuardModalProps {
     isOpen: boolean;
@@ -28,6 +31,7 @@ interface ReviewAllGuardModalProps {
 }
 
 const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClose, t, selectedYear, selectedMonth }) => {
+    const [btnLoading, setBtnLoading] = useState(false)
 
     const { data: paySlipData, isFetching, refetch: fetchBulkMonthlySummary } = useQuery(
         ['monthlySummary', selectedYear, selectedMonth],
@@ -69,11 +73,80 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         };
     }, [paySlipData]);
 
-    // Define columns for the DataTable
+    const handleDownloadExcel = async () => {
+        setBtnLoading(true)
+        try {
+            // Fetch all records without pagination
+            const allRecordsParams = {
+                month: selectedMonth,
+                year: selectedYear,
+            };
+
+            const response = await bulkMonthlySummary(allRecordsParams);
+            const allGuards = response.data || [];
+
+            if (allGuards.length === 0) {
+                toast.error(t('common.no_data_found') || 'No data found to download');
+                return;
+            }
+
+            // Prepare data for Excel export with all columns
+            const excelData = allGuards.map((guard: any, index: number) => ({
+                [t('payroll.s_no') || 'S.No']: index + 1,
+                [t('payroll.employee_name') || 'Employee Name']: guard.guard?.name || "-",
+                [t('payroll.employee_id') || 'Employee ID']: guard.guard?.guardDetails?.guardNumber || "-",
+                [t('payroll.email') || 'Email']: guard.guard?.email || "-",
+                [t('payroll.phone') || 'Phone']: guard.guard?.mobile || "-",
+                [t('payroll.department') || 'Department']: guard.guard?.guardDetails?.guardType?.title || "-",
+                [t('payroll.account_number') || 'Account Number']: guard.payrollSetting?.bankDetails?.accountNumber || "N/A",
+                [t('payroll.account_holder') || 'Account Holder']: guard.payrollSetting?.bankDetails?.accountHolderName || "N/A",
+                [t('payroll.bank_name') || 'Bank Name']: guard.payrollSetting?.bankDetails?.bankName || "N/A",
+                [t('payroll.swift_code') || 'SWIFT Code']: guard.payrollSetting?.bankDetails?.swiftCode || "N/A",
+                [t('payroll.attendance') || 'Attendance']: `${guard.summary?.totalPresentDays || 0}/${guard.summary?.totalWorkingDays || 0}`,
+                [t('payroll.attendance_percentage') || 'Attendance %']: guard.summary?.totalWorkingDays > 0
+                    ? `${((guard.summary?.totalPresentDays / guard.summary?.totalWorkingDays) * 100).toFixed(1)}%`
+                    : "0%",
+                [t('payroll.total_leaves') || 'Total Leaves']: guard.summary?.totalLeaves || 0,
+                [t('payroll.paid_leaves') || 'Paid Leaves']: guard.summary?.leaves?.paid || 0,
+                [t('payroll.unpaid_leaves') || 'Unpaid Leaves']: guard.summary?.leaves?.unpaid || 0,
+                [t('payroll.comp_offs') || 'Comp Offs']: guard.summary?.leaves?.compOffs || 0,
+                [t('payroll.floater_leaves') || 'Floater Leaves']: guard.summary?.leaves?.floater || 0,
+                [t('payroll.basic_wage') || 'Basic Wage']: `$${(+guard.payrollSetting?.basicWage + +guard.payrollSetting?.grossWage + +guard.payrollSetting?.netWage || 0).toLocaleString()}`,
+                [t('payroll.per_day_wage') || 'Per Day Wage']: `$${guard.payrollSummary?.perDayWage?.toLocaleString() || 0}`,
+                [t('payroll.present_days_wage') || 'Present Days Wage']: `$${guard.payrollSummary?.presentDaysWage?.toLocaleString() || 0}`,
+                [t('payroll.overtime_amount') || 'Overtime Amount']: `$${guard.payrollSummary?.overTimeAmount?.toLocaleString() || 0}`,
+                [t('payroll.overtime_hours') || 'Overtime Hours']: (() => {
+                    const minutes = guard.summary?.overtimeMinutes || 0;
+                    const hrs = Math.floor(minutes / 60);
+                    const mins = minutes % 60;
+                    return `${hrs > 0 ? `${hrs} hr${hrs > 1 ? "s" : ""} ` : ""}${mins} min${mins !== 1 ? "s" : ""}`;
+                })(),
+                [t('payroll.bonus') || 'Bonus']: `$${guard.bonus?.toLocaleString() || 0}`,
+                [t('payroll.deductions') || 'Deductions']: `$${guard.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}`,
+                [t('payroll.net_salary') || 'Net Salary']: `$${guard.payrollSummary?.netSalary?.toLocaleString() || 0}`,
+                [t('payroll.salary_status') || 'Salary Status']: guard.isSalaryGiven
+                    ? (t('payroll.paid') || 'Paid')
+                    : (t('payroll.pending') || 'Pending')
+            }));
+
+            // Generate filename with current date and month
+            const monthName = new Date(selectedYear, selectedMonth - 1).toLocaleString('default', { month: 'long' });
+            const filename = `${t('payroll.payroll_report') || 'Payroll_Report'}_${monthName}_${selectedYear}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+            downloadExcel(excelData, filename);
+            toast.success(t('common.download_success') || `Excel file downloaded successfully with ${allGuards.length} records`);
+        } catch (error) {
+            console.error('Download error:', error);
+            toast.error(t('common.download_error') || 'Failed to download Excel file');
+        } finally {
+            setBtnLoading(false)
+        }
+    };
+
     const columns: ColumnDef<any>[] = [
         {
             accessorKey: "guard.name",
-            header: "Employee Name",
+            header: t('payroll.employee_name'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium">{row.original.guard?.name || "-"}</span>
@@ -83,7 +156,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
         {
             accessorKey: "guard.email",
-            header: "Contact",
+            header: t('payroll.contact'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <div className="flex items-center gap-1 text-xs">
@@ -99,22 +172,22 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
         {
             accessorKey: "bankDetails",
-            header: "Bank Details",
+            header: t('payroll.bank_details'),
             cell: ({ row }) => {
                 const bank = row.original?.payrollSetting?.bankDetails || {};
                 return (
                     <div className="flex flex-col text-xs text-gray-800 dark:text-gray-200">
-                        <span><strong>Acc:</strong> {bank.accountNumber || "N/A"}</span>
-                        <span><strong>Name:</strong> {bank.accountHolderName || "N/A"}</span>
-                        <span><strong>Bank:</strong> {bank.bankName || "N/A"}</span>
-                        <span><strong>SWIFT:</strong> {bank.swiftCode || "N/A"}</span>
+                        <span><strong>{t('payroll.account_number_short')}:</strong> {bank.accountNumber || "N/A"}</span>
+                        <span><strong>{t('payroll.account_holder_short')}:</strong> {bank.accountHolderName || "N/A"}</span>
+                        <span><strong>{t('payroll.bank_name_short')}:</strong> {bank.bankName || "N/A"}</span>
+                        <span><strong>{t('payroll.swift_code_short')}:</strong> {bank.swiftCode || "N/A"}</span>
                     </div>
                 );
             },
         },
         {
             accessorKey: "guard.guardDetails.guardType.title",
-            header: "Department",
+            header: t('payroll.department'),
             cell: ({ row }) => (
                 <Badge variant="lightSecondary" className="text-xs">
                     {row.original.guard?.guardDetails?.guardType?.title || "-"}
@@ -123,7 +196,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
         {
             accessorKey: "summary.totalWorkingDays",
-            header: "Attendance",
+            header: t('payroll.attendance'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <div className="flex items-center gap-1 text-xs">
@@ -133,15 +206,14 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                     <span className="text-xs text-gray-500">
                         {row.original.summary?.totalWorkingDays > 0
                             ? `${((row.original.summary?.totalPresentDays / row.original.summary?.totalWorkingDays) * 100).toFixed(1)}%`
-                            : "0%"
-                        }
+                            : "0%"}
                     </span>
                 </div>
             ),
         },
         {
             accessorKey: "summary.leaves",
-            header: "Leaves",
+            header: t('payroll.leaves'),
             cell: ({ row }) => {
                 const leaves = row.original.summary?.leaves || {};
                 const totalLeaves = row.original.summary?.totalLeaves || 0;
@@ -149,27 +221,27 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                 return (
                     <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1 text-xs">
-                            <span className="font-medium">Total:</span>
+                            <span className="font-medium">{t('payroll.total')}:</span>
                             <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
-                                {totalLeaves} days
+                                {totalLeaves} {t('payroll.days')}
                             </span>
                         </div>
                         <div className="grid grid-cols-2 gap-1 text-xs">
                             <div className="flex items-center gap-1">
                                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                <span>Paid: {leaves.paid || 0}</span>
+                                <span>{t('payroll.paid')}: {leaves.paid || 0}</span>
                             </div>
                             <div className="flex items-center gap-1">
                                 <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                                <span>Unpaid: {leaves.unpaid || 0}</span>
+                                <span>{t('payroll.unpaid')}: {leaves.unpaid || 0}</span>
                             </div>
                             <div className="flex items-center gap-1">
                                 <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                                <span>Comp: {leaves.compOffs || 0}</span>
+                                <span>{t('payroll.comp_offs')}: {leaves.compOffs || 0}</span>
                             </div>
                             <div className="flex items-center gap-1">
                                 <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                                <span>Float: {leaves.floater || 0}</span>
+                                <span>{t('payroll.floater_leaves')}: {leaves.floater || 0}</span>
                             </div>
                         </div>
                     </div>
@@ -178,29 +250,29 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
         {
             accessorKey: "payrollSetting.basicWage",
-            header: "Basic Wage",
+            header: t('payroll.basic_wage'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium">${+row.original.payrollSetting?.basicWage + +row.original.payrollSetting?.grossWage + +row.original.payrollSetting?.netWage || 0}</span>
-                    <span className="text-xs text-gray-500">Per Day: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}</span>
+                    <span className="text-xs text-gray-500">{t('payroll.per_day')}: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}</span>
                 </div>
             ),
         },
         {
             accessorKey: "payrollSummary.presentDaysWage",
-            header: "Present Days Wage",
+            header: t('payroll.present_days_wage'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium">${row.original.payrollSummary?.presentDaysWage?.toLocaleString() || 0}</span>
                     <span className="text-xs text-gray-500">
-                        {row.original.summary?.totalPresentDays || 0} days
+                        {row.original.summary?.totalPresentDays || 0} {t('payroll.days')}
                     </span>
                 </div>
             ),
         },
         {
             accessorKey: "payrollSummary.overTimeAmount",
-            header: "Overtime",
+            header: t('payroll.overtime'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium">${row.original.payrollSummary?.overTimeAmount?.toLocaleString() || 0}</span>
@@ -209,26 +281,24 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                             const minutes = row.original.summary?.overtimeMinutes || 0;
                             const hrs = Math.floor(minutes / 60);
                             const mins = minutes % 60;
-                            return `${hrs > 0 ? `${hrs} hr${hrs > 1 ? "s" : ""} ` : ""}${mins} min${mins !== 1 ? "s" : ""}`;
+                            return `${hrs > 0 ? `${hrs} ${t('payroll.hr')}${hrs > 1 ? "s" : ""} ` : ""}${mins} ${t('payroll.min')}${mins !== 1 ? "s" : ""}`;
                         })()}
                     </span>
-
                 </div>
             ),
         },
         {
             accessorKey: "payrollSummary.bonus",
-            header: "Bonus",
+            header: t('payroll.bonus'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium">${row.original?.bonus?.toLocaleString() || 0}</span>
-
                 </div>
             ),
         },
         {
             accessorKey: "payrollSummary.unpaidLeaveCut",
-            header: "Deductions",
+            header: t('payroll.deductions'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-medium text-red-600">${row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}</span>
@@ -240,7 +310,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
         {
             accessorKey: "payrollSummary.netSalary",
-            header: "Net Salary",
+            header: t('payroll.net_salary'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
                     <span className="font-bold text-lg">${row.original.payrollSummary?.netSalary?.toLocaleString() || 0}</span>
@@ -252,24 +322,25 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
         {
             accessorKey: "isSalaryGiven",
-            header: "Salary Status",
+            header: t('payroll.salary_status'),
             cell: ({ row }) => (
                 <div className="flex items-center gap-2">
                     {row.original.isSalaryGiven ? (
                         <Badge variant="lightSuccess">
                             <CheckCircle className="h-3 w-3 mr-1" />
-                            Paid
+                            {t('payroll.paid')}
                         </Badge>
                     ) : (
                         <Badge variant="lightDanger">
                             <XCircle className="h-3 w-3 mr-1" />
-                            Pending
+                            {t('payroll.pending')}
                         </Badge>
                     )}
                 </div>
             ),
         },
     ];
+
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -348,6 +419,13 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
 
                     {/* Data Table */}
                     <div className="overflow-y-auto" style={{ maxHeight: '100vh' }}>
+                        {paySlipData && paySlipData.length > 0 && (
+                            <Button size="sm" variant="default" onClick={handleDownloadExcel} disabled={btnLoading}>
+                                {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                {t("common.download")}
+                            </Button>
+                        )}
+
                         {isFetching ? (
                             <Loading2 />
                         ) : (

@@ -420,7 +420,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         bg: "bg-pink-200 dark:bg-pink-900/50",
                                                         title: "Bank Details",
                                                         onClick: handleBankDetails,
-                                                        disabled: false,
+                                                        disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
                                                     },
                                                     {
                                                         icon: <Briefcase className="w-4 h-4 text-indigo-600" />,

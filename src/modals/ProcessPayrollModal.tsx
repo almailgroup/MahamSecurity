@@ -13,6 +13,8 @@ import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
 import { payrollGuardList, releaseSalaryInBulk } from '@/actions/payrollAction';
 import { X } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
+import { downloadExcel } from '@/lib/excelUtils';
 
 interface ProcessPayrollModalProps {
   isOpen: boolean;
@@ -37,7 +39,6 @@ function useDebounce<T>(value: T, delay: number): T {
 
 const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
   const [searchText, setSearchText] = useState('');
-  const debouncedSearchText = useDebounce(searchText, 500);
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -47,9 +48,14 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   const queryClient = useQueryClient();
   const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false)
 
+  const selectableGuards = useMemo(() =>
+    guardData.filter((guard: any) => !guard.payslipReleased),
+    [guardData]
+  );
+
   const queryKey = useMemo(
-    () => ['guardList', currentPage, limit, debouncedSearchText],
-    [currentPage, limit, debouncedSearchText]
+    () => ['guardList', currentPage, limit],
+    [currentPage, limit]
   );
 
   // Fetch guard list
@@ -59,7 +65,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
       const params = {
         month: selectedMonth,
         year: selectedYear,
-        search: debouncedSearchText,
+        search: searchText,
         page: currentPage,
         limit,
       };
@@ -79,20 +85,34 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
   // Handle select all
+  // const handleSelectAll = (isChecked: boolean) => {
+  //   const selectableIds = guardData
+  //     .filter((guard: any) => !guard.payslipReleased) // Exclude released payslips
+  //     .map((guard: any) => guard._id);
+
+  //   if (isChecked) {
+  //     setSelectedRows(new Set([...Array.from(selectedRows), ...selectableIds]));
+  //   } else {
+  //     const updatedSet = new Set(selectedRows);
+  //     selectableIds.forEach((id: string) => updatedSet.delete(id));
+  //     setSelectedRows(updatedSet);
+  //   }
+
+  //   setIsAllSelected(isChecked);
+  // };
+
   const handleSelectAll = (isChecked: boolean) => {
-    const selectableIds = guardData
-      .filter((guard: any) => !guard.payslipReleased) // Exclude released payslips
-      .map((guard: any) => guard._id);
+    const selectableIds = selectableGuards.map((guard: any) => guard._id);
 
     if (isChecked) {
+      // Add all selectable IDs to current selection
       setSelectedRows(new Set([...Array.from(selectedRows), ...selectableIds]));
     } else {
+      // Remove all selectable IDs from current selection
       const updatedSet = new Set(selectedRows);
       selectableIds.forEach((id: string) => updatedSet.delete(id));
       setSelectedRows(updatedSet);
     }
-
-    setIsAllSelected(isChecked);
   };
 
   // Handle select one row
@@ -109,6 +129,49 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   };
 
   const isRowSelected = (rowId: string) => selectedRows.has(rowId);
+
+
+  // Handle Excel download for all records
+  const handleDownloadExcel = async () => {
+    try {
+      // Fetch all records without pagination
+      const allRecordsParams = {
+        month: selectedMonth,
+        year: selectedYear,
+        search: searchText,
+        page: 1,
+        limit: total || 1000,
+      };
+
+      const response = await payrollGuardList(allRecordsParams);
+      const allGuards = response.data || [];
+
+      if (allGuards.length === 0) {
+        toast.error(t('common.no_data_found') || 'No data found to download');
+        return;
+      }
+
+      // Prepare data for Excel export
+      const excelData = allGuards.map((guard: any, index: number) => ({
+        [t('payroll.s_no')]: index + 1,
+        [t('payroll.guard_name')]: guard.name || '-',
+        [t('payroll.email')]: guard.email || '-',
+        [t('payroll.guard_type')]: guard?.guardDetails?.guardType?.title || '-',
+        [t('payroll.job_title')]: guard.jobTitle || 'Security Guard',
+        [t('payroll.month')]: currentMonth,
+        [t('payroll.year')]: selectedYear,
+        [t('payroll.payslip_release')]: guard.payslipReleased ? 'Yes' : 'No',
+      }));
+
+      // Generate filename with current date and month
+      const filename = `Payroll_All_Records_${currentMonth}_${selectedYear}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      downloadExcel(excelData, filename);
+      // toast.success(t('common.download_success') || `Excel file downloaded successfully with ${allGuards.length} records`);
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error(t('common.download_error') || 'Failed to download Excel file');
+    }
+  };
 
   // Handle release payslips
   const handleReleasePayslips = async () => {
@@ -187,13 +250,13 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
   // Update selectAll if all rows are selected
   useEffect(() => {
+    const selectableIds = selectableGuards.map((guard: any) => guard._id);
+    const selectedSelectableIds = selectableIds.filter((id: string) => selectedRows.has(id));
+
     setIsAllSelected(
-      guardData.length > 0 &&
-      guardData.filter((guard: any) => !guard.payslipReleased).every((guard: any) =>
-        selectedRows.has(guard._id)
-      )
+      selectableIds.length > 0 && selectedSelectableIds.length === selectableIds.length
     );
-  }, [selectedRows, guardData]);
+  }, [selectedRows, selectableGuards]);
 
   // Prefetch data when modal is about to open
   useEffect(() => {
@@ -201,6 +264,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
       fetchGuardList();
     }
   }, [currentPage, limit, isOpen]);
+
+  // Handle search
+  const handleSearch = () => {
+    setCurrentPage(1)
+    fetchGuardList()
+  }
 
   const handleClose = () => {
     onClose()
@@ -230,7 +299,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
               </CardHeader>
               <div className="flex gap-2 px-4 xl:px-6 mb-4 justify-between items-center">
                 <div className="flex items-center gap-2 p-2">
-                  <Input
+                  {/* <Input
                     placeholder={t('common.search') || 'Search by name...'}
                     // onKeyDown={(ev: any) => {
                     //   if (ev.keyCode === 13) {
@@ -241,12 +310,21 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                     type="search"
                     value={searchText}
                     className="rounded-end-0"
+                  /> */}
+
+                  <SearchInput
+                    placeholder={t("common.search")}
+                    value={searchText}
+                    onChange={setSearchText}
+                    onSearch={handleSearch}
+                    className="w-60"
                   />
                 </div>
 
-                {selectedRows.size > 0 && (
-                  <>
-                    <div className="flex gap-2">
+                <div className="flex gap-2">
+
+                  {selectedRows.size > 0 && (
+                    <>
                       <Button
                         size="sm"
                         onClick={handleReleasePayslips}
@@ -261,9 +339,19 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                       >
                         {t('payroll.send_payslips_by_email') || 'Send Payslips by email'}
                       </Button>
-                    </div>
-                  </>
-                )}
+                    </>
+                  )}
+                  {guardData && guardData.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      onClick={handleDownloadExcel}
+                    >
+                      {t('common.download')}
+                    </Button>
+                  )}
+                </div>
+
               </div>
               <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="w-full">
@@ -370,7 +458,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
           </DialogPanel>
         </div>
       </div>
-    </Dialog>
+    </Dialog >
   );
 };
 

@@ -395,7 +395,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                         <Card className="mb-6 h-full">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>
-                                    {t("leave_type.leave_details_modal")}
+                                    {t("leave_type.leave_details_modal")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
                                 </CardTitle>
                                 <Button
                                     onClick={handleClose}
