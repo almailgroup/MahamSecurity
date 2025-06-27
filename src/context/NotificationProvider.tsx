@@ -9,11 +9,15 @@ import { UserType } from "@/actions/clientCommon";
 import FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { isEmpty } from "lodash";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { useParams } from "next/navigation";
 
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const useStore = useAuthStore();
   const { isAuthenticated, adminData } = useStore();
   const hasFetchedToken = useRef(false);
+  const params = useParams() as { lng: string; webUser: string };
+  const { lng, webUser } = params;
+
   useEffect(() => {
     if (isEmpty(adminData)) {
       hasFetchedToken.current = false;
@@ -58,7 +62,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
       const fp = await FingerprintJS.load();
       const resultData = await fp.get();
       if (token) {
-        await subscribeToken({ pushToken: token , deviceId : resultData?.visitorId });
+        await subscribeToken({ pushToken: token, deviceId: `${webUser.toUpperCase()}-${resultData?.visitorId}` });
       }
     }
 
@@ -101,14 +105,14 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
           if (!granted) {
             const fp = await FingerprintJS.load();
             const resultData = await fp.get();
-            await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId });
+            await subscribeToken({ pushToken: "", deviceId: `${webUser.toUpperCase()}-${resultData?.visitorId}` });
             return;
           }
         } else if (permission === "denied") {
           const fp = await FingerprintJS.load();
           const resultData = await fp.get();
           await showPermissionDenied(0);
-          await subscribeToken({ pushToken: "", deviceId : resultData?.visitorId });
+          await subscribeToken({ pushToken: "", deviceId: `${webUser.toUpperCase()}-${resultData?.visitorId}` });
           return;
         }
         if (permission === 'granted') {
