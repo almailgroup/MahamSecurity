@@ -637,6 +637,8 @@ async function refreshToken(req: Request, res: Response) {
 async function logOut(req: Request, res: Response) {
   try {
     const deviceId = req.query.deviceId as string;
+    console.log({deviceId});
+    
     const ipAdd = req.ip.split(":").pop();
     const userAgent = req.get("User-Agent");
     const result = detector.detect(userAgent);
