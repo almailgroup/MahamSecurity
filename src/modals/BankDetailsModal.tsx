@@ -11,7 +11,7 @@ import PaginationCard from "@/components/common/PaginationCard"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useMutation, useQuery } from "react-query"
 import Loading2 from "@/components/common/loader2"
-import { getPayrollList, updateMultipleBankDetails } from "@/actions/payrollAction"
+import { getPayrollList, payrollGuardList, updateMultipleBankDetails } from "@/actions/payrollAction"
 import { handleApiError } from "@/lib/validation"
 import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
@@ -22,6 +22,8 @@ import { SearchInput } from "@/components/ui/search-input"
 interface BankDetailsModalProps {
     isOpen: boolean
     onClose: () => void
+    selectedYear: number
+    selectedMonth: number
     t: (key: string) => string
 }
 
@@ -33,7 +35,7 @@ interface GuardBankDetails {
     swiftCode?: string
 }
 
-const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }) => {
+const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
     const [searchText, setSearchText] = useState("")
     const [currentPage, setCurrentPage] = useState(1)
     const [limit, setLimit] = useState(10)
@@ -44,19 +46,48 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     const schema = backDetailsUpdateValidationSchema(t)
 
     // Fetch guard list
+    // const {
+    //     data: guardData,
+    //     isFetching,
+    //     refetch,
+    // } = useQuery(
+    //     useMemo(() => ["bank-payroll-list", currentPage, limit], [currentPage, limit]),
+    //     async () => {
+    //         const params = {
+    //             search: searchText,
+    //             page: currentPage,
+    //             limit,
+    //         }
+    //         const response = await getPayrollList(params)
+    //         setTotal(response.meta?.total || 0)
+    //         return response.data || []
+    //     },
+    //     {
+    //         enabled: isOpen,
+    //         refetchOnWindowFocus: false,
+    //         keepPreviousData: true,
+    //     },
+    // )
+
+    // Fetch guard list
     const {
         data: guardData,
         isFetching,
         refetch,
     } = useQuery(
-        useMemo(() => ["bank-payroll-list", currentPage, limit], [currentPage, limit]),
+        useMemo(
+            () => ["payroll-guard-list", currentPage, limit, selectedMonth, selectedYear],
+            [currentPage, limit, selectedMonth, selectedYear],
+        ),
         async () => {
             const params = {
                 search: searchText,
                 page: currentPage,
                 limit,
+                month: selectedMonth,
+                year: selectedYear,
             }
-            const response = await getPayrollList(params)
+            const response = await payrollGuardList(params)
             setTotal(response.meta?.total || 0)
             return response.data || []
         },
@@ -66,6 +97,9 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
             keepPreviousData: true,
         },
     )
+
+    console.log("Guard Data:", guardData);
+    
 
     const { mutateAsync: updateMultipleBankDetailsApi } = useMutation(
         async (data: any) => {
@@ -98,7 +132,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
         if (guardData && guardData.length > 0) {
             guardData.forEach((guard: any) => {
                 guardValues[guard._id] = {
-                    guardId: guard?.guard,
+                    guardId: guard?._id,
                     accountNumber: guard?.bankDetails?.accountNumber || "",
                     accountHolderName: guard?.bankDetails?.accountHolderName || "",
                     bankName: guard?.bankDetails?.bankName || "",
@@ -362,8 +396,8 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                                                                 onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
                                                                             />
                                                                         </TD>
-                                                                        <TD>{guard?.guardDetails?.name ?? "-"}</TD>
-                                                                        <TD>{guard?.guardDetails?.email ?? "-"}</TD>
+                                                                        <TD>{guard?.name ?? "-"}</TD>
+                                                                        <TD>{guard?.email ?? "-"}</TD>
                                                                         <TD>
                                                                             <div>
                                                                                 <Input

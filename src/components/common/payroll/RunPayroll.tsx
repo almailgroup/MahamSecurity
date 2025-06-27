@@ -569,6 +569,8 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             <BankDetailsModal
                 isOpen={bankDetailsModalOpen}
                 onClose={() => setBankDetailsModalOpen(false)}
+                selectedYear={selectedYear}
+                selectedMonth={currentMonthIndex}
                 t={t}
             />
 
