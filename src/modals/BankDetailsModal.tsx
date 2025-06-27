@@ -17,6 +17,7 @@ import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
 import { Loader, X } from "lucide-react"
 import { backDetailsUpdateValidationSchema } from "@/validation/validations"
+import { SearchInput } from "@/components/ui/search-input"
 
 interface BankDetailsModalProps {
     isOpen: boolean
@@ -191,7 +192,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
     }
 
     // Handle search
-    const handleSearchTransaction = () => {
+    const handleSearch = () => {
         setCurrentPage(1)
         refetch()
     }
@@ -313,17 +314,13 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, t }
                                     </FormikProvider>
                                 </div>
                                 <div className="flex items-center gap-2 py-2">
-                                    <Input
+
+                                    <SearchInput
                                         placeholder={t("common.search")}
-                                        onKeyDown={(ev: any) => {
-                                            if (ev.keyCode === 13) {
-                                                handleSearchTransaction()
-                                            }
-                                        }}
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
-                                        type="search"
                                         value={searchText}
-                                        className="rounded-end-0"
+                                        onChange={setSearchText}
+                                        onSearch={handleSearch}
+                                        className="w-60"
                                     />
                                 </div>
                             </div>
