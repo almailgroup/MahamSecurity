@@ -16,6 +16,7 @@ import { handleApiError } from "@/lib/validation"
 import { toast } from "react-toastify"
 import { useFormik, FormikProvider } from "formik"
 import { Clock, Loader, X } from "lucide-react"
+import { SearchInput } from "@/components/ui/search-input"
 
 interface BonusModalProps {
     isOpen: boolean
@@ -303,17 +304,12 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
 
                                 </div>
                                 <div className="flex items-center gap-2 py-2">
-                                    <Input
-                                        placeholder={t("common.search") || "Search..."}
-                                        onKeyDown={(ev: any) => {
-                                            if (ev.keyCode === 13) {
-                                                handleSearchTransaction()
-                                            }
-                                        }}
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
-                                        type="search"
+                                    <SearchInput
+                                        placeholder={t("common.search")}
                                         value={searchText}
-                                        className="w-64"
+                                        onChange={setSearchText}
+                                        onSearch={handleSearchTransaction}
+                                        className="w-60"
                                     />
                                 </div>
                             </div>
@@ -402,7 +398,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                                     }
                                                                                 }}
                                                                             />
-                                                                            
+
                                                                             <span className="text-sm text-gray-500">{timeFormat}</span>
                                                                         </div>
 

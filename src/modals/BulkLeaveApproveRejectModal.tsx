@@ -24,6 +24,7 @@ import { useAuthStore } from "@/hooks/useAuthStore"
 import Swal from "sweetalert2"
 import LeaveRejectedModal from "./LeaveRejectModal"
 import { buckLeaveUpdateValidationSchema } from "@/validation/validations"
+import { SearchInput } from "@/components/ui/search-input"
 
 interface BonusModalProps {
     isOpen: boolean
@@ -457,18 +458,12 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                         </SelectContent>
                                     </Select>
 
-
-                                    <Input
+                                    <SearchInput
                                         placeholder={t("common.search")}
-                                        onKeyDown={(ev: any) => {
-                                            if (ev.keyCode === 13) {
-                                                handleSearchTransaction()
-                                            }
-                                        }}
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value)}
-                                        type="search"
                                         value={searchText}
-                                        className="w-64"
+                                        onChange={setSearchText}
+                                        onSearch={handleSearchTransaction}
+                                        className="w-60"
                                     />
                                 </div>
 
