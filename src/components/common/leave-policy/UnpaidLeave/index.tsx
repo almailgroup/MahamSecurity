@@ -51,7 +51,7 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
             onSuccess: (res) => {
                 setBtnLoading(false);
                 refetch();
-                toast.success("Unpaid leave updated successfully.");
+                toast.success(t("leavePolicy.unpaid_leave_updated_successfully"));
             },
             onError: (error: any) => {
                 setBtnLoading(false);
@@ -59,7 +59,7 @@ const UnpaidLeaveContainer = ({ t, title }: Props) => {
                 if (errorMessage) {
                     toast.error(errorMessage);
                 } else {
-                    toast.error("Something went wrong! Please try again");
+                    toast.error(t("leavePolicy.something_went_wrong"));
                 }
             },
         }

@@ -50,7 +50,7 @@ const TermsAndConditionContainer = ({ t, title }: Props) => {
             onSuccess: (res) => {
                 setBtnLoading(false);
                 refetch();
-                toast.success("Terms & Condition updated successfully.");
+                toast.success(t("cms.terms_condition_updated_successfully"));
             },
             onError: (error: any) => {
                 setBtnLoading(false);
@@ -58,7 +58,7 @@ const TermsAndConditionContainer = ({ t, title }: Props) => {
                 if (errorMessage) {
                     toast.error(errorMessage);
                 } else {
-                    toast.error("Something went wrong! Please try again");
+                    toast.error(t("cms.something_went_wrong"));
                 }
             },
         }
