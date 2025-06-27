@@ -1522,6 +1522,21 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
         },
       },
       {
+        $addFields: {
+          paysettingExist: {
+            $cond: {
+              if: {
+                $and: [
+                  { $gt: [{ $size: "$payrollSetting" }, 0] },
+                ]
+              },
+              then: true,
+              else: false,
+            },
+          },
+        }
+      },
+      {
         $unwind: { path: "$payrollSetting", preserveNullAndEmptyArrays: true },
       },
       // Get daily attendance records for overtime calculation when salary data doesn't exist
@@ -1652,6 +1667,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 salaryData: { $arrayElemAt: ["$salaryData", 0] },
                 overtimeMinutes: 1,
                 bonusAmount: 1,
+                paysettingExist: 1,
               },
             },
           ],
@@ -1725,12 +1741,12 @@ const formatSalaryResponse = (
     },
     payrollSetting: {
       _id,
-      basicWage: payrollSetting.basicWage || basicWage,
-      grossWage: payrollSetting.grossWage || grossWage,
-      netWage: payrollSetting.netWage || netWage,
-      hourlyWage: payrollSetting.hourlyWage || hourlyWage,
-      overTimeWage: payrollSetting.overTimeWage || overTimeWage,
-      bankDetails: payrollSetting.bankDetails || bankDetails,
+      basicWage: basicWage || payrollSetting.basicWage,
+      grossWage: grossWage || payrollSetting.grossWage,
+      netWage: netWage || payrollSetting.netWage,
+      hourlyWage: hourlyWage || payrollSetting.hourlyWage,
+      overTimeWage: overTimeWage || payrollSetting.overTimeWage,
+      bankDetails: bankDetails || payrollSetting.bankDetails,
     },
     summary: {
       totalWorkingDays,
@@ -1882,7 +1898,7 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
     }
 
     const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
-    if (!payrollSetting) return prepareErrorResponse(req, res, "payrollSetting.not_found", StatusCodes.NOT_FOUND);
+    if (!payrollSetting) return prepareErrorResponse(req, res, "payroll.not_found", StatusCodes.NOT_FOUND);
 
     // Create salary record
     const salary = await createSalaryRecord(
@@ -1978,7 +1994,14 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         }
 
         const payrollSetting = await PayrollSetting.findOne({ guard: guardId, company: companyId });
-        if (!payrollSetting) return prepareErrorResponse(req, res, "payrollSetting.not_found", StatusCodes.NOT_FOUND);
+        if (!payrollSetting) {
+          results.push({
+            guardId,
+            name: guardName,
+            error: req.t("payroll.not_found"),
+          });
+          continue;
+        }
 
         let salary = await Salary.findOne({
           guard: guardId,
@@ -1997,8 +2020,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
             });
             continue;
           }
-          console.log("salary::::::::::::",salary);
-          
+
           // Update fields
           const updatedSalary = await createSalaryRecord(
             guardId,
