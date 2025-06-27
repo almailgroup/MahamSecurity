@@ -180,13 +180,13 @@ export const calculateDailyAttendanceHours = async (dailyAttendance: any, checkI
         // Calculate effective minutes from attendances
         if (dailyAttendance.attendanceIds && dailyAttendance.attendanceIds.length > 0) {
             const attendances = await Attendance.find({
-                _id: { 
+                _id: {
                     $in: dailyAttendance.attendanceIds,
                     $ne: attendanceId
                 },
                 isDeleted: 0,
             });
-            const existingMinutes =  calculateMinutes(checkInDateTime, checkOutDateTime);
+            const existingMinutes = calculateMinutes(checkInDateTime, checkOutDateTime);
             console.log("existingMinutes", existingMinutes);
             let totalEffectiveMinutes = existingMinutes || 0;
             for (const attendance of attendances) {
@@ -200,11 +200,17 @@ export const calculateDailyAttendanceHours = async (dailyAttendance: any, checkI
             // Check if total minutes exceed 24 hours (1440 minutes)
             if (totalEffectiveMinutes > 1440) {
                 return false;
-                // return throwError("Total attendance duration cannot exceed 24 hours", StatusCodes.BAD_REQUEST)
             }
 
             const effectiveMinutes = Math.max(0, totalEffectiveMinutes);
             console.log("Total effective minutes:", effectiveMinutes);
+            return true;
+        }
+        else {
+            const existingMinutes = calculateMinutes(checkInDateTime, checkOutDateTime);
+            if (existingMinutes > 1440) {
+                return false;
+            }
             return true;
         }
     } catch (error) {

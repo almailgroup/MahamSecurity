@@ -1515,6 +1515,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 _id: 1,
                 hourlyWage: 1,
                 overTimeWage: 1,
+                bankDetails : 1,
               },
             },
           ],
@@ -1668,6 +1669,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                 overtimeMinutes: 1,
                 bonusAmount: 1,
                 paysettingExist: 1,
+                bankDetails: "$payrollSetting.bankDetails"
               },
             },
           ],
