@@ -246,22 +246,22 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
                 {selectedRows.size > 0 && (
                   <>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={handleReleasePayslips}
-                      variant="default"
-                    >
-                      {t('payroll.release_payslips') || 'Release Payslips'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      // onClick={handleReleasePayslips}
-                      variant="default"
-                    >
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={handleReleasePayslips}
+                        variant="default"
+                      >
+                        {t('payroll.release_payslips') || 'Release Payslips'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        // onClick={handleReleasePayslips}
+                        variant="default"
+                      >
                         {t('payroll.send_payslips_by_email') || 'Send Payslips by email'}
-                    </Button>
-                  </div>
+                      </Button>
+                    </div>
                   </>
                 )}
               </div>
@@ -296,40 +296,35 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                         </THead>
                         <TBody>
                           {guardData && guardData.length > 0 ? (
-                            guardData.map((guard: any, index: number) => (
-                              <TR key={guard._id}>
-                                {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
-                                  <TD>
-                                    {guard.payslipReleased == false ? (
-                                      <Checkbox
-                                        id={`select-row-${index}`}
-                                        checked={isRowSelected(guard._id)}
-                                        onCheckedChange={() => handleSelectRow(guard._id)}
-                                        aria-label={`Select row ${index}`}
-                                        disabled={guard.payslipReleased}
-                                      />
-                                    ) : (
-                                      null
-                                    )}
-                                  </TD>
-                                )}
-                                {/* <TD>
-                                  <Checkbox
-                                    id={`select-row-${index}`}
-                                    checked={isRowSelected(guard._id)}
-                                    onCheckedChange={() => handleSelectRow(guard._id)}
-                                    aria-label={`Select row ${index}`}
-                                    disabled={guard.payslipReleased}
-                                  />
-                                </TD> */}
-                                <TD>{guard.name}</TD>
-                                <TD>{guard.email}</TD>
-                                <TD>{guard?.guardDetails?.guardType?.title || '-'}</TD>
-                                <TD>{guard.jobTitle || 'Security Guard'}</TD>
-                                {/* <TD>{currentMonth}</TD> */}
-                                <TD>{guard.payslipReleased ? 'Yes' : 'No'}</TD>
-                              </TR>
-                            ))
+                            guardData.map((guard: any, index: number) => {
+                              const isDisabled = !guard.paysettingExist;
+
+                              return (
+                                <TR
+                                  key={guard._id}
+                                  className={`${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                  title={isDisabled ? 'Payroll setting not found' : ''}
+                                >
+                                  {guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                    <TD>
+                                      {!guard.payslipReleased && !isDisabled ? (
+                                        <Checkbox
+                                          id={`select-row-${index}`}
+                                          checked={isRowSelected(guard._id)}
+                                          onCheckedChange={() => handleSelectRow(guard._id)}
+                                          aria-label={`Select row ${index}`}
+                                        />
+                                      ) : null}
+                                    </TD>
+                                  )}
+                                  <TD>{guard.name}</TD>
+                                  <TD>{guard.email}</TD>
+                                  <TD>{guard?.guardDetails?.guardType?.title || '-'}</TD>
+                                  <TD>{guard.jobTitle || 'Security Guard'}</TD>
+                                  <TD>{guard.payslipReleased ? 'Yes' : 'No'}</TD>
+                                </TR>
+                              );
+                            })
                           ) : (
                             <TR>
                               <TD colSpan={8} className="h-24 text-center">
@@ -337,6 +332,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                               </TD>
                             </TR>
                           )}
+
                         </TBody>
                       </Table>
                     )}

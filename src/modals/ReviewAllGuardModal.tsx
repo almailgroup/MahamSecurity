@@ -277,7 +277,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building className="h-5 w-5" />
-                        Monthly Salary Summary - {moment().month(selectedMonth).format("MMMM")}, {selectedYear}
+                        Monthly Salary Summary - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
                     </DialogTitle>
                     <DialogClose asChild>
                         <Button
