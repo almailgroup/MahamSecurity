@@ -18,6 +18,7 @@ import BulkLeaveApproveRejectModal from '@/modals/BulkLeaveApproveRejectModal'
 import Loading2 from "../loader2"
 import { getProfile } from "@/actions/authAction"
 import { handleApiError } from "@/lib/validation"
+import { useRouter } from "next/navigation"
 
 enum PayrollStatus {
     PENDING = "PENDING",
@@ -71,6 +72,7 @@ const generateMonthData = (
 
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
+  const router = useRouter()
     const currentYear = moment().year()
     const [selectedYear, setSelectedYear] = useState(currentYear)
     const [selectedMonthIndex, setSelectedMonthIndex] = useState(
@@ -238,7 +240,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                     : <CardContent className="dark:bg-card rounded-lg">
                         <div className="space-y-4">
                             <div className="w-full flex items-center justify-end gap-2">
-                                <Button size={'sm'}><ArrowLeft size={20} className="me-2" />Back</Button>
+                                <Button size={'sm'}><ArrowLeft size={20} className="me-2" onClick={() => router.back()}/>Back</Button>
                                 <Listbox value={selectedYear} onChange={setSelectedYear}>
                                     <div className="relative">
                                         <ListboxButton className="relative w-full h-9 cursor-pointer rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-secondary/80 py-2 pl-3 pr-10 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-gray-900 dark:text-gray-100">

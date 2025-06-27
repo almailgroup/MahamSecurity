@@ -82,6 +82,11 @@ export interface AttendanceData {
     _id: string
     name: string
     address: any
+  },
+  shifting: {
+    shiftName: string
+    startTime: string
+    endTime: string
   }
   type?: number // 1 for check-in, 2 for check-out
 }

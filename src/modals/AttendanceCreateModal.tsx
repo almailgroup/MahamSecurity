@@ -17,6 +17,7 @@ import { schedulingListApi } from "@/actions/schedulingAction"
 import moment from "moment"
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker"
 import { set } from "date-fns"
+import { Input } from "@/components/ui/input"
 
 interface Props {
     open: boolean
@@ -28,51 +29,57 @@ interface Props {
 const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
     const queryClient = useQueryClient()
     const [btnLoading, setBtnLoading] = useState(false)
-    const [selectedGuardId, setSelectedGuardId] = useState<string>("")
     const [selectedSchedule, setSelectedSchedule] = useState<any>(null)
     const schema = manualCreateAttendanceValidationSchema(t)
 
-    const { data: guardData, isFetching: guardFetching } = useQuery(
-        useMemo(() => ["guard-list"], []),
-        async () => {
-            const response = await getGuardList({ isActive: "1" })
-            return response?.data
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-        },
-    )
+    // const { data: guardData, isFetching: guardFetching } = useQuery(
+    //     useMemo(() => ["guard-list"], []),
+    //     async () => {
+    //         const response = await getGuardList({ isActive: "1" })
+    //         return response?.data
+    //     },
+    //     {
+    //         enabled: true,
+    //         refetchOnWindowFocus: false,
+    //     },
+    // )
 
     useEffect(() => {
+        console.log({ editData });
+
         if (editData?.guard?._id) {
-            setSelectedGuardId(editData.guard._id)
+            setFieldValue("guardName", editData?.guard?.name)
+            const formattedSchedleName = `${editData?.site?.name || ""} (${editData?.shifting?.shiftName || ""} ${editData?.shifting?.startTime || ""} - ${editData?.shifting?.endTime || ""})` +
+                `${editData?.schedule?.fromDate ? ` - ${moment(editData?.schedule.fromDate).format("DD/MM/YYYY")}` : ""}` +
+                `${editData?.schedule?.toDate ? ` to ${moment(editData?.schedule.toDate).format("DD/MM/YYYY")}` : ""}`;
+
+            setFieldValue("scheduleName", formattedSchedleName)
         }
     }, [editData])
 
-    useEffect(() => {
-        if (guardData?._id) {
-            setSelectedGuardId(guardData?._id)
-        }
-    }, [guardData])
+    // useEffect(() => {
+    //     if (guardData?._id) {
+    //         setSelectedGuardId(guardData?._id)
+    //     }
+    // }, [guardData])
 
-    const { data: schedulingData, isFetching: schedulingIsFetching } = useQuery(
-        useMemo(() => ["scheduling-list", selectedGuardId], [selectedGuardId]),
-        async () => {
-            if (selectedGuardId) {
-                const response = await schedulingListApi({ guardId: selectedGuardId, isCancel: "1" })
-                if (response?.status == 2) {
-                    handleApiError(response)
-                }
-                return response?.data
-            }
-            return null
-        },
-        {
-            enabled: !!selectedGuardId,
-            refetchOnWindowFocus: false,
-        },
-    )
+    // const { data: schedulingData, isFetching: schedulingIsFetching } = useQuery(
+    //     useMemo(() => ["scheduling-list", selectedGuardId], [selectedGuardId]),
+    //     async () => {
+    //         if (selectedGuardId) {
+    //             const response = await schedulingListApi({ guardId: selectedGuardId, isCancel: "1" })
+    //             if (response?.status == 2) {
+    //                 handleApiError(response)
+    //             }
+    //             return response?.data
+    //         }
+    //         return null
+    //     },
+    //     {
+    //         enabled: !!selectedGuardId,
+    //         refetchOnWindowFocus: false,
+    //     },
+    // )
 
     const { mutateAsync: createManualAttendanceApi } = useMutation(
         async (data: CreateManualAttendancePayload) => {
@@ -122,35 +129,34 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
         close()
         resetForm()
         setBtnLoading(false)
-        setSelectedGuardId("") // Reset selected guard
         setSelectedSchedule(null) // Reset selected schedule
     }
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik
 
-    const handleGuardChange = (guardId: string) => {
-        setSelectedGuardId(guardId)
-        setFieldValue("guardId", guardId)
-        setFieldError("guardId", "")
-        setFieldTouched("guardId", false)
-        setFieldValue("schedulingId", "") // Reset scheduling when guard changes
-        setSelectedSchedule(null) // Reset selected schedule
-        setFieldValue("date", "") // Reset date when guard changes
-        setFieldValue("checkInTime", "") // Reset check-in time
-        setFieldValue("checkOutTime", "") // Reset check-out time
+    // const handleGuardChange = (guardId: string) => {
+    //     setSelectedGuardId(guardId)
+    //     setFieldValue("guardId", guardId)
+    //     setFieldError("guardId", "")
+    //     setFieldTouched("guardId", false)
+    //     setFieldValue("schedulingId", "") // Reset scheduling when guard changes
+    //     setSelectedSchedule(null) // Reset selected schedule
+    //     setFieldValue("date", "") // Reset date when guard changes
+    //     setFieldValue("checkInTime", "") // Reset check-in time
+    //     setFieldValue("checkOutTime", "") // Reset check-out time
 
-    }
+    // }
 
-    const handleScheduleChange = (scheduleId: string) => {
-        setFieldValue("schedulingId", scheduleId)
-        setFieldError("schedulingId", "")
-        setFieldTouched("schedulingId", false)
-        const schedule = schedulingData?.find((s: any) => s._id === scheduleId)
-        setSelectedSchedule(schedule)
-        setFieldValue("date", "")
-        setFieldValue("checkInTime", "")
-        setFieldValue("checkOutTime", "")
-    }
+    // const handleScheduleChange = (scheduleId: string) => {
+    //     setFieldValue("schedulingId", scheduleId)
+    //     setFieldError("schedulingId", "")
+    //     setFieldTouched("schedulingId", false)
+    //     const schedule = schedulingData?.find((s: any) => s._id === scheduleId)
+    //     setSelectedSchedule(schedule)
+    //     setFieldValue("date", "")
+    //     setFieldValue("checkInTime", "")
+    //     setFieldValue("checkOutTime", "")
+    // }
 
     return (
         <>
@@ -182,7 +188,13 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                                                 {t("scheduling.guard")}
                                             </label>
-                                            <Select
+                                            <Input
+                                                type="text"
+                                                value={getFieldProps("guardName").value}
+                                                placeholder={t("bank_details.enter_bonus")}
+                                                disabled={true}
+                                            />
+                                            {/* <Select
                                                 value={getFieldProps("guardId").value}
                                                 onValueChange={handleGuardChange}
                                                 disabled={editData?.guard?._id ? true : false}
@@ -203,7 +215,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                                         </div>
                                                     )}
                                                 </SelectContent>
-                                            </Select>
+                                            </Select> */}
                                             <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
@@ -211,7 +223,13 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <label htmlFor="schedulingId" className="block text-sm font-medium mb-1">
                                                 {t("attendance.schedule")}
                                             </label>
-                                            <Select
+                                            <Input
+                                                type="text"
+                                                value={getFieldProps("scheduleName").value}
+                                                placeholder={t("bank_details.enter_bonus")}
+                                                disabled={true}
+                                            />
+                                            {/* <Select
                                                 value={getFieldProps("schedulingId").value}
                                                 onValueChange={handleScheduleChange}
                                                 disabled={editData?.schedule?._id ? true : false}
@@ -239,7 +257,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                                         })
                                                     )}
                                                 </SelectContent>
-                                            </Select>
+                                            </Select> */}
                                             <ErrorMessage name="schedulingId" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
@@ -262,7 +280,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                         </div>
 
                                         <div>
-                                             <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
+                                            <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
                                                 {t("attendance.select_time")}<span className='text-red-600'>*</span>
                                             </label>
                                             <TimeInput
