@@ -428,23 +428,36 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           continue;
         }
         
-        const payrollSetting = await PayrollSetting.findOne({
+        let payrollSetting = await PayrollSetting.findOne({
           guard: guardId,
           company: companyIdFromUser,
         });
-        if (!payrollSetting) {
-          results.push({ guardId, name: guardDetails?.name, error: req.t("payroll.Payroll_setting_not_found") });
-          continue;
-        }
         
-        payrollSetting.bankDetails = {
-          accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
-          accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
-          bankName: bankName || payrollSetting?.bankDetails?.bankName,
-          swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
-        };
-        await payrollSetting.save();
-        results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
+        if (!payrollSetting) {
+          // Create new payroll setting with bank details
+          payrollSetting = new PayrollSetting({
+            guard: guardId,
+            company: companyIdFromUser,
+            bankDetails: {
+              accountNumber: accountNumber || "",
+              accountHolderName: accountHolderName || "",
+              bankName: bankName || "",
+              swiftCode: swiftCode || "",
+            },
+          });
+          await payrollSetting.save();
+          results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Payroll_setting_created_with_bank_details") });
+        } else {
+          // Update existing payroll setting bank details
+          payrollSetting.bankDetails = {
+            accountNumber: accountNumber || payrollSetting?.bankDetails?.accountNumber,
+            accountHolderName: accountHolderName || payrollSetting?.bankDetails?.accountHolderName,
+            bankName: bankName || payrollSetting?.bankDetails?.bankName,
+            swiftCode: swiftCode || payrollSetting?.bankDetails?.swiftCode,
+          };
+          await payrollSetting.save();
+          results.push({ guardId, name: guardDetails?.name, message: req.t("payroll.Bank_details_updated") });
+        }
       } catch (err: any) {
         results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
       }

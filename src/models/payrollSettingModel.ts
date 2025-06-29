@@ -65,7 +65,6 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
         },
         overTimeWage: {
             type: Number,
-            default: 1,
         },
         pfContribution: {
             type: Number,
