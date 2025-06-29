@@ -1053,7 +1053,14 @@
     "no_salary_data": "No Salary Data",
     "guard_not_joined_yet": "This guard has not joined yet, so no salary data is available.",
     "Bulk_release_success": "Bulk salary released successfully.",
-    "not_released": "Not Released"
+    "Email_send_success": "Email sent successfully.",
+    "not_released": "Not Released",
+    "release_payslips_confirmation": "Do you want to release payslips for selected guards?",
+    "send_payslips_confirmation": "Do you want to send payslips for selected guards?",
+    "some_salaries_were_not_released": "Some salaries were not released",
+    "some_salaries_were_not_sent": "Some salaries were not sent",
+    "yes_release": "Yes, release",
+    "yes_send": "Yes, send"
   },
   "dashboard": {
     "total_companies": "Total Companies",
@@ -1125,7 +1132,8 @@
     "data_not_found": "Data not found",
     "email": "Email",
     "mobile": "Mobile",
-    "download": "Download"
+    "download": "Download",
+    "confirmation": "Are you sure?"
   },
   "notification": {
     "sos_details": "SOS Alert Details",

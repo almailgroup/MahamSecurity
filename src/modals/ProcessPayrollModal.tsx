@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -11,7 +10,7 @@ import { useQuery, useQueryClient } from 'react-query';
 import Loading2 from '@/components/common/loader2';
 import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
-import { payrollGuardList, releaseSalaryInBulk } from '@/actions/payrollAction';
+import { payrollGuardList, releaseSalaryInBulk, sendPayslipByEmail } from '@/actions/payrollAction';
 import { X } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 import { downloadExcel } from '@/lib/excelUtils';
@@ -26,17 +25,6 @@ interface ProcessPayrollModalProps {
 
 const currentMonth = new Date().toLocaleString('default', { month: 'long' });
 
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-
-  return debouncedValue;
-}
-
 const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
   const [searchText, setSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -46,10 +34,10 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   const [guardData, setGuardData] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const queryClient = useQueryClient();
-  const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false)
+  const isEnablePayslip = guardData?.filter((data: any) => data.payslipReleased == false && data.paysettingExist == true)
 
   const selectableGuards = useMemo(() =>
-    guardData.filter((guard: any) => !guard.payslipReleased),
+    guardData.filter((guard: any) => !guard.payslipReleased && guard.paysettingExist),
     [guardData]
   );
 
@@ -84,23 +72,6 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   // Total pages for pagination
   const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
-  // Handle select all
-  // const handleSelectAll = (isChecked: boolean) => {
-  //   const selectableIds = guardData
-  //     .filter((guard: any) => !guard.payslipReleased) // Exclude released payslips
-  //     .map((guard: any) => guard._id);
-
-  //   if (isChecked) {
-  //     setSelectedRows(new Set([...Array.from(selectedRows), ...selectableIds]));
-  //   } else {
-  //     const updatedSet = new Set(selectedRows);
-  //     selectableIds.forEach((id: string) => updatedSet.delete(id));
-  //     setSelectedRows(updatedSet);
-  //   }
-
-  //   setIsAllSelected(isChecked);
-  // };
-
   const handleSelectAll = (isChecked: boolean) => {
     const selectableIds = selectableGuards.map((guard: any) => guard._id);
 
@@ -130,6 +101,21 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
   const isRowSelected = (rowId: string) => selectedRows.has(rowId);
 
+  // Check if any selected rows have unreleased payslips
+  const hasUnreleasedPayslips = useMemo(() => {
+    return Array.from(selectedRows).some((rowId) => {
+      const guard = guardData.find((g: any) => g._id === rowId);
+      return guard && !guard.payslipReleased && guard.paysettingExist;
+    });
+  }, [selectedRows, guardData]);
+
+  // Check if any selected rows have unreleased payslips that haven't been emailed
+  const hasUnsentEmails = useMemo(() => {
+    return Array.from(selectedRows).some((rowId) => {
+      const guard = guardData.find((g: any) => g._id === rowId);
+      return guard && !guard.payslipReleased && guard.paysettingExist && !guard.isEmailSent;
+    });
+  }, [selectedRows, guardData]);
 
   // Handle Excel download for all records
   const handleDownloadExcel = async () => {
@@ -177,12 +163,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   // Handle release payslips
   const handleReleasePayslips = async () => {
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you want to release payslips for selected guards?",
+      title: t("common.confirmation"),
+      text: t("salary.release_payslips_confirmation"),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, release",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("salary.yes_release"),
+      cancelButtonText: t("common.cancel"),
       reverseButtons: true,
       showLoaderOnConfirm: true, // ✅ enables loader
       allowOutsideClick: () => !Swal.isLoading(), // optional
@@ -220,7 +206,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
         Swal.fire({
           icon: "warning",
-          title: "Some salaries were not released",
+          title: t("salary.some_salaries_were_not_released"),
           html: `<ul style="text-align:left">${errorListHtml}</ul>`,
           confirmButtonText: "Okay",
           width: 600,
@@ -243,12 +229,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
   const handleEmailSend = async () => {
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you want to send email for selected guards?",
+      title: t("common.confirmation"),
+      text: t("salary.send_payslips_confirmation"),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, send",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("salary.yes_send"),
+      cancelButtonText: t("common.cancel"),
       reverseButtons: true,
       showLoaderOnConfirm: true, // ✅ enables loader
       allowOutsideClick: () => !Swal.isLoading(), // optional
@@ -260,10 +246,10 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
             guardIds: Array.from(selectedRows),
           };
 
-          const response = await releaseSalaryInBulk(payloadData);
+          const response = await sendPayslipByEmail(payloadData);
           return response;
         } catch (error) {
-          Swal.showValidationMessage("Failed to release payslips.");
+          Swal.showValidationMessage("Failed to send email.");
           return false;
         }
       },
@@ -286,7 +272,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
         Swal.fire({
           icon: "warning",
-          title: "Some salaries were not released",
+          title: t("salary.some_salaries_were_not_sent"),
           html: `<ul style="text-align:left">${errorListHtml}</ul>`,
           confirmButtonText: "Okay",
           width: 600,
@@ -296,14 +282,14 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         queryClient.invalidateQueries(["payroll-monthly-status"])
         Swal.fire(
           t("common.success"),
-          t("salary.Bulk_release_success"),
+          t("salary.Email_send_success"),
           "success"
         );
       }
 
       setSelectedRows(new Set());
       fetchGuardList();
-      onClose();
+      // onClose();
     }
   };
 
@@ -346,7 +332,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
     // setBtnLoading(false)
     setSearchText("")
   }
-
+  console.log(guardData, "guardData");
   return (
     <Dialog open={isOpen} onClose={handleClose} as="div" className="relative z-20 focus:outline-none">
       <DialogBackdrop className="fixed inset-0 bg-black/60" />
@@ -390,24 +376,26 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
 
                 <div className="flex gap-2">
 
-                  {selectedRows.size > 0 && (
+                  {/* {selectedRows.size > 0 && ( */}
                     <>
                       <Button
                         size="sm"
                         onClick={handleReleasePayslips}
                         variant="default"
+                        disabled={!hasUnreleasedPayslips}
                       >
                         {t('payroll.release_payslips') || 'Release Payslips'}
                       </Button>
                       <Button
                         size="sm"
-                        // onClick={handleReleasePayslips}
+                        onClick={handleEmailSend}
                         variant="default"
+                        disabled={!hasUnsentEmails}
                       >
                         {t('payroll.send_payslips_by_email') || 'Send Payslips by email'}
                       </Button>
                     </>
-                  )}
+                  {/* // )} */}
                   {guardData && guardData.length > 0 && (
                     <Button
                       size="sm"
@@ -478,7 +466,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                                   <TD>{guard?.guardDetails?.guardType?.title || '-'}</TD>
                                   <TD>{guard.jobTitle || 'Security Guard'}</TD>
                                   <TD>{guard.payslipReleased ? 'Yes' : 'No'}</TD>
-                                  <TD>{guard.isEmailSent ? 'Yes' : 'No'}</TD>
+                                  <TD>{guard?.salaryData?.isEmailSent ? 'Yes' : 'No'}</TD>
                                 </TR>
                               );
                             })
