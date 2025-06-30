@@ -47,7 +47,9 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       return response?.data
     },
     {
-      enabled: adminData?.userType !== UserType.SITES,
+      enabled: adminData?.userType !== UserType.SITES && (
+        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
+      ),
       refetchOnWindowFocus: false,
     },
   )
@@ -59,7 +61,9 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
       return response?.data
     },
     {
-      enabled: true,
+      enabled: true && (
+        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")
+      ),
       refetchOnWindowFocus: false,
     },
   )
@@ -264,51 +268,54 @@ const VisitorList = ({ t }: { t: (key: string) => string }) => {
         loadingComponent={<Loading />}
         headerFilters={
           <>
-            {adminData?.userType !== UserType.SITES && (
+            {adminData?.userType !== UserType.SITES &&
+              (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+
+                <Select
+                  value={siteId}
+                  onValueChange={(value: string) => {
+                    setSiteId(value === "all" ? "" : value)
+                    setCurrentPage(1)
+                  }}
+                >
+                  <SelectTrigger className="input-class text-muted w-[160px]">
+                    <SelectValue placeholder={t("shifting.select_site") || "Select Site"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="all">{t("common.all")}</SelectItem>
+                      {siteData?.map((site: any) => (
+                        <SelectItem key={site._id} value={site._id} className="text-sm">
+                          {site.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              )}
+            {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
               <Select
-                value={siteId}
+                value={guardId}
                 onValueChange={(value: string) => {
-                  setSiteId(value === "all" ? "" : value)
+                  setGuardId(value === "all" ? "" : value)
                   setCurrentPage(1)
                 }}
               >
                 <SelectTrigger className="input-class text-muted w-[160px]">
-                  <SelectValue placeholder={t("shifting.select_site") || "Select Site"} />
+                  <SelectValue placeholder={t("scheduling.select_guard") || "Select Guard"} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
                     <SelectItem value="all">{t("common.all")}</SelectItem>
-                    {siteData?.map((site: any) => (
-                      <SelectItem key={site._id} value={site._id} className="text-sm">
-                        {site.name}
+                    {guardData?.map((guard: any) => (
+                      <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                        {guard.name}
                       </SelectItem>
                     ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>
             )}
-
-            <Select
-              value={guardId}
-              onValueChange={(value: string) => {
-                setGuardId(value === "all" ? "" : value)
-                setCurrentPage(1)
-              }}
-            >
-              <SelectTrigger className="input-class text-muted w-[160px]">
-                <SelectValue placeholder={t("scheduling.select_guard") || "Select Guard"} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="all">{t("common.all")}</SelectItem>
-                  {guardData?.map((guard: any) => (
-                    <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                      {guard.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
             <div>
               <DatePickerRange
                 noMaxDate={true}

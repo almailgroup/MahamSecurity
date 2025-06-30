@@ -65,7 +65,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
             return response?.data
         },
         {
-            enabled: true,
+            enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
             refetchOnWindowFocus: false,
         },
     )
@@ -460,27 +460,29 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                                     </Select>
                                 )}
 
-                                <Select
-                                    value={guardId}
-                                    onValueChange={(value: string) => {
-                                        setGuardId(value === "all" ? "" : value);
-                                        setCurrentPage(1);
-                                    }}
-                                >
-                                    <SelectTrigger className="input-class text-muted w-[150px]">
-                                        <SelectValue placeholder={t("scheduling.select_guard")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                            {guardData?.map((guard: any) => (
-                                                <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                    {guard.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+                                    <Select
+                                        value={guardId}
+                                        onValueChange={(value: string) => {
+                                            setGuardId(value === "all" ? "" : value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted w-[150px]">
+                                            <SelectValue placeholder={t("scheduling.select_guard")} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
+                                                {guardData?.map((guard: any) => (
+                                                    <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                        {guard.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                )}
                             </>
                         )}
 
