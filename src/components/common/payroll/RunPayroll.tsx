@@ -391,7 +391,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 <Button
                                                     size="sm"
                                                     onClick={handleProcessPayroll}
-                                                    disabled={[PayrollStatus.COMPLETED, PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
+                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
                                                 >
                                                     Process Payroll
                                                 </Button>
