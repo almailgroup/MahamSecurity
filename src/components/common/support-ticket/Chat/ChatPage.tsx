@@ -679,7 +679,6 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     const isVideo = (filename: string) =>
         [".mp4", ".avi", ".mov", ".mkv"].some((ext) => filename.toLowerCase().endsWith(ext));
-    console.log(userData);
 
     return (
         <Card>
@@ -713,24 +712,43 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {userData?.status === 0 || userData?.userId !== adminData?.id && userData?.userType !== UserType.SUPERVISOR && !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD) && (
-                                <>
-                                    {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
-                                        ([UserType.SUB_ADMIN].includes(adminData.userType) &&
-                                            permissions.includes("admin_support_ticket_close")) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("supervisor_support_ticket_close"))) && (
-                                            <Button
-                                                size="sm"
-                                                onClick={() => handleChangeStatus(userData?.ticketId)}
-                                                className="justify-content-end"
-                                                variant="danger"
-                                            >
-                                                {t("ticket.close_ticket")}
-                                            </Button>
-                                        )}
-                                </>
-                            )}
+                            {(
+                                userData?.status !== 0 &&
+                                (
+                                    userData?.userId !== adminData?.id &&
+                                    userData?.userType !== UserType.SUPERVISOR &&
+                                    !(
+                                        adminData?.userType === UserType.SITES &&
+                                        userData?.userType === UserType.GUARD
+                                    )
+                                ) ||
+                                (
+                                    [1, 2].includes(adminData?.userType) &&
+                                    userData?.userType === 4
+                                )
+                            ) && (
+                                    (
+                                        [UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
+                                        (
+                                            adminData?.userType === UserType.SUB_ADMIN &&
+                                            permissions.includes("admin_support_ticket_close")
+                                        ) ||
+                                        (
+                                            adminData?.userType === UserType.SUPERVISOR &&
+                                            permissions.includes("supervisor_support_ticket_close")
+                                        )
+                                    ) && (
+                                        <Button
+                                            size="sm"
+                                            onClick={() => handleChangeStatus(userData?.ticketId)}
+                                            className="justify-content-end"
+                                            variant="danger"
+                                        >
+                                            {t("ticket.close_ticket")}
+                                        </Button>
+                                    )
+                                )}
+
                             <Button size={'sm'} onClick={handleBack}>
                                 <ArrowLeft className="me-1" /> {t("general_module.back")}
                             </Button>

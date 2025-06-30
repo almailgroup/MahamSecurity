@@ -268,6 +268,7 @@ const CompanyModal: FC<Props> = ({
                                                         type="password"
                                                         placeholder={t("company_module.enterPassword")}
                                                         {...getFieldProps("password")}
+                                                        autoComplete="new-password"
                                                     />
                                                     <ErrorMessage
                                                         name="password"

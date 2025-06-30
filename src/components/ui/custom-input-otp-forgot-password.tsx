@@ -10,7 +10,7 @@ type CustomInputOtpProps = {
 };
 
 export default function CustomInputOtp({ className, formik, errorClassName, handleSubmit }: CustomInputOtpProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false); // Prevent multiple submissions
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     return (
         <>
@@ -20,15 +20,16 @@ export default function CustomInputOtp({ className, formik, errorClassName, hand
                 pattern="[0-9]*"
                 containerClassName={cn("justify-center", className)}
                 maxLength={4}
+                value={formik.values.otp} // Add this to make it controlled
                 onChange={(value) => {
-                    const numericValue = value.replace(/\D/g, ""); // Remove non-numeric characters
+                    const numericValue = value.replace(/\D/g, "");
                     formik.setFieldValue("otp", numericValue);
 
-                    // Auto-submit only once when exactly 6 digits are entered
+                    // Auto-submit only once when exactly 4 digits are entered
                     if (numericValue.length === 4 && !isSubmitting) {
                         setIsSubmitting(true);
                         handleSubmit();
-                        setTimeout(() => setIsSubmitting(false), 1000); // Prevent spam clicks for 3s
+                        setTimeout(() => setIsSubmitting(false), 1000);
                     }
                 }}
                 onKeyDown={(e) => {

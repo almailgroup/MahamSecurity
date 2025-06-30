@@ -72,7 +72,7 @@ const generateMonthData = (
 
 
 const RunPayroll = ({ t }: { t: (key: string) => string }) => {
-  const router = useRouter()
+    const router = useRouter()
     const currentYear = moment().year()
     const [selectedYear, setSelectedYear] = useState(currentYear)
     const [selectedMonthIndex, setSelectedMonthIndex] = useState(
@@ -240,7 +240,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                     : <CardContent className="dark:bg-card rounded-lg">
                         <div className="space-y-4">
                             <div className="w-full flex items-center justify-end gap-2">
-                                <Button size={'sm'}><ArrowLeft size={20} className="me-2" onClick={() => router.back()}/>Back</Button>
+                                <Button size={'sm'}><ArrowLeft size={20} className="me-2" onClick={() => router.back()} />Back</Button>
                                 <Listbox value={selectedYear} onChange={setSelectedYear}>
                                     <div className="relative">
                                         <ListboxButton className="relative w-full h-9 cursor-pointer rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-secondary/80 py-2 pl-3 pr-10 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-gray-900 dark:text-gray-100">
@@ -391,7 +391,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 <Button
                                                     size="sm"
                                                     onClick={handleProcessPayroll}
-                                                    disabled={[PayrollStatus.COMPLETED, PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
+                                                    disabled={[PayrollStatus.CURRENT, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")}
                                                 >
                                                     Process Payroll
                                                 </Button>
@@ -411,7 +411,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     {
                                                         icon: <List className="w-4 h-4 text-teal-600" />,
                                                         bg: "bg-teal-100 dark:bg-teal-900/70",
-                                                        title: "Leave, Attendance & Payable Units",
+                                                        title: "Leaves Summury",
                                                         onClick: handleLeaveDetails,
                                                         disabled: [PayrollStatus.UPCOMING].includes(currentMonthData?.status || "")
                                                     },
@@ -440,7 +440,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                         <div className={`${item.bg} p-2 rounded-full`}>{item.icon}</div>
                                                         <div className="flex flex-col">
                                                             <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
-                                                            {[PayrollStatus.COMPLETED].includes(currentMonthData?.status || "") ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">No Action taken</p> : ""}
+                                                            {[PayrollStatus.COMPLETED, PayrollStatus.UPCOMING].includes(currentMonthData?.status || "") ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">No Action taken</p> : ""}
                                                         </div>
                                                     </div>
                                                 ))}
