@@ -343,6 +343,8 @@ export async function updateBonusOvertime(payload: updateBonusOvertimePayload) {
 export interface BulkMonthlySummaryPayload {
   month: number;
   year: number;
+  page: number;
+  limit: number;
 }
 
 export async function bulkMonthlySummary(params: BulkMonthlySummaryPayload) {
