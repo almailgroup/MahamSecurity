@@ -2,6 +2,11 @@ import { UserType } from "@/actions/clientCommon";
 
 export const routeArray = [
     {
+        routeName: "/",
+        permissionName: [],
+        userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
+    },
+    {
         routeName: "/dashboard",
         permissionName: [],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
