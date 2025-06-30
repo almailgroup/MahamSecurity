@@ -406,15 +406,15 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                         <div className="flex flex-col gap-1 text-sm text-foreground sm:w-[60%] lg:w-[40%] ms-auto pe-2">
                           <div className="flex justify-between">
                             <span>{t("salary.basic_wage")}:</span>
-                            <span>${paySlipData?.payrollSetting?.basicWage?.toFixed(2)}</span>
+                            <span>${(paySlipData?.payrollSetting?.basicWage ?? 0).toFixed(2)}</span>
                           </div>
                           <div className="flex justify-between">
                             <span>{t("salary.gross_wage")}:</span>
-                            <span>${paySlipData?.payrollSetting?.grossWage?.toFixed(2)}</span>
+                            <span>${(paySlipData?.payrollSetting?.grossWage ?? 0).toFixed(2)}</span>
                           </div>
                           <div className="flex justify-between">
                             <span>{t("salary.net_wage")}:</span>
-                            <span>${paySlipData?.payrollSetting?.netWage?.toFixed(2)}</span>
+                            <span>${(paySlipData?.payrollSetting?.netWage ?? 0).toFixed(2)}</span>
                           </div>
                           {/* <div className="flex justify-between">
                         <span>Total Wage:</span>

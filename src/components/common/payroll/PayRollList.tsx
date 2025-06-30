@@ -231,23 +231,23 @@ const PayRollList = ({ t }: { t: (key: string) => string }) => {
         {
             accessorKey: "basicWage",
             header: t("payroll.basicwage"),
-            cell: ({ getValue }) => `$${getValue()}`,
+            cell: ({ getValue }) => `$${getValue() ?? 0}`,
         },
         {
             accessorKey: "grossWage",
             header: t("payroll.grosswage"),
-            cell: ({ getValue }) => `$${getValue()}`,
+            cell: ({ getValue }) => `$${getValue() ?? 0}`,
         },
         {
             accessorKey: "netWage",
             header: t("payroll.netwage"),
-            cell: ({ getValue }) => `$${getValue()}`,
+            cell: ({ getValue }) => `$${getValue() ?? 0}`,
         },
 
         {
             accessorKey: "hourlyWage",
             header: t("payroll.hourlywage"),
-            cell: ({ getValue }) => `$${getValue()}`,
+            cell: ({ getValue }) => `$${getValue() ?? 0}`,
         },
 
 
