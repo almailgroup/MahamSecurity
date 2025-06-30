@@ -260,21 +260,24 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-
-
     const { data: guardTypeData, isFetching, isLoading, refetch, } = useQuery(
-        ["guardTypeList", currentPage, limit],
-        async () =>
-            getGuardTypeList({
+        useMemo(() => ["guard-type-data-list", currentPage, limit], [currentPage, limit]),
+        async () => {
+            const response = await getGuardTypeList({
                 page: currentPage,
                 limit: limit,
-            }),
+            })
+            if (response?.status == 2) {
+                handleApiError(response)
+            }
+            return response
+        },
         {
             enabled: true,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
-        }
-    );
+        },
+    )
 
     // Helper function to find country name by ID
     const getCountryName = (countryId: string) => {
