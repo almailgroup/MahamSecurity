@@ -47,7 +47,9 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
             return response?.data
         },
         {
-            enabled: adminData?.userType !== UserType.SITES,
+            enabled: adminData?.userType !== UserType.SITES && (
+                adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
+            ),
             refetchOnWindowFocus: false,
         },
     )
@@ -370,27 +372,30 @@ const ComplainList = ({ t }: { t: TranslationFunction }) => {
 
                         {adminData?.userType !== UserType.SITES && (
                             <>
-                                <Select
-                                    value={siteId}
-                                    onValueChange={(value: string) => {
-                                        setSiteId(value === "all" ? "" : value);
-                                        setCurrentPage(1);
-                                    }}
-                                >
-                                    <SelectTrigger className="input-class text-muted w-[160px]">
-                                        <SelectValue placeholder={t("shifting.select_site")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
-                                            {siteData?.map((site: any) => (
-                                                <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                    {site.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+
+                                    <Select
+                                        value={siteId}
+                                        onValueChange={(value: string) => {
+                                            setSiteId(value === "all" ? "" : value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectValue placeholder={t("shifting.select_site")} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value="all">{t("common.all")}</SelectItem>{" "}
+                                                {siteData?.map((site: any) => (
+                                                    <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                        {site.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                )}
                             </>
                         )}
                     </>
