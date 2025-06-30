@@ -527,7 +527,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 {/* Password */}
                                 <div>
                                     <label htmlFor="password" className="block text-md">{t("guard_module.password")}<span className='text-red-600'>*</span></label>
-                                    <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} />
+                                    <InputPassWord id="password" type="password" placeholder={t("guard_module.enter_password")} {...getFieldProps("password")} autoComplete="new-password" />
                                     <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
@@ -895,7 +895,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 {/* Notes */}
                                 <div>
                                     <label htmlFor="notes" className="block text-sm">{t("guard_module.notes")}<span className='text-red-600'>*</span></label>
-                                    <Textarea id="notes" placeholder={t("guard_module.enter_notes")} className={cn("h-full max-h-[calc(100%-34px)]",formik.values.guardDocument.length > 0 && 'max-h-[calc(100%-22px)]')} {...getFieldProps("notes")} />
+                                    <Textarea id="notes" placeholder={t("guard_module.enter_notes")} className={cn("h-full max-h-[calc(100%-34px)]", formik.values.guardDocument.length > 0 && 'max-h-[calc(100%-22px)]')} {...getFieldProps("notes")} />
                                     <ErrorMessage name="notes" component="span" className="pt-1 text-red-500 text-sm" />
                                 </div>
 
@@ -909,7 +909,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             multiple
                                             maxFiles={5}
                                             accept="image/*"
-                                            className={cn("my-custom",formik.values.guardDocument.length > 0 && 'border-none')}
+                                            className={cn("my-custom", formik.values.guardDocument.length > 0 && 'border-none')}
                                             selectedFiles={values.guardDocument
                                                 .filter((file: any) => file?.file instanceof File)
                                                 .map((doc: any) => doc.file)} // Extract the File objects

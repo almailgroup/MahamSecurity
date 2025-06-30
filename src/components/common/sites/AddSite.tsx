@@ -388,7 +388,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         prefixIcon={<Mail className="text-primary" />}
                                         placeholder={t("site.enter_email")}
                                         {...getFieldProps("email")}
-                                        autoComplete="off"
+                                        autoComplete="email"
+                                        id="email"
                                     />
                                     <ErrorMessage name="email" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
@@ -411,9 +412,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 <div>
                                     <label className="block text-md font-medium mb-2">{t("site.password")}<span className='text-red-600'>*</span></label>
                                     <InputPassWord
-                                        type="password"
+                                        type="text"
                                         placeholder={t("site.enter_password")}
                                         {...getFieldProps("password")}
+                                        autoComplete="new-password"
+                                        id="password"
                                     />
                                     <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
@@ -489,7 +492,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             <SelectValue placeholder={t("site.select_state")} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            
+
                                             {statesData?.length == 0 ? (
                                                 <div className="px-3 py-2 text-sm text-muted-foreground">
                                                     {t("site.this_country_has_not_state")}

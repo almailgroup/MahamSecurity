@@ -46,13 +46,13 @@ export interface InputIconProps
 }
 
 const InputIcon = React.forwardRef<HTMLInputElement, InputIconProps>(
-  ({ className, groupClassName, size, variant, type, prefixIcon, iconClassName, suffixIcon, inputClassName, labelClassName, labelText, id, error, ...props }, ref) => {
+  ({ className, groupClassName, size, variant, type, prefixIcon, iconClassName, suffixIcon, inputClassName, labelClassName, labelText, id, error, autoComplete, ...props }, ref) => {
     return (
       <div className={cn("form-input-item", groupClassName)}>
         {labelText && <label htmlFor={id} className={cn("text-sm text-foreground inline-block mb-1.5", labelClassName)}>{labelText}</label>}
         <div className={cn(inputIconVariants({ size, className, variant }))}>
           {prefixIcon && <span className="block flex-shrink-0">{prefixIcon}</span>}
-          <input type={type} id={id} ref={ref} className={cn("outline-0 bg-transparent border-0 w-full h-full", inputClassName)} {...props} />
+          <input type={type} id={id} ref={ref} className={cn("outline-0 bg-transparent border-0 w-full h-full", inputClassName)} autoComplete={autoComplete} {...props} />
           {suffixIcon && <span className="block flex-shrink-0">{suffixIcon}</span>}
         </div>
         {error && <ErrorMessage errorData={error} />}
