@@ -813,7 +813,8 @@
     "per_day": "Per Day",
     "overtime": "Overtime",
     "hr": "hr",
-    "min": "min"
+    "min": "min",
+    "payroll_report": "Payroll_Report"
   },
   "task": {
     "id": "ID",

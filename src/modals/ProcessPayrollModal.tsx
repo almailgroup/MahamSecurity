@@ -15,6 +15,7 @@ import { X } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 import { downloadExcel } from '@/lib/excelUtils';
 import { handleApiError } from '@/lib/validation';
+import moment from 'moment';
 
 interface ProcessPayrollModalProps {
   isOpen: boolean;
@@ -23,8 +24,6 @@ interface ProcessPayrollModalProps {
   selectedMonth: number;
   t: (key: string) => string;
 }
-
-const currentMonth = new Date().toLocaleString('default', { month: 'long' });
 
 const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
   const [searchText, setSearchText] = useState('');
@@ -132,7 +131,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         [t('payroll.email')]: data.guard?.email || '-',
         [t('payroll.guard_type')]: data?.guard?.guardDetails?.guardType?.title || '-',
         [t('payroll.job_title')]: data?.jobTitle || 'Security Guard',
-        [t('payroll.month')]: currentMonth,
+        [t('payroll.month')]: moment().month(selectedMonth - 1).format("MMMM"),
         [t('payroll.year')]: selectedYear,
         [t('payroll.netSalary')]: data?.payrollSummary?.netSalary.toLocaleString(),
         [t('payroll.payslip_release')]: data?.isSalaryGiven ? 'Yes' : 'No',
@@ -140,7 +139,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
       }));
 
       // Generate filename with current date and month
-      const filename = `Payroll_All_Records_${currentMonth}_${selectedYear}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      const filename = `Payroll_All_Records_${moment().month(selectedMonth - 1).format("MMMM")}_${selectedYear}.xlsx`;
       downloadExcel(excelData, filename);
       // toast.success(t('common.download_success') || `Excel file downloaded successfully with ${allGuards.length} records`);
     } catch (error) {
@@ -331,7 +330,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
           <DialogPanel className="w-full max-w-6xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
             <Card className="mb-6">
               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                <CardTitle>{t('payroll.guard') || 'Guards'} - {currentMonth}, {selectedYear}</CardTitle>
+                <CardTitle>{t('payroll.guard') || 'Guards'} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}</CardTitle>
                 <Button
                   onClick={handleClose}
                   variant="outline"

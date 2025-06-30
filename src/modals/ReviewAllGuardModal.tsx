@@ -34,13 +34,13 @@ interface ReviewAllGuardModalProps {
 const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClose, t, selectedYear, selectedMonth }) => {
     const [btnLoading, setBtnLoading] = useState(false)
     const [currentPage, setCurrentPage] = useState(1);
-    const [limit, setLimit] = useState(2);
+    const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [guardData, setGuardData] = useState<any[]>([]);
 
 
     const { data: paySlipData, isFetching, refetch: fetchBulkMonthlySummary } = useQuery(
-        ['monthlySummary',currentPage, limit, selectedYear, selectedMonth],
+        ['monthlySummary', currentPage, limit, selectedYear, selectedMonth],
         async () => {
             const response = await bulkMonthlySummary({
                 month: selectedMonth,
@@ -127,7 +127,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
 
             // Generate filename with current date and month
             const monthName = new Date(selectedYear, selectedMonth - 1).toLocaleString('default', { month: 'long' });
-            const filename = `${t('payroll.payroll_report') || 'Payroll_Report'}_${monthName}_${selectedYear}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            const filename = `${t('payroll.payroll_report') || 'Payroll_Report'}_${monthName}_${selectedYear}.xlsx`;
 
             downloadExcel(excelData, filename);
             toast.success(t('common.download_success') || `Excel file downloaded successfully with ${guardData.length} records`);
