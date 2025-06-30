@@ -13,12 +13,8 @@ export const checkUserPermissionMiddleware = (requiredPermissions: string[]) => 
       const { _id, userType }: UserPayload = req.user;
       const skipCheck = req.query.isPermission === "true";
 
-      if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType)) {
+      if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
         return next(); // No permission check needed
-      }
-
-      if (skipCheck) {
-        return next(); // Bypassing permission check
       }
 
       const user = await User.findById(_id).select("roleId");
