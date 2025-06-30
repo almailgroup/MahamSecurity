@@ -21,6 +21,7 @@ import {
 import moment from "moment";
 import { downloadExcel } from '@/lib/excelUtils';
 import { toast } from "react-toastify";
+import Loading from "@/components/common/loader";
 
 interface ReviewAllGuardModalProps {
     isOpen: boolean;
@@ -32,18 +33,27 @@ interface ReviewAllGuardModalProps {
 
 const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClose, t, selectedYear, selectedMonth }) => {
     const [btnLoading, setBtnLoading] = useState(false)
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [guardData, setGuardData] = useState<any[]>([]);
+
 
     const { data: paySlipData, isFetching, refetch: fetchBulkMonthlySummary } = useQuery(
-        ['monthlySummary', selectedYear, selectedMonth],
+        ['monthlySummary', currentPage, limit, selectedYear, selectedMonth],
         async () => {
             const response = await bulkMonthlySummary({
                 month: selectedMonth,
                 year: selectedYear,
+                page: currentPage,
+                limit: limit,
             });
             if (response?.status === 2) {
                 handleApiError(response);
                 return null;
             }
+            setGuardData(response?.data || [])
+            setTotal(response.meta.total);
             return response?.data;
         },
         {
@@ -76,22 +86,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
     const handleDownloadExcel = async () => {
         setBtnLoading(true)
         try {
-            // Fetch all records without pagination
-            const allRecordsParams = {
-                month: selectedMonth,
-                year: selectedYear,
-            };
-
-            const response = await bulkMonthlySummary(allRecordsParams);
-            const allGuards = response.data || [];
-
-            if (allGuards.length === 0) {
-                toast.error(t('common.no_data_found') || 'No data found to download');
-                return;
-            }
-
             // Prepare data for Excel export with all columns
-            const excelData = allGuards.map((guard: any, index: number) => ({
+            const excelData = guardData.map((guard: any, index: number) => ({
                 [t('payroll.s_no') || 'S.No']: index + 1,
                 [t('payroll.employee_name') || 'Employee Name']: guard.guard?.name || "-",
                 [t('payroll.employee_id') || 'Employee ID']: guard.guard?.guardDetails?.guardNumber || "-",
@@ -131,10 +127,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
 
             // Generate filename with current date and month
             const monthName = new Date(selectedYear, selectedMonth - 1).toLocaleString('default', { month: 'long' });
-            const filename = `${t('payroll.payroll_report') || 'Payroll_Report'}_${monthName}_${selectedYear}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            const filename = `${t('payroll.payroll_report') || 'Payroll_Report'}_${monthName}_${selectedYear}.xlsx`;
 
             downloadExcel(excelData, filename);
-            toast.success(t('common.download_success') || `Excel file downloaded successfully with ${allGuards.length} records`);
+            toast.success(t('common.download_success') || `Excel file downloaded successfully with ${guardData.length} records`);
         } catch (error) {
             console.error('Download error:', error);
             toast.error(t('common.download_error') || 'Failed to download Excel file');
@@ -341,6 +337,16 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         },
     ];
 
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page)
+    }
+
+    // Handle rows per page change
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit)
+        setCurrentPage(1) // Reset to first page when changing limit
+    }
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -436,6 +442,14 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 showPagination={true}
                                 className=""
                                 tableClass=""
+                                totalCount={total}
+                                currentPage={currentPage}
+                                limit={limit}
+                                totalPages={Math.ceil(total / limit)}
+                                onPageChange={handlePageChange}
+                                handleLimitChange={handleLimitChange}
+                                loadingComponent={<Loading />}
+                                isLoading={isFetching}
                             />
                         )}
                     </div>

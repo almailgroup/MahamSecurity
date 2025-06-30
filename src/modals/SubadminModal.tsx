@@ -232,6 +232,8 @@ const SubadminModal: FC<Props> = ({
                                                     type="password"
                                                     {...getFieldProps("password")}
                                                     placeholder={t("subadmin.enter_password")}
+                                                    autoComplete="new-password"
+                                                    id="password"
                                                 />
                                                 <ErrorMessage
                                                     name="password"
