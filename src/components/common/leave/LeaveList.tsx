@@ -67,7 +67,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
     );
 
 
-    const { data: listSiteData } = useQuery(
+    const { data: listSiteData, isFetching: isFetchingSiteData } = useQuery(
         useMemo(() => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeaveSite], [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]),
         async () => {
             const response = await siteLeaveList({
@@ -316,7 +316,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 },
             })
     }
-
+    const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
     return (
         <>
             <DataTable
@@ -333,7 +333,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <>

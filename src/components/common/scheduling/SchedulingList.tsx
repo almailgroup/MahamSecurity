@@ -93,7 +93,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
         }
     );
 
-    const { data: listSchedulingData } = useQuery(
+    const { data: listSchedulingData, isFetching: isFetchingSiteData } = useQuery(
         useMemo(() => ["site-scheduling-list", currentPage, limit, searchText, endDate], [currentPage, limit, searchText, endDate]),
         async () => {
             const response = await siteSchedulingList({
@@ -390,7 +390,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
         }
     ]
 
-    
+    const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
 
     return (
         <>
@@ -409,7 +409,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isFetching}
+                isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerFilters={
                     <div className="flex flex-wrap gap-2 w-full">
