@@ -16,6 +16,7 @@ import { getGuardList } from "@/actions/authAction"
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal"
 import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
+import permissionProvider from "@/context/PermissionProvider"
 
 // Generate year list dynamically (current year and previous years)
 const generateYearList = () => {
@@ -54,6 +55,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
   const [guardId, setGuardId] = useState<string>("")
   const useStore = useAuthStore();
   const { adminData } = useStore();
+  const { permissions } = permissionProvider();
 
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false)
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null)
@@ -118,7 +120,9 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
       return response?.data
     },
     {
-      enabled: adminData?.userType !== UserType.SITES,
+      enabled: adminData?.userType !== UserType.SITES && (
+        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")
+      ),
       refetchOnWindowFocus: false,
     },
   )
@@ -130,7 +134,9 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
       return response?.data
     },
     {
-      enabled: true,
+      enabled: true && (
+        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")
+      ),
       refetchOnWindowFocus: false,
     },
   )
@@ -302,51 +308,53 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
           <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
             <div className="flex items-start justify-between xxl:flex-row flex-col-reverse gap-2">
               <div className="flex items-center gap-2">
-                <Select
-                  value={guardId}
-                  onValueChange={(value: string) => {
-                    setGuardId(value === "all" ? "" : value)
-                    setCurrentPage(1)
-                  }}
-                >
-                  <SelectTrigger className="input-class text-muted w-[150px]">
-                    <SelectValue placeholder={t("scheduling.select_guard")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="all">{t("attendance.all_guards")}</SelectItem>
-                      {guardData?.map((guard: any) => (
-                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                          {guard.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-
-                {adminData?.userType !== UserType.SITES && (
+                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
                   <Select
-                    value={siteId}
+                    value={guardId}
                     onValueChange={(value: string) => {
-                      setSiteId(value === "all" ? "" : value)
+                      setGuardId(value === "all" ? "" : value)
                       setCurrentPage(1)
                     }}
                   >
                     <SelectTrigger className="input-class text-muted w-[150px]">
-                      <SelectValue placeholder={t("shifting.select_site")} />
+                      <SelectValue placeholder={t("scheduling.select_guard")} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="all">{t("attendance.all_sites")}</SelectItem>
-                        {siteData?.map((site: any) => (
-                          <SelectItem key={site._id} value={site._id} className="text-sm">
-                            {site.name}
+                        <SelectItem value="all">{t("attendance.all_guards")}</SelectItem>
+                        {guardData?.map((guard: any) => (
+                          <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                            {guard.name}
                           </SelectItem>
                         ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
                 )}
+                {adminData?.userType !== UserType.SITES &&
+                  (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                    <Select
+                      value={siteId}
+                      onValueChange={(value: string) => {
+                        setSiteId(value === "all" ? "" : value)
+                        setCurrentPage(1)
+                      }}
+                    >
+                      <SelectTrigger className="input-class text-muted w-[150px]">
+                        <SelectValue placeholder={t("shifting.select_site")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="all">{t("attendance.all_sites")}</SelectItem>
+                          {siteData?.map((site: any) => (
+                            <SelectItem key={site._id} value={site._id} className="text-sm">
+                              {site.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  )}
               </div>
 
               <div className="md:flex items-end gap-2">
