@@ -119,7 +119,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { data: guardData, isLoading: isGuardDetailLoading, } = useQuery(
         useMemo(() => ["get-guard-details", guardId], [guardId]),
         async () => {
-            const response = await getGuardByIdApi(guardId);
+            const isPermission = true
+            const response = await getGuardByIdApi(guardId, isPermission);
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -285,7 +286,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     } = useQuery(
         ["guardTypeList", currentPage, limit],
         async () => {
-            const response = await getGuardTypeList({ page: currentPage, limit });
+            const response = await getGuardTypeList({ page: currentPage, limit, isPermission: true, });
             if (response?.status == 2) {
                 handleApiError(response);
             }
