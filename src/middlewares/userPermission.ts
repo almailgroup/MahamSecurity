@@ -7,33 +7,41 @@ import { throwError } from "../utils/handler/errorHandler";
 import { User } from "../models/userModel";
 import { Role } from "../models/roleModel";
 
-export const checkUserPermissionMiddleware = (routePermissions: string[]) => {
+export const checkUserPermissionMiddleware = (requiredPermissions: string[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { _id, userType }: UserPayload = req.user;
-      if ([UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType)) {
-        const findUser = await User.findOne({ _id }).select("roleId");
-        const roles = await Role.findOne({ _id: findUser?.roleId }).populate("permissionIds", "permissionName")
-        const permissions =
-          roles.permissionIds?.length > 0
-            ? roles.permissionIds?.map(
-              (permission: any) => permission.permissionName
-            )
-            : [];
-        console.log(permissions);
-        if (routePermissions.some((permission: string) => permissions.includes(permission))) {
-          next();
-        } else {
-          return throwError(
-            `You do not have the required permissions to access this module.`,
-            StatusCodes.NOT_ACCEPTABLE
-          )
-        }
-      } else {
-        next();
+      const skipCheck = req.query.isPermission === "true";
+
+      if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType)) {
+        return next(); // No permission check needed
       }
+
+      if (skipCheck) {
+        return next(); // Bypassing permission check
+      }
+
+      const user = await User.findById(_id).select("roleId");
+      if (!user?.roleId) {
+        return throwError("Role not found for the user", StatusCodes.UNAUTHORIZED);
+      }
+
+      const role = await Role.findById(user.roleId).populate("permissionIds", "permissionName");
+      const userPermissions = role?.permissionIds?.map((p: any) => p.permissionName) || [];
+
+      const hasAccess = requiredPermissions.some((perm) => userPermissions.includes(perm));
+      console.log(requiredPermissions,userPermissions);
+      
+      if (!hasAccess) {
+        return throwError(
+          "You do not have the required permissions to access this module.",
+          StatusCodes.NOT_ACCEPTABLE
+        );
+      }
+
+      return next();
     } catch (error: any) {
-      return await prepareErrorResponse(
+      return prepareErrorResponse(
         req,
         res,
         error.message || "error.internal_server_error",
@@ -41,4 +49,4 @@ export const checkUserPermissionMiddleware = (routePermissions: string[]) => {
       );
     }
   };
-}; 
+};
