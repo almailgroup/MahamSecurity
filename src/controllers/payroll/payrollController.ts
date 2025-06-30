@@ -1256,6 +1256,9 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     const companyId: any = await getCompanyId(req);
     const month = parseInt(req.query.month as string);
     const year = parseInt(req.query.year as string);
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
 
     if (!month || !year) return throwError("salary.Month_year_required", StatusCodes.BAD_REQUEST);
 
@@ -1267,27 +1270,30 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
     };
 
     const guards = await User.find(guardQuery).lean();
-    if (!guards.length)
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Monthly_summary_fetched_successfully", []);
 
-    const summaries = [];
+    // Filter out guards who joined after the target month
+    const validGuards = [];
 
     for (const guard of guards) {
-      const guardId = guard._id;
-
-      // Get guard model details with joinDate
-      const guardModelDetails = await Guard.findOne({ user: guardId }).populate("guardType", "title").lean();
-
-      // Skip if guard joinDate is after the target month-year
+      const guardModelDetails = await Guard.findOne({ user: guard._id }).populate("guardType", "title").lean();
       if (guardModelDetails?.joinDate) {
         const joinDate = new Date(guardModelDetails.joinDate);
         const targetDate = new Date(year, month);
-        if (joinDate > targetDate) {
-          continue;
-        }
+        if (joinDate > targetDate) continue;
       }
+      validGuards.push({ guard, guardModelDetails });
+    }
 
-      // Check if salary already released
+    // Now apply pagination on filtered results
+    const total = validGuards.length;
+    const paginatedGuards = validGuards.slice(skip, page * limit);
+
+    // Continue your existing logic:
+    const summaries = [];
+
+    for (const { guard, guardModelDetails } of paginatedGuards) {
+      const guardId = guard._id;
+
       const salary = await Salary.findOne({
         guard: guardId,
         company: companyId,
@@ -1296,12 +1302,12 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         isDeleted: 0,
       });
 
-      if (salary && salary.isSalaryGiven) {
+      if (salary?.isSalaryGiven) {
         const [guardDetails, company, companyDetails, payrollSetting] = await Promise.all([
           findUserByCompany(guardId, companyId, UserType.GUARD),
           User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
           Company.findOne({ company: companyId, isDeleted: 0 }),
-          PayrollSetting.findOne({ guard: guardId, company: companyId })
+          PayrollSetting.findOne({ guard: guardId, company: companyId }),
         ]);
 
         const formatted = formatSalaryResponse(salary, guardDetails, guardModelDetails, company, companyDetails, payrollSetting);
@@ -1309,7 +1315,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       } else {
         const result = await getMonthlyAttendanceSummaryData(companyId, guardId.toString(), month, year);
 
-        if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
+        if (result?.payrollSummary?.finalPay && result?.taxSettings?.taxSlabs) {
           const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
           result.payrollSummary.taxAmount = taxAmount;
           result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
@@ -1325,21 +1331,16 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         result.bonus = salary?.bonus || result.bonus;
         result.notes = "";
 
-        summaries.push({
-          ...result,
-          guardId,
-        });
+        summaries.push({ ...result, guardId });
       }
     }
 
+    return await preparePaginationResponse(StatusCodes.OK, req, res, summaries, {
+      total,
+      page,
+      limit,
+    });
 
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "attendance.Monthly_summary_fetched_successfully",
-      summaries
-    );
   } catch (error: any) {
     console.error("Get monthly attendance summary error:", error);
     return prepareErrorResponse(
@@ -1722,7 +1723,7 @@ const formatSalaryResponse = (
   const leaves = salary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 };
   const totalLeaves = leaves.paid + leaves.unpaid + leaves.compOffs + leaves.floater;
 
-  const { _id, basicWage, grossWage, netWage, hourlyWage, overTimeWage, bankDetails, totalWorkingDays, totalPresentDays, totalHolidays, totalGrossMinutes, totalEffectiveMinutes, overtimeMinutes, perDayWage, presentDaysWage, overtimeAmount, leaveDeductions, taxAmount, finalSalary, isSalaryGiven, releasedAt, releasedBy, status, bonus = 0, notes = "" } = salary;
+  const { _id, basicWage, grossWage, netWage, hourlyWage, overTimeWage, bankDetails, totalWorkingDays, totalPresentDays, totalHolidays, totalGrossMinutes, totalEffectiveMinutes, overtimeMinutes, perDayWage, presentDaysWage, overtimeAmount, leaveDeductions, taxAmount, finalSalary, isSalaryGiven, isEmailSent, releasedAt, releasedBy, status, bonus = 0, notes = "" } = salary;
 
   return {
     guard: {
@@ -1786,6 +1787,7 @@ const formatSalaryResponse = (
       netSalary: finalSalary,
     },
     isSalaryGiven,
+    isEmailSent,
     salaryReleasedAt: releasedAt,
     salaryReleasedBy: releasedBy,
     salaryStatus: status,
@@ -2113,7 +2115,7 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
         company: companyId,
         month,
         year
-      }, 
+      },
       { $set: { isEmailSent: true } });
     return prepareSuccessResponse(
       StatusCodes.OK,
