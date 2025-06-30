@@ -28,7 +28,12 @@ export const handleApiError = (
     const dataNewError = errorData.error.error;
 
     if (errorCode == 406) {
-      window.location.href = "permission_denied"
+      const currentPath = window.location.pathname;
+      const matchResult = currentPath.match(/^\/([a-z]{2})\/([^/]+)(\/|$)/);
+      const hasLanguageAndUser = matchResult !== null;
+      const pathLanguage = hasLanguageAndUser ? matchResult[1] : "en";
+      const pathUser = hasLanguageAndUser ? matchResult[2] : null;
+      window.location.replace(`/${pathLanguage}/${pathUser}/permission_denied`);
     } else if (typeof dataError === "string") {
       toast.error(dataError);
     } else if (typeof dataNewError === "string") {
