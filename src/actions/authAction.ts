@@ -646,10 +646,10 @@ export async function updateGuardStatusApi(guardId: string) {
 }
 
 
-export async function getGuardByIdApi(guardId: string) {
+export async function getGuardByIdApi(guardId: string,isPermission?: boolean) {
     try {
         const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}`
+            `${ADMIN_API_URL.guardByIdApi}?guardId=${guardId}&isPermission=${isPermission}`
         );
         return response.data;
     } catch (error: any) {

@@ -275,15 +275,16 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                             <div className="flex justify-between gap-2 border dark:border-gray-600 rounded-lg p-2.5 overflow-x-auto theme-scrollbar bg-white dark:bg-secondary/80">
                                 {months.map((m, idx) => {
                                     const isSelected = idx === selectedMonthIndex;
+                                    const isDisabled = m.status === PayrollStatus.UPCOMING;
 
                                     return (
                                         <div
                                             key={idx}
-                                            onClick={() => setSelectedMonthIndex(idx)}
-                                            className={`border dark:border-gray-600 rounded-lg cursor-pointer 
+                                            onClick={() => !isDisabled && setSelectedMonthIndex(idx)}
+                                            className={`border dark:border-gray-600 rounded-lg ${isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} 
                                                 ${isSelected ? "bg-primary/10" : "bg-white dark:bg-card text-gray-700 dark:text-gray-200"}`}
                                         >
-                                            <button className="px-4 py-2 text-sm text-center whitespace-nowrap transition-all duration-200">
+                                            <button className="px-4 py-2 text-sm text-center whitespace-nowrap transition-all duration-200" disabled={isDisabled}>
                                                 <div>{m.label}</div>
                                                 <div className="text-xs">{m.start} - {m.end}</div>
                                             </button>

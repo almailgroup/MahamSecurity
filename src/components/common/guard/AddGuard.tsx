@@ -266,6 +266,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             const response = await getGuardTypeList({
                 page: currentPage,
                 limit: limit,
+                isPermission : true,
             })
             if (response?.status == 2) {
                 handleApiError(response)
