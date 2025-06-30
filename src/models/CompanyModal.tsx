@@ -259,7 +259,7 @@ const CompanyModal: FC<Props> = ({
                                                     htmlFor="password"
                                                     className="block text-sm font-medium"
                                                 >
-                                                    {t("company_module.password")}
+                                                    {t("company_module.password")}<span className='text-red-600'>*</span>
 
                                                 </label>
                                                 <div>
