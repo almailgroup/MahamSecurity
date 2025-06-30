@@ -34,7 +34,17 @@ export function SwitchLanguage() {
         setCurrentLang(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
         document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
-        const newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
+        const query = new URLSearchParams(window.location.search);
+        let newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
+        if(query) {
+            // If there are query parameters, append them to the new path
+            newPath += `?${query.toString()}`;
+        }
+        console.log("New Path:", newPath);
+        console.log(query.toString(), "query string");
+        
+
+        
         router.push(newPath);
     };
 
