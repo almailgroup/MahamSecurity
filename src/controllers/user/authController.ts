@@ -87,7 +87,7 @@ async function loginUser(req: Request, res: Response) {
       return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
     // Check login type
-    checkLoginUserType(user,loginUserType)
+    checkLoginUserType(user, loginUserType)
 
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
@@ -95,13 +95,13 @@ async function loginUser(req: Request, res: Response) {
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType) && (isReactNative || isFlutter)) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
     }
-    
+
     if (user.isActive !== 1)
       return throwError("user.inactive_account", StatusCodes.FORBIDDEN);
 
-    if([UserType.SUB_ADMIN,UserType.SUPERVISOR].includes(user.userType)){
-      const role = await Role.findOne({_id : user.roleId,isDeleted: 0})
-      if(role?.status == 2) return throwError("role.role_inactive", StatusCodes.NOT_FOUND);
+    if ([UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(user.userType)) {
+      const role = await Role.findOne({ _id: user.roleId, isDeleted: 0 })
+      if (role?.status == 2) return throwError("role.role_inactive", StatusCodes.NOT_FOUND);
     }
 
     const isPasswordMatch = await compare(password, user.password);
@@ -279,7 +279,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
   try {
     const { type, email, mobile, otp } = <google2faCheckPayload>req.body;
 
-    const filter: any = {};
+    const filter: any = { isActive: 1, isDeleted: 0 };
     if (type === 1 && mobile) filter.mobile = mobile;
     else if (type === 2 && email) filter.email = email;
 
@@ -355,13 +355,13 @@ async function forgotPassword(req: Request, res: Response) {
   try {
     const { type, email, mobile, loginUserType } = <ForgotPasswordBodyPayload>req.body;
 
-    let filter = {};
+    let filter: any = { isDeleted: 0, isActive: 1 };
     let data = "";
     if (type == 1) {
-      filter = { mobile };
+      filter.mobile = mobile;
       data = mobile;
     } else if (type == 2) {
-      filter = { email };
+      filter.email = email;
       data = email;
     }
 
@@ -373,7 +373,7 @@ async function forgotPassword(req: Request, res: Response) {
         }`,
         StatusCodes.BAD_REQUEST
       );
-    
+
     // Check login type
     checkLoginUserType(isValidUser, loginUserType)
 
@@ -637,8 +637,6 @@ async function refreshToken(req: Request, res: Response) {
 async function logOut(req: Request, res: Response) {
   try {
     const deviceId = req.query.deviceId as string;
-    console.log({deviceId});
-    
     const ipAdd = req.ip.split(":").pop();
     const userAgent = req.get("User-Agent");
     const result = detector.detect(userAgent);

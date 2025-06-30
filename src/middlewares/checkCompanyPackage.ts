@@ -30,7 +30,7 @@ const validateCompanyPackage = async (user: any, auth: boolean = false) => {
   });
   
   if (company?.isActive !== 1) {
-    throw throwError("user.inactive_account", StatusCodes.UNAUTHORIZED);
+    throw throwError("user.inactive_account", StatusCodes.NOT_FOUND);
   }
 
   // if (!company.packageId)
