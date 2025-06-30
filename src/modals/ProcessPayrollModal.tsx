@@ -142,7 +142,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
         [t('payroll.job_title')]: data?.jobTitle || 'Security Guard',
         [t('payroll.month')]: moment().month(selectedMonth - 1).format("MMMM"),
         [t('payroll.year')]: selectedYear,
-        [t('payroll.netSalary')]: `$${data?.payrollSummary?.netSalary.toLocaleString()}` || 0,
+        [t('payroll.net_salary')]: `$${data?.payrollSummary?.netSalary.toLocaleString()}` || 0,
         [t('payroll.payslip_release')]: data?.isSalaryGiven ? 'Yes' : 'No',
         [t('payroll.email_sent')]: data?.isEmailSent ? 'Yes' : 'No',
       }));
