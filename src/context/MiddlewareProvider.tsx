@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode, useEffect, useMemo } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import permissionProvider from "./PermissionProvider";
 import { routeArray } from "@/helpers/routeConfiguration";
@@ -16,7 +16,8 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
   const { lng, webUser } = params;
   const useStore = useAuthStore();
   const { isAuthenticated, adminData } = useStore();
-  const { admin, permissions, setPermissions, setAdmin } = permissionProvider();
+  const { permissions, setPermissions } = permissionProvider();
+  const [permissionReady, setPermissionReady] = useState(false);
 
   const queryKey: [string] = useMemo(() => ["assignPermissionApi"], []);
   const { data: roleData, isFetching } = useQuery(
@@ -33,6 +34,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
         !!isAuthenticated &&
         [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType),
       refetchOnWindowFocus: false,
+      onSuccess: () => setPermissionReady(true)
     }
   );
 
@@ -65,23 +67,43 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
     }
 
     if (pathSegments.includes("auth") && isAuthenticated) {
-      console.log("HERER");
       route.push(`/${lng}/${webUser}/dashboard`);
       return;
     }
-
-    const permissionGranted = routeArray.some((routes: any) => {
-      if ([UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType)) {
-        return routes?.routeName === cleanPathname && routes?.userType.includes(adminData?.userType)
-      } else {
-        if(routes?.permissionName?.length != 0){
-          return routes?.routeName === cleanPathname && routes?.permissionName.some((permission: string) => permissions.includes(permission)) && routes?.userType.includes(adminData?.userType)
-        }else{
-          return true
+    const permissionGranted = routeArray.some((route: any) => {
+      const isMatchingRoute = route?.routeName === cleanPathname;
+      if (!isMatchingRoute) {
+        return false;
+      }
+      const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType);
+      if (isAdminUser) {
+        return route?.userType.includes(adminData?.userType);
+      }
+      if (route?.permissionName?.length) {
+        if ([UserType.SUB_ADMIN].includes(adminData?.userType)) {
+          const adminPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
+          if (adminPermissions?.length) {
+            if(route?.differentMatch){
+              return adminPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }else{
+              return adminPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }
+          }
+        }
+        if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
+          const companyPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
+          if (companyPermissions?.length) {
+            if(route?.differentMatch){
+              return companyPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }else{
+              return companyPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }
+          }
         }
       }
-    }
-    );
+      return false;
+    });
+
 
     if (isAuthenticated) {
       if (cleanPathname == "/google_authenticator") {
@@ -95,8 +117,10 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
     }
   };
   useEffect(() => {
-    handleRoutePermissions();
-  }, [isAuthenticated, path, route, adminData, permissions, webUser]);
+    if (isAuthenticated && permissionReady) {
+      handleRoutePermissions();
+    }
+  }, [isAuthenticated, path, route, permissionReady, adminData, permissions, webUser]);
 
   return <>{children}</>;
 };

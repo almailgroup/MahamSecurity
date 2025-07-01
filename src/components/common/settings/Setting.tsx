@@ -9,19 +9,71 @@ import { UserType } from "@/actions/clientCommon"
 import { useAuthStore } from "@/hooks/useAuthStore"
 import { AuthStoreProps } from "@/context/createAuthStore"
 import permissionProvider from "@/context/PermissionProvider"
+import { useEffect, useState } from "react"
 
 const Setting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData }: AuthStoreProps = useStore();
     const { permissions } = permissionProvider();
+    const [activeTab, setActiveTab] = useState("account");
+    const handleTabChange = (val: string) => {
+        setActiveTab(val);
+    };
+
+
+    useEffect(() => {
+        if ([UserType.SUB_ADMIN].includes(adminData.userType)) {
+
+            const profileAllowed = permissions.includes("admin_profile_view");
+            const passwordAllowed = permissions.includes("admin_changes_password");
+            const emailAllowed = permissions.includes("smtp_view");
+
+            const priorityTabs = [
+                { key: "account", allowed: profileAllowed },
+                { key: "password", allowed: passwordAllowed },
+                { key: "emailSetting", allowed: emailAllowed },
+            ];
+
+            const current = priorityTabs.find((tab) => tab.key === activeTab);
+
+            if (current?.allowed) return;
+
+            const firstAllowedTab = priorityTabs.find((tab) => tab.allowed);
+            if (firstAllowedTab && activeTab !== firstAllowedTab.key) {
+                setActiveTab(firstAllowedTab.key);
+            }
+        }
+        if ([UserType.SUPERVISOR].includes(adminData.userType)) {
+
+            const profileAllowed = permissions.includes("company_profile_view");
+            const passwordAllowed = permissions.includes("company_changes_password");
+            const cmpAllowed = permissions.includes("company_setting_view");
+
+            const priorityTabs = [
+                { key: "account", allowed: profileAllowed },
+                { key: "password", allowed: passwordAllowed },
+                { key: "companySetting", allowed: cmpAllowed },
+            ];
+
+            const current = priorityTabs.find((tab) => tab.key === activeTab);
+
+            if (current?.allowed) return;
+
+            const firstAllowedTab = priorityTabs.find((tab) => tab.allowed);
+            if (firstAllowedTab && activeTab !== firstAllowedTab.key) {
+                setActiveTab(firstAllowedTab.key);
+            }
+        }
+    }, [permissions, adminData.userType, activeTab]);
+
 
     return (
-        <Tabs defaultValue="account">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-y-4 lg:gap-4 xl:gap-6">
                 <Card className="col-span-1">
                     <CardContent>
                         <TabsList className="h-[unset] flex flex-col gap-1 p-2">
-                            {([UserType.COMPANY, UserType.ADMIN,UserType.SITES].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                     permissions.includes("admin_profile_view")) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -30,7 +82,7 @@ const Setting = ({ t }: { t: (key: string) => string }) => {
                                         <span className="me-2">{t("general_module.user_profile")}</span>
                                     </TabsTrigger>
                                 )}
-                            {([UserType.COMPANY, UserType.ADMIN,UserType.SITES].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                     permissions.includes("admin_changes_password")) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&

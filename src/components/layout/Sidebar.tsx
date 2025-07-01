@@ -17,8 +17,8 @@ interface SidebarProps {
 
 export default function Sidebar({ }: SidebarProps) {
   const { state: { sidebarToogleFlag, loading } } = useGlobalContext()
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
 
   return (
     <>
@@ -40,7 +40,7 @@ export default function Sidebar({ }: SidebarProps) {
                 variant="link"
                 asChild
               >
-                <Link href={`/${lng}/dashboard`} className="">
+                <Link href={`/${lng}/${webUser}/dashboard`} className="">
                   {
                     sidebarToogleFlag ?
                       <MainLogo className="w-44 text-[#d3d9d4]" />

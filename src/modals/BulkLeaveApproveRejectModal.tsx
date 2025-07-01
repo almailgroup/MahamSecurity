@@ -388,11 +388,11 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
     }
 
     return (
-        <Dialog open={isOpen} onClose={handleClose} as="div" className="relative z-20 focus:outline-none">
+        <Dialog open={isOpen} onClose={() => {}} as="div" className="relative z-20 focus:outline-none">
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                <div className="flex min-h-full items-center justify-center p-4">
-                    <DialogPanel className="w-full max-w-8xl max-h-[90vh] rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl overflow-hidden">
+                <div className="flex items-center justify-center">
+                    <DialogPanel className="h-screen w-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl overflow-hidden">
                         <Card className="mb-6 h-full">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>

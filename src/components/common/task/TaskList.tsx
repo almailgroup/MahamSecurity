@@ -292,7 +292,7 @@ const TaskList = ({ t }: { t: (key: string) => string }) => {
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_main_delete"))) && (
                                     <>
-                                        {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
+                                        {moment.utc(row.original.startDate).local().isSameOrAfter(moment(), "day") && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>

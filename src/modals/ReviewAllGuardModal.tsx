@@ -349,8 +349,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
     }
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-[99vw] w-[99vw] max-h-[98vh]">
+        <Dialog open={isOpen} onOpenChange={() => {}}>
+            <DialogContent className="h-screen min-w-screen max-w-screen rounded-none border-none">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building className="h-5 w-5" />
@@ -424,12 +424,14 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                     )} */}
 
                     {/* Data Table */}
-                    <div className="overflow-y-auto" style={{ maxHeight: '100vh' }}>
+                    <div className="overflow-y-auto">
                         {paySlipData && paySlipData.length > 0 && (
-                            <Button size="sm" variant="default" onClick={handleDownloadExcel} disabled={btnLoading}>
-                                {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                {t("common.download")}
-                            </Button>
+                            <div className="flex items-center justify-end">
+                                <Button size="sm" variant="default" className="mb-4" onClick={handleDownloadExcel} disabled={btnLoading}>
+                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                    {t("common.download")}
+                                </Button>
+                            </div>
                         )}
 
                         {isFetching ? (
