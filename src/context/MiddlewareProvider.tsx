@@ -70,18 +70,38 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
       route.push(`/${lng}/${webUser}/dashboard`);
       return;
     }
-
     const permissionGranted = routeArray.some((route: any) => {
       const isMatchingRoute = route?.routeName === cleanPathname;
-      if (!isMatchingRoute) return false;
+      if (!isMatchingRoute) {
+        return false;
+      }
       const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType);
       if (isAdminUser) {
         return route?.userType.includes(adminData?.userType);
       }
       if (route?.permissionName?.length) {
-        return route?.permissionName.some((permission: string) => permissions.includes(permission)) && route?.userType.includes(adminData?.userType);
+        if ([UserType.SUB_ADMIN].includes(adminData?.userType)) {
+          const adminPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
+          if (adminPermissions?.length) {
+            if(route?.differentMatch){
+              return adminPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }else{
+              return adminPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }
+          }
+        }
+        if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
+          const companyPermissions = route?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
+          if (companyPermissions?.length) {
+            if(route?.differentMatch){
+              return companyPermissions?.some((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }else{
+              return companyPermissions?.every((pem: string) => permissions.includes(pem)) && route?.userType.includes(adminData?.userType);
+            }
+          }
+        }
       }
-      return true;
+      return false;
     });
 
 
