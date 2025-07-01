@@ -36,7 +36,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
     useEffect(() => {
         if (!siteId) {
-            router.push('/site/list');
+            router.push('list');
         }
     }, [siteId, router]);
 
@@ -157,7 +157,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                     toast.success(data.message)
                     setBtnLoading(false)
                     queryClient.invalidateQueries(["SiteList"]);
-                    router.push(`/site/list`)
+                    router.push(`list`)
                 }
             },
             onError: (error: any) => {

@@ -238,17 +238,17 @@ export const routeArray = [
     },
     {
         routeName: "/support-ticket/guards",
-        permissionName: [""],
+        permissionName: [],
         userType: [UserType.SITES]
     },
     {
         routeName: "/support-ticket/company",
-        permissionName: [""],
+        permissionName: [],
         userType: [UserType.SITES]
     },
     {
         routeName: "/guard-task",
-        permissionName: [""],
+        permissionName: [],
         userType: [UserType.SITES]
     },
 ];
