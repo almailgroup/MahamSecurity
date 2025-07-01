@@ -345,7 +345,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[150px]">
+                                <SelectTrigger className="input-class text-muted w-[160px]">
                                     <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -367,7 +367,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
                                         setCurrentPage(1);
                                     }}
                                 >
-                                    <SelectTrigger className="input-class text-muted w-[150px]">
+                                    <SelectTrigger className="input-class text-muted w-[160px]">
                                         <SelectValue placeholder={t("leave.select_leave_type")} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -384,7 +384,7 @@ const LeaveListPage = ({ t }: { t: (key: string) => string }) => {
 
                             {adminData?.userType === UserType.SITES && (
                                 <Select
-                                    value={filterLeave}
+                                    value={filterLeaveSite}
                                     onValueChange={(value) => {
                                         setFilterLeaveSite(value.trim());
                                         setCurrentPage(1);
