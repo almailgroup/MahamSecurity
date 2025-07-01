@@ -5,6 +5,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import supportChatController from "../../controllers/supportTicket/supportChatController";
 import { validation } from "../../utils/validations/validateRequest";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 
 const supportTicketRoutesArray: RouteProps[] = [
@@ -13,38 +14,38 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/create-ticket",
         handler: supportChatController.createTicket,
         validation: validation("createTicketValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["supervisor_support_ticket_add"])],
     },
     {
         method: "get",
         path: "/list-ticket",
         handler: supportChatController.listOfTicket,
-        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["supervisor_support_ticket_list"])],
     },
     {
         method: "get",
         path: "/ticket-details",
         handler: supportChatController.getTicketData,
-        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
     },
     {
         method: "post",
         path: "/send-message",
         handler: supportChatController.sendMessage,
         validation: validation("sendMessageValidator"),
-        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["supervisor_support_ticket_send_message"])],
     },
     {
         method: "get",
         path: "/chat-list",
         handler: supportChatController.chatListMessages,
-        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["supervisor_support_ticket_view_chat"])],
     },
     {
         method: "delete",
         path: "/close-ticket",
         handler: supportChatController.closeTicket,
-        middleware: [JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["supervisor_support_ticket_close"])],
     },
 ]
 

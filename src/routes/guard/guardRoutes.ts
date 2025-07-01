@@ -49,39 +49,40 @@ const guardRoutesArray: RouteProps[] = [
         validation: validation("guardValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkPackageLimitMiddleware(UserType.GUARD)
+            checkPackageLimitMiddleware(UserType.GUARD),
+            checkUserPermissionMiddleware(["guard_add"]),
         ],
     },
     {
         method: "get",
         path: "/guard-list",
         handler: guardController.getAllGuards,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["guard_list"])],
     },
     {
         method: "get",
         path: "/get-guard",
         handler: guardController.getGuardById,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["guard_view"])],
     },
     {
         method: "put",
         path: "/update-guard",
         handler: guardController.updateGuard,
         validation: validation("guardupdateValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_update"])],
     },
     {
         method: "delete",
         path: "/delete-guard",
         handler: guardController.deleteGuard,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_delete"])],
     },
     {
         method: "patch",
         path: "/guard-status",
         handler: guardController.updateGaurdStatus,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_update"])],
     },
 ];
 

@@ -5,13 +5,14 @@ import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import dailyAttendanceController from "../../controllers/attendance/dailyAttendanceController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const dailyAttendanceRoutesArray: RouteProps[] = [
   {
     method: "get",
     path: "/list",
     handler: dailyAttendanceController.getDailyAttendanceSummary,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["attendance_list"])],
   },
   {
     method: "patch",

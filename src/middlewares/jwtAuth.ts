@@ -38,8 +38,8 @@ const JwtAuth = (allowedRoles: UserType[] = []) => {
             return await prepareErrorResponse(
                 req,
                 res,
-                error?.message,
-                error?.statusCode
+                error?.message || "error.internal_server_error",
+                error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
             );
         }
     };
@@ -63,7 +63,7 @@ export const verifyUserFromToken = async (token: string) => {
     const tokenExists = await checkTokenInRedis(token, userId);
     if (!tokenExists) {
         // Token not found in Redis — remove push token using deviceId
-        if (deviceId)  await deleteAndUnsubscribeNotifcation(userId,deviceId)
+        if (deviceId) await deleteAndUnsubscribeNotifcation(userId, deviceId)
         return throwError("auth.token_expired_or_invalidated", StatusCodes.UNAUTHORIZED);
     }
 
