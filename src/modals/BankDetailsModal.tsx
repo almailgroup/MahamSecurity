@@ -341,11 +341,11 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
     }
 
     return (
-        <Dialog open={isOpen} onClose={handleClose} as="div" className="relative z-20 focus:outline-none">
+        <Dialog open={isOpen} onClose={() => {}} as="div" className="relative z-20 focus:outline-none">
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                <div className="flex min-h-full items-center justify-center p-4">
-                    <DialogPanel className="w-full max-w-7xl max-h-10xl rounded-xl shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                <div className="flex items-center justify-center">
+                    <DialogPanel className="w-screen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
                         <Card className="mb-6">
                             <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                                 <CardTitle>{t("bank_details.bank_details")} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}</CardTitle>
