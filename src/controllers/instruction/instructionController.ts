@@ -58,7 +58,8 @@ export const getInstructions = async (req: Request, res: Response) => {
           as: 'siteData'
         }
       },
-      { $unwind:{path: '$siteData', preserveNullAndEmptyArrays: true} },
+      { $unwind: { path: '$siteData', preserveNullAndEmptyArrays: true } },
+      { $match: { "siteData.isDeleted": { $ne: 1 } } },
     ];
 
     // Add search condition if search term exists
@@ -90,7 +91,8 @@ export const getInstructions = async (req: Request, res: Response) => {
               "site.email": "$siteData.email",
               "site.mobile": "$siteData.mobile",
               "site.address": "$siteData.address",
-              "site.location": "$siteData.location"
+              "site.location": "$siteData.location",
+              "site.isDeleted": "$siteData.isDeleted"
             }
           }
         ],
@@ -126,6 +128,17 @@ export const updateInstruction = async (req: Request, res: Response) => {
       return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
     }
 
+    // Check if the site is deleted
+    const siteData = await findUserByType(instruction.site.toString(), UserType.SITES);
+    if (!siteData || siteData.isDeleted === 1) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "instruction.Instruction_belongs_to_deleted_site",
+        StatusCodes.UNPROCESSABLE_ENTITY
+      );
+    }
+
     const updateData: any = {};
     if (title) updateData.title = title;
     if (description !== undefined) updateData.description = description;
@@ -133,7 +146,7 @@ export const updateInstruction = async (req: Request, res: Response) => {
     await Instruction.findByIdAndUpdate(
       _id,
       { $set: updateData },
-      { new: true}
+      { new: true }
     );
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "instruction.Instruction_updated");

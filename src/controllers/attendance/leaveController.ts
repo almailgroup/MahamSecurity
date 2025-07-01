@@ -149,7 +149,7 @@ const applyLeave = async (req: Request, res: Response) => {
 
     // Fetch leave settings
     const leaveSetting = await LeaveSetting.findOne({ user: companyId });
-    if (!leaveSetting) {
+    if (!leaveSetting && !LeaveType.UNPAID) {
       return prepareErrorResponse(
         req,
         res,

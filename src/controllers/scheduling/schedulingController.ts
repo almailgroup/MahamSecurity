@@ -23,6 +23,7 @@ import moment from "moment";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { User } from "../../models/userModel";
+import { Shifting } from "../../models/shiftingModel";
 
 // Create Scheduling
 async function createScheduling(req: Request, res: Response) {
@@ -31,6 +32,19 @@ async function createScheduling(req: Request, res: Response) {
     const { shiftId, guardId, siteId, fromDate, toDate, instructions } =
       req.body;
     const { _id: assignedBy, userType } = req.user as UserPayload
+
+    // Fetch shift details
+    const shift = await Shifting.findById(shiftId);
+    // Check if scheduling is for today
+    const today = moment().startOf('day');
+    const schedulingDate = moment(fromDate).startOf('day');
+    if (schedulingDate.isSame(today, 'day')) {
+      // Combine today's date with shift start time
+      const shiftStartDateTime = moment(`${today.format('YYYY-MM-DD')} ${shift.startTime}`, 'YYYY-MM-DD HH:mm');
+      if (moment().isAfter(shiftStartDateTime)) {
+        return throwError("scheduling.Cannot_schedule_for_today", StatusCodes.BAD_REQUEST);
+      }
+    }
 
     // Convert dates to UTC start of day
     const utcFromDate = moment(fromDate).startOf('day').utc().toDate();

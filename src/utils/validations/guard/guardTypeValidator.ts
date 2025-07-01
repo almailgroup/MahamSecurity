@@ -24,7 +24,7 @@ const guardTypeValidator = (req: Request) =>
       .transform((val) => val.trim())
       .superRefine(async (title, ctx) => {
         const companyId = await getCompanyId(req);
-        const exists = await someCheckTitleExists(title, companyId);
+        const exists = await someCheckTitleExists(title, companyId, undefined, true);
         if (exists) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -33,8 +33,6 @@ const guardTypeValidator = (req: Request) =>
         }
       }),
   });
-
-
 
 const updateGuardTypeValidator = (req: Request) =>
   z.object({
@@ -54,7 +52,7 @@ const updateGuardTypeValidator = (req: Request) =>
       .transform((val) => val.trim())
       .superRefine(async (title, ctx) => {
         const companyId = await getCompanyId(req);
-        const exists = await someCheckTitleExists(title, companyId);
+        const exists = await someCheckTitleExists(title, companyId, undefined, false);
         if (exists) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
