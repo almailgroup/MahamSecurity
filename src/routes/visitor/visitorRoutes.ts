@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import visitorController from "../../controllers/visitor/visitorController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const visitorRoutesArray: RouteProps[] = [
     {
@@ -18,7 +19,7 @@ const visitorRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-visitors",
         handler: visitorController.getVisitor,
-        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])]
+        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["visitor_list"])]
     },
     {
         method: "get",
@@ -37,7 +38,7 @@ const visitorRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-visitor",
         handler: visitorController.deleteVisitor,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES])],
+        middleware: [JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]), checkUserPermissionMiddleware(["visitor_delete"])],
     }
 ]
 

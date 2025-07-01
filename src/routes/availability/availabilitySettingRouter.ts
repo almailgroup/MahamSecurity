@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import availabilitySettingController from "../../controllers/availability/availabilitySettingController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const availabilitySettingRoutesArray: RouteProps[] = [
   {
@@ -12,13 +13,13 @@ const availabilitySettingRoutesArray: RouteProps[] = [
     path: "/set-availability-setting",
     handler: availabilitySettingController.upsertAvailabilitySetting,
     // validation: validation("availabilitySettingValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["availability_setting_update"])],
   },
   {
     method: "get",
     path: "/get-availability-setting",
     handler: availabilitySettingController.getAvailabilitySetting,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["availability_setting_view"])],
   }
 ];
 
