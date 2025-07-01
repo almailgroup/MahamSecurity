@@ -22,9 +22,11 @@ const SiteTable = ({ t }: { t: (key: string) => string }) => {
     const { data: siteData, isFetching } = useQuery(
         useMemo(() => ["SiteList", currentPage, limit], [currentPage, limit]),
         async () => {
+            const isPermission = true
             const response = await sitesList({
                 page: currentPage,
                 limit: limit,
+                isPermission: isPermission,
             })
             if (response?.status == 2) {
                 handleApiError(response)

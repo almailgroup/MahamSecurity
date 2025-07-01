@@ -55,7 +55,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
         async () => {
-            const response = await getGuardList({ isActive: "1" })
+            const isPermission = true
+            const response = await getGuardList({ isActive: "1", isPermission: isPermission })
             return response?.data
         },
         {
@@ -80,7 +81,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
         useMemo(() => ["getLeaveSettingData", selectedGuardId], [selectedGuardId]),
         async () => {
             if (selectedGuardId) {
-                const response = await getLeaveSetting({ guardId: selectedGuardId })
+                const isPermission = true
+                const response = await getLeaveSetting({ guardId: selectedGuardId, isPermission: isPermission })
                 if (response?.status == 2) {
                     handleApiError(response)
                 }

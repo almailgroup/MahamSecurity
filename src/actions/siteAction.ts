@@ -19,11 +19,12 @@ interface sitesListPayload {
     limit?: number;
     search?: string
     isActive?: string;
+    isPermission?: boolean;
 }
 
 export async function sitesList(params: sitesListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params, });
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.sitesList, { params: params });
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -126,9 +127,9 @@ export async function editSite(payload: editSitePayload) {
     }
 }
 
-export async function getOneSite(id: string) {
+export async function getOneSite(id: string, isPermission: boolean) {
     try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}`);
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}&isPermission=${isPermission}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -144,6 +145,7 @@ interface getScheduledTaskPayload {
     page?: number;
     limit?: number;
     isActive?: number;
+    isPermission?: boolean;
 }
 
 export async function getScheduledTask(params: getScheduledTaskPayload) {

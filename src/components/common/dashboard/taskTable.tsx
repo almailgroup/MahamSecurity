@@ -45,9 +45,11 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
     const { data: taskData, isFetching, refetch } = useQuery(
         useMemo(() => ["SiteList", currentPage, limit], [currentPage, limit]),
         async () => {
+            const isPermission = false
             const response = await getScheduledTask({
                 page: currentPage,
                 limit: limit,
+                isPermission: isPermission,
             })
             if (response?.status == 2) {
                 handleApiError(response)

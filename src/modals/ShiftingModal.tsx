@@ -57,7 +57,8 @@ const ShiftingModal: FC<Props> = ({
     const { data: siteData, refetch: listSiteIsFetching, isFetching } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
-            const response = await sitesList({isActive: "1"})
+            const isPermission = true
+            const response = await sitesList({ isActive: "1", isPermission: isPermission })
             if (response?.status == 2) {
                 handleApiError(response)
             }

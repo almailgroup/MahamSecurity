@@ -61,12 +61,14 @@ const InstructionModal: FC<Props> = ({
     const { data: siteData, refetch: listPatientIsFetching, isFetching } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
+            const isPermission = true
             // setIsLoadingMore(currentPage > 1);
             const response = await sitesList({
                 // search: searchText,
                 // page: currentPage,
                 // limit: limit,
-                isActive: "1"
+                isActive: "1",
+                isPermission: isPermission
             })
             if (response?.status == 2) {
                 handleApiError(response)
