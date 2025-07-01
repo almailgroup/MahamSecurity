@@ -19,7 +19,10 @@ const complainRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-complain",
         handler: complainController.getComplain,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["complaint_list"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list"] })
+        ],
     },
     {
         method: "put",
@@ -32,20 +35,29 @@ const complainRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-complain",
         handler: complainController.deleteComplain,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["complaint_delete"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_delete"] })
+        ],
     },
     {
         method: "put",
         path: "/update-complain-status",
         handler: complainController.statusUpdateComplain,
         validation: validation("statusUpdateComplainValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["complaint_reply"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_reply"] })
+        ],
     },
     {
         method: "get",
         path: "/get-complain-one-details",
         handler: complainController.getComplainOneDetails,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["complaint_view_details"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_view_details"] })
+        ],
     }
 ];
 

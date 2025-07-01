@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import authController from "../../controllers/user/authController";
 import { UserType } from "../../utils/enum";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const authRoutesArray: RouteProps[] = [
   {
@@ -70,7 +71,10 @@ const authRoutesArray: RouteProps[] = [
     path: "/change-password",
     handler: authController.changePassword,
     validation: validation("changePasswordValidator"),
-    middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.SUPERVISOR]: ["company_changes_password"] })
+    ]
   },
   {
     method: 'get',

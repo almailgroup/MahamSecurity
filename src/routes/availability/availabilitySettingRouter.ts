@@ -13,13 +13,19 @@ const availabilitySettingRoutesArray: RouteProps[] = [
     path: "/set-availability-setting",
     handler: availabilitySettingController.upsertAvailabilitySetting,
     // validation: validation("availabilitySettingValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["availability_setting_update"])],
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view", "availability_setting_update"] })
+    ],
   },
   {
     method: "get",
     path: "/get-availability-setting",
     handler: availabilitySettingController.getAvailabilitySetting,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["availability_setting_view"])],
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["availability_setting_view"] })
+    ],
   }
 ];
 

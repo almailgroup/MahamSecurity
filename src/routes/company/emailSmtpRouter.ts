@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import emailSmtpController from "../../controllers/company/emailSmtpController";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 
 const emailSmtpRoutesArray: RouteProps[] = [
@@ -15,6 +16,7 @@ const emailSmtpRoutesArray: RouteProps[] = [
         validation: validation("emailSmtpValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["smtp_update"] })
         ],
     },
     {
@@ -23,6 +25,7 @@ const emailSmtpRoutesArray: RouteProps[] = [
         handler: emailSmtpController.getEmailSmtpSettings,
         middleware: [
             JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["smtp_view"] })
         ],
     },
 ];

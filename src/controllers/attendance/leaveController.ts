@@ -20,6 +20,7 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment";
 import { sendLeaveDecisionNotifications, sendLeaveNotifications } from "../../utils/helper/notificationHelper";
+import { checkUserPermission } from "../../middlewares/userPermission";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -34,6 +35,11 @@ const applyLeave = async (req: Request, res: Response) => {
     } = req.body;
 
     const { userType, _id: loginUserID } = req.user as UserPayload;
+
+    await checkUserPermission(loginUserID.toString(), userType, {
+      [UserType.SUPERVISOR]: _id ? ["leave_list","leave_update"] : ["leave_list","leave_add"],
+    });
+
     const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? guardId : loginUserID;
     const companyId: any = await getCompanyId(req);
     const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
@@ -561,16 +567,9 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
     const approvedBy = req.user._id;
     const approver = req.user;
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 }).populate('userId', "companyId name userType");
-    if (!leave) {
-      return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-    }
+    if (!leave) return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
 
     const guard: any = leave.userId;
-    const companyId = guard?.companyId;
-
-    if (String(companyId) !== String(approvedBy)) {
-      return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-    }
 
     // Handle rejection
     if (status === LeaveStatus.REJECTED) {
@@ -873,7 +872,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         fromDate: { $lte: endDate },
         toDate: { $gte: startDate }
       });
-      
+
       if (!schedulingData.length) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }

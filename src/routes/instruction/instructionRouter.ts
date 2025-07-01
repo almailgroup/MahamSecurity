@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import instructionController from "../../controllers/instruction/instructionController";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const instructionRoutesArray: RouteProps[] = [
     {
@@ -14,6 +15,7 @@ const instructionRoutesArray: RouteProps[] = [
         validation: validation("instructionValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_add"] }),
         ],
     },
     {
@@ -22,6 +24,7 @@ const instructionRoutesArray: RouteProps[] = [
         handler: instructionController.getInstructions,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list"] }),
         ],
     },
     {
@@ -31,6 +34,7 @@ const instructionRoutesArray: RouteProps[] = [
         validation: validation("updateInstructionValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_update"] }),
         ],
     },
     {
@@ -39,6 +43,7 @@ const instructionRoutesArray: RouteProps[] = [
         handler: instructionController.deleteInstruction,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_delete"] }),
         ],
     },
     {
@@ -47,6 +52,7 @@ const instructionRoutesArray: RouteProps[] = [
         handler: instructionController.updateInstructionStatus,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["instruction_list", "instruction_update"] }),
         ]
     }
 ]

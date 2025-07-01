@@ -15,32 +15,47 @@ const guardRoutesArray: RouteProps[] = [
         path: "/add-guard-type",
         handler: guardTypeController.createGuardType,
         validation: validation("guardTypeValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_type_add"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_add"] })
+        ],
     },
     {
         method: "get",
         path: "/get-guard-types",
         handler: guardTypeController.getGuardTypes,
-        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["guard_type_list"])]
+        middleware: [
+            JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list"] })
+        ]
     },
     {
         method: "put",
         path: "/update-guard-type",
         handler: guardTypeController.updateGuardType,
         validation: validation("updateGuardTypeValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_type_update"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_update"] })
+        ],
     },
     {
         method: "delete",
         path: "/delete-guard-type",
         handler: guardTypeController.deleteGuardType,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_type_delete"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_delete"] })
+        ],
     },
     {
         method: "patch",
         path: "/active-guard-types",
         handler: guardTypeController.activeGuardTypes,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_type_update"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_type_list", "guard_type_update"] })
+        ],
     },
     {
         method: "post",
@@ -50,39 +65,54 @@ const guardRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkPackageLimitMiddleware(UserType.GUARD),
-            checkUserPermissionMiddleware(["guard_add"]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_add"] }),
         ],
     },
     {
         method: "get",
         path: "/guard-list",
         handler: guardController.getAllGuards,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["guard_list"])],
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_guard_list"], [UserType.SUPERVISOR]: ["guard_list"] })
+        ],
     },
     {
         method: "get",
         path: "/get-guard",
         handler: guardController.getGuardById,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["guard_view"])],
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_guard_view"], [UserType.SUPERVISOR]: ["guard_view"] })
+        ],
     },
     {
         method: "put",
         path: "/update-guard",
         handler: guardController.updateGuard,
         validation: validation("guardupdateValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_update"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] })
+        ],
     },
     {
         method: "delete",
         path: "/delete-guard",
         handler: guardController.deleteGuard,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_delete"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_delete"] })
+        ],
     },
     {
         method: "patch",
         path: "/guard-status",
         handler: guardController.updateGaurdStatus,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["guard_update"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] })
+        ],
     },
 ];
 

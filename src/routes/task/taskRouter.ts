@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import taskController from "../../controllers/task/taskController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 
 const taskRoutesArray: RouteProps[] = [
@@ -19,19 +20,25 @@ const taskRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-task",
         handler: taskController.getTask,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list"] })
+        ]
     },
     {
         method: "get",
         path: "/get-task-details",
         handler: taskController.getTaskDetails,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_scheduled_list"] })
+        ]
     },
     {
         method: "get",
         path: "/get-scheduled-task",
         handler: taskController.getScheduledTask,
-        middleware: [JwtAuth([UserType.GUARD,UserType.SITES])]
+        middleware: [JwtAuth([UserType.GUARD, UserType.SITES])]
     },
     {
         method: "put",
@@ -44,13 +51,19 @@ const taskRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-task",
         handler: taskController.deletetask,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])]
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_main_delete"] })
+        ]
     },
-        {
+    {
         method: "delete",
         path: "/delete-scheduled-task",
         handler: taskController.deleteScheduledTask,
-        middleware: [JwtAuth([UserType.COMPANY,UserType.SUPERVISOR])]
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_scheduled_list", "task_scheduled_delete"] })
+        ]
     }
 ]
 

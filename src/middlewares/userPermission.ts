@@ -7,12 +7,15 @@ import { throwError } from "../utils/handler/errorHandler";
 import { User } from "../models/userModel";
 import { Role } from "../models/roleModel";
 
-export const checkUserPermissionMiddleware = (requiredPermissions: string[]) => {
+export const checkUserPermissionMiddleware = (
+  requiredPermissions: { [key in UserType]?: string[] }
+) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { _id, userType }: UserPayload = req.user;
       const skipCheck = req.query.isPermission === "true";
-
+      console.log("SkipCheck::::::::::::",skipCheck);
+      
       if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
         return next(); // No permission check needed
       }
@@ -25,9 +28,12 @@ export const checkUserPermissionMiddleware = (requiredPermissions: string[]) => 
       const role = await Role.findById(user.roleId).populate("permissionIds", "permissionName");
       const userPermissions = role?.permissionIds?.map((p: any) => p.permissionName) || [];
 
-      const hasAccess = requiredPermissions.some((perm) => userPermissions.includes(perm));
-      console.log(requiredPermissions,userPermissions);
-      
+      const permissionsForRole = requiredPermissions[userType as UserType] || [];
+
+      const hasAccess = permissionsForRole.every((perm: string) => userPermissions.includes(perm));
+
+      console.log(`[Permission Check]`, { userType, permissionsForRole, userPermissions });
+
       if (!hasAccess) {
         return throwError(
           "You do not have the required permissions to access this module.",
@@ -45,4 +51,31 @@ export const checkUserPermissionMiddleware = (requiredPermissions: string[]) => 
       );
     }
   };
+};
+
+
+export const checkUserPermission = async (
+  userId: string,
+  userType: UserType,
+  requiredPermissions: { [key in UserType]?: string[] },
+  skipCheck = false
+) => {
+  if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
+    return; // No permission check needed
+  }
+
+  const user = await User.findById(userId).select("roleId");
+  if (!user?.roleId) {
+    throwError("Role not found for the user", StatusCodes.UNAUTHORIZED);
+  }
+
+  const role = await Role.findById(user.roleId).populate("permissionIds", "permissionName");
+  const userPermissions = role?.permissionIds?.map((p: any) => p.permissionName) || [];
+
+  const permissionsForRole = requiredPermissions[userType] || [];
+  const hasAccess = permissionsForRole.every((perm) => userPermissions.includes(perm));
+
+  if (!hasAccess) {
+    throwError("You do not have the required permissions to access this module.", StatusCodes.NOT_ACCEPTABLE);
+  }
 };

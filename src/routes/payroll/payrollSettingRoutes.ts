@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import payrollSettingController from "../../controllers/payroll/payrollSettingController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const payrollSettingRoutesArray: RouteProps[] = [
     {
@@ -12,13 +13,19 @@ const payrollSettingRoutesArray: RouteProps[] = [
         path: "/create",
         handler: payrollSettingController.createPayrollSetting,
         validation: validation("payrollSettingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_setting_add"] })
+        ],
     },
     {
         method: "get",
         path: "/list",
         handler: payrollSettingController.getAllPayrollSettings,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list"] })
+        ],
     },
     {
         method: "get",
@@ -31,14 +38,20 @@ const payrollSettingRoutesArray: RouteProps[] = [
         path: "/update",
         handler: payrollSettingController.updatePayrollSetting,
         validation: validation("updatePayrollSettingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_setting_update"] })
+        ],
     },
     {
         method: "put",
         path: "/update-multiple-bank-details",
         handler: payrollSettingController.updateMultipleBankDetails,
         validation: validation("updateMultipleBankDetailsValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_release"] })
+        ],
     },
 ];
 
