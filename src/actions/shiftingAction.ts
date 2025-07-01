@@ -18,6 +18,7 @@ interface shiftListPayload {
     search?: string
     isActive?: string;
     siteId?: string;
+    isPermission?: boolean;
 }
 
 export async function shiftingList(params: shiftListPayload) {

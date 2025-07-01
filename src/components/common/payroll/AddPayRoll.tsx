@@ -184,11 +184,15 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
 
     const { data: guardData, isFetching, isLoading, refetch, } = useQuery(
         ["guardList", currentPage, limit],
-        async () =>
-            getGuardList({
+        async () =>{
+            const isPermission = true
+            const response = await getGuardList({
                 page: currentPage,
                 limit: limit,
-            }),
+                isPermission: isPermission
+            })
+            return response?.data
+        },
         {
             enabled: true,
             refetchOnWindowFocus: false,

@@ -89,9 +89,13 @@ export async function updateProfile(payload: UpdateProfilePayload) {
     }
 }
 
-export async function getProfile() {
+interface getProfilePayload {
+    isPermission?: boolean;
+}
+
+export async function getProfile(params?: getProfilePayload) {
     try {
-        const response = await createAxiosPrivate().get(AUTH_API_URL.profile)
+        const response = await createAxiosPrivate().get(AUTH_API_URL.profile,{ params: params })
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {
@@ -513,6 +517,7 @@ interface guardListPayload {
     limit?: number;
     search?: string
     isActive?: string;
+    isPermission?: boolean;
 }
 export async function getGuardList(params: guardListPayload) {
     try {

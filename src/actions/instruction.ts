@@ -19,6 +19,7 @@ interface instructionListPayload {
     search?: string
     isActive?: string;
     siteId?: string;
+    isPermission?: boolean;
 }
 
 // Instruction

@@ -44,7 +44,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const { data: siteData, isFetching: siteFetching } = useQuery(
         useMemo(() => ["get-site-details", siteId], [siteId]),
         async () => {
-            const response = await getOneSite(siteId)
+            const isPermission = true
+            const response = await getOneSite(siteId, isPermission)
             if (response?.status == 2) {
                 handleApiError(response)
             }

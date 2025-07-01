@@ -48,6 +48,7 @@ export interface leaveListPayload {
     startDate?: Date | string;
     endDate?: Date | string;
     leaveType?: string;
+    isPermission?: boolean;
 }
 
 export async function leaveList(params: leaveListPayload) {

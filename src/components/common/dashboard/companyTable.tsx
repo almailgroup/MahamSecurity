@@ -40,9 +40,11 @@ const CompanyTable = ({ t, tableClass }: CompanyTableProps) => {
             [currentPage, limit]
         ),
         async () => {
+            const isPermission = true
             const params: any = {
                 page: currentPage,
                 limit: limit,
+                isPermission: isPermission,
             };
 
             const response = await getCompany(params);

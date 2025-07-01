@@ -119,7 +119,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
     const { data: profileData } = useQuery(
         useMemo(() => ["adminProfile"], []),
         async () => {
-            const response = await getProfile();
+            const response = await getProfile({isPermission: true});
             if (response?.status === 2) {
                 handleApiError(response);
             }
@@ -240,7 +240,16 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                     : <CardContent className="dark:bg-card rounded-lg">
                         <div className="space-y-4">
                             <div className="w-full flex items-center justify-end gap-2">
-                                <Button size={'sm'}><ArrowLeft size={20} className="me-2" onClick={() => router.back()} />Back</Button>
+                                <Button
+                                    variant="lightPrimary"
+                                    size="sm"
+                                    onClick={() => router.back()}
+                                    className="flex items-center gap-2"
+                                >
+                                    <ArrowLeft className="w-4 h-4" />
+                                    {t("general_module.back")}
+                                </Button>
+
                                 <Listbox value={selectedYear} onChange={setSelectedYear}>
                                     <div className="relative">
                                         <ListboxButton className="relative w-full h-9 cursor-pointer rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-secondary/80 py-2 pl-3 pr-10 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-gray-900 dark:text-gray-100">

@@ -80,7 +80,8 @@ const TaskDetailsModal: FC<Props> = ({
   const { data: guardData, isFetching: guardFetching } = useQuery(
     useMemo(() => ["guard-list"], []),
     async () => {
-      const response = await getGuardList({ isActive: "1" })
+      const isPermission = true
+      const response = await getGuardList({ isActive: "1", isPermission: isPermission })
       return response?.data
     },
     {

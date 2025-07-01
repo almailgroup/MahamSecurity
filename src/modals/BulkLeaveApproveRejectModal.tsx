@@ -71,7 +71,8 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                 limit,
                 status: filterOption,
                 startDate,
-                endDate
+                endDate,
+                isPermission: true,
             }
             const response = await leaveList(params)
             setTotal(response.meta?.total || 0)

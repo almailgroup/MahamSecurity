@@ -60,7 +60,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     } = useQuery(
         useMemo(() => ["siteList"], []),
         async () => {
-            const response = await sitesList({ isActive: "1" })
+            const isPermission = true
+            const response = await sitesList({ isActive: "1", isPermission: isPermission })
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -77,7 +78,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
         useMemo(() => ["shift-list", selectedSiteId], [selectedSiteId]),
         async () => {
             if (selectedSiteId) {
-                const response = await shiftingList({ siteId: selectedSiteId, isActive: "1" })
+                const isPermission = true
+                const response = await shiftingList({ siteId: selectedSiteId, isActive: "1", isPermission: isPermission })
                 return response?.data
             }
             return null
@@ -91,7 +93,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
     const { data: guardData, isFetching: guardFetching } = useQuery(
         useMemo(() => ["guard-list"], []),
         async () => {
-            const response = await getGuardList({ isActive: "1" })
+            const isPermission = true
+            const response = await getGuardList({ isActive: "1", isPermission: isPermission })
             return response?.data
         },
         {
@@ -105,7 +108,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
         useMemo(() => ["instruction-list", selectedSiteId], [selectedSiteId]),
         async () => {
             if (selectedSiteId) {
-                const response = await getInstructionList({ siteId: selectedSiteId })
+                const isPermission = true
+                const response = await getInstructionList({ siteId: selectedSiteId, isPermission: isPermission })
                 return response?.data
             }
             return null

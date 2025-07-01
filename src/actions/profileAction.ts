@@ -154,6 +154,7 @@ export async function getAvailabilitySetting() {
 
 export interface leaveSettingPayload {
     guardId?: string;
+    isPermission?: boolean;
 }
 
 export async function getLeaveSetting(payload: leaveSettingPayload) {
