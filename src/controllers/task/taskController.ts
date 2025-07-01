@@ -319,6 +319,7 @@ export const getTask = async (req: Request, res: Response) => {
       {
         $match: {
           "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
+          "guardInfo.isDeleted": 0,
         },
       },
 
