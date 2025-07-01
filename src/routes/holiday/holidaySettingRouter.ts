@@ -7,6 +7,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import holidaySettingController from "../../controllers/holiday/holidaySettingController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const holidaySettingRoutesArray: RouteProps[] = [
   {
@@ -14,13 +15,13 @@ const holidaySettingRoutesArray: RouteProps[] = [
     path: "/add-holiday-setting",
     handler: holidaySettingController.upsertHolidaySettings,
     validation: validation("holidaySettingValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["holiday_setting_update"])],
   },
   {
     method: "get",
     path: "/get-holiday-setting",
     handler: holidaySettingController.getHolidaySetting,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR,UserType.GUARD,UserType.SITES])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["holiday_setting_view"])],
   },
 ];
 

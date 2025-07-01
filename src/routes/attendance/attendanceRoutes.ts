@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import attendanceController from "../../controllers/attendance/attendanceController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const attendanceRoutesArray: RouteProps[] = [
   {
@@ -26,14 +27,14 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/manual/update",
     handler: attendanceController.manualAttendance,
     validation: validation("manualAttendanceUpdateValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["attendance_upsert_manual"])],
   },
   {
     method: "post",
     path: "/manual/create",
     handler: attendanceController.createManualAttendance,
     validation: validation("manualAttendanceCreateValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["attendance_upsert_manual"])],
   },
   {
     method: "get",
@@ -45,7 +46,7 @@ const attendanceRoutesArray: RouteProps[] = [
     method: "delete",
     path: "/delete_attendance",
     handler: attendanceController.deleteAttendance,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["attendance_delete"])],
   },
 ];
 
