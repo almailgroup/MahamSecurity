@@ -4,10 +4,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/
 import Link from "next/link"
 import { Menu } from "@/components/layout/Menu"
 import MainLogo from "../icons/mainLogo"
+import { useParams } from "next/navigation"
 
 type SheetMenuProps = {}
 
 const SheetMenu = ({}: SheetMenuProps) => {
+  const params = useParams() as { lng: string, webUser: string };
+  const { lng, webUser } = params;
   return (
     <Sheet>
       <SheetTrigger className="lg:hidden" asChild>
@@ -22,7 +25,7 @@ const SheetMenu = ({}: SheetMenuProps) => {
             variant="link"
             asChild
           >
-            <Link href="/dashboard" className="flex items-center gap-2">
+            <Link href={`/${lng}/${webUser}/dashboard`} className="flex items-center gap-2">
               <MainLogo className="h-10"/>
             </Link>
           </Button>
