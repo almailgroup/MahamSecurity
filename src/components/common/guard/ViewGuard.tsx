@@ -27,7 +27,7 @@ import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 import React, { useRef } from 'react';
 import Loading from "../loader";
-import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight } from 'lucide-react';
+import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon } from 'lucide-react';
 import ImagePreviewModal from "../ImagePreviewModal"
 
 
@@ -347,10 +347,10 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                 <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none">
                                                                                     <div className="mb-1">
                                                                                         {isPdfOrDoc ? (
-                                                                                            // Eye Icon for PDF/DOC files
+                                                                                            // PDF Icon
                                                                                             <svg
                                                                                                 xmlns="http://www.w3.org/2000/svg"
-                                                                                                className="h-10 w-10 text-indigo-500"
+                                                                                                className="h-10 w-10 text-red-500"
                                                                                                 fill="none"
                                                                                                 viewBox="0 0 24 24"
                                                                                                 stroke="currentColor"
@@ -359,17 +359,11 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                                     strokeLinecap="round"
                                                                                                     strokeLinejoin="round"
                                                                                                     strokeWidth={2}
-                                                                                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                                                                                />
-                                                                                                <path
-                                                                                                    strokeLinecap="round"
-                                                                                                    strokeLinejoin="round"
-                                                                                                    strokeWidth={2}
-                                                                                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                                                                                    d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h9l7 7v9a2 2 0 01-2 2z"
                                                                                                 />
                                                                                             </svg>
                                                                                         ) : (
-                                                                                            // Default Document Icon for other files
+                                                                                            // DOC Icon
                                                                                             <svg
                                                                                                 xmlns="http://www.w3.org/2000/svg"
                                                                                                 className="h-10 w-10 text-blue-500"
@@ -381,13 +375,13 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                                                     strokeLinecap="round"
                                                                                                     strokeLinejoin="round"
                                                                                                     strokeWidth={2}
-                                                                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                                                                                    d="M7 7h10M7 11h10M7 15h7"
                                                                                                 />
                                                                                             </svg>
                                                                                         )}
                                                                                     </div>
                                                                                     <span className="text-sm font-semibold">
-                                                                                        {isPdfOrDoc ? "View Document" : "DOC File"}
+                                                                                        {isPdfOrDoc ? "PDF Document" : "DOC File"}
                                                                                     </span>
                                                                                     <span className="text-xs text-gray-400 break-all">{file.fileName || `Document ${idx + 1}`}</span>
                                                                                 </div>
@@ -396,20 +390,7 @@ const ViewGuard = ({ t }: { t: (key: string) => string }) => {
                                                                             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
                                                                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                                                                     <div className="bg-white rounded-full p-2 shadow-lg">
-                                                                                        <svg
-                                                                                            xmlns="http://www.w3.org/2000/svg"
-                                                                                            className="h-5 w-5 text-gray-600"
-                                                                                            fill="none"
-                                                                                            viewBox="0 0 24 24"
-                                                                                            stroke="currentColor"
-                                                                                        >
-                                                                                            <path
-                                                                                                strokeLinecap="round"
-                                                                                                strokeLinejoin="round"
-                                                                                                strokeWidth={2}
-                                                                                                d="M15 10l4.553-2.276A2 2 0 0122 9.618v4.764a2 2 0 01-2.447 1.894L15 14M4 6h16M4 18h7"
-                                                                                            />
-                                                                                        </svg>
+                                                                                        <EyeIcon className="h-5 w-5 text-gray-600" />
                                                                                     </div>
                                                                                 </div>
                                                                             </div>
