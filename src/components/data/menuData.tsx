@@ -53,19 +53,19 @@ export function useMenuList(pathname: string): Group[] {
   const { lng, webUser } = params;
   const { t } = useTranslation(lng);
 
-  const searchParams = useSearchParams() as { get: (key: string) => string | null };
-  const ticketId: any = searchParams.get("id")
-  const { data: userData } = useQuery(
-    useMemo(() => ["ticketDetails", ticketId], [ticketId]),
-    async () => {
-      const response = await ticketDetails(ticketId);
-      return response?.data
-    },
-    {
-      enabled: !!ticketId,
-      refetchOnWindowFocus: false,
-    },
-  )
+  // const searchParams = useSearchParams() as { get: (key: string) => string | null };
+  // const ticketId: any = searchParams.get("id")
+  // const { data: userData } = useQuery(
+  //   useMemo(() => ["ticketDetails", ticketId], [ticketId]),
+  //   async () => {
+  //     const response = await ticketDetails(ticketId);
+  //     return response?.data
+  //   },
+  //   {
+  //     enabled: !!ticketId,
+  //     refetchOnWindowFocus: false,
+  //   },
+  // )
 
   const adminCmpList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("company_list"));
   const adminPackageList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("package_list"));
@@ -547,17 +547,17 @@ export function useMenuList(pathname: string): Group[] {
                 {
                   href: `/${lng}/${webUser}/support-ticket/admin`,
                   label: t("general_module.admin"),
-                  active: pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.COMPANY),
+                  active: pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat")),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/guard`,
                   label: t("general_module.guard"),
-                  active: pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.GUARD),
+                  active: pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat")),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/site`,
                   label: t("general_module.site"),
-                  active: pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.SITES)
+                  active: pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat"))
                 },
               ],
             }
@@ -696,12 +696,12 @@ export function useMenuList(pathname: string): Group[] {
                 {
                   href: `/${lng}/${webUser}/support-ticket/company`,
                   label: t("general_module.company"),
-                  active: pathname.includes("company") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.SITES),
+                  active: pathname.includes("company") || (pathname.includes("support-ticket/chat")),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/guards`,
                   label: t("general_module.guard"),
-                  active: pathname.includes("guards") || (pathname.includes("support-ticket/chat") && userData?.userType === UserType.GUARD),
+                  active: pathname.includes("guards") || (pathname.includes("support-ticket/chat")),
                 },
               ],
             }
