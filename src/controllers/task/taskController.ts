@@ -692,6 +692,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 startDate: 1,
                 endDate: 1,
                 type: 1,
+                isDeleted: 1,
               },
             },
           ],
@@ -699,6 +700,11 @@ export const getScheduledTask = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+      {
+        $match: {
+          "task.isDeleted": 0
+        }
+      },
       {
         $lookup: {
           from: "users",
@@ -711,6 +717,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 name: 1,
                 email: 1,
                 mobile: 1,
+                isDeleted: 1,
               },
             },
           ],
