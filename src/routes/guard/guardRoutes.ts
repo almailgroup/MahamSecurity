@@ -74,7 +74,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.getAllGuards,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_guard_list"], [UserType.SUPERVISOR]: ["guard_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_guard_list"], [UserType.SUPERVISOR]: ["guard_list"] })
         ],
     },
     {
@@ -83,7 +83,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.getGuardById,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_guard_view"], [UserType.SUPERVISOR]: ["guard_view"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_guard_list", "company_guard_view"], [UserType.SUPERVISOR]: ["guard_view"] })
         ],
     },
     {

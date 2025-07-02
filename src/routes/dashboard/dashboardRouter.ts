@@ -13,7 +13,7 @@ const dashboardRoutesArray: RouteProps[] = [
     handler: dashboardController.getDashboard,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"], [UserType.SUPERVISOR]: ["company_dashboard"] })
+      // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"], [UserType.SUPERVISOR]: ["company_dashboard"] })
     ]
   }
 ];

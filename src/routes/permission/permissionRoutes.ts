@@ -23,7 +23,7 @@ const permissionRoutesArray: RouteProps[] = [
         handler: permissionController.listPermission,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]), ,
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["supervisor_role_add", "supervisor_role_update"], [UserType.SUPERVISOR]: ["supervisor_role_add", "supervisor_role_update"] })
+            // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["supervisor_role_add", "supervisor_role_update"]})
         ]
     },
     {
