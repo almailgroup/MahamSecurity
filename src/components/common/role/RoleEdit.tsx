@@ -57,7 +57,8 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
     const { data: permissionData, isFetching: isLoading } = useQuery<PermissionModule>(
         useMemo(() => ["permissionList"], []),
         async () => {
-            const response = await permissionList()
+            const isPermission = true
+            const response = await permissionList(isPermission)
             return response?.data
         },
         {
