@@ -21,6 +21,7 @@ import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { sendNotification } from "../notification/notificationController";
 import { createScheduledTask } from "../../cronjobs/taskScheduler";
+import { checkUserPermission } from "../../middlewares/userPermission";
 
 // Helper function to schedule immediate task if needed
 const scheduleImmediateTaskIfNeeded = async (task: any) => {
@@ -85,6 +86,11 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       taskDocument,
       removeTaskDocument,
     } = req.body;
+    const { userType, _id: loginUserID } = req.user as UserPayload;
+
+    await checkUserPermission(loginUserID.toString(), userType, {
+      [UserType.SUPERVISOR]: taskId ? ["task_main_list","task_main_update"] : ["task_main_list","task_main_add"],
+    });
 
     // Get current user's company ID from token
     const companyId: any = await getCompanyId(req);
@@ -319,6 +325,7 @@ export const getTask = async (req: Request, res: Response) => {
       {
         $match: {
           "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
+          "guardInfo.isDeleted": 0,
         },
       },
 
@@ -685,6 +692,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 startDate: 1,
                 endDate: 1,
                 type: 1,
+                isDeleted: 1,
               },
             },
           ],
@@ -692,6 +700,11 @@ export const getScheduledTask = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+      {
+        $match: {
+          "task.isDeleted": 0
+        }
+      },
       {
         $lookup: {
           from: "users",
@@ -704,6 +717,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 name: 1,
                 email: 1,
                 mobile: 1,
+                isDeleted: 1,
               },
             },
           ],

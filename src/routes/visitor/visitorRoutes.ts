@@ -19,7 +19,10 @@ const visitorRoutesArray: RouteProps[] = [
         method: "get",
         path: "/get-visitors",
         handler: visitorController.getVisitor,
-        middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["visitor_list"])]
+        middleware: [
+            JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list"] })
+        ]
     },
     {
         method: "get",
@@ -38,7 +41,10 @@ const visitorRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/delete-visitor",
         handler: visitorController.deleteVisitor,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]), checkUserPermissionMiddleware(["visitor_delete"])],
+        middleware: [
+            JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list", "visitor_delete"] })
+        ],
     }
 ]
 

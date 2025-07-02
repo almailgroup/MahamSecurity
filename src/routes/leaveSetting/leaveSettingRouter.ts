@@ -15,13 +15,19 @@ const leaveSettingRoutesArray: RouteProps[] = [
         path: "/add-leave-setting",
         handler: leaveSettingController.createLeaveSetting,
         validation: validation("leaveSettingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["leave_setting_update"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view", "leave_setting_update"] })
+        ],
     },
     {
         method: "get",
         path: "/get-leave-setting",
         handler: leaveSettingController.getLeaveSetting,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]), checkUserPermissionMiddleware(["leave_setting_view"])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_setting_view"] })
+        ],
     }
 ]
 

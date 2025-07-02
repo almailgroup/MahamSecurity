@@ -651,7 +651,8 @@
     "Invalid_status_value": "Invalid status value.",
     "Instruction_id_required": "Instruction id is required.",
     "Instruction_already_exists": "Title already exists.",
-    "Invalid_instructions": "Invalid instructions."
+    "Invalid_instructions": "Invalid instructions.",
+    "Instruction_belongs_to_deleted_site":"This instruction belongs to a deleted site"
   },
   "site": {
     "Site_created": "Site created successfully.",
@@ -724,7 +725,7 @@
   "scheduling": {
     "Scheduling_Not_found": "Scheduling not found.",
     "Scheduling_created": "Scheduling created successfully.",
-    "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
+    "Conflict_guard_shift": "The same guard should not be assigned to two different schedules on the same day.",
     "Shift_not_found": "Shift not found.",
     "Scheduling_updated": "Scheduling updated successfully.",
     "FromDate_must_be_less_than_ToDate": "From date must be less than to date.",
@@ -736,7 +737,8 @@
     "Deleted_successfully": "Scheduling deleted successfully.",
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the guard's join date.",
     "No_running_schedule": "No running schedule found.",
-    "Running_schedule_fetched": "Running schedule fetched successfully."
+    "Running_schedule_fetched": "Running schedule fetched successfully.",
+    "Cannot_schedule_for_today":"Cannot schedule a shift that has already started."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",

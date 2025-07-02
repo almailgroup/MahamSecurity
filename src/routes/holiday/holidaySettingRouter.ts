@@ -15,13 +15,19 @@ const holidaySettingRoutesArray: RouteProps[] = [
     path: "/add-holiday-setting",
     handler: holidaySettingController.upsertHolidaySettings,
     validation: validation("holidaySettingValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware(["holiday_setting_update"])],
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["holiday_setting_view", "holiday_setting_update"] })
+    ],
   },
   {
     method: "get",
     path: "/get-holiday-setting",
     handler: holidaySettingController.getHolidaySetting,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]), checkUserPermissionMiddleware(["holiday_setting_view"])],
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["holiday_setting_view"] })
+    ],
   },
 ];
 

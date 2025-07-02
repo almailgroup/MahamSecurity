@@ -20,6 +20,7 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment";
 import { sendLeaveDecisionNotifications, sendLeaveNotifications } from "../../utils/helper/notificationHelper";
+import { checkUserPermission } from "../../middlewares/userPermission";
 
 const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -34,6 +35,11 @@ const applyLeave = async (req: Request, res: Response) => {
     } = req.body;
 
     const { userType, _id: loginUserID } = req.user as UserPayload;
+
+    await checkUserPermission(loginUserID.toString(), userType, {
+      [UserType.SUPERVISOR]: _id ? ["leave_list","leave_update"] : ["leave_list","leave_add"],
+    });
+
     const userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) ? guardId : loginUserID;
     const companyId: any = await getCompanyId(req);
     const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
@@ -149,7 +155,7 @@ const applyLeave = async (req: Request, res: Response) => {
 
     // Fetch leave settings
     const leaveSetting = await LeaveSetting.findOne({ user: companyId });
-    if (!leaveSetting) {
+    if (!leaveSetting && !LeaveType.UNPAID) {
       return prepareErrorResponse(
         req,
         res,
@@ -238,6 +244,20 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
+      // Set approvedBy and approvedAt if auto-approved
+      const updateFields: any = {
+        leaveType,
+        leaveDate: utcLeaveDate,
+        totalDays,
+        reason,
+        status: initialStatus,
+      };
+      if (initialStatus === LeaveStatus.APPROVED) {
+        updateFields.approvedBy = loginUserID;
+        updateFields.approvedAt = moment().utc().toDate();
+        updateFields.rejectionReason = null;
+      }
+
       leave = await Leave.findOneAndUpdate(
         {
           _id: new mongoose.Types.ObjectId(_id),
@@ -245,13 +265,7 @@ const applyLeave = async (req: Request, res: Response) => {
           isDeleted: 0,
           status: LeaveStatus.PENDING,
         },
-        {
-          leaveType,
-          leaveDate: utcLeaveDate,
-          totalDays,
-          reason,
-          status: initialStatus,
-        },
+        updateFields,
         { new: true }
       );
 
@@ -274,14 +288,21 @@ const applyLeave = async (req: Request, res: Response) => {
 
       isUpdate = true;
     } else {
-      leave = new Leave({
+      // Set approvedBy and approvedAt if auto-approved
+      const leaveFields: any = {
         userId: new mongoose.Types.ObjectId(userId),
         leaveType,
         leaveDate: utcLeaveDate,
         totalDays,
         reason,
         status: initialStatus,
-      });
+      };
+      if (initialStatus === LeaveStatus.APPROVED) {
+        leaveFields.approvedBy = loginUserID;
+        leaveFields.approvedAt = moment().utc().toDate();
+        leaveFields.rejectionReason = null;
+      }
+      leave = new Leave(leaveFields);
 
       await leave.save();
 
@@ -561,16 +582,9 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
     const approvedBy = req.user._id;
     const approver = req.user;
     const leave = await Leave.findOne({ _id: new mongoose.Types.ObjectId(leaveId), isDeleted: 0 }).populate('userId', "companyId name userType");
-    if (!leave) {
-      return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-    }
+    if (!leave) return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
 
     const guard: any = leave.userId;
-    const companyId = guard?.companyId;
-
-    if (String(companyId) !== String(approvedBy)) {
-      return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-    }
 
     // Handle rejection
     if (status === LeaveStatus.REJECTED) {
@@ -873,7 +887,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         fromDate: { $lte: endDate },
         toDate: { $gte: startDate }
       });
-      
+
       if (!schedulingData.length) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }

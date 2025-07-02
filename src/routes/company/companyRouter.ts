@@ -7,6 +7,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import companyController from "../../controllers/company/companyController";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 // Define route configurations
 const companyRoutesArray: RouteProps[] = [
@@ -17,6 +18,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("companyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_add"] })
     ],
   },
   {
@@ -25,6 +27,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.getAllCompany,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list"] })
     ],
   },
   {
@@ -34,6 +37,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("updatedcompanyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] })
     ],
   },
   {
@@ -42,6 +46,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.deleteCompany,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_delete"] })
     ],
   },
   {
@@ -50,7 +55,8 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.updateCompanyStatus,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-    ] 
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] })
+    ]
   },
   {
     method: "post",
@@ -68,6 +74,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("companySettingsValidator"),
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view", "company_setting_update"] })
     ]
   },
   {
@@ -76,6 +83,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.getCompanySettings,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["company_setting_view"] })
     ],
   },
   {

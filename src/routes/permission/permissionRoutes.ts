@@ -5,6 +5,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import permissionController from "../../controllers/permission/permissionController";
 import apiRouteHandler from "../../utils/handler/routehandler";
 import { UserType } from "../../utils/enum";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 // =============================== PERMISSION ROUTES =============================== //
 
@@ -20,7 +21,10 @@ const permissionRoutesArray: RouteProps[] = [
         method: "get",
         path: "/list",
         handler: permissionController.listPermission,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY])]
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY]), ,
+            // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["supervisor_role_add", "supervisor_role_update"]})
+        ]
     },
     {
         method: "put",

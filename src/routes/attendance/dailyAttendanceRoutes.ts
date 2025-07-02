@@ -12,7 +12,10 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     method: "get",
     path: "/list",
     handler: dailyAttendanceController.getDailyAttendanceSummary,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]), checkUserPermissionMiddleware(["attendance_list"])],
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list"] })
+    ],
   },
   {
     method: "patch",
@@ -25,7 +28,7 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     method: "get",
     path: "/get-one",
     handler: dailyAttendanceController.getDailyAttendanceDetails,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, , UserType.SITES, UserType.GUARD])],
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD])],
   },
   {
     method: "get",

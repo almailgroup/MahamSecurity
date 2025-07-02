@@ -364,9 +364,13 @@ export const checkPermission = (permissionNames: string[] = []) => {
 export async function someCheckTitleExists(
   title: string,
   company: any,
-  typeId?: string
+  typeId?: string,
+  caseInsensitive: boolean = true
 ): Promise<boolean> {
-  const titleRegex = { $regex: `^${title}$`, $options: "i" };
+  const titleRegex: any = { $regex: `^${title}$` };
+  if (caseInsensitive) {
+    titleRegex.$options = "i";
+  }
   if (typeId) {
     const existing = await GuardType.findOne({
       _id: { $ne: typeId },

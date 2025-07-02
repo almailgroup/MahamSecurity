@@ -3,7 +3,7 @@ import { userMap } from "../../socket/socketProvider";
 import { getUnreadNotificationCount } from "./notificationHelper";
 import { io } from "../../server";
 
-export async function emitNotificationCount(userId: string) {
+export async function emitNotificationCount(userId: string, emitUpdate = false) {
     let count: any = await getUnreadNotificationCount(userId);
     const userClients = userMap.get((new mongoose.Types.ObjectId(userId)).toString());
     if (userClients) {
@@ -13,7 +13,9 @@ export async function emitNotificationCount(userId: string) {
                 const socket = io.sockets.sockets.get(socketClientID);
                 if (socket) {
                     socket.emit("notificationCount", { count });
-                    socket.emit("notification", {});
+                    if (emitUpdate) {
+                        socket.emit("notification", {});
+                    }
                 }
             }
         });

@@ -105,7 +105,7 @@ export async function createNotification(data: any) {
     try {
         const notification = new Notification(data);
         await notification.save();
-        await emitNotificationCount(data?.userId.toString());
+        await emitNotificationCount(data?.userId.toString(), true);
         return notification;
     } catch (error) {
         console.error("Error creating notification:", error);
@@ -286,7 +286,7 @@ export async function sendSchedulingNotification({
         recipientId: recipientId,
         userType: recipientType,
         schedulingId: scheduling._id,
-        message:body,
+        message: body,
     };
 
     await sendNotification(baseNotification);

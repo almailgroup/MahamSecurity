@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import shiftController from "../../controllers/shifting/shiftController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const shiftingRoutesArray: RouteProps[] = [
     {
@@ -12,32 +13,47 @@ const shiftingRoutesArray: RouteProps[] = [
         path: "/add-shifting",
         handler: shiftController.createShifting,
         validation: validation("shiftingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_add"] })
+        ],
     },
     {
         method: "get",
         path: "/shift-list",
         handler: shiftController.getAllShifts,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list"] })
+        ],
     },
     {
         method: "put",
         path: "/update-shifting",
         handler: shiftController.updateShifting,
         validation: validation("updateShiftingValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] })
+        ],
     },
     {
         method: "patch",
         path: "/shifting-status",
         handler: shiftController.updateShiftingStatus,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_update"] })
+        ],
     },
     {
         method: "delete",
         path: "/delete-shifting",
         handler: shiftController.deleteShifting,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["shifting_list", "shifting_delete"] })
+        ],
     },
 ];
 
