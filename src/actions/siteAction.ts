@@ -127,7 +127,7 @@ export async function editSite(payload: editSitePayload) {
     }
 }
 
-export async function getOneSite(id: string, isPermission: boolean) {
+export async function getOneSite(id: string, isPermission?: boolean) {
     try {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getSiteDetails}?siteId=${id}&isPermission=${isPermission}`);
         const responseDataObject: DataResponse = response.data
