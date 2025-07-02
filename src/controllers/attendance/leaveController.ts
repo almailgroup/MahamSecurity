@@ -244,6 +244,20 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
+      // Set approvedBy and approvedAt if auto-approved
+      const updateFields: any = {
+        leaveType,
+        leaveDate: utcLeaveDate,
+        totalDays,
+        reason,
+        status: initialStatus,
+      };
+      if (initialStatus === LeaveStatus.APPROVED) {
+        updateFields.approvedBy = loginUserID;
+        updateFields.approvedAt = moment().utc().toDate();
+        updateFields.rejectionReason = null;
+      }
+
       leave = await Leave.findOneAndUpdate(
         {
           _id: new mongoose.Types.ObjectId(_id),
@@ -251,13 +265,7 @@ const applyLeave = async (req: Request, res: Response) => {
           isDeleted: 0,
           status: LeaveStatus.PENDING,
         },
-        {
-          leaveType,
-          leaveDate: utcLeaveDate,
-          totalDays,
-          reason,
-          status: initialStatus,
-        },
+        updateFields,
         { new: true }
       );
 
@@ -280,14 +288,21 @@ const applyLeave = async (req: Request, res: Response) => {
 
       isUpdate = true;
     } else {
-      leave = new Leave({
+      // Set approvedBy and approvedAt if auto-approved
+      const leaveFields: any = {
         userId: new mongoose.Types.ObjectId(userId),
         leaveType,
         leaveDate: utcLeaveDate,
         totalDays,
         reason,
         status: initialStatus,
-      });
+      };
+      if (initialStatus === LeaveStatus.APPROVED) {
+        leaveFields.approvedBy = loginUserID;
+        leaveFields.approvedAt = moment().utc().toDate();
+        leaveFields.rejectionReason = null;
+      }
+      leave = new Leave(leaveFields);
 
       await leave.save();
 
