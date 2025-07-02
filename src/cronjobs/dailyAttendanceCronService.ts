@@ -49,8 +49,10 @@ const generateDailyAttendanceRecords = async () => {
       });
 
       // Check if company is available today
-      const isCompanyAvailable =
-        availabilitySetting?.days.includes(today.getUTCDay()) || false;
+      // const isCompanyAvailable =
+      //   availabilitySetting?.days.includes(today.getUTCDay()) || false;
+      const todayDayNumber = moment(today).day(); // 0-6 format
+      const isCompanyAvailable = availabilitySetting?.days.includes(todayDayNumber) || false;
 
       // Process guards in batches of 100
       const batchSize = 100;
@@ -146,15 +148,15 @@ const determineAttendanceStatus = (
   isCompanyAvailable: boolean,
   schedule: any
 ): DailyAttendanceStatus => {
-  // 1. Then check if it's a holiday
+  // 1. Check if it's a holiday
   if (holiday) return DailyAttendanceStatus.HOLIDAY;
-  
+
   // 2. Check if company is available on this day
   if (!isCompanyAvailable) return DailyAttendanceStatus.CMP_NOT_AVAILABLE;
-  
-  // 3. First check if guard is on leave
+
+  // 3. Check if guard is on leave
   if (leave) return DailyAttendanceStatus.LEAVE;
-  
+
   // 4. Check if guard has a schedule
   if (schedule) return DailyAttendanceStatus.SCHEDULED;
 
