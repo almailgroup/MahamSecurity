@@ -99,7 +99,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
                     handleApiError(data?.error, setFieldError)
                 } else {
                     toast.success(data.message)
-                    // router.push(`list`)
+                    router.push(`list`)
                 }
                 setBtnLoading(false)
             },
