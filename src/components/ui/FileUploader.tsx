@@ -39,7 +39,6 @@ const FileUploader: FC<FileUploaderProps> = ({
         onDrop,
         multiple,
         accept,
-        maxFiles,
         disabled
     });
 
