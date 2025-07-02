@@ -61,7 +61,7 @@ const LoginForm = () => {
       const resultData = await fp.get();
       const payload: any = {
         password: values.password,
-        deviceId: resultData.visitorId,
+        deviceId: `${webUser.toUpperCase()}-${resultData?.visitorId}`,
         type: loginMethod === "email" ? 2 : 1,
         ...(loginMethod === "email"
           ? { email: values.email }
