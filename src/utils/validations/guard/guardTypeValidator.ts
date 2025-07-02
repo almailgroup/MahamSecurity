@@ -49,17 +49,17 @@ const updateGuardTypeValidator = (req: Request) =>
       })
       .min(2, req.t("validation.title_min"))
       .max(50, req.t("validation.title_max"))
-      .transform((val) => val.trim())
-      .superRefine(async (title, ctx) => {
-        const companyId = await getCompanyId(req);
-        const exists = await someCheckTitleExists(title, companyId, undefined, false);
-        if (exists) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: req.t("guardType.GuardType_already_exists"),
-          });
-        }
-      }),
+      .transform((val) => val.trim()),
+  }).superRefine(async (data, ctx) => {
+    const companyId = await getCompanyId(req);
+    const exists = await someCheckTitleExists(data.title, companyId, data._id, false);
+    if (exists) {
+      ctx.addIssue({
+        path: ['title'],
+        code: z.ZodIssueCode.custom,
+        message: req.t("guardType.GuardType_already_exists"),
+      });
+    }
   });
 
 // Validator for creating or updating Guard
