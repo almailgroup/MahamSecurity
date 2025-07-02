@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
 import { BellOff, Clock, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import NotificationDescription from "../NotificationDescription";
@@ -20,6 +20,7 @@ import NotificationViewModal from "@/modals/notificationViewModal";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import NotificationListSkeleton from "./NotificationListSkeleton";
+import { SocketContext } from "@/context/SocketProvider";
 
 const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [currentPage, setCurrentPage] = useState(1);
@@ -29,7 +30,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const [selectedNotification, setSelectedNotification] = useState<any | null>({});
     const [clickNextPage, setClickNextPage] = useState(true);
     const [notificationAllData, setNotificationAllData] = useState<any[]>([]);
-    const queryClient = useQueryClient();
+    const { chatClient } = useContext(SocketContext);
 
     const handleViewModalClose = () => {
         setOpenViewModal(false);
@@ -38,13 +39,17 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const handleNotificationClick = (notification: (typeof notifications)[0]) => {
         setOpenViewModal(true);
         setSelectedNotification(notification);
-        markNotificationAsRead(notification?._id);
+        !notification.isRead && markNotificationAsRead(notification?._id);
     };
 
     const markNotificationAsRead = async (notificationId: string) => {
         try {
             await readNotification(notificationId);
-            queryClient.invalidateQueries(["notifications"]);
+            setNotificationAllData((prev) =>
+                prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n))
+            );
+
+
         } catch (error) {
             toast.error(t("notification.mark_read_failed"));
         }
@@ -53,7 +58,6 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
     const {
         data: notifications,
         isFetching: isNotificationsLoading,
-        refetch,
     } = useQuery(
         ["notifications", currentPage, limit],
         async () => {
@@ -119,7 +123,10 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
             allowOutsideClick: () => !Swal.isLoading(),
         });
 
-        if (confirmed.isConfirmed) refetch();
+        if (confirmed.isConfirmed) {
+            setNotificationAllData((prev) => prev.filter((n) => n._id !== data._id));
+            setTotalNotifications((prev) => prev - 1);
+        }
     };
 
     const handleDeleteAll = async () => {
@@ -150,7 +157,10 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
             allowOutsideClick: () => !Swal.isLoading(),
         });
 
-        if (confirmed.isConfirmed) refetch();
+        if (confirmed.isConfirmed) {
+            setNotificationAllData([]);
+            setTotalNotifications(0);
+        }
     };
 
     const handleReadAll = async () => {
@@ -181,18 +191,40 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
             allowOutsideClick: () => !Swal.isLoading(),
         });
 
-        if (confirmed.isConfirmed) refetch();
+        if (confirmed.isConfirmed) {
+            setNotificationAllData((prev) =>
+                prev.map((n) => ({ ...n, isRead: true }))
+            );
+        }
     };
 
     const handleNext = () => {
         setClickNextPage(true);
         setCurrentPage(currentPage + 1);
     };
-    
+
+    useEffect(() => {
+        const handleNewNotification = (data: any) => {
+            if (data?.notification) {
+                setNotificationAllData((prev) => {
+                    const exists = prev.some((n) => n._id === data.notification._id);
+                    if (exists) return prev;
+                    return [data.notification, ...prev];
+                });
+                setTotalNotifications((prev) => prev + 1);
+            }
+        };
+        chatClient.on("notification", handleNewNotification);
+        return () => {
+            chatClient.off("notification", handleNewNotification);
+        };
+    }, []);
+
+
     return (
         <>
             <Card>
-                {notificationAllData?.length > 0 && <CardHeader className="flex-row items-center justify-end pb-0 xl:pb-0 gap-3">
+                {notificationAllData?.length > 0 && <CardHeader className="flex-row items-center justify-end pb-0 xl:pb-5 gap-3">
                     <Button size="sm" variant="lightPrimary" onClick={handleReadAll}>
                         {t("notification.read_all")}
                     </Button>
@@ -215,10 +247,11 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                         <Card
                                             key={index}
                                             className={`${!notification.isRead ? "bg-primary/10" : ""} dark:border-white/10 p-3 cursor-pointer`}
+                                            onClick={() => handleNotificationClick(notification)}
                                         >
                                             <CardContent className="p-0 xl:p-0">
                                                 <div className="flex items-start justify-between gap-4">
-                                                    <div className="flex items-start gap-4" onClick={() => handleNotificationClick(notification)}>
+                                                    <div className="flex items-start gap-4">
                                                         <Avatar className="w-8 h-8">
                                                             <AvatarImage
                                                                 src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
