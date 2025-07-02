@@ -295,7 +295,7 @@ export function SingleDatePicker({
                 {isCalendarVisible && !disabled && (
                     <div className={getCalendarClasses()}>
                         <div className="flex max-h-full overflow-hidden">
-                            <div className="p-4 flex-shrink-0 ">
+                            <div className="p-4 flex-shrink-0 custome-datepicker-calendar">
                                 <DayPicker
                                     mode="single"
                                     selected={dateObject}
@@ -317,17 +317,13 @@ export function SingleDatePicker({
                                     styles={{
                                         root: {
                                             width: "100%",
-                                            "--rdp-day_button-height": "28px",
-                                            "--rdp-day_button-width": "28px",
-                                            "--rdp-day-height": "28px",
-                                            "--rdp-day-width": "28px",
                                             fontSize: "14px",
                                         }
                                     }}
                                     modifiersClassNames={{
                                         selected: "bg-teal-500 rounded text-white hover:bg-teal-600",
                                         today: "bg-purple-300 rounded",
-                                        
+
                                     }}
 
                                     classNames={classNames}

@@ -74,6 +74,7 @@
   }
 }
 
+
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -105,6 +106,14 @@ input[type="number"]::-webkit-outer-spin-button {
   animation: shimmer 3s ease-out infinite;
   content: "";
 }
+
+.style_root__5NlSP{
+  --rdp-day_button-height: 28px !important;
+  --rdp-day_button-width: 28px !important;
+  --rdp-day-height: 28px !important;
+  --rdp-day-width: 28px !important;
+}
+
 
 /* .theme-scrollbar {
   scrollbar-width: thin;
