@@ -14,7 +14,7 @@ import { ComplainPayload, ReplyComplainPayload, replyComplainStatus } from "@/ac
 import { uploadMultipleFiles } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import FileUploader from "@/components/ui/FileUploader";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -36,6 +36,9 @@ const ComplainReplayModal: FC<Props> = ({
     const [uploadingFiles, setUploadingFiles] = useState(false);
     const pathname = usePathname();
     const router = useRouter();
+    const params = useParams() as { lng: string; webUser: string };
+    const { lng, webUser } = params;
+
 
     const isImage = (filename: string) =>
         [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
@@ -88,7 +91,7 @@ const ComplainReplayModal: FC<Props> = ({
                     handleClose();
 
                     if (pathname?.includes("/complain/details")) {
-                        router.push("/complain");
+                        router.push(`/${lng}/${webUser}/complain`);
                     } else {
                         queryClient.invalidateQueries(["complain-list"]);
                     }

@@ -25,6 +25,7 @@ interface RoleListPayload {
     search?: string
     status?: string;
     isAll?: number;
+    isPermission?: boolean
 }
 
 export async function roleList(params: RoleListPayload) {
@@ -122,9 +123,9 @@ export async function getOneRoleDetails(id: string) {
     }
 }
 
-export async function permissionList() {
+export async function permissionList(isPermission : boolean) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.permissionList);
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.permissionList}?isPermission=${isPermission}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject
     } catch (error: any) {

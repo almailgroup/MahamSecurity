@@ -397,9 +397,9 @@ export async function updateCompanyStatusApi(payload: any) {
 
 
 //Packages
-export async function getPackageApi() {
+export async function getPackageApi(isPermission?: boolean) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getPackage);
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getPackage}?isPermission=${isPermission}`);
         const responseDataObject: DataResponse = response.data
         return responseDataObject;
     } catch (error: any) {

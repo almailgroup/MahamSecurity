@@ -40,7 +40,7 @@ const SubadminModal: FC<Props> = ({
     const { data: roleData, refetch: listRoleIsFetching, isFetching } = useQuery(
         useMemo(() => ["roleList"], []),
         async () => {
-            const response = await roleList({})
+            const response = await roleList({isPermission : true})
             if (response?.status == 2) {
                 handleApiError(response)
             }

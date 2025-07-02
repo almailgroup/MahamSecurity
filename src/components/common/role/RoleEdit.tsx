@@ -57,7 +57,8 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
     const { data: permissionData, isFetching: isLoading } = useQuery<PermissionModule>(
         useMemo(() => ["permissionList"], []),
         async () => {
-            const response = await permissionList()
+            const isPermission = true
+            const response = await permissionList(isPermission)
             return response?.data
         },
         {
@@ -98,7 +99,7 @@ const RoleEdit = ({ t }: { t: (key: string) => string }) => {
                     handleApiError(data?.error, setFieldError)
                 } else {
                     toast.success(data.message)
-                    // router.push(`list`)
+                    router.push(`list`)
                 }
                 setBtnLoading(false)
             },

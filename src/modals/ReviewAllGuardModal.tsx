@@ -144,9 +144,9 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "guard.name",
             header: t('payroll.employee_name'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-medium">{row.original.guard?.name || "-"}</span>
-                    <span className="text-xs text-gray-500">{row.original.guard?.guardDetails?.guardNumber || "-"}</span>
+                <div className="flex flex-col gap-1">
+                    <span className="font-medium text-secondary dark:text-gray-300">{row.original.guard?.name || "-"}</span>
+                    <span className="text-xs text-gray-400">{row.original.guard?.guardDetails?.guardNumber || "-"}</span>
                 </div>
             ),
         },
@@ -154,7 +154,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "guard.email",
             header: t('payroll.contact'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
+                <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-1 text-xs">
                         <Mail className="h-3 w-3" />
                         <span>{row.original.guard?.email || "-"}</span>
@@ -172,11 +172,11 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             cell: ({ row }) => {
                 const bank = row.original?.payrollSetting?.bankDetails || {};
                 return (
-                    <div className="flex flex-col text-xs text-gray-800 dark:text-gray-200">
-                        <span><strong>{t('payroll.account_number_short')}:</strong> {bank.accountNumber || "N/A"}</span>
-                        <span><strong>{t('payroll.account_holder_short')}:</strong> {bank.accountHolderName || "N/A"}</span>
-                        <span><strong>{t('payroll.bank_name_short')}:</strong> {bank.bankName || "N/A"}</span>
-                        <span><strong>{t('payroll.swift_code_short')}:</strong> {bank.swiftCode || "N/A"}</span>
+                    <div className="flex flex-col gap-1 text-xs text-gray-800 dark:text-gray-300">
+                        <span className="flex items-center gap-1"><strong className="text-secondary/80 dark:text-gray-200">{t('payroll.account_number_short')}:</strong> {bank.accountNumber || "N/A"}</span>
+                        <span className="flex items-center gap-1"><strong className="text-secondary/80 dark:text-gray-200">{t('payroll.account_holder_short')}:</strong> {bank.accountHolderName || "N/A"}</span>
+                        <span className="flex items-center gap-1"><strong className="text-secondary/80 dark:text-gray-200">{t('payroll.bank_name_short')}:</strong> {bank.bankName || "N/A"}</span>
+                        <span className="flex items-center gap-1"><strong className="text-secondary/80 dark:text-gray-200">{t('payroll.swift_code_short')}:</strong> {bank.swiftCode || "N/A"}</span>
                     </div>
                 );
             },
@@ -185,7 +185,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "guard.guardDetails.guardType.title",
             header: t('payroll.department'),
             cell: ({ row }) => (
-                <Badge variant="lightSecondary" className="text-xs">
+                <Badge variant="lightPrimary" className="text-xs text-secondary/80 dark:text-gray-200">
                     {row.original.guard?.guardDetails?.guardType?.title || "-"}
                 </Badge>
             ),
@@ -194,12 +194,12 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "summary.totalWorkingDays",
             header: t('payroll.attendance'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
+                <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-1 text-xs">
                         <Calendar className="h-3 w-3" />
                         <span>{row.original.summary?.totalPresentDays || 0}/{row.original.summary?.totalWorkingDays || 0}</span>
                     </div>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-400">
                         {row.original.summary?.totalWorkingDays > 0
                             ? `${((row.original.summary?.totalPresentDays / row.original.summary?.totalWorkingDays) * 100).toFixed(1)}%`
                             : "0%"}
@@ -232,7 +232,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 <span>{t('payroll.unpaid')}: {leaves.unpaid || 0}</span>
                             </div>
                             <div className="flex items-center gap-1">
-                                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                <div className="w-2 h-2 bg-primary rounded-full"></div>
                                 <span>{t('payroll.comp_offs')}: {leaves.compOffs || 0}</span>
                             </div>
                             <div className="flex items-center gap-1">
@@ -248,9 +248,9 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "payrollSetting.basicWage",
             header: t('payroll.basic_wage'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-medium">${+row.original.payrollSetting?.basicWage + +row.original.payrollSetting?.grossWage + +row.original.payrollSetting?.netWage || 0}</span>
-                    <span className="text-xs text-gray-500">{t('payroll.per_day')}: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}</span>
+                <div className="flex flex-col gap-1">
+                    <span className="font-medium text-secondary/90 dark:text-gray-200">${+row.original.payrollSetting?.basicWage + +row.original.payrollSetting?.grossWage + +row.original.payrollSetting?.netWage || 0}</span>
+                    <span className="text-xs text-gray-400">{t('payroll.per_day')}: ${row.original.payrollSummary?.perDayWage?.toLocaleString() || 0}</span>
                 </div>
             ),
         },
@@ -258,9 +258,9 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "payrollSummary.presentDaysWage",
             header: t('payroll.present_days_wage'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-medium">${row.original.payrollSummary?.presentDaysWage?.toLocaleString() || 0}</span>
-                    <span className="text-xs text-gray-500">
+                <div className="flex flex-col gap-1">
+                    <span className="font-medium text-secondary/90 dark:text-gray-200">${row.original.payrollSummary?.presentDaysWage?.toLocaleString() || 0}</span>
+                    <span className="text-xs text-gray-400">
                         {row.original.summary?.totalPresentDays || 0} {t('payroll.days')}
                     </span>
                 </div>
@@ -270,9 +270,9 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "payrollSummary.overTimeAmount",
             header: t('payroll.overtime'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-medium">${row.original.payrollSummary?.overTimeAmount?.toLocaleString() || 0}</span>
-                    <span className="text-xs text-gray-500">
+                <div className="flex flex-col gap-1">
+                    <span className="font-medium text-secondary/90 dark:text-gray-200">${row.original.payrollSummary?.overTimeAmount?.toLocaleString() || 0}</span>
+                    <span className="text-xs text-gray-400">
                         {(() => {
                             const minutes = row.original.summary?.overtimeMinutes || 0;
                             const hrs = Math.floor(minutes / 60);
@@ -287,8 +287,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             accessorKey: "payrollSummary.bonus",
             header: t('payroll.bonus'),
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="font-medium">${row.original?.bonus?.toLocaleString() || 0}</span>
+                <div className="flex flex-col ">
+                    <span className="font-medium text-secondary/90 dark:text-gray-200">${row.original?.bonus?.toLocaleString() || 0}</span>
                 </div>
             ),
         },
@@ -297,8 +297,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: t('payroll.deductions'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-medium text-red-600">${row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}</span>
-                    {/* <span className="text-xs text-gray-500">
+                    <span className="font-medium text-red-500">${row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}</span>
+                    {/* <span className="text-xs text-gray-400">
                         Tax: ${row.original.payrollSummary?.taxAmount?.toLocaleString() || 0}
                     </span> */}
                 </div>
@@ -309,8 +309,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
             header: t('payroll.net_salary'),
             cell: ({ row }) => (
                 <div className="flex flex-col">
-                    <span className="font-bold text-lg">${row.original.payrollSummary?.netSalary?.toLocaleString() || 0}</span>
-                    {/* <span className="text-xs text-gray-500">
+                    <span className="font-semibold text-lg text-secondary/80 dark:text-gray-300">${row.original.payrollSummary?.netSalary?.toLocaleString() || 0}</span>
+                    {/* <span className="text-xs text-gray-400">
                         Final: ${row.original.payrollSummary?.finalPay?.toLocaleString() || 0}
                     </span> */}
                 </div>
@@ -327,7 +327,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                             {t('payroll.paid')}
                         </Badge>
                     ) : (
-                        <Badge variant="lightDanger">
+                        <Badge variant="lightDanger" className="text-red-500">
                             <XCircle className="h-3 w-3 mr-1" />
                             {t('payroll.pending')}
                         </Badge>
@@ -350,7 +350,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
 
     return (
         <Dialog open={isOpen} onOpenChange={() => {}}>
-            <DialogContent className="h-screen min-w-screen max-w-screen rounded-none border-none">
+            <DialogContent className="h-screen min-w-screen max-w-screen overflow-x-auto rounded-none border-none block">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building className="h-5 w-5" />
@@ -404,7 +404,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 </CardHeader>
                                 <CardContent>
                                     <div className="text-2xl font-bold text-green-600">{summaryStats.salaryGivenCount}</div>
-                                    <div className="text-xs text-gray-500">of {summaryStats.totalGuards}</div>
+                                    <div className="text-xs text-gray-400">of {summaryStats.totalGuards}</div>
                                 </CardContent>
                             </Card>
 
@@ -417,14 +417,14 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 </CardHeader>
                                 <CardContent>
                                     <div className="text-2xl font-bold text-orange-600">{summaryStats.salaryPendingCount}</div>
-                                    <div className="text-xs text-gray-500">of {summaryStats.totalGuards}</div>
+                                    <div className="text-xs text-gray-400">of {summaryStats.totalGuards}</div>
                                 </CardContent>
                             </Card>
                         </div>
                     )} */}
 
                     {/* Data Table */}
-                    <div className="overflow-y-auto">
+                    <div className="mt-10">
                         {paySlipData && paySlipData.length > 0 && (
                             <div className="flex items-center justify-end">
                                 <Button size="sm" variant="default" className="mb-4" onClick={handleDownloadExcel} disabled={btnLoading}>
@@ -442,8 +442,8 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                                 data={paySlipData || []}
                                 showCheckbox={false}
                                 showPagination={true}
-                                className=""
-                                tableClass=""
+                                className="[&_>div]:overflow-x-auto"
+                                tableClass="[&_>div]:min-w-[1700px]"
                                 totalCount={total}
                                 currentPage={currentPage}
                                 limit={limit}
