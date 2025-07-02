@@ -116,6 +116,9 @@ const NewEmailModal: FC<NewEmailModalProps> = ({
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                     <div className="grid grid-cols-1 gap-5 mb-3 mt-1">
                                         <div>
+                                             <label htmlFor="email" className="block text-sm font-medium mb-2">
+                                                {t("general_module.new_email_address")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <InputIcon
                                                 type="email"
                                                 placeholder={t("general_module.enter_email_address")}

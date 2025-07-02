@@ -131,6 +131,9 @@ const NewMobileModal: FC<NewMobileModalProps> = ({
                                 <form onSubmit={handleSubmit} className="space-y-4 px-6 py-4">
                                     <div className="grid grid-cols-1 gap-5 mb-3 mt-1">
                                         <div>
+                                              <label htmlFor="mobile" className="block text-sm font-medium mb-2">
+                                                {t("general_module.new_mobile_number")}<span className='text-red-600'>*</span>
+                                            </label>
                                             <PhoneInput
                                                 field={{
                                                     name: "mobile",

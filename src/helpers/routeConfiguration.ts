@@ -34,22 +34,22 @@ export const routeArray = [
     },
     {
         routeName: "/guard/list",
-        permissionName: [{ admin: ["company_guard_list"] }, { company: ["guard_list"] }],
+        permissionName: [{ admin: ["company_list", "company_guard_list"] }, { company: ["guard_list"] }],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]
     },
     {
         routeName: "/guard/view",
-        permissionName: [{ admin: ["company_guard_view", "company_guard_list"] }, { company: ["guard_list", "guard_view"] }],
+        permissionName: [{ admin: ["company_list", "company_guard_view", "company_guard_list"] }, { company: ["guard_list", "guard_view"] }],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/site/list",
-        permissionName: [{ admin: ["company_site_list"] }, { company: ["site_list"] }],
+        permissionName: [{ admin: ["company_list","company_site_list"] }, { company: ["site_list"] }],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
         routeName: "/site/view",
-        permissionName: [{ admin: ["company_site_view", "company_site_list"] }, { company: ["site_list", "site_view"] }],
+        permissionName: [{ admin: ["company_list","company_site_view", "company_site_list"] }, { company: ["site_list", "site_view"] }],
         userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]
     },
     {
