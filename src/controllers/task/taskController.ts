@@ -30,47 +30,57 @@ const scheduleImmediateTaskIfNeeded = async (task: any) => {
     const taskStartDate = moment(task.startDate).startOf("day").utc();
     const taskEndDate = moment(task.endDate).endOf("day").utc();
 
-    // Only schedule if task starts today
-    if (taskStartDate.isSame(today, "day")) {
-      if (task.type === TaskType.DAILY) {
-        const startTime = moment(today)
-          .set({ hour: 18, minute: 30, second: 0, millisecond: 0 })
-          .utc();
-        const endTime = moment(today)
-          .add(1, "day")
-          .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
-          .utc();
+    // If task is weekly and starts this week (even if in past)
+    if (task.type === TaskType.WEEKLY) {
+      const weekStart = moment(today).startOf("week").utc(); // Sunday
+      const weekEnd = moment(today)
+        .endOf("week")
+        .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
+        .utc(); // Saturday 6:29:59 PM
 
-        await createScheduledTask(task, startTime.toDate(), endTime.toDate());
-      } else if (task.type === TaskType.WEEKLY) {
-        const weekEnd = moment(today)
-          .endOf("week")
-          .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
-          .utc();
+      const isWithinWeek =
+        taskStartDate.isSameOrAfter(weekStart, "day") &&
+        taskStartDate.isSameOrBefore(weekEnd, "day");
+      
+      if (isWithinWeek) {
+        const effectiveStart = moment.max(taskStartDate, weekStart).set({
+          hour: 18,
+          minute: 30,
+          second: 0,
+          millisecond: 0,
+        });
 
-        if (taskEndDate.isAfter(today)) {
-          const effectiveEnd = taskEndDate.isAfter(weekEnd)
-            ? weekEnd
-            : moment(taskEndDate)
-                .set({ hour: 18, minute: 29, second: 59, millisecond: 999 })
-                .utc();
+        const effectiveEnd = moment.min(taskEndDate, weekEnd).set({
+          hour: 18,
+          minute: 29,
+          second: 59,
+          millisecond: 999,
+        });
 
-          const startTime = moment(today)
-            .set({ hour: 18, minute: 30, second: 0, millisecond: 0 })
-            .utc();
-
-          await createScheduledTask(
-            task,
-            startTime.toDate(),
-            effectiveEnd.toDate()
-          );
-        }
+        await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
       }
+    }
+
+    // Daily tasks for today
+    if (task.type === TaskType.DAILY && taskStartDate.isSame(today, "day")) {
+      const startTime = moment(today).set({
+        hour: 18,
+        minute: 30,
+        second: 0,
+        millisecond: 0,
+      });
+
+      const endTime = moment(today)
+        .add(1, "day")
+        .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
+
+      await createScheduledTask(task, startTime.toDate(), endTime.toDate());
     }
   } catch (error) {
     console.error("Error scheduling immediate task:", error);
   }
 };
+
 
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
@@ -89,7 +99,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
     await checkUserPermission(loginUserID.toString(), userType, {
-      [UserType.SUPERVISOR]: taskId ? ["task_main_list","task_main_update"] : ["task_main_list","task_main_add"],
+      [UserType.SUPERVISOR]: taskId ? ["task_main_list", "task_main_update"] : ["task_main_list", "task_main_add"],
     });
 
     // Get current user's company ID from token
@@ -332,15 +342,15 @@ export const getTask = async (req: Request, res: Response) => {
       // Optional search by task title or guard name
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { title: { $regex: search, $options: "i" } },
-                  { "guardInfo.name": { $regex: search, $options: "i" } },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { title: { $regex: search, $options: "i" } },
+                { "guardInfo.name": { $regex: search, $options: "i" } },
+              ],
             },
-          ]
+          },
+        ]
         : []),
 
       // Group by task to ensure uniqueness
