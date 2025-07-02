@@ -725,7 +725,7 @@
   "scheduling": {
     "Scheduling_Not_found": "Scheduling not found.",
     "Scheduling_created": "Scheduling created successfully.",
-    "Conflict_guard_shift": "This guard is already assigned to another shift during this time.",
+    "Conflict_guard_shift": "The same guard should not be assigned to two different schedules on the same day.",
     "Shift_not_found": "Shift not found.",
     "Scheduling_updated": "Scheduling updated successfully.",
     "FromDate_must_be_less_than_ToDate": "From date must be less than to date.",
