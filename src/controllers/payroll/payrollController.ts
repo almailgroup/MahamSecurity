@@ -1226,6 +1226,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
+    result.isEmailSent = false,
     result.isSalaryGiven = false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
@@ -1323,7 +1324,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           result.payrollSummary.taxAmount = 0;
           result.payrollSummary.netSalary = result.payrollSummary.finalPay;
         }
-
+        result.isEmailSent = false,
         result.isSalaryGiven = false;
         result.salaryReleasedAt = null;
         result.salaryReleasedBy = null;
@@ -1787,7 +1788,7 @@ const formatSalaryResponse = (
       netSalary: finalSalary,
     },
     isSalaryGiven,
-    isEmailSent,
+    isEmailSent: isEmailSent || false,
     salaryReleasedAt: releasedAt,
     salaryReleasedBy: releasedBy,
     salaryStatus: status,
@@ -2315,6 +2316,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
+    result.isEmailSent = salary.isEmailSent || false,
     result.isSalaryGiven = salary.isSalaryGiven || false;
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
