@@ -1062,7 +1062,9 @@
     "some_salaries_were_not_released": "Some salaries were not released",
     "some_salaries_were_not_sent": "Some salaries were not sent",
     "yes_release": "Yes, release",
-    "yes_send": "Yes, send"
+    "yes_send": "Yes, send",
+    "no_payslip_found": "No payslip found",
+    "payslip_will_be_generated_once_salary_is_released": "Payslip will be available once the salary is released."
   },
   "dashboard": {
     "total_companies": "Total Companies",

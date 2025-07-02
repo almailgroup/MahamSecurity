@@ -1,15 +1,14 @@
 import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, ArrowDownToLine, ArrowLeft, Loader, AlertCircle, Ghost } from 'lucide-react';
+import { ChevronDown, ArrowDownToLine, ArrowLeft, Loader, AlertCircle, FileX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from 'react-query';
-import { getMonthlySummary, releaseSalary, downloadSalarySlip } from '@/actions/payrollAction';
+import { getMonthlySummary, downloadSalarySlip } from '@/actions/payrollAction';
 import { handleApiError } from '@/lib/validation';
 import Loading from '../loader';
-import { PayslipSkeleton } from './PayslipSkeleton';
 import { toWords } from 'number-to-words';
 import { isEmpty } from 'lodash';
 import ReleasePayslipModal from '@/modals/ReleasePayslipModal';
@@ -328,11 +327,20 @@ const PayslipPage = ({ t }: { t: (key: string) => string }) => {
                 e.currentTarget.style.display = 'none';
               }} />}
             </div>
-            <div className="flex flex-col w-full">
+            <div className="flex flex-1 flex-col w-full h-full min-h-[650px]">
               {!paySlipData?.isSalaryGiven ?
-                <div className="relative">
-                  <PayslipSkeleton paySlipData={paySlipData} />
+                <div className="flex flex-1 flex-col items-center justify-center py-12 gap-4">
+                  <FileX className="w-12 h-12 text-muted-foreground" />
+                  <p className="text-lg font-semibold text-muted-foreground">
+                    {t("salary.no_payslip_found")}
+                  </p>
+                  <p className="text-sm text-muted-foreground text-center max-w-md">
+                    {t("salary.payslip_will_be_generated_once_salary_is_released")}
+                  </p>
                 </div>
+                // <div className="relative">
+                //   <PayslipSkeleton paySlipData={paySlipData} />
+                // </div>
                 :
                 <CardContent className="">
                   <div className="flex-1 rounded-md py-1 dark:border-muted dark:bg-card">

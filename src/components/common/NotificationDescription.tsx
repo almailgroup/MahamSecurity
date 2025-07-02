@@ -31,7 +31,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
     switch (notification.notificationType) {
       case 1: {
         const address = notification.address?.fullAddress || "Unknown location";
-        return `🚨 Guard ${senderName} sent an emergency alert at ${address}.` + (message ? ` Message: ${message}` : "")
+        return `Guard ${senderName} sent an emergency alert at ${address}.` + (message ? ` Message: ${message}` : "")
       }
 
       case 2: {
@@ -48,7 +48,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({
       case 4: {
         const totalDays = notification?.leaves?.totalDays || 0;
         const reason = notification?.leaves?.reason || "No reason provided.";
-        return `${senderName} has requested leave for ${totalDays} days. Reason provided: "${reason}". Please review and take necessary action.`;
+        return `${senderName} has requested leave for ${totalDays} days. Reason provided: "${reason}".`;
       }
 
       case 5: {
