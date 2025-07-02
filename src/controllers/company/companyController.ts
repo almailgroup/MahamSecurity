@@ -9,7 +9,7 @@ import { DateFormat } from "../../models/dateFormatModel";
 import { TimeFormat } from "../../models/timeFormatModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
-import { UserType } from "../../utils/enum";
+import { Days, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
@@ -19,6 +19,7 @@ import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import countriesController from "../common/countriesController";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 dotenv.config();
 
 
@@ -48,7 +49,7 @@ export const createCompany = async (req: Request, res: Response) => {
         const hashedPassword = bcryptPassword(password);
 
         const company = await User.create({
-            name : name.trim(),
+            name: name.trim(),
             email,
             password: hashedPassword,
             mobile,
@@ -58,7 +59,10 @@ export const createCompany = async (req: Request, res: Response) => {
             siteLimit: packageExists.siteLimit,
             expiryDate,
         });
-
+        await AvailabilitySetting.create({
+            user: company._id,
+            days: Object.values(Days).filter(d => typeof d === 'number' && d !== Days.SUNDAY),
+        });
         await PackageSummary.create({
             company: company._id,
             package: packageId,
@@ -109,7 +113,7 @@ export const getAllCompany = async (req: Request, res: Response) => {
             ];
         }
 
-          if ([1, 2].includes(isActive)) {
+        if ([1, 2].includes(isActive)) {
             matchFilter.isActive = isActive;
         }
         const aggregationPipeline: any[] = [
@@ -280,15 +284,15 @@ export const deleteCompany = async (req: Request, res: Response) => {
             isDeleted: 0,
         }).select("_id");
 
-         // Deactivate all related users
-         await User.updateMany(
+        // Deactivate all related users
+        await User.updateMany(
             {
                 _id: { $in: relatedUsers.map(u => u._id) }
             },
             {
                 $set: {
                     isActive: 2,
-                    isDeleted : 1
+                    isDeleted: 1
                 }
             }
         );
@@ -415,7 +419,7 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
             { company: companyId, isDeleted: 0 },
             {
                 $set: {
-                    companyName, 
+                    companyName,
                     address: {
                         fullAddress: address,
                         city,
