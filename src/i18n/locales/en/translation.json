@@ -65,6 +65,7 @@
     "send_otp": "Send OTP",
     "new_email": "New Email",
     "new_mobile_number": "New Mobile Number",
+    "new_email_address": "New Email Address",
     "id": "Id",
     "edit": "Edit",
     "delete": "Delete",
