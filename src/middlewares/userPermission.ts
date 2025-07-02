@@ -14,7 +14,6 @@ export const checkUserPermissionMiddleware = (
     try {
       const { _id, userType }: UserPayload = req.user;
       const skipCheck = req.query.isPermission === "true";
-      console.log("SkipCheck::::::::::::", skipCheck);
 
       if (![UserType.SUPERVISOR, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
         return next(); // No permission check needed
@@ -31,9 +30,6 @@ export const checkUserPermissionMiddleware = (
       const permissionsForRole = requiredPermissions[userType as UserType] || [];
 
       const hasAccess = permissionsForRole.every((perm: string) => userPermissions.includes(perm));
-
-      console.log(`[Permission Check]`, { userType, permissionsForRole, userPermissions });
-
       if (!hasAccess) {
         return throwError(
           "You do not have the required permissions to access this module.",
@@ -74,8 +70,6 @@ export const checkUserPermission = async (
 
   const permissionsForRole = requiredPermissions[userType] || [];
   const hasAccess = permissionsForRole.every((perm) => userPermissions.includes(perm));
-  console.log(`[Permission Check]`, { userType, permissionsForRole, userPermissions });
-
   if (!hasAccess) {
     throwError("You do not have the required permissions to access this module.", StatusCodes.NOT_ACCEPTABLE);
   }
