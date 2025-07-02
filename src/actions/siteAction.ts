@@ -145,7 +145,6 @@ interface getScheduledTaskPayload {
     page?: number;
     limit?: number;
     isActive?: number;
-    isPermission?: boolean;
 }
 
 export async function getScheduledTask(params: getScheduledTaskPayload) {

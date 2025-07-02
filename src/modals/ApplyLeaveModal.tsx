@@ -511,7 +511,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                                     date={fromDate ? moment(fromDate).toDate() : undefined}
                                                     onDateChange={handleFromDateChange}
                                                     placeholder={t("leave.select_date")}
-                                                    minDate={moment().startOf("day").toDate()}
+                                                    // minDate={moment().startOf("day").toDate()}
                                                 />
                                                 <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
                                             </div>
