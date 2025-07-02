@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { DataTable } from "@/components/common/tables/DataTable";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
@@ -16,12 +15,15 @@ import {
     CheckCircle,
     XCircle,
     X,
-    Loader
+    Loader,
+    Download
 } from "lucide-react";
 import moment from "moment";
 import { downloadExcel } from '@/lib/excelUtils';
 import { toast } from "react-toastify";
 import Loading from "@/components/common/loader";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
 
 interface ReviewAllGuardModalProps {
     isOpen: boolean;
@@ -347,29 +349,49 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
         setLimit(newLimit)
         setCurrentPage(1) // Reset to first page when changing limit
     }
+    const handleClose = () => {
+        onClose();
+    }
 
     return (
-        <Dialog open={isOpen} onOpenChange={() => {}}>
-            <DialogContent className="h-screen min-w-screen max-w-screen overflow-x-auto rounded-none border-none block">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Building className="h-5 w-5" />
-                        Monthly Salary Summary - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
-                    </DialogTitle>
-                    <DialogClose asChild>
-                        <Button
-                            onClick={onClose}
-                            variant="outline"
-                            className="absolute right-4 top-4 w-8 h-8 p-0 rounded-lg"
-                        >
-                            <X className="h-4 w-4" />
-                        </Button>
-                    </DialogClose>
-                </DialogHeader>
+        <Dialog open={isOpen} onClose={() => { }} className="relative z-20 focus:outline-none">
+            <DialogBackdrop className="fixed inset-0 bg-black/60" />
+            <div className="fixed inset-0 z-10 overflow-y-auto">
+                <div className="flex items-center justify-center">
+                    <DialogPanel className="w-full min-h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
+                        <Card className="mb-6 border-0">
+                            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                                <CardTitle className="flex items-center gap-2">
+                                    <Building className="h-5 w-5" />
+                                    Monthly Salary Summary - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}
+                                </CardTitle>
+                                <div className="flex items-center gap-4">
+                                    {paySlipData && paySlipData.length > 0 && (
+                                        <div className="flex items-center justify-end">
+                                            <Button
+                                                onClick={handleDownloadExcel}
+                                                variant="outline"
+                                                disabled={btnLoading}
+                                                className="w-8 h-8 p-0 rounded-lg"
+                                            >
+                                                {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                <Download className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    )}
+                                    <Button
+                                        onClick={handleClose}
+                                        variant="outline"
+                                        className="w-8 h-8 p-0 rounded-lg"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </CardHeader>
 
-                <div className="mt-4 space-y-4">
-                    {/* Summary Statistics Cards */}
-                    {/* {summaryStats && !isFetching && (
+                            <div className="mt-4 space-y-4">
+                                {/* Summary Statistics Cards */}
+                                {/* {summaryStats && !isFetching && (
                         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
                             <Card>
                                 <CardHeader className="pb-2">
@@ -423,40 +445,36 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({ isOpen, onClo
                         </div>
                     )} */}
 
-                    {/* Data Table */}
-                    <div className="mt-10">
-                        {paySlipData && paySlipData.length > 0 && (
-                            <div className="flex items-center justify-end">
-                                <Button size="sm" variant="default" className="mb-4" onClick={handleDownloadExcel} disabled={btnLoading}>
-                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                    {t("common.download")}
-                                </Button>
-                            </div>
-                        )}
+                                {/* Data Table */}
+                                <div className="p-4 xl:p-6">
 
-                        {isFetching ? (
-                            <Loading2 />
-                        ) : (
-                            <DataTable
-                                columns={columns}
-                                data={paySlipData || []}
-                                showCheckbox={false}
-                                showPagination={true}
-                                className="[&_>div]:overflow-x-auto"
-                                tableClass="[&_>div]:min-w-[1700px]"
-                                totalCount={total}
-                                currentPage={currentPage}
-                                limit={limit}
-                                totalPages={Math.ceil(total / limit)}
-                                onPageChange={handlePageChange}
-                                handleLimitChange={handleLimitChange}
-                                loadingComponent={<Loading />}
-                                isLoading={isFetching}
-                            />
-                        )}
-                    </div>
+
+                                    {isFetching ? (
+                                        <Loading2 />
+                                    ) : (
+                                        <DataTable
+                                            columns={columns}
+                                            data={paySlipData || []}
+                                            showCheckbox={false}
+                                            showPagination={true}
+                                            className="[&_>div]:overflow-x-auto"
+                                            tableClass="[&_>div]:min-w-[1700px]"
+                                            totalCount={total}
+                                            currentPage={currentPage}
+                                            limit={limit}
+                                            totalPages={Math.ceil(total / limit)}
+                                            onPageChange={handlePageChange}
+                                            handleLimitChange={handleLimitChange}
+                                            loadingComponent={<Loading />}
+                                            isLoading={isFetching}
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        </Card>
+                    </DialogPanel>
                 </div>
-            </DialogContent>
+            </div>
         </Dialog>
     );
 };
