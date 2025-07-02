@@ -50,7 +50,7 @@ const payrollSettingRoutesArray: RouteProps[] = [
         validation: validation("updateMultipleBankDetailsValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_release"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] })
         ],
     },
 ];

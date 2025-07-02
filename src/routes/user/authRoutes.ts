@@ -73,7 +73,7 @@ const authRoutesArray: RouteProps[] = [
     validation: validation("changePasswordValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_view", "admin_changes_password"], [UserType.SUPERVISOR]: ["company_profile_view", "company_changes_password"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_changes_password"], [UserType.SUPERVISOR]: ["company_changes_password"] })
     ]
   },
   {
