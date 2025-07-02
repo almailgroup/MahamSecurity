@@ -75,7 +75,8 @@ const CompanyModal: FC<Props> = ({
     const { data: packageData, isFetching: isLoading, refetch } = useQuery(
         useMemo(() => ["packageList", searchText], [searchText]),
         async () => {
-            const response = await getPackageApi();
+            const ispermission = true
+            const response = await getPackageApi(ispermission);
             if (response?.status == 2) {
                 handleApiError(response)
             }

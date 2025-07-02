@@ -46,7 +46,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
     const { data: profileData, isFetching: profileLoading } = useQuery(
         useMemo(() => ["adminProfile"], []),
         async () => {
-            const response = await getProfile();
+            const response = await getProfile({ isPermission: true });
             if (response?.status == 2) {
                 handleApiError(response)
             }
@@ -285,7 +285,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                             </div>
                                         )}
                                     </div>
-                                    {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -370,7 +370,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         {...getFieldProps("email")}
                                         disabled={true}
                                     />
-                                    {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -411,7 +411,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                         }}
                                         disabled={true}
                                     />
-                                    {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                                    {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_profile_update")) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -438,7 +438,7 @@ const AccountSetting = ({ t }: AccountSettingProps) => {
                                 />
                             </div>
                         </div>
-                        {([UserType.COMPANY, UserType.ADMIN,,UserType.SITES].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.ADMIN, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                 permissions.includes("admin_profile_update")) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
