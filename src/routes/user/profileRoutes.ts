@@ -24,7 +24,7 @@ const profileRoutesArray: RouteProps[] = [
         handler: profileController.updatePersonalDetails,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] })
         ]
     },
     {
@@ -32,7 +32,9 @@ const profileRoutesArray: RouteProps[] = [
         path: '/send-otp-old-cred',
         handler: profileController.sendOtpToOldCredential,
         validation: validation("sendOtpToOldCredentialValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]),]
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.MAINTENANCE, UserType.PATROLLING, UserType.SITES]), checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_profile_update"], [UserType.SUPERVISOR]: ["company_profile_view", "company_profile_update"] })
+        ]
     },
     {
         method: 'post',

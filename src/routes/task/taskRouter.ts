@@ -31,7 +31,7 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.getTaskDetails,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_scheduled_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_scheduled_list"] })
         ]
     },
     {
@@ -62,7 +62,7 @@ const taskRoutesArray: RouteProps[] = [
         handler: taskController.deleteScheduledTask,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_scheduled_list", "task_scheduled_delete"] })
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["task_main_list", "task_scheduled_list", "task_scheduled_delete"] })
         ]
     }
 ]
