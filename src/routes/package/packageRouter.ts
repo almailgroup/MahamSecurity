@@ -15,8 +15,8 @@ const packageRoutesArray: RouteProps[] = [
         handler: packageController.createPackage,
         validation: validation("packageValidator"),
         middleware: [
-            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]), 
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_add"] })
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list", "package_add"] })
         ],
     },
     {
@@ -34,7 +34,7 @@ const packageRoutesArray: RouteProps[] = [
         validation: validation("packageUpdateValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list", "package_update"] })
         ],
     },
     {
@@ -43,7 +43,7 @@ const packageRoutesArray: RouteProps[] = [
         handler: packageController.deletePackage,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_delete"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["package_list", "package_delete"] })
         ],
     },
     {
@@ -52,7 +52,7 @@ const packageRoutesArray: RouteProps[] = [
         handler: packageController.getPackageRevenueGraph,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"] })
+            // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"] })
         ],
     }
 ]

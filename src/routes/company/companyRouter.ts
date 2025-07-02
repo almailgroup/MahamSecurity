@@ -18,7 +18,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("companyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_add"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_add"] })
     ],
   },
   {
@@ -37,7 +37,7 @@ const companyRoutesArray: RouteProps[] = [
     validation: validation("updatedcompanyValidator"),
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_update"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] })
     ],
   },
   {
@@ -46,7 +46,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.deleteCompany,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_delete"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_delete"] })
     ],
   },
   {
@@ -55,7 +55,7 @@ const companyRoutesArray: RouteProps[] = [
     handler: companyController.updateCompanyStatus,
     middleware: [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY]),
-      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_update"] })
+      checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_update"] })
     ]
   },
   {

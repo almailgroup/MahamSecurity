@@ -41,7 +41,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         validation: validation("sendMessageValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_send_message"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_send_message"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_send_message"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_send_message"] })
         ],
     },
     {
@@ -59,7 +59,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.closeTicket,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_close"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_close"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat", "admin_support_ticket_close"], [UserType.SUPERVISOR]: ["supervisor_support_ticket_list", "supervisor_support_ticket_close"] })
         ],
     },
 ]

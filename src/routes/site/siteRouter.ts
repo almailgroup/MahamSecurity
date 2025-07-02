@@ -26,7 +26,7 @@ const siteRoutesArray: RouteProps[] = [
         handler: siteController.getAllSites,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_site_list"], [UserType.SUPERVISOR]: ["site_list"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_site_list"], [UserType.SUPERVISOR]: ["site_list"] })
         ],
     },
     {
@@ -35,7 +35,7 @@ const siteRoutesArray: RouteProps[] = [
         handler: siteController.getSiteById,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_site_view"], [UserType.SUPERVISOR]: ["site_list", "site_view"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["company_list", "company_site_list", "company_site_view"], [UserType.SUPERVISOR]: ["site_list", "site_view"] })
         ],
     },
     {

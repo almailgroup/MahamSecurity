@@ -16,7 +16,7 @@ const emailSmtpRoutesArray: RouteProps[] = [
         validation: validation("emailSmtpValidator"),
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["smtp_update"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["smtp_view", "smtp_update"] })
         ],
     },
     {
@@ -24,7 +24,7 @@ const emailSmtpRoutesArray: RouteProps[] = [
         path: "/get-email-settings",
         handler: emailSmtpController.getEmailSmtpSettings,
         middleware: [
-            JwtAuth([UserType.ADMIN,UserType.SUB_ADMIN]),
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["smtp_view"] })
         ],
     },
