@@ -347,9 +347,9 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
   return (
     <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">
       <DialogBackdrop className="fixed inset-0 bg-black/60" />
-      <div className="fixed inset-0 z-10 overflow-y-auto">
-        <div className="flex items-center justify-center">
-          <DialogPanel className="w-full min-h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
+      <div className="fixed inset-0 z-10">
+        <div className="">
+          <DialogPanel className="w-srceen h-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl">
             <Card className="mb-6 border-0">
               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                 <CardTitle>{t('payroll.guard') || 'Guards'} - {moment().month(selectedMonth - 1).format("MMMM")}, {selectedYear}</CardTitle>
@@ -413,81 +413,87 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                         {isFetching ? (
                           <Loading2 />
                         ) : (
-                          <Table>
-                            <THead>
-                              <TR>
-                                {guardData.length > 0 && selectableGuards.length > 0 && (
-                                  <TH className="w-[50px]">
-                                    <Checkbox
-                                      id="select-all"
-                                      checked={isAllSelected}
-                                      onCheckedChange={(value) => handleSelectAll(!!value)}
-                                      aria-label="Select all"
-                                      className="ml-1.5"
-                                    />
-                                  </TH>
-                                )}
-
-                                <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
-                                <TH>{t('payroll.email') || 'Email'}</TH>
-                                <TH>{t('payroll.guard_type') || 'Department'}</TH>
-                                <TH>{t('payroll.job_title') || 'Job Title'}</TH>
-                                <TH>{t('payroll.net_salary') || 0}</TH>
-                                {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
-                                <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
-                                <TH>{t('payroll.email_sent') || 'Payslip Release'}</TH>
-                              </TR>
-                            </THead>
-                            <TBody>
-                              {guardData && guardData.length > 0 ? (
-                                guardData.map((guard: any, index: number) => {
-                                  const isDisabled = !guard.payrollSetting;
-
-                                  return (
-                                    <TR
-                                      key={guard?.guard?._id}
-                                      className={`${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                      title={isDisabled ? 'Payroll setting not found' : ''}
-                                    >
-                                      {guardData.length > 0 && selectableGuards.length > 0 && (
-                                        <TD>
-                                          {(guard.payrollSetting && (
-                                            !guard.isSalaryGiven || // for release
-                                            (guard.isSalaryGiven && !guard.isEmailSent) // for email
-                                          )) ? (
-                                            <Checkbox
-                                              id={`select-row-${index}`}
-                                              checked={isRowSelected(guard?.guard?._id)}
-                                              onCheckedChange={() => handleSelectRow(guard?.guard?._id)}
-                                              aria-label={`Select row ${index}`}
-                                            />
-                                          ) : null}
-                                        </TD>
-                                      )}
-                                      <TD>{guard?.guard?.name}</TD>
-                                      <TD>{guard?.guard?.email}</TD>
-                                      <TD>{guard?.guard?.guardDetails?.guardType?.title || '-'}</TD>
-                                      <TD>{guard?.jobTitle || 'Security Guard'}</TD>
-                                      <TD>{`$${guard?.payrollSummary?.netSalary.toLocaleString()}` || 0}</TD>
-                                      <TD>{guard?.isSalaryGiven ? 'Yes' : 'No'}</TD>
-                                      <TD>{guard?.isEmailSent ? 'Yes' : 'No'}</TD>
-                                    </TR>
-                                  );
-                                })
-                              ) : (
+                          <>
+                            <Table>
+                              <THead>
                                 <TR>
-                                  <TD colSpan={8} className="h-24 text-center">
-                                    {t('common.data_not_found') || 'Data not found'}
-                                  </TD>
-                                </TR>
-                              )}
+                                  {guardData.length > 0 && selectableGuards.length > 0 && (
+                                    <TH className="w-[50px]">
+                                      <Checkbox
+                                        id="select-all"
+                                        checked={isAllSelected}
+                                        onCheckedChange={(value) => handleSelectAll(!!value)}
+                                        aria-label="Select all"
+                                        className="ml-1.5"
+                                      />
+                                    </TH>
+                                  )}
 
-                            </TBody>
-                          </Table>
+                                  <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
+                                  <TH>{t('payroll.email') || 'Email'}</TH>
+                                  <TH>{t('payroll.guard_type') || 'Department'}</TH>
+                                  <TH>{t('payroll.job_title') || 'Job Title'}</TH>
+                                  <TH>{t('payroll.net_salary') || 0}</TH>
+                                  {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
+                                  <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
+                                  <TH>{t('payroll.email_sent') || 'Payslip Release'}</TH>
+                                </TR>
+                              </THead>
+                            </Table>
+                            <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
+                              <Table className="">
+                                <TBody>
+                                  {guardData && guardData.length > 0 ? (
+                                    guardData.map((guard: any, index: number) => {
+                                      const isDisabled = !guard.payrollSetting;
+
+                                      return (
+                                        <TR
+                                          key={guard?.guard?._id}
+                                          className={`${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                          title={isDisabled ? 'Payroll setting not found' : ''}
+                                        >
+                                          {guardData.length > 0 && selectableGuards.length > 0 && (
+                                            <TD>
+                                              {(guard.payrollSetting && (
+                                                !guard.isSalaryGiven || // for release
+                                                (guard.isSalaryGiven && !guard.isEmailSent) // for email
+                                              )) ? (
+                                                <Checkbox
+                                                  id={`select-row-${index}`}
+                                                  checked={isRowSelected(guard?.guard?._id)}
+                                                  onCheckedChange={() => handleSelectRow(guard?.guard?._id)}
+                                                  aria-label={`Select row ${index}`}
+                                                />
+                                              ) : null}
+                                            </TD>
+                                          )}
+                                          <TD>{guard?.guard?.name}</TD>
+                                          <TD>{guard?.guard?.email}</TD>
+                                          <TD>{guard?.guard?.guardDetails?.guardType?.title || '-'}</TD>
+                                          <TD>{guard?.jobTitle || 'Security Guard'}</TD>
+                                          <TD>{`$${guard?.payrollSummary?.netSalary.toLocaleString()}` || 0}</TD>
+                                          <TD>{guard?.isSalaryGiven ? 'Yes' : 'No'}</TD>
+                                          <TD>{guard?.isEmailSent ? 'Yes' : 'No'}</TD>
+                                        </TR>
+                                      );
+                                    })
+                                  ) : (
+                                    <TR>
+                                      <TD colSpan={8} className="h-24 text-center">
+                                        {t('common.data_not_found') || 'Data not found'}
+                                      </TD>
+                                    </TR>
+                                  )}
+
+                                </TBody>
+                              </Table>
+                            </div>
+                          </>
                         )}
                       </div>
                       {guardData && guardData.length > 0 && (
-                        <div className="flex items-center justify-between px-4 py-2">
+                        <div className="flex items-center justify-between px-4 py-2 border-t">
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}:</span>
                             <Select onValueChange={(value) => handleLimitChange(Number(value))} defaultValue={String(limit)}>

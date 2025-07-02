@@ -497,139 +497,142 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                     <TH>{t("general_module.action")}</TH>
                                                                 </TR>
                                                             </THead>
-
-                                                            <TBody>
-                                                                {guardData && guardData.length > 0 ? (
-                                                                    guardData.map((guard: any) => {
-                                                                        const isSelected = selected.includes(guard._id)
-                                                                        const guardValues = values[guard._id] || {}
-
-                                                                        return (
-                                                                            <TR key={guard._id}>
-                                                                                {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
-                                                                                    <TD>
-                                                                                        {guard.status === 1 ? (
-                                                                                            <Checkbox
-                                                                                                checked={isSelected}
-                                                                                                onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                                            />
-                                                                                        ) : (
-                                                                                            null
-                                                                                        )}
-                                                                                    </TD>
-                                                                                )}
-                                                                                <TD>{guard?.userId?.name ?? "-"}</TD>
-                                                                                <TD>{guard?.userId?.email ?? "-"}</TD>
-
-                                                                                <TD>
-                                                                                    {/* Leave Type */}
-                                                                                    {guard.leaveType
-                                                                                        ? t(`leave.types.${String(guard.leaveType)}`) || "-"
-                                                                                        : "-"}
-                                                                                </TD>
-
-                                                                                <TD>
-                                                                                    {/* Total Days */}
-                                                                                    {guard.totalDays ?? "-"}
-                                                                                </TD>
-
-                                                                                <TD>
-                                                                                    {/* Start Date */}
-                                                                                    {guard.leaveDate?.[0]?.date
-                                                                                        ? moment(guard.leaveDate[0].date).format("DD-MM-YYYY")
-                                                                                        : "-"}
-                                                                                </TD>
-
-                                                                                <TD>
-                                                                                    {/* End Date */}
-                                                                                    {guard.leaveDate?.[guard.leaveDate.length - 1]?.date
-                                                                                        ? moment(guard.leaveDate[guard.leaveDate.length - 1].date).format("DD-MM-YYYY")
-                                                                                        : "-"}
-                                                                                </TD>
-
-                                                                                <TD>
-                                                                                    <Badge variant={guard?.status === 1 ? "lightWarning" : guard?.status === 2 ? "lightSuccess" : guard?.status === 3 ? "lightDanger" : guard?.status === 4 ? "lightDanger" : "lightPrimary"}>
-                                                                                        {guard?.status === 1 ? t("leave.pending") : guard?.status === 2 ? t("leave.approved") : guard?.status === 3 ? t("leave.rejected") : guard?.status === 4 ? t("leave.cancelled") : '-'}
-                                                                                    </Badge>
-                                                                                </TD>
-
-                                                                                <TD>
-                                                                                    <div>
-                                                                                        <Input
-                                                                                            value={guardValues.rejectionReason || ""}
-                                                                                            onChange={(e) =>
-                                                                                                handleFieldChange(guard._id, "rejectionReason", e.target.value)
-                                                                                            }
-                                                                                            placeholder={t("leave.enter_reason")}
-                                                                                            disabled={!isSelected}
-                                                                                            className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "rejectionReason") ? "border-red-500" : ""}`}
-                                                                                        />
-                                                                                        {getFieldError(guard._id, "rejectionReason") && (
-                                                                                            <span className="pt-1 text-red-600 text-sm block">
-                                                                                                {getFieldError(guard._id, "rejectionReason")}
-                                                                                            </span>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </TD>
-
-                                                                                <TD>
-                                                                                    {/* Action Buttons */}
-                                                                                    <TD>
-                                                                                        <TooltipProvider>
-                                                                                            {String(guard.status) === "1" && adminData?.userType !== UserType.SITES ? (
-                                                                                                <div className="flex items-center gap-2">
-                                                                                                    <Tooltip>
-                                                                                                        <TooltipTrigger asChild>
-                                                                                                            <Button
-                                                                                                                size="icon-sm"
-                                                                                                                variant="lightSuccess"
-                                                                                                                onClick={() => handleLeaveApprovedData(guard)}
-                                                                                                                disabled={isSelected}
-                                                                                                            >
-                                                                                                                <Check size={20} />
-                                                                                                            </Button>
-                                                                                                        </TooltipTrigger>
-                                                                                                        <TooltipContent>
-                                                                                                            <p>{t("general_module.approved")}</p>
-                                                                                                        </TooltipContent>
-                                                                                                    </Tooltip>
-
-                                                                                                    <Tooltip>
-                                                                                                        <TooltipTrigger asChild>
-                                                                                                            <Button
-                                                                                                                size="icon-sm"
-                                                                                                                variant="lightDanger"
-                                                                                                                onClick={() => handleRejectData(guard)}
-                                                                                                                disabled={isSelected}
-                                                                                                            >
-                                                                                                                <X size={20} />
-                                                                                                            </Button>
-                                                                                                        </TooltipTrigger>
-                                                                                                        <TooltipContent>
-                                                                                                            <p>{t("general_module.rejected")}</p>
-                                                                                                        </TooltipContent>
-                                                                                                    </Tooltip>
-                                                                                                </div>
-                                                                                            ) : (
-                                                                                                <span className="text-gray-400 text-sm">-</span>
-                                                                                            )}
-                                                                                        </TooltipProvider>
-                                                                                    </TD>
-
-                                                                                </TD>
-
-                                                                            </TR>
-                                                                        )
-                                                                    })
-                                                                ) : (
-                                                                    <TR>
-                                                                        <TD colSpan={12} className="h-24 text-center">
-                                                                            {t("common.data_not_found") || "Data not found"}
-                                                                        </TD>
-                                                                    </TR>
-                                                                )}
-                                                            </TBody>
                                                         </Table>
+                                                        <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
+                                                            <Table className="">
+                                                                <TBody className="">
+                                                                    {guardData && guardData.length > 0 ? (
+                                                                        guardData.map((guard: any) => {
+                                                                            const isSelected = selected.includes(guard._id)
+                                                                            const guardValues = values[guard._id] || {}
+
+                                                                            return (
+                                                                                <TR key={guard._id}>
+                                                                                    {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                                                        <TD>
+                                                                                            {guard.status === 1 ? (
+                                                                                                <Checkbox
+                                                                                                    checked={isSelected}
+                                                                                                    onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                                />
+                                                                                            ) : (
+                                                                                                null
+                                                                                            )}
+                                                                                        </TD>
+                                                                                    )}
+                                                                                    <TD>{guard?.userId?.name ?? "-"}</TD>
+                                                                                    <TD>{guard?.userId?.email ?? "-"}</TD>
+
+                                                                                    <TD>
+                                                                                        {/* Leave Type */}
+                                                                                        {guard.leaveType
+                                                                                            ? t(`leave.types.${String(guard.leaveType)}`) || "-"
+                                                                                            : "-"}
+                                                                                    </TD>
+
+                                                                                    <TD>
+                                                                                        {/* Total Days */}
+                                                                                        {guard.totalDays ?? "-"}
+                                                                                    </TD>
+
+                                                                                    <TD>
+                                                                                        {/* Start Date */}
+                                                                                        {guard.leaveDate?.[0]?.date
+                                                                                            ? moment(guard.leaveDate[0].date).format("DD-MM-YYYY")
+                                                                                            : "-"}
+                                                                                    </TD>
+
+                                                                                    <TD>
+                                                                                        {/* End Date */}
+                                                                                        {guard.leaveDate?.[guard.leaveDate.length - 1]?.date
+                                                                                            ? moment(guard.leaveDate[guard.leaveDate.length - 1].date).format("DD-MM-YYYY")
+                                                                                            : "-"}
+                                                                                    </TD>
+
+                                                                                    <TD>
+                                                                                        <Badge variant={guard?.status === 1 ? "lightWarning" : guard?.status === 2 ? "lightSuccess" : guard?.status === 3 ? "lightDanger" : guard?.status === 4 ? "lightDanger" : "lightPrimary"}>
+                                                                                            {guard?.status === 1 ? t("leave.pending") : guard?.status === 2 ? t("leave.approved") : guard?.status === 3 ? t("leave.rejected") : guard?.status === 4 ? t("leave.cancelled") : '-'}
+                                                                                        </Badge>
+                                                                                    </TD>
+
+                                                                                    <TD>
+                                                                                        <div>
+                                                                                            <Input
+                                                                                                value={guardValues.rejectionReason || ""}
+                                                                                                onChange={(e) =>
+                                                                                                    handleFieldChange(guard._id, "rejectionReason", e.target.value)
+                                                                                                }
+                                                                                                placeholder={t("leave.enter_reason")}
+                                                                                                disabled={!isSelected}
+                                                                                                className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "rejectionReason") ? "border-red-500" : ""}`}
+                                                                                            />
+                                                                                            {getFieldError(guard._id, "rejectionReason") && (
+                                                                                                <span className="pt-1 text-red-600 text-sm block">
+                                                                                                    {getFieldError(guard._id, "rejectionReason")}
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    </TD>
+
+                                                                                    <TD>
+                                                                                        {/* Action Buttons */}
+                                                                                        <TD>
+                                                                                            <TooltipProvider>
+                                                                                                {String(guard.status) === "1" && adminData?.userType !== UserType.SITES ? (
+                                                                                                    <div className="flex items-center gap-2">
+                                                                                                        <Tooltip>
+                                                                                                            <TooltipTrigger asChild>
+                                                                                                                <Button
+                                                                                                                    size="icon-sm"
+                                                                                                                    variant="lightSuccess"
+                                                                                                                    onClick={() => handleLeaveApprovedData(guard)}
+                                                                                                                    disabled={isSelected}
+                                                                                                                >
+                                                                                                                    <Check size={20} />
+                                                                                                                </Button>
+                                                                                                            </TooltipTrigger>
+                                                                                                            <TooltipContent>
+                                                                                                                <p>{t("general_module.approved")}</p>
+                                                                                                            </TooltipContent>
+                                                                                                        </Tooltip>
+
+                                                                                                        <Tooltip>
+                                                                                                            <TooltipTrigger asChild>
+                                                                                                                <Button
+                                                                                                                    size="icon-sm"
+                                                                                                                    variant="lightDanger"
+                                                                                                                    onClick={() => handleRejectData(guard)}
+                                                                                                                    disabled={isSelected}
+                                                                                                                >
+                                                                                                                    <X size={20} />
+                                                                                                                </Button>
+                                                                                                            </TooltipTrigger>
+                                                                                                            <TooltipContent>
+                                                                                                                <p>{t("general_module.rejected")}</p>
+                                                                                                            </TooltipContent>
+                                                                                                        </Tooltip>
+                                                                                                    </div>
+                                                                                                ) : (
+                                                                                                    <span className="text-gray-400 text-sm">-</span>
+                                                                                                )}
+                                                                                            </TooltipProvider>
+                                                                                        </TD>
+
+                                                                                    </TD>
+
+                                                                                </TR>
+                                                                            )
+                                                                        })
+                                                                    ) : (
+                                                                        <TR>
+                                                                            <TD colSpan={12} className="h-24 text-center">
+                                                                                {t("common.data_not_found") || "Data not found"}
+                                                                            </TD>
+                                                                        </TR>
+                                                                    )}
+                                                                </TBody>
+                                                            </Table>
+                                                        </div>
                                                     </FormikProvider>
                                                 )}
                                             </div>

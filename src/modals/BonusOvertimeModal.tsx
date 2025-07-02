@@ -269,7 +269,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
     return (
         <Dialog open={isOpen} onClose={() => { }} as="div" className="relative z-20 focus:outline-none">
             <DialogBackdrop className="fixed inset-0 bg-black/60" />
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
+            <div className="fixed inset-0 z-10">
                 <div className="flex items-center justify-center">
                     <DialogPanel className="h-screen w-screen shadow-lg bg-white dark:bg-[#050505] backdrop-blur-2xl overflow-hidden">
                         <Card className="mb-6 h-full border-0">
@@ -337,86 +337,89 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                     <TH>{t("bank_details.overtime")}</TH>
                                                                 </TR>
                                                             </THead>
+                                                        </Table>
+                                                        <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
+                                                            <Table className="">
+                                                                <TBody>
+                                                                    {guardData && guardData.length > 0 ? (
+                                                                        guardData.map((guard: any) => {
+                                                                            const isSelected = selected.includes(guard._id)
+                                                                            const guardValues = values[guard._id] || {}
+                                                                            const payslipReleased = guard.payslipReleased || false // Get from API data
+                                                                            const isDisabled = isFieldDisabled(guard._id)
+                                                                            const overtimeMinutes = Number(guardValues.overTime) || 0
+                                                                            const timeFormat = formatMinutesToHoursAndMinutes(overtimeMinutes)
 
-                                                            <TBody>
-                                                                {guardData && guardData.length > 0 ? (
-                                                                    guardData.map((guard: any) => {
-                                                                        const isSelected = selected.includes(guard._id)
-                                                                        const guardValues = values[guard._id] || {}
-                                                                        const payslipReleased = guard.payslipReleased || false // Get from API data
-                                                                        const isDisabled = isFieldDisabled(guard._id)
-                                                                        const overtimeMinutes = Number(guardValues.overTime) || 0
-                                                                        const timeFormat = formatMinutesToHoursAndMinutes(overtimeMinutes)
+                                                                            return (
+                                                                                <TR
+                                                                                    key={guard._id}
+                                                                                    className={payslipReleased ? "bg-gray-50 dark:bg-gray-800/50" : ""}
+                                                                                >
+                                                                                    {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                                        <TD>
+                                                                                            {guard.payslipReleased == false ? (
+                                                                                                <Checkbox
+                                                                                                    checked={isSelected}
+                                                                                                    onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                                    disabled={payslipReleased}
+                                                                                                    className={payslipReleased ? "opacity-50" : ""}
+                                                                                                />
+                                                                                            ) : (
+                                                                                                null
+                                                                                            )}
+                                                                                        </TD>
+                                                                                    )}
 
-                                                                        return (
-                                                                            <TR
-                                                                                key={guard._id}
-                                                                                className={payslipReleased ? "bg-gray-50 dark:bg-gray-800/50" : ""}
-                                                                            >
-                                                                                {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                                    <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
+                                                                                    <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
+
                                                                                     <TD>
-                                                                                        {guard.payslipReleased == false ? (
-                                                                                            <Checkbox
-                                                                                                checked={isSelected}
-                                                                                                onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                                                disabled={payslipReleased}
-                                                                                                className={payslipReleased ? "opacity-50" : ""}
+                                                                                        <div>
+                                                                                            <Input
+                                                                                                type="text"
+                                                                                                value={guardValues.bonus || ""}
+                                                                                                onChange={(e) => handleFieldChange(guard._id, "bonus", e.target.value)}
+                                                                                                placeholder={t("bank_details.enter_bonus")}
+                                                                                                disabled={isDisabled}
+                                                                                                className={`${isDisabled ? "opacity-50" : ""}`}
+
                                                                                             />
-                                                                                        ) : (
-                                                                                            null
-                                                                                        )}
+                                                                                        </div>
                                                                                     </TD>
-                                                                                )}
 
-                                                                                <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
-                                                                                <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
-
-                                                                                <TD>
-                                                                                    <div>
+                                                                                    <div className="flex items-center gap-2 mt-2.5">
                                                                                         <Input
                                                                                             type="text"
-                                                                                            value={guardValues.bonus || ""}
-                                                                                            onChange={(e) => handleFieldChange(guard._id, "bonus", e.target.value)}
-                                                                                            placeholder={t("bank_details.enter_bonus")}
+                                                                                            value={guardValues.overTime || ""}
+                                                                                            onChange={(e) => handleFieldChange(guard._id, "overTime", e.target.value)}
+                                                                                            placeholder={t("salary.overtime_minutes")}
+                                                                                            min={0}
                                                                                             disabled={isDisabled}
                                                                                             className={`${isDisabled ? "opacity-50" : ""}`}
-
+                                                                                            onInput={(e) => {
+                                                                                                const value = e.currentTarget.value;
+                                                                                                if (value.length > 5) {
+                                                                                                    e.currentTarget.value = value.slice(0, 5);
+                                                                                                }
+                                                                                            }}
                                                                                         />
+
+                                                                                        <span className="text-sm text-gray-500">{timeFormat}</span>
                                                                                     </div>
-                                                                                </TD>
 
-                                                                                <div className="flex items-center gap-2 mt-2.5">
-                                                                                    <Input
-                                                                                        type="text"
-                                                                                        value={guardValues.overTime || ""}
-                                                                                        onChange={(e) => handleFieldChange(guard._id, "overTime", e.target.value)}
-                                                                                        placeholder={t("salary.overtime_minutes")}
-                                                                                        min={0}
-                                                                                        disabled={isDisabled}
-                                                                                        className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                        onInput={(e) => {
-                                                                                            const value = e.currentTarget.value;
-                                                                                            if (value.length > 5) {
-                                                                                                e.currentTarget.value = value.slice(0, 5);
-                                                                                            }
-                                                                                        }}
-                                                                                    />
-
-                                                                                    <span className="text-sm text-gray-500">{timeFormat}</span>
-                                                                                </div>
-
-                                                                            </TR>
-                                                                        )
-                                                                    })
-                                                                ) : (
-                                                                    <TR>
-                                                                        <TD colSpan={6} className="h-24 text-center">
-                                                                            {t("common.data_not_found") || "Data not found"}
-                                                                        </TD>
-                                                                    </TR>
-                                                                )}
-                                                            </TBody>
-                                                        </Table>
+                                                                                </TR>
+                                                                            )
+                                                                        })
+                                                                    ) : (
+                                                                        <TR>
+                                                                            <TD colSpan={6} className="h-24 text-center">
+                                                                                {t("common.data_not_found") || "Data not found"}
+                                                                            </TD>
+                                                                        </TR>
+                                                                    )}
+                                                                </TBody>
+                                                            </Table>
+                                                        </div>
                                                     </FormikProvider>
                                                 )}
                                             </div>
@@ -457,9 +460,9 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                             </div>
                         </Card>
                     </DialogPanel>
-                </div>
-            </div>
-        </Dialog>
+                </div >
+            </div >
+        </Dialog >
     )
 }
 

@@ -298,7 +298,7 @@ export function DataTable<TData, TValue>({
                         )}
                     </div>
                     {showPagination && data.length > 0 && (
-                        <div className="flex items-center justify-between px-4 py-2">
+                        <div className="flex items-center justify-between px-4 py-2 border-t">
                             <div className="flex w-full gap-5 items-center">
                                 <span className="text-sm text-gray-600">{t("common.rows_per_page")}</span>
                                 <Select

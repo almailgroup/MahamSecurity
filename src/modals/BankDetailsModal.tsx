@@ -404,150 +404,153 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                                     <TH>{t("bank_details.swift_code")}</TH>
                                                                 </TR>
                                                             </THead>
-
-                                                            <TBody>
-                                                                {guardData && guardData.length > 0 ? (
-                                                                    guardData.map((guard: any, index: number) => {
-                                                                        const isSelected = selected.includes(guard._id)
-                                                                        const guardValues = values[guard._id] || {}
-                                                                        const payslipReleased = guard.payslipReleased || false // Get from API data
-                                                                        const isDisabled = isFieldDisabled(guard._id)
-
-                                                                        return (
-                                                                            <TR key={guard._id}>
-                                                                                {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
-                                                                                    <TD>
-                                                                                        {guard.payslipReleased == false ? (
-                                                                                            <Checkbox
-                                                                                                checked={isSelected}
-                                                                                                onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
-                                                                                                disabled={payslipReleased}
-                                                                                                className={payslipReleased ? "opacity-50" : ""}
-                                                                                            />
-                                                                                        ) : (
-                                                                                            null
-                                                                                        )}
-                                                                                    </TD>
-                                                                                )}
-                                                                                <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
-                                                                                <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
-                                                                                <TD>
-                                                                                    <div>
-                                                                                        <Input
-                                                                                            value={guardValues.accountHolderName || ""}
-                                                                                            onChange={(e) =>
-                                                                                                handleFieldChange(guard._id, "accountHolderName", e.target.value)
-                                                                                            }
-                                                                                            placeholder={t("bank_details.enter_account_holder_name")}
-                                                                                            disabled={isDisabled}
-                                                                                            className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                            // disabled={!isSelected}
-                                                                                            // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
-                                                                                            onKeyDown={(e) => {
-                                                                                                const allowedRegex = /^[a-zA-Z0-9 ]$/
-                                                                                                if (e.key.length === 1 && !allowedRegex.test(e.key)) {
-                                                                                                    e.preventDefault()
-                                                                                                }
-                                                                                            }}
-                                                                                        />
-                                                                                        {isSelected && getFieldError(guard._id, "accountHolderName") && (
-                                                                                            <span className="pt-1 text-red-600 text-sm block">
-                                                                                                {getFieldError(guard._id, "accountHolderName")}
-                                                                                            </span>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </TD>
-                                                                                <TD>
-                                                                                    <div>
-                                                                                        <Input
-                                                                                            value={guardValues.accountNumber || ""}
-                                                                                            onChange={(e) =>
-                                                                                                handleFieldChange(guard._id, "accountNumber", e.target.value)
-                                                                                            }
-                                                                                            placeholder={t("bank_details.enter_account_number")}
-                                                                                            disabled={isDisabled}
-                                                                                            className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                            // disabled={!isSelected}
-                                                                                            // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountNumber") ? "border-red-500" : ""}`}
-                                                                                            onKeyDown={(e) => {
-                                                                                                const allowedRegex = /^[a-zA-Z0-9 ]$/
-                                                                                                if (e.key.length === 1 && !allowedRegex.test(e.key)) {
-                                                                                                    e.preventDefault()
-                                                                                                }
-                                                                                            }}
-                                                                                        />
-                                                                                        {isSelected && getFieldError(guard._id, "accountNumber") && (
-                                                                                            <span className="pt-1 text-red-600 text-sm block">
-                                                                                                {getFieldError(guard._id, "accountNumber")}
-                                                                                            </span>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </TD>
-                                                                                <TD>
-                                                                                    <div>
-                                                                                        <Input
-                                                                                            value={guardValues.bankName || ""}
-                                                                                            onChange={(e) => handleFieldChange(guard._id, "bankName", e.target.value)}
-                                                                                            placeholder={t("bank_details.enter_bank_name")}
-                                                                                            disabled={isDisabled}
-                                                                                            className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                            // disabled={!isSelected}
-                                                                                            // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "bankName") ? "border-red-500" : ""}`}
-                                                                                            onKeyDown={(e) => {
-                                                                                                const allowedRegex = /^[a-zA-Z0-9 ]$/
-                                                                                                if (e.key.length === 1 && !allowedRegex.test(e.key)) {
-                                                                                                    e.preventDefault()
-                                                                                                }
-                                                                                            }}
-                                                                                        />
-                                                                                        {isSelected && getFieldError(guard._id, "bankName") && (
-                                                                                            <span className="pt-1 text-red-600 text-sm block">
-                                                                                                {getFieldError(guard._id, "bankName")}
-                                                                                            </span>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </TD>
-                                                                                <TD>
-                                                                                    <div>
-                                                                                        <Input
-                                                                                            value={guardValues.swiftCode || ""}
-                                                                                            onChange={(e) => handleFieldChange(guard._id, "swiftCode", e.target.value)}
-                                                                                            placeholder={t("bank_details.enter_swift_code")}
-                                                                                            disabled={isDisabled}
-                                                                                            className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                                            // disabled={!isSelected}
-                                                                                            // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "swiftCode") ? "border-red-500" : ""}`}
-                                                                                            onKeyDown={(e) => {
-                                                                                                const allowedRegex = /^[a-zA-Z0-9 ]$/
-                                                                                                if (e.key.length === 1 && !allowedRegex.test(e.key)) {
-                                                                                                    e.preventDefault()
-                                                                                                }
-                                                                                            }}
-                                                                                        />
-                                                                                        {isSelected && getFieldError(guard._id, "swiftCode") && (
-                                                                                            <span className="pt-1 text-red-600 text-sm block">
-                                                                                                {getFieldError(guard._id, "swiftCode")}
-                                                                                            </span>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </TD>
-                                                                            </TR>
-                                                                        )
-                                                                    })
-                                                                ) : (
-                                                                    <TR>
-                                                                        <TD colSpan={6} className="h-24 text-center">
-                                                                            {t("common.data_not_found") || "Data not found"}
-                                                                        </TD>
-                                                                    </TR>
-                                                                )}
-                                                            </TBody>
                                                         </Table>
+                                                        <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
+                                                            <Table className="">
+                                                                <TBody>
+                                                                    {guardData && guardData.length > 0 ? (
+                                                                        guardData.map((guard: any, index: number) => {
+                                                                            const isSelected = selected.includes(guard._id)
+                                                                            const guardValues = values[guard._id] || {}
+                                                                            const payslipReleased = guard.payslipReleased || false // Get from API data
+                                                                            const isDisabled = isFieldDisabled(guard._id)
+
+                                                                            return (
+                                                                                <TR key={guard._id}>
+                                                                                    {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                                        <TD>
+                                                                                            {guard.payslipReleased == false ? (
+                                                                                                <Checkbox
+                                                                                                    checked={isSelected}
+                                                                                                    onCheckedChange={(checked) => handleSelectOne(guard._id, !!checked)}
+                                                                                                    disabled={payslipReleased}
+                                                                                                    className={payslipReleased ? "opacity-50" : ""}
+                                                                                                />
+                                                                                            ) : (
+                                                                                                null
+                                                                                            )}
+                                                                                        </TD>
+                                                                                    )}
+                                                                                    <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.name ?? "-"}</TD>
+                                                                                    <TD className={payslipReleased ? "text-gray-500" : ""}>{guard?.email ?? "-"}</TD>
+                                                                                    <TD>
+                                                                                        <div>
+                                                                                            <Input
+                                                                                                value={guardValues.accountHolderName || ""}
+                                                                                                onChange={(e) =>
+                                                                                                    handleFieldChange(guard._id, "accountHolderName", e.target.value)
+                                                                                                }
+                                                                                                placeholder={t("bank_details.enter_account_holder_name")}
+                                                                                                disabled={isDisabled}
+                                                                                                className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                                // disabled={!isSelected}
+                                                                                                // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
+                                                                                                onKeyDown={(e) => {
+                                                                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                                    if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                                        e.preventDefault()
+                                                                                                    }
+                                                                                                }}
+                                                                                            />
+                                                                                            {isSelected && getFieldError(guard._id, "accountHolderName") && (
+                                                                                                <span className="pt-1 text-red-600 text-sm block">
+                                                                                                    {getFieldError(guard._id, "accountHolderName")}
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    </TD>
+                                                                                    <TD>
+                                                                                        <div>
+                                                                                            <Input
+                                                                                                value={guardValues.accountNumber || ""}
+                                                                                                onChange={(e) =>
+                                                                                                    handleFieldChange(guard._id, "accountNumber", e.target.value)
+                                                                                                }
+                                                                                                placeholder={t("bank_details.enter_account_number")}
+                                                                                                disabled={isDisabled}
+                                                                                                className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                                // disabled={!isSelected}
+                                                                                                // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountNumber") ? "border-red-500" : ""}`}
+                                                                                                onKeyDown={(e) => {
+                                                                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                                    if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                                        e.preventDefault()
+                                                                                                    }
+                                                                                                }}
+                                                                                            />
+                                                                                            {isSelected && getFieldError(guard._id, "accountNumber") && (
+                                                                                                <span className="pt-1 text-red-600 text-sm block">
+                                                                                                    {getFieldError(guard._id, "accountNumber")}
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    </TD>
+                                                                                    <TD>
+                                                                                        <div>
+                                                                                            <Input
+                                                                                                value={guardValues.bankName || ""}
+                                                                                                onChange={(e) => handleFieldChange(guard._id, "bankName", e.target.value)}
+                                                                                                placeholder={t("bank_details.enter_bank_name")}
+                                                                                                disabled={isDisabled}
+                                                                                                className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                                // disabled={!isSelected}
+                                                                                                // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "bankName") ? "border-red-500" : ""}`}
+                                                                                                onKeyDown={(e) => {
+                                                                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                                    if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                                        e.preventDefault()
+                                                                                                    }
+                                                                                                }}
+                                                                                            />
+                                                                                            {isSelected && getFieldError(guard._id, "bankName") && (
+                                                                                                <span className="pt-1 text-red-600 text-sm block">
+                                                                                                    {getFieldError(guard._id, "bankName")}
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    </TD>
+                                                                                    <TD>
+                                                                                        <div>
+                                                                                            <Input
+                                                                                                value={guardValues.swiftCode || ""}
+                                                                                                onChange={(e) => handleFieldChange(guard._id, "swiftCode", e.target.value)}
+                                                                                                placeholder={t("bank_details.enter_swift_code")}
+                                                                                                disabled={isDisabled}
+                                                                                                className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                                                // disabled={!isSelected}
+                                                                                                // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "swiftCode") ? "border-red-500" : ""}`}
+                                                                                                onKeyDown={(e) => {
+                                                                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                                    if (e.key.length === 1 && !allowedRegex.test(e.key)) {
+                                                                                                        e.preventDefault()
+                                                                                                    }
+                                                                                                }}
+                                                                                            />
+                                                                                            {isSelected && getFieldError(guard._id, "swiftCode") && (
+                                                                                                <span className="pt-1 text-red-600 text-sm block">
+                                                                                                    {getFieldError(guard._id, "swiftCode")}
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    </TD>
+                                                                                </TR>
+                                                                            )
+                                                                        })
+                                                                    ) : (
+                                                                        <TR>
+                                                                            <TD colSpan={6} className="h-24 text-center">
+                                                                                {t("common.data_not_found") || "Data not found"}
+                                                                            </TD>
+                                                                        </TR>
+                                                                    )}
+                                                                </TBody>
+                                                            </Table>
+                                                        </div>
                                                     </FormikProvider>
                                                 )}
                                             </div>
                                             {guardData && guardData.length > 0 && (
-                                                <div className="flex items-center justify-between px-4 py-2">
+                                                <div className="flex items-center justify-between px-4 py-2 border-t">
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-sm text-gray-600">{t("common.rows_per_page") || "Rows per page"}</span>
                                                         <Select
