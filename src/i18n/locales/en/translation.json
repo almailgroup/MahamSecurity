@@ -427,8 +427,8 @@
     "invalid_input_array": "Invalid input array.",
 
     "account_number_required": "Account number is required",
-    "account_number_min": "Account number must be at least 16 characters",
-    "account_number_max": "Account number cannot exceed 30 characters",
+    "account_number_min": "Account number must be at least 9 characters",
+    "account_number_max": "Account number cannot exceed 18 characters",
 
     "account_holder_name_required": "Account holder name is required",
     "account_holder_name_min": "Account holder name must be at least 2 characters",
@@ -519,7 +519,9 @@
 
     "overtime_minutes_required": "Overtime minutes is required",
     "overtime_minutes_must_be_number": "Overtime minutes must be a number",
-    "overtime_minutes_must_be_positive": "Overtime minutes must be a positive number"
+    "overtime_minutes_must_be_positive": "Overtime minutes must be a positive number",
+    "account_number_numeric": "Account number must contain only numbers and letters",
+    "account_holder_name_alpha_only": "Account holder name must contain only letters"
   },
   "guardType": {
     "GuardType_created": "Guard type created successfully.",
