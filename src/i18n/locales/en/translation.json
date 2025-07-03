@@ -428,7 +428,7 @@
 
     "account_number_required": "Account number is required",
     "account_number_min": "Account number must be at least 9 characters",
-    "account_number_max": "Account number cannot exceed 18 characters",
+    "account_number_max": "Account number must not exceed 18 characters",
 
     "account_holder_name_required": "Account holder name is required",
     "account_holder_name_min": "Account holder name must be at least 2 characters",
