@@ -479,7 +479,11 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
                                         {updatePermission && (
-                                            <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
+                                            <Button
+                                                disabled={btnLoading || (selectedDates.length === 0 && selecteRemoveDate.length === 0)}
+                                                className="w-full text-white py-3 rounded-lg font-semibold shadow-sm"
+                                                onClick={handleSaveChanges}
+                                            >
                                                 {btnLoading ? <Loader /> : t("button.save_changes")}
                                             </Button>
                                         )}
