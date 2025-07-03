@@ -114,7 +114,8 @@ const TermsAndConditionContainer = ({ t, title }: Props) => {
                         </CardContent>
                         {
                             <div className="d-flex align-items-center justify-content-end gap-1 mt-4">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {([UserType.COMPANY, UserType.ADMIN].includes(adminData.userType) ||
+                                    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_update")) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_update"))) && (
                                         <Button
                                             type="submit"
