@@ -94,7 +94,7 @@ const TaskTable = ({ t }: { t: (key: string) => string }) => {
                     1: { variant: "lightWarning", label: "Pending" },
                     2: { variant: "lightPrimary", label: "In Progress" },
                     3: { variant: "lightSuccess", label: "Completed" },
-                    4: { variant: "lightDestructive", label: "Cancelled" },
+                    4: { variant: "lightDanger", label: "Cancelled" },
                 };
                 return (
                     <Badge variant={statusMap[status]?.variant || "default"}>

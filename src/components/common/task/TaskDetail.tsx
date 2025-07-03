@@ -69,11 +69,11 @@ const TaskDetailList = ({ t }: { t: (key: string) => string }) => {
         4: "Canceled",
     } as const;
 
-    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDestructive"> = {
+    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
         1: "lightWarning",     // Pending
         2: "lightPrimary",     // In Progress
         3: "lightSuccess",     // Completed
-        4: "lightDestructive", // Canceled
+        4: "lightDanger", // Canceled
     };
 
     const {
