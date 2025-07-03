@@ -180,9 +180,10 @@ export const subAdminRoleValidator = (req: Request) =>
       .trim()
       .min(2, req.t("role.name_min"))
       .max(50, req.t("role.name_max"))
-      .refine((val) => /[a-zA-Z]/.test(val), {
+      .refine((val) => /^[a-zA-Z\s\-]+$/.test(val), {
         message: req.t("role.name_only_letters"),
       })
+
   });
 
 export const updatedsubAdminRoleValidator = (req: Request) =>
