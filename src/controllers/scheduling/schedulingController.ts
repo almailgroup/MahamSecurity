@@ -3,8 +3,8 @@ import { Scheduling } from "../../models/schedulingModel";
 import { StatusCodes } from "http-status-codes";
 import mongoose, { Types } from "mongoose";
 import {
+  findActiveUserByCompany,
   findShiftByCompany,
-  findUserByCompany,
   findUserByType,
   getCompanyId,
 } from "../../utils/helper/userHelper";
@@ -180,6 +180,7 @@ async function getAllScheduling(req: Request, res: Response) {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
+                isDeleted: 1,
               },
             },
           ],
@@ -222,6 +223,7 @@ async function getAllScheduling(req: Request, res: Response) {
                 email: 1,
                 mobile: 1,
                 profileImage: 1,
+                isDeleted: 1,
               },
             },
           ],
@@ -242,6 +244,7 @@ async function getAllScheduling(req: Request, res: Response) {
                 shiftName: 1,
                 startTime: 1,
                 endTime: 1,
+                isDeleted: 1,
               },
             },
           ],
@@ -704,6 +707,14 @@ async function cancelScheduling(req: Request, res: Response) {
       );
     }
     if (newIsCancelStatus === 1) {
+      // check guard, site and shift
+      await validateSchedulingData(companyId, {
+        shiftId: scheduling?.shiftId.toString(),
+        guardId: scheduling?.guardId.toString(),
+        siteId: scheduling?.siteId.toString(),
+        fromDate: scheduling.fromDate,
+      });
+
       const hasConflict = await checkGuardShiftConflict({
         guardId: scheduling.guardId,
         fromDate: scheduling.fromDate,
@@ -836,12 +847,12 @@ async function validateSchedulingData(
   const { shiftId, guardId, siteId, fromDate } = data;
 
   if (siteId) {
-    const site = await findUserByCompany(siteId, companyId, UserType.SITES);
+    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITES);
     if (!site) throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
   }
 
   if (guardId) {
-    const guard = await findUserByCompany(guardId, companyId, UserType.GUARD);
+    const guard = await findActiveUserByCompany(guardId, companyId, UserType.GUARD);
     if (!guard) throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
 
     // Get guard's join date from the database

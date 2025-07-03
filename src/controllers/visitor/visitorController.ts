@@ -3,11 +3,10 @@ import { Request, Response } from "express";
 import { Visitor } from "../../models/visitorModel";
 import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
-import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import mongoose, { Types } from "mongoose";
-import { findUserByCompany, findUserByType, getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 
