@@ -1015,7 +1015,7 @@
     "role_activated": "Role is activated.",
     "role_deactivated": "Role is deactivated",
     "no_special_characters": "Role name cannot contain special characters.",
-    "name_only_letters": "Name must include at least one character.",
+    "name_only_letters": "Name must only include alphabetic characters.",
     "role_already_in_use_status": "This role is currently in use and cannot be inactivated.",
     "role_inactive" : "Your role is inactive."
   },
