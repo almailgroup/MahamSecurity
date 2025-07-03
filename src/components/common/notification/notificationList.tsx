@@ -278,7 +278,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                         <Button
                                                             className="p-0 size-8 hover:bg-red-600/90 hover:text-white"
                                                             variant="lightDanger"
-                                                            onClick={() => handleDelete(notification)}
+                                                            onClick={(e) => { e.stopPropagation(); handleDelete(notification) }}
                                                         >
                                                             <Trash2 size={20} />
                                                         </Button>
