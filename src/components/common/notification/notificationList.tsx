@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
 import { BellOff, Clock, Trash2 } from "lucide-react";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import NotificationDescription from "../NotificationDescription";
 import { formatTime } from "../NotificationDropdown";
@@ -48,8 +48,6 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
             setNotificationAllData((prev) =>
                 prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n))
             );
-
-
         } catch (error) {
             toast.error(t("notification.mark_read_failed"));
         }
