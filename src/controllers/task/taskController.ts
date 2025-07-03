@@ -698,7 +698,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 $expr: {
                   $and: [
                     { $eq: ["$task", "$$taskId"] },
-                    { $eq: ["$type", 4] },
+                    { $eq: ["$type", UserDocumentType.TASK] },
                     { $eq: ["$isDeleted", 0] },
                   ],
                 },
