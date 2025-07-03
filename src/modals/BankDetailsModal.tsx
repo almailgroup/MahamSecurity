@@ -446,7 +446,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                                                                 // disabled={!isSelected}
                                                                                                 // className={`${!isSelected ? "opacity-50" : ""} ${getFieldError(guard._id, "accountHolderName") ? "border-red-500" : ""}`}
                                                                                                 onKeyDown={(e) => {
-                                                                                                    const allowedRegex = /^[a-zA-Z0-9 ]$/
+                                                                                                    const allowedRegex = /^[a-zA-Z ]$/
                                                                                                     if (e.key.length === 1 && !allowedRegex.test(e.key)) {
                                                                                                         e.preventDefault()
                                                                                                     }
