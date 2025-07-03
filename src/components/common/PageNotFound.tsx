@@ -20,7 +20,7 @@ function PageNotFound({ }: Props) {
                         <Lottie animationData={pageNotFound} loop={true} />
                     </div>
                     {/* <H3 className={'text-red-600 mb-5'}>Permission Denied</H3> */}
-                    <Button className='min-w-48 bg-primary' size={'sm'} onClick={() => router.back()}>GO Back</Button>
+                    {/* <Button className='min-w-48 bg-primary' size={'sm'} onClick={() => router.back()}>GO Back</Button> */}
                 </div>
             </CardContent >
         </Card >
