@@ -67,26 +67,42 @@ export const updateDailyAttendanceForSchedule = async (
     const start = moment(startDate).startOf("day").utc().toDate();
     const end = moment(endDate).endOf("day").utc().toDate();
 
-    // Only update future dates
+    const matchFilter: any = {
+        guardId,
+        date: { $gte: start, $lte: end },
+        isDeleted: 0,
+        // Don't update if already marked as PRESENT or has a leave
+        $or: [
+            { status: { $ne: DailyAttendanceStatus.PRESENT } },
+            { leaveId: { $exists: false } },
+        ],
+    };
+    const statusToSet = isCancelled
+        ? DailyAttendanceStatus.ABSENT
+        : DailyAttendanceStatus.SCHEDULED;
+
+    // Then, update autoAttendanceStatus only where status is ABSENT
     await DailyAttendance.updateMany(
         {
-            guardId,
-            date: { $gte: start, $lte: end },
-            isDeleted: 0,
-            // Don't update if already marked as PRESENT or has a leave
-            $or: [
-                { status: { $ne: DailyAttendanceStatus.PRESENT } },
-                { leaveId: { $exists: false } },
-            ],
+            ...matchFilter,
+            status: DailyAttendanceStatus.ABSENT,
+            autoAttendanceStatus: DailyAttendanceStatus.ABSENT,
         },
         {
             $set: {
-                status: isCancelled
-                    ? DailyAttendanceStatus.ABSENT
-                    : DailyAttendanceStatus.SCHEDULED,
+                autoAttendanceStatus: statusToSet,
+            },
+        }
+    );
+
+    // First, update attendance and type
+    await DailyAttendance.updateMany(
+        matchFilter,
+        {
+            $set: {
+                status: statusToSet,
                 type: DailyAttendanceType.MANUAL,
-                scheduleId: scheduleId,
-                autoAttendanceStatus: DailyAttendanceStatus.SCHEDULED,
+                scheduleId,
             },
         }
     );
@@ -144,7 +160,6 @@ export const updateDailyAttendanceForCheckIn = async (
                 type: DailyAttendanceType.AUTO,
                 scheduleId: schedulingId,
                 attendanceIds: [attendanceId],
-                autoAttendanceStatus: DailyAttendanceStatus.PRESENT,
             });
         } else {
             // Add new attendance ID to existing record if not already present

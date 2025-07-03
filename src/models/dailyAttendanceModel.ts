@@ -52,6 +52,7 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
     autoAttendanceStatus: {
       type: Number,
       enum: DailyAttendanceStatus,
+      default: DailyAttendanceStatus.ABSENT,
       required: true,
     },
     type: {
@@ -131,9 +132,9 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
         const [startHour, startMinute] = shift.startTime.split(':').map(Number);
         const [endHour, endMinute] = shift.endTime.split(':').map(Number);
 
-        const startTime = moment(today).set({hour: startHour, minute: startMinute, second: 0, millisecond: 0}).utc().toDate();
+        const startTime = moment(today).set({ hour: startHour, minute: startMinute, second: 0, millisecond: 0 }).utc().toDate();
 
-        const endTime = moment(today).set({hour: endHour, minute: endMinute, second: 0, millisecond: 0}).utc().toDate();
+        const endTime = moment(today).set({ hour: endHour, minute: endMinute, second: 0, millisecond: 0 }).utc().toDate();
 
         // If end time is before start time, it means the shift goes to next day
         if (endTime < startTime) {
@@ -161,12 +162,12 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
           console.log("Minutes for attendance:", minutes);
         }
       }
-      
+
       // Check if total minutes exceed 24 hours (1440 minutes)
       if (totalEffectiveMinutes > 1440) {
         throw new Error("Total attendance duration cannot exceed 24 hours");
       }
-      
+
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
       console.log("Total effective minutes:", this.effectiveMinutes);
     }
