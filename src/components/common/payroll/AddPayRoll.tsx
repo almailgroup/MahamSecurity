@@ -283,8 +283,8 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectGroup>
                                                         <SelectLabel>{t("payroll.select_guard")}</SelectLabel>
                                                         {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                        {guardData?.data && guardData?.data.length > 0 ? (
-                                                            guardData?.data?.map((pkg: any) => (
+                                                        {guardData && guardData?.length > 0 ? (
+                                                            guardData?.map((pkg: any) => (
                                                                 <SelectItem key={pkg._id} value={pkg._id}>
                                                                      {`${pkg.name} (${pkg.email})`}
                                                                 </SelectItem>
