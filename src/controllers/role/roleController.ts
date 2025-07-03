@@ -625,6 +625,11 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
 
     // Perform soft delete
     user.isDeleted = 1;
+
+    // Invalidate tokens and emit logout
+    await emitForceLogout(id.toString(), "Your account has been deactivated");
+    await invalidateAllUserTokens(id.toString());
+
     await user.save();
 
     // Log the activity
