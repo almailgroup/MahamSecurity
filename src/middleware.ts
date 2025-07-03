@@ -22,6 +22,20 @@ export function middleware(request: NextRequest) {
   const authCookieName = pathUser == "admin" ? "security-admin" : pathUser == "site" ? "security-site" : pathUser == "company" ? "security-cmp" : "security";
   const cookieData: any = cookies.get(authCookieName);
 
+  const adminCookie: any = cookies.get("security-admin");
+  const cmpCookie: any = cookies.get("security-cmp");
+  const siteCookie: any = cookies.get("security-site");
+  if (!adminCookie && !cmpCookie && !siteCookie && pathname == `/${pathLanguage}`) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/company/auth/login`, request.url));
+  }
+  if (pathname == `/${pathLanguage}` && cmpCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/company/dashboard`, request.url));
+  } else if (pathname == `/${pathLanguage}` && siteCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/site/dashboard`, request.url));
+  } else if (pathname == `/${pathLanguage}` && adminCookie) {
+    return NextResponse.redirect(new URL(`/${pathLanguage}/admin/dashboard`, request.url));
+  }
+
   if ((!pathUser || !userSlug.includes(pathUser)) && !isNotFoundPath) {
     return NextResponse.redirect(new URL(`/${pathLanguage}/not-found`, request.url));
   }
