@@ -389,21 +389,21 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                   {t("attendance.create_attendance")}
                 </Button> */}
                 {/* 30 Days Button - Only show when current year is selected */}
-                {isCurrentYear && (
-                  <Button
-                    size="sm"
-                    className={clsx(
-                      "text-primary hover:text-white shadow-none",
-                      filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
-                    )}
-                    onClick={handle30DaysClick}
-                  >
-                    {t("attendance.30_days")}
-                  </Button>
-                )}
 
                 {/* Month Buttons */}
                 <div className="flex items-center gap-1 flex-wrap">
+                  {isCurrentYear && (
+                    <Button
+                      size="sm"
+                      className={clsx(
+                        "text-primary hover:text-white shadow-none",
+                        filterMode === "30days" ? "bg-blue-500 text-white" : "bg-[#e3e4f5] text-primary",
+                      )}
+                      onClick={handle30DaysClick}
+                    >
+                      {t("attendance.30_days")}
+                    </Button>
+                  )}
                   {monthList.map((month) => (
                     <Button
                       size="sm"
@@ -419,43 +419,43 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       {month.name}
                     </Button>
                   ))}
+                  <Listbox value={selectYear} onChange={setSelectYear}>
+                    <ListboxButton
+                      className={clsx(
+                        "relative block rounded-lg bg-white/5 border border-border text-left text-sm/6 w-[150px] p-2 py-1.5 flex-shrink-0 h-9",
+                        "focus:outline-none",
+                      )}
+                    >
+                      {selectYear}
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <ChevronDownIcon className="size-4" />
+                      </span>
+                    </ListboxButton>
+                    <ListboxOptions
+                      anchor="bottom"
+                      transition
+                      className={clsx(
+                        "w-[150px] rounded-lg shadow-custom border space-y-1 bg-white dark:bg-secondary p-0.5",
+                        "transition duration-100 ease-in",
+                      )}
+                    >
+                      {years.map((year) => (
+                        <ListboxOption
+                          key={year}
+                          value={year}
+                          className="group text-dark bg-white dark:bg-card dark:hover:bg-white/20 flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <div className="text-xs font-medium">{year}</div>
+                          </div>
+                          <CheckIcon className="invisible size-4 text-primary group-data-[selected]:visible" />
+                        </ListboxOption>
+                      ))}
+                    </ListboxOptions>
+                  </Listbox>
                 </div>
 
                 {/* Year Selector */}
-                <Listbox value={selectYear} onChange={setSelectYear}>
-                  <ListboxButton
-                    className={clsx(
-                      "relative block rounded-lg max-md:w-full max-md:mt-2 bg-white/5 border border-border text-left text-sm/6 w-[100px] p-2 py-1.5 flex-shrink-0 h-9",
-                      "focus:outline-none",
-                    )}
-                  >
-                    {selectYear}
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2">
-                      <ChevronDownIcon className="size-4" />
-                    </span>
-                  </ListboxButton>
-                  <ListboxOptions
-                    anchor="bottom"
-                    transition
-                    className={clsx(
-                      "w-[150px] rounded-xl shadow-custom border space-y-1 bg-white dark:bg-secondary p-1",
-                      "transition duration-100 ease-in",
-                    )}
-                  >
-                    {years.map((year) => (
-                      <ListboxOption
-                        key={year}
-                        value={year}
-                        className="group text-dark bg-white dark:bg-card dark:hover:bg-white/20 flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <div className="text-xs font-medium">{year}</div>
-                        </div>
-                        <CheckIcon className="invisible size-4 text-primary group-data-[selected]:visible" />
-                      </ListboxOption>
-                    ))}
-                  </ListboxOptions>
-                </Listbox>
               </div>
             </div>
           </div>
