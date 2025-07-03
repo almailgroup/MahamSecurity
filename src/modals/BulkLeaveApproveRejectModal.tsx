@@ -471,35 +471,33 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                         </div>
                                     </div>
 
-                                    <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0 overflow-auto">
+                                    <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                                         <div className="w-full">
                                             <div className="mb-4">
                                                 {isFetching ? (
                                                     <Loading2 />
                                                 ) : (
                                                     <FormikProvider value={formik}>
-                                                        <Table>
-                                                            <THead>
-                                                                <TR>
-                                                                    {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
-                                                                        <TH>
-                                                                            <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                                        </TH>
-                                                                    )}
-                                                                    <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
-                                                                    <TH>{t("guard_module.guard_email") || "Email"}</TH>
-                                                                    <TH>{t("leave.leave_type")}</TH>
-                                                                    <TH>{t("leave.total_days")}</TH>
-                                                                    <TH>{t("leave.start_date")}</TH>
-                                                                    <TH>{t("leave.end_date")}</TH>
-                                                                    <TH>{t("general_module.status")}</TH>
-                                                                    <TH>{t("leave.rejection_reason")}</TH>
-                                                                    <TH>{t("general_module.action")}</TH>
-                                                                </TR>
-                                                            </THead>
-                                                        </Table>
-                                                        <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
-                                                            <Table className="">
+                                                        <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                                            <Table className="whitespace-nowrap">
+                                                                <THead>
+                                                                    <TR>
+                                                                        {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
+                                                                            <TH>
+                                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                            </TH>
+                                                                        )}
+                                                                        <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
+                                                                        <TH>{t("guard_module.guard_email") || "Email"}</TH>
+                                                                        <TH>{t("leave.leave_type")}</TH>
+                                                                        <TH>{t("leave.total_days")}</TH>
+                                                                        <TH>{t("leave.start_date")}</TH>
+                                                                        <TH>{t("leave.end_date")}</TH>
+                                                                        <TH>{t("general_module.status")}</TH>
+                                                                        <TH>{t("leave.rejection_reason")}</TH>
+                                                                        <TH>{t("general_module.action")}</TH>
+                                                                    </TR>
+                                                                </THead>
                                                                 <TBody className="">
                                                                     {guardData && guardData.length > 0 ? (
                                                                         guardData.map((guard: any) => {

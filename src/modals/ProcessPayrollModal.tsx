@@ -414,34 +414,32 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({ isOpen, onClo
                           <Loading2 />
                         ) : (
                           <>
-                            <Table>
-                              <THead>
-                                <TR>
-                                  {guardData.length > 0 && selectableGuards.length > 0 && (
-                                    <TH className="w-[50px]">
-                                      <Checkbox
-                                        id="select-all"
-                                        checked={isAllSelected}
-                                        onCheckedChange={(value) => handleSelectAll(!!value)}
-                                        aria-label="Select all"
-                                        className="ml-1.5"
-                                      />
-                                    </TH>
-                                  )}
+                            <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                              <Table>
+                                <THead>
+                                  <TR>
+                                    {guardData.length > 0 && selectableGuards.length > 0 && (
+                                      <TH className="w-[50px]">
+                                        <Checkbox
+                                          id="select-all"
+                                          checked={isAllSelected}
+                                          onCheckedChange={(value) => handleSelectAll(!!value)}
+                                          aria-label="Select all"
+                                          className="ml-1.5"
+                                        />
+                                      </TH>
+                                    )}
 
-                                  <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
-                                  <TH>{t('payroll.email') || 'Email'}</TH>
-                                  <TH>{t('payroll.guard_type') || 'Department'}</TH>
-                                  <TH>{t('payroll.job_title') || 'Job Title'}</TH>
-                                  <TH>{t('payroll.net_salary') || 0}</TH>
-                                  {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
-                                  <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
-                                  <TH>{t('payroll.email_sent') || 'Payslip Release'}</TH>
-                                </TR>
-                              </THead>
-                            </Table>
-                            <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
-                              <Table className="">
+                                    <TH>{t('payroll.guard_name') || 'Employee Name'}</TH>
+                                    <TH>{t('payroll.email') || 'Email'}</TH>
+                                    <TH>{t('payroll.guard_type') || 'Department'}</TH>
+                                    <TH>{t('payroll.job_title') || 'Job Title'}</TH>
+                                    <TH>{t('payroll.net_salary') || 0}</TH>
+                                    {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
+                                    <TH>{t('payroll.payslip_release') || 'Payslip Release'}</TH>
+                                    <TH>{t('payroll.email_sent') || 'Payslip Release'}</TH>
+                                  </TR>
+                                </THead>
                                 <TBody>
                                   {guardData && guardData.length > 0 ? (
                                     guardData.map((guard: any, index: number) => {

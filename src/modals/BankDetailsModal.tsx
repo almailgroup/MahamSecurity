@@ -358,7 +358,7 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                 </Button>
                             </CardHeader>
                             <div className="p-4 xl:p-6">
-                                <Card>
+                                <Card className="max-h-[calc(100vh-89px)] xl:max-h-[calc(100vh-121px)] overflow-y-hidden">
                                     <div className="flex gap-2 p-4 xl:px-6 justify-between items-center">
                                         <div className="flex items-center gap-2 py-2">
                                             <FormikProvider value={formik}>
@@ -388,25 +388,23 @@ const BankDetailModal: React.FC<BankDetailsModalProps> = ({ isOpen, onClose, sel
                                                     <Loading2 />
                                                 ) : (
                                                     <FormikProvider value={formik}>
-                                                        <Table>
-                                                            <THead>
-                                                                <TR>
-                                                                    {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
-                                                                        <TH>
-                                                                            <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
-                                                                        </TH>
-                                                                    )}
-                                                                    <TH>{t("guard_module.guard_name")}</TH>
-                                                                    <TH>{t("guard_module.guard_email")}</TH>
-                                                                    <TH>{t("bank_details.account_holder_name")}</TH>
-                                                                    <TH>{t("bank_details.account_number")}</TH>
-                                                                    <TH>{t("bank_details.bank_name")}</TH>
-                                                                    <TH>{t("bank_details.swift_code")}</TH>
-                                                                </TR>
-                                                            </THead>
-                                                        </Table>
-                                                        <div className="max-h-[530px] overflow-y-auto theme-scrollbar">
-                                                            <Table className="">
+                                                        <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                                            <Table>
+                                                                <THead>
+                                                                    <TR>
+                                                                        {guardData && guardData.length > 0 && isEnablePayslip.length > 0 && (
+                                                                            <TH>
+                                                                                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} className="ml-1.5" />
+                                                                            </TH>
+                                                                        )}
+                                                                        <TH>{t("guard_module.guard_name")}</TH>
+                                                                        <TH>{t("guard_module.guard_email")}</TH>
+                                                                        <TH>{t("bank_details.account_holder_name")}</TH>
+                                                                        <TH>{t("bank_details.account_number")}</TH>
+                                                                        <TH>{t("bank_details.bank_name")}</TH>
+                                                                        <TH>{t("bank_details.swift_code")}</TH>
+                                                                    </TR>
+                                                                </THead>
                                                                 <TBody>
                                                                     {guardData && guardData.length > 0 ? (
                                                                         guardData.map((guard: any, index: number) => {
