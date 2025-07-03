@@ -1,0 +1,8 @@
+{
+  "env.baseUrl": "",
+  "env.apiBaseUrl": "",
+  "env.socketUrl": "",
+  "env.apiEncryptionKey": "",
+  "env.apiDecryptionKey": "",
+  "env.googleServerClientId": ""
+}
