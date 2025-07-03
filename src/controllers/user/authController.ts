@@ -93,7 +93,7 @@ async function loginUser(req: Request, res: Response) {
     if ([UserType.GUARD].includes(user.userType) && isBrowser) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
     }
-    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType) && (isReactNative || isFlutter)) {
+    if ([UserType.ADMIN, UserType.SUB_ADMIN,UserType.SITES].includes(user.userType) && (isReactNative || isFlutter)) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
     }
 
