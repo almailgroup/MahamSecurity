@@ -28,7 +28,7 @@ async function scheduledTaskExists(
 }
 
 // Function to create a new scheduled task
-export async function createScheduledTask(task: any,startDate: Date,endDate: Date) {
+export async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
   const newScheduledTask = new ScheduledTask({
     guardId: task.guardId,
     taskId: task._id,
@@ -59,6 +59,7 @@ export async function createScheduledTask(task: any,startDate: Date,endDate: Dat
     senderType: UserType.COMPANY,
     taskStatus: TaskStatus.PENDING,
     taskTitle: task?.title,
+    taskDescription: task?.description,
     guardName: guard?.name,
     companyName: company?.name,
     task: savedTask,
@@ -80,6 +81,7 @@ export async function createScheduledTask(task: any,startDate: Date,endDate: Dat
         senderType: UserType.COMPANY,
         taskStatus: TaskStatus.PENDING,
         taskTitle: task?.title,
+        taskDescription: task?.description,
         guardName: guard?.name,
         companyName: company?.name,
         task: savedTask,
@@ -111,6 +113,7 @@ export async function createScheduledTask(task: any,startDate: Date,endDate: Dat
         senderType: UserType.COMPANY,
         taskStatus: TaskStatus.PENDING,
         taskTitle: task?.title,
+        taskDescription: task?.description,
         guardName: guard?.name,
         companyName: company?.name,
         task: savedTask,

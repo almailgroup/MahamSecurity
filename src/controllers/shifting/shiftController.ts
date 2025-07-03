@@ -3,9 +3,9 @@ import { StatusCodes } from "http-status-codes";
 import { Shifting } from "../../models/shiftingModel";
 import {
   findShiftByCompany,
-  findUserByCompany,
   getCompanyId,
   checkShiftActiveSchedules,
+  findActiveUserByCompany,
 } from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import {
@@ -28,7 +28,7 @@ async function createShifting(req: Request, res: Response) {
     const shiftName = rawShiftName?.trim();
 
     // DB Existence Checks for site
-    const site = await findUserByCompany(siteId, companyId, UserType.SITES);
+    const site = await findActiveUserByCompany(siteId, companyId, UserType.SITES);
     if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     // Conflict check: same site, overlapping shift time
@@ -171,6 +171,7 @@ async function getAllShifts(req: Request, res: Response) {
               // site info
               "site._id": 1,
               "site.name": 1,
+              "site.isDeleted": 1,
             },
           },
         ],

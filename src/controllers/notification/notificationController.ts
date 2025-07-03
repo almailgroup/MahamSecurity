@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Notification } from "../../models/notificationModel";
-import { NotificationType, UserType } from "../../utils/enum";
+import { NotificationType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -17,13 +17,51 @@ import moment from "moment";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const { notificationType, recipientId, senderId, taskMongoId, userType, senderType, message, address, location, taskStatus, taskTitle,task, guardName,companyName, leaveId, schedulingId } = data;
+  const { notificationType, recipientId, senderId, taskMongoId, userType, senderType, message, address, location, taskStatus, taskTitle,taskDescription, task, guardName, companyName, leaveId, schedulingId } = data;
 
   let title = "";
   let body = "";
   let notification;
 
   switch (Number(notificationType)) {
+
+    case NotificationType.SOS_NOTIFICATION: {
+      title = "SOS Alert Triggered!";
+      // body = `Guard ${guardName} sent an emergency alert at ${address?.fullAddress}.` + (message ? ` Message: ${message}` : "");
+      body = `SOS Alert from ${guardName}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message,
+        taskId: taskMongoId,
+        notificationType: NotificationType.SOS_NOTIFICATION,
+        userType,
+        senderType,
+        taskStatus,
+        address,
+        location,
+      });
+      break;
+    }
+
+    case NotificationType.TASK_SCHEDULED: {
+      const schedulingDate = moment(task?.startDate).format('DD-MM-YYYY')
+      title = "Task Scheduled";
+      body = `${companyName} has assigned the task "${taskTitle}" to ${guardName} — ${taskDescription} on ${schedulingDate}.`
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: "New Task Assignment",
+        taskId: taskMongoId,
+        notificationType: NotificationType.TASK_SCHEDULED,
+        userType,
+        senderType,
+        taskStatus
+      });
+      break;
+    }
+
     case NotificationType.TASK_STATUS_UPDATE: {
       const statusText =
         taskStatus === 1
@@ -46,42 +84,6 @@ export const sendNotification = async (data: any) => {
         userType,
         senderType,
         taskStatus
-      });
-      break;
-    }
-
-    case NotificationType.TASK_SCHEDULED: {
-      const schedulingDate = moment(task?.startDate).format('DD MMMM, HH:MM A')
-      title = "Task Scheduled";
-      body =  `${companyName} has been scheduled for ${schedulingDate}. Assigned to Guard ${guardName}.`
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        message: "New Task Assignment",
-        taskId: taskMongoId,
-        notificationType: NotificationType.TASK_SCHEDULED,
-        userType,
-        senderType,
-        taskStatus
-      });
-      break;
-    }
-
-    case NotificationType.SOS_NOTIFICATION: {
-      title = "SOS Alert Triggered!";
-      body = `Guard ${guardName} sent an emergency alert at ${address?.fullAddress}.` + (message ? ` Message: ${message}` : "");
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        message,
-        taskId: taskMongoId,
-        notificationType: NotificationType.SOS_NOTIFICATION,
-        userType,
-        senderType,
-        taskStatus,
-        address,
-        location,
       });
       break;
     }

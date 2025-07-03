@@ -86,6 +86,14 @@ export async function unsubscribeNotificationTopic(
 }
 
 // Delete and UnSubscribe Notification Topic
+export async function deleteAndUnsubscribeNotifcationOnDeleteAcc(userId: any) {
+    const findData = await PushToken.find({ userId: userId });
+    const pushTokens = findData.map(data => data.pushToken);
+    if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
+    await PushToken.deleteMany({ userId: userId });
+}
+
+// Delete and UnSubscribe Notification Topic
 export async function deleteAndUnsubscribeNotifcation(userId: any, deviceId: string) {
     const findData = await PushToken.find({ userId: userId, deviceId });
     const pushTokens = findData.map(data => data.pushToken);
@@ -127,14 +135,12 @@ export const sendLeaveNotifications = async ({
     reason
 }: LeaveNotificationOptions) => {
     try {
-        const message = `${guard.name} has requested leave for ${totalDays} days. Reason provided: "${reason}". Please review and take necessary action.`;
         const baseNotification = {
             notificationType: NotificationType.LEAVE_APPLIED,
             senderId: guard._id,
             guardName: guard.name,
             totalDays,
             leaveId: leave._id,
-            message,
             senderType: guard.userType,
         };
         // Notify Company
@@ -145,6 +151,7 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: companyUser._id,
                 userType: UserType.COMPANY,
+                message: `${guard.name} has submitted a leave request for ${totalDays} days. Please review the request and take appropriate action.`
             });
         }
 
@@ -159,6 +166,7 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: supervisor._id,
                 userType: UserType.SUPERVISOR,
+                message: `${guard.name} has submitted a leave request for ${totalDays} days. Please review the request and take appropriate action.`
             });
         }
 
@@ -190,6 +198,7 @@ export const sendLeaveNotifications = async ({
                             ...baseNotification,
                             recipientId: schedule.siteId,
                             userType: UserType.SITES,
+                            message: `${guard.name} has submitted a leave request for ${totalDays} days.`
                         });
                         notifiedSiteIds.add(siteIdStr);
                     }

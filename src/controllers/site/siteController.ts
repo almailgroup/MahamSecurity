@@ -6,7 +6,7 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import mongoose, { Types } from "mongoose";
-import { findUserByCompany, getCompanyId, checkSiteActiveSchedules } from "../../utils/helper/userHelper";
+import { getCompanyId, checkSiteActiveSchedules, inactiveShifting, findActiveUserByCompany } from "../../utils/helper/userHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
@@ -196,7 +196,7 @@ async function updateSite(req: Request, res: Response) {
         const { siteId, name, email, mobile, address, city, state, country, countryId, stateId, cityId } = req.body;
 
         // find site
-        const site = await findUserByCompany(siteId, companyIdFromUser, UserType.SITES)
+        const site = await findActiveUserByCompany(siteId, companyIdFromUser, UserType.SITES)
         if (!site) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
         if (countryId) await countriesController.getCountryById(countryId);
@@ -267,6 +267,9 @@ async function deleteSite(req: Request, res: Response) {
         site.isDeleted = 1;
         await emitForceLogout(siteId.toString(), "Your account has been deactivated");
         await invalidateAllUserTokens(siteId.toString());
+
+        // inactive shiftings
+        await inactiveShifting(siteId.toString())
         await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
@@ -303,6 +306,9 @@ async function updateSiteStatus(req: Request, res: Response) {
             if (existingSchedule) {
                 return throwError("site.Cannot_deactivate_site_with_active_schedules", StatusCodes.BAD_REQUEST);
             }
+
+            // inactive shiftings
+            await inactiveShifting(siteId.toString())
 
             // Add this: Check if site has any active shifts assigned
             // const activeShifts = await Shifting.findOne({

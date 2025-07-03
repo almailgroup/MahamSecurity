@@ -74,18 +74,44 @@ const basePayrollSettingSchema = (req: Request) =>
       .min(1)
       .max(2)
       .optional(),
+    // accountNumber: z
+    //   .string({ required_error: req.t("validation.account_number_required") })
+    //   .min(1, req.t("validation.account_number_required"))
+    //   .min(16, req.t("validation.account_number_min"))
+    //   .max(30, req.t("validation.account_number_max")),
+    // accountHolderName: z
+    //   .string({
+    //     required_error: req.t("validation.account_holder_name_required"),
+    //   })
+    //   .min(1, req.t("validation.account_holder_name_required"))
+    //   .min(2, req.t("validation.account_holder_name_min"))
+    //   .max(55, req.t("validation.account_holder_name_max")),
     accountNumber: z
       .string({ required_error: req.t("validation.account_number_required") })
-      .min(1, req.t("validation.account_number_required"))
-      .min(16, req.t("validation.account_number_min"))
-      .max(30, req.t("validation.account_number_max")),
+      .trim()
+      .min(9, req.t("validation.account_number_min"))
+      .max(18, req.t("validation.account_number_max"))
+      .regex(/^[A-Za-z0-9]+$/, {
+        message: req.t("validation.account_number_numeric"),
+      })
+      .refine(val => val !== '', {
+        message: req.t("validation.account_number_required"),
+      }),
+
     accountHolderName: z
       .string({
         required_error: req.t("validation.account_holder_name_required"),
       })
-      .min(1, req.t("validation.account_holder_name_required"))
+      .trim()
       .min(2, req.t("validation.account_holder_name_min"))
-      .max(55, req.t("validation.account_holder_name_max")),
+      .max(55, req.t("validation.account_holder_name_max"))
+      // Uncomment below if you want to enforce alphabets only
+      .regex(/^[A-Za-z\s]+$/, {
+        message: req.t("validation.account_holder_name_alpha_only"),
+      })
+      .refine(val => val !== '', {
+        message: req.t("validation.account_holder_name_required"),
+      }),
     bankName: z
       .string({ required_error: req.t("validation.bank_name_required") })
       .min(1, req.t("validation.bank_name_required"))
@@ -158,7 +184,7 @@ const updateMultipleBankDetailsValidator = (req: Request) =>
           .string({ required_error: req.t("validation.swift_code_required") })
           .min(1, req.t("validation.swift_code_required"))
           .min(8, req.t("validation.swift_code_min"))
-           .max(16, req.t("validation.swift_code_max"))
+          .max(16, req.t("validation.swift_code_max"))
           .optional(),
       }), { required_error: req.t("validation.guards_must_be_array") }
     ),

@@ -42,6 +42,23 @@ export async function findUserByType(
   return user;
 }
 
+export async function findActiveUserByCompany(
+  _id: string | Types.ObjectId,
+  companyId: string | Types.ObjectId,
+  type: UserType
+) {
+  const user = await User.findOne({
+    _id: new Types.ObjectId(_id),
+    userType: type,
+    companyId,
+    isActive: 1,
+    isDeleted: 0,
+  })
+    .select("_id mobile email name userType countryId")
+    .lean();
+  return user;
+}
+
 export async function findUserByCompany(
   _id: string | Types.ObjectId,
   companyId: string | Types.ObjectId,
@@ -66,7 +83,7 @@ export const findShiftByCompany = async (
   return await Shifting.findOne({
     _id: shiftId,
     companyId,
-    // isActive: 1,
+    isActive: 1,
     isDeleted: 0,
   });
 };
@@ -95,7 +112,7 @@ export async function findSupervisorsByCompany(
 ) {
   const users = await User.find({
     userType: UserType.SUPERVISOR,
-    companyId : new mongoose.Types.ObjectId(companyId),
+    companyId: new mongoose.Types.ObjectId(companyId),
     isActive: 1,
     isDeleted: 0,
   }).lean();
@@ -328,9 +345,9 @@ export const checkPermission = (permissionNames: string[] = []) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const adminId = req.user?._id;
-      
+
       const admin = await User.findById(adminId);
-      
+
       if (admin?.userType === 1 || admin?.userType === 2) {
         // If the user is a Super Admin or Sub Admin, bypass permission check
         // Super Admin has all permissions, Sub Admin can access all except permission management
@@ -338,7 +355,7 @@ export const checkPermission = (permissionNames: string[] = []) => {
       }
 
       const role = await Role.findById(admin.roleId);
-      
+
 
       if (!role) {
         return res.status(403).json({ error: "Not assign role." });
@@ -350,7 +367,7 @@ export const checkPermission = (permissionNames: string[] = []) => {
       });
 
       if (!hasPermission) {
-        return res.status(403).json({error: "No permission." });
+        return res.status(403).json({ error: "No permission." });
       }
 
       next(); // Proceed to the next middleware
@@ -435,7 +452,7 @@ export async function validateUniqueDescription({
   userId,
   _id,
 }: {
-    description: string;
+  description: string;
   site: string;
   userId: string | ObjectId;
   _id?: string;
@@ -468,40 +485,45 @@ export async function getSuperAdminId(req: Request) {
 
 // Check for active schedules for a site
 export const checkSiteActiveSchedules = async (siteId: string) => {
-    const today = moment().startOf('day').utc().toDate();
-    const existingSchedule = await Scheduling.findOne({
-        siteId: siteId,
-        isDeleted: 0,
-        isCancel: 1,
-        toDate: { $gte: today } // Check for future schedules
-    });
-    return existingSchedule;
+  const today = moment().startOf('day').utc().toDate();
+  const existingSchedule = await Scheduling.findOne({
+    siteId: siteId,
+    isDeleted: 0,
+    isCancel: 1,
+    toDate: { $gte: today } // Check for future schedules
+  });
+  return existingSchedule;
 };
 
 // Check for active schedules for a shift
 export const checkShiftActiveSchedules = async (shiftId: string) => {
-    const today = moment().startOf('day').utc().toDate();
-    
-    const existingSchedule = await Scheduling.findOne({
-        shiftId: shiftId,
-        isDeleted: 0,
-        isCancel: 1,
-        toDate: { $gte: today } // Check for future schedules
-    });
+  const today = moment().startOf('day').utc().toDate();
 
-    return existingSchedule;
+  const existingSchedule = await Scheduling.findOne({
+    shiftId: shiftId,
+    isDeleted: 0,
+    isCancel: 1,
+    toDate: { $gte: today } // Check for future schedules
+  });
+
+  return existingSchedule;
 };
 
 // Check for active schedules for a guard
 export const checkGuardActiveSchedules = async (guardId: string) => {
-    const today = moment().startOf('day').utc().toDate();
-    
-    const existingSchedule = await Scheduling.findOne({
-        guardId: guardId,
-        isDeleted: 0,
-        isCancel: 1,
-        toDate: { $gte: today } // Check for future schedules
-    });
+  const today = moment().startOf('day').utc().toDate();
 
-    return existingSchedule;
+  const existingSchedule = await Scheduling.findOne({
+    guardId: guardId,
+    isDeleted: 0,
+    isCancel: 1,
+    toDate: { $gte: today } // Check for future schedules
+  });
+
+  return existingSchedule;
 };
+
+// Inactive shifting while deleting site
+export const inactiveShifting = async (siteId: string) => {
+  await Shifting.updateMany({ siteId: new mongoose.Types.ObjectId(siteId) }, { $set: { isActive: 2 } });
+}

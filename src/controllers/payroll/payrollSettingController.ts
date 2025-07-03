@@ -8,7 +8,7 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
-import { findUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
+import { findUserByCompany, findActiveUserByCompany, getCompanyId } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
@@ -19,7 +19,7 @@ async function createPayrollSetting(req: Request, res: Response) {
     const companyIdFromUser: any = await getCompanyId(req);
     const { guardId, attachments } = req.body;
 
-    const guard = await findUserByCompany(
+    const guard = await findActiveUserByCompany(
       guardId,
       companyIdFromUser,
       UserType.GUARD
@@ -422,17 +422,17 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           companyIdFromUser,
           UserType.GUARD
         );
-        
+
         if (!guardDetails) {
           results.push({ guardId, name: guardDetails?.name, error: req.t("guard.Guard_not_found") });
           continue;
         }
-        
+
         let payrollSetting = await PayrollSetting.findOne({
           guard: guardId,
           company: companyIdFromUser,
         });
-        
+
         if (!payrollSetting) {
           // Create new payroll setting with bank details
           payrollSetting = new PayrollSetting({
