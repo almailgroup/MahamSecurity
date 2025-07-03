@@ -313,7 +313,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                 // COMPANY/SUPERVISOR with permission: interactive badge
                 return (
                     <div>
-                        {canChangeStatus && canUpdate ? (
+                        {data?.guard?.isDeleted === 0 && data?.shift?.isDeleted === 0 && data?.site?.isDeleted === 0 && canChangeStatus && canUpdate ? (
                             <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
                                 <Badge variant={data?.isCancel === 1 ? "lightSuccess" : "lightDanger"}>
                                     {data?.isCancel === 1 ? t("common.actived") : t("scheduling.cancelled")}
@@ -359,7 +359,7 @@ const SchedulingList = ({ t }: { t: TranslationFunction }) => {
                             </Tooltip>
 
                             {/* Edit permission check */}
-                            {canEdit && canUpdate && (
+                            {data?.guard?.isDeleted === 0 && data?.shift?.isDeleted === 0 && data?.site?.isDeleted === 0 && canEdit && canUpdate && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
