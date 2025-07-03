@@ -17,6 +17,7 @@ export interface Site {
     email: string;
     mobile: string;
     profileImage?: string | null;
+    isDeleted : number;
 }
 
 export interface Shift {
@@ -24,6 +25,7 @@ export interface Shift {
     shiftName: string;
     startTime: string;
     endTime: string;
+    isDeleted : number;
 }
 
 export interface Guard {
@@ -32,6 +34,7 @@ export interface Guard {
     email: string;
     mobile: string;
     profileImage?: string | null;
+    isDeleted : number;
 }
 
 export interface SchedulingPayload {
