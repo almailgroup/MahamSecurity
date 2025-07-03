@@ -265,7 +265,14 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <label htmlFor="date" className="block text-sm font-medium mb-1">
                                                 {t("attendance.date")}
                                             </label>
-                                            <SingleDatePicker
+                                            <Input
+                                                type="text"
+                                                value={values.date ? moment(values.date, "YYYY-MM-DD").format("DD/MM/YYYY") : ""}
+                                                placeholder="dd/mm/yyyy"
+                                                disabled={true}
+                                                readOnly
+                                            />
+                                            {/* <SingleDatePicker
                                                 date={values.date ? moment(values.date).format("DD-MM-YYYY") : undefined}
                                                 onDateChange={(date) => {
                                                     const formattedDate = date ? moment(date).format("YYYY-MM-DD") : ""
@@ -275,7 +282,7 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 minDate={selectedSchedule?.fromDate ? new Date(selectedSchedule.fromDate) : undefined}
                                                 maxDate={selectedSchedule?.toDate ? new Date(selectedSchedule.toDate) : undefined}
                                                 disabled={editData?.date ? true : false}
-                                            />
+                                            /> */}
                                             <ErrorMessage name="date" component="p" className="text-red-600 text-sm mt-1" />
                                         </div>
 
