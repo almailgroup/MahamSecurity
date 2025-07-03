@@ -34,6 +34,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
     const [selecteRemoveDate, setSelecteRemoveDate] = useState<Array<any>>([])
     const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false)
     const [selectedDay, setSelectedDay] = useState<number | null>(null)
+    const [initialSelectedDates, setInitialSelectedDates] = useState<SelectedDate[]>([])
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -78,11 +79,6 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    if (existingId) {
-                        setSelecteRemoveDate([...selecteRemoveDate, existingId])
-                    }
-                    const updatedDates = selectedDates.filter((d) => d.date !== existingDate.date)
-                    setSelectedDates(updatedDates)
                     return true;
                 } catch (error: any) {
                     Swal.showValidationMessage(`Request failed: ${error.message}`);
@@ -91,7 +87,17 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
             },
             allowOutsideClick: () => !Swal.isLoading(),
         });
+
+        // Only update state if user confirmed
+        if (confirmed.isConfirmed) {
+            if (existingId) {
+                setSelecteRemoveDate(prev => [...prev, existingId])
+            }
+            const updatedDates = selectedDates.filter((d) => d.date !== existingDate.date)
+            setSelectedDates(updatedDates)
+        }
     };
+
     const handleSubmitLeave = (title: string) => {
         if (selectedDay && title.trim()) {
             const dateKey = `${currentYear}-${currentMonth}-${selectedDay}`
@@ -112,7 +118,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
     const removeSelectedDate = (dateToRemove: string) => {
         const existingDate = selectedDates.find((d) => d.date === dateToRemove)
         if (existingDate?._id) {
-            setSelecteRemoveDate([...selecteRemoveDate, existingDate?._id])
+            setSelecteRemoveDate(prev => [...prev, existingDate._id])
         }
         const updatedDates = selectedDates.filter((d) => d.date !== dateToRemove)
         setSelectedDates(updatedDates)
@@ -224,6 +230,7 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         const response = getFormattedResponse()
         await companyHolidaySettingsApi({ holidays: response, removeHolidays: selecteRemoveDate })
     }
+    
     const handleCloseHoliday = () => {
         setIsHolidayModalOpen(false);
         setSelectedDay(null)
@@ -246,6 +253,25 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
         return years
     }
 
+    // Helper function to check if there are any changes
+    const hasChanges = () => {
+        // Check if there are any removed dates
+        if (selecteRemoveDate.length > 0) {
+            return true;
+        }
+        
+        // Check if current selected dates differ from initial dates
+        if (selectedDates.length !== initialSelectedDates.length) {
+            return true;
+        }
+        
+        // Check if any date content has changed
+        return selectedDates.some(date => {
+            const initialDate = initialSelectedDates.find(initial => initial.date === date.date);
+            return !initialDate || initialDate.title !== date.title;
+        });
+    }
+
     const { mutateAsync: companyHolidaySettingsApi, isLoading: btnLoading } = useMutation(
         async (data: HolidaySettingsPayload) => {
             const response = await companyHolidaySettings(data);
@@ -257,18 +283,24 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                 if (errorStatus == 2) {
                     handleApiError(response?.error);
                 } else {
+                    // Reset remove list
                     setSelecteRemoveDate([])
+                    
+                    // Refetch data to get updated IDs for newly added holidays
+                    refetch();
+                    
                     toast.success(response.message);
                 }
             },
             onError: (error: any) => {
+                console.error("Save error:", error);
             },
             onSettled: () => {
             },
         }
     );
 
-    const { data: companyHolidaySettingsData, isFetching } = useQuery(
+    const { data: companyHolidaySettingsData, isFetching, refetch } = useQuery(
         useMemo(() => ["getCompanyHolidaySettingsApi"], []),
         async () => {
             const response = await getCompanyHolidaySettings();
@@ -293,7 +325,12 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                 });
                 if (transformedObject && transformedObject?.length != 0) {
                     setSelectedDates(transformedObject)
+                    setInitialSelectedDates(transformedObject)
                 }
+            } else {
+                // If no data, reset states
+                setSelectedDates([])
+                setInitialSelectedDates([])
             }
             return response?.data;
         },
@@ -479,7 +516,11 @@ const HolidaySetting = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
                                         {updatePermission && (
-                                            <Button disabled={btnLoading} className="w-full text-white py-3 rounded-lg font-semibold shadow-sm" onClick={handleSaveChanges}>
+                                            <Button
+                                                disabled={btnLoading || !hasChanges()}
+                                                className="w-full text-white py-3 rounded-lg font-semibold shadow-sm"
+                                                onClick={handleSaveChanges}
+                                            >
                                                 {btnLoading ? <Loader /> : t("button.save_changes")}
                                             </Button>
                                         )}

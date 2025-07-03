@@ -23,6 +23,7 @@ interface Shift {
     _id: string;
     site?: {
         name: string;
+        isDeleted: number
     };
     shiftName: string;
     startTime: string;
@@ -223,7 +224,7 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
                 const isSiteUser = adminData?.userType === UserType.SITES;
 
                 const canUpdateStatus =
-                    [UserType.COMPANY].includes(adminData.userType) ||
+                    row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType) ||
                     (
                         adminData.userType === UserType.SUPERVISOR &&
                         permissions.includes("shifting_update")
@@ -262,7 +263,7 @@ const ShiftList = ({ t }: { t: TranslationFunction }) => {
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {(row?.original?.site?.isDeleted === 0 && [UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("shifting_update"))) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
