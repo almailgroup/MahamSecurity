@@ -99,9 +99,7 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.createdAt")}
                 </div>
                 <div className="w-1/2">
-                    {formatTime(notificationData?.createdAt)}{" "}<span
-                    // className="text-secondary/50 dark:text-primary/50"
-                    >{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                    {formatTime(notificationData?.createdAt)}{" "}<span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
                 </div>
             </div>
         </>
@@ -114,12 +112,6 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.sender")}
                 </div>
                 <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-            </div>
-            <div className="flex">
-                <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("notification.message")}
-                </div>
-                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
             </div>
             <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
@@ -139,7 +131,7 @@ const NotificationViewModal: FC<Props> = ({
                 </div>
                 <div className="w-1/2">
                     {notificationData?.scheduledTask?.startDate ?
-                        moment(notificationData.scheduledTask.startDate).format("DD-MM-YYYY HH:mm:ss") :
+                        moment(notificationData.scheduledTask.startDate).format("DD-MM-YYYY") :
                         "-"}
                 </div>
             </div>
@@ -149,7 +141,7 @@ const NotificationViewModal: FC<Props> = ({
                 </div>
                 <div className="w-1/2">
                     {notificationData?.scheduledTask?.endDate ?
-                        moment(notificationData.scheduledTask.endDate).format("DD-MM-YYYY HH:mm:ss") :
+                        moment(notificationData.scheduledTask.endDate).format("DD-MM-YYYY") :
                         "-"}
                 </div>
             </div>
@@ -182,12 +174,6 @@ const NotificationViewModal: FC<Props> = ({
             </div>
             <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("notification.message")}
-                </div>
-                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
-            </div>
-            <div className="flex">
-                <div className="text-sm font-medium w-1/2 text-muted">
                     {t("notification.task_title")}
                 </div>
                 <div className="w-1/2">{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
@@ -209,9 +195,7 @@ const NotificationViewModal: FC<Props> = ({
                     {t("notification.createdAt")}
                 </div>
                 <div className="w-1/2">
-                    {formatTime(notificationData?.createdAt)}{" "}<span
-                    // className="text-secondary/50 dark:text-primary/50"
-                    >{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+                    {formatTime(notificationData?.createdAt)}{" "}<span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
                 </div>
             </div>
         </>
@@ -225,12 +209,6 @@ const NotificationViewModal: FC<Props> = ({
                 </div>
                 <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
             </div>
-            {/* <div className="flex">
-                <div className="text-sm font-medium w-1/2 text-muted">
-                    {t("notification.message")}
-                </div>
-                <div className="w-1/2">{notificationData?.message ?? "-"}</div>
-            </div> */}
             <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
                     {t("notification.leave_type")}

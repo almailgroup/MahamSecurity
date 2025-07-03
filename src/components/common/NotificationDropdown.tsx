@@ -70,7 +70,7 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction, web
   const markNotificationAsRead = async (notificationId: string) => {
     try {
       await readNotification(notificationId)
-      queryClient.invalidateQueries(["notifications"])
+      // queryClient.invalidateQueries(["notifications"])
     } catch (error) {
       toast.error(t("notification.mark_read_failed"))
     }
