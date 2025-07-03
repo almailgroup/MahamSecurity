@@ -1226,7 +1226,7 @@ export const schedulingEditValidationSchema = (t: any) =>
     shiftId: z
       .string()
       .trim()
-      .optional(),
+      .min(1, { message: t("scheduling.shift_required") }),
     fromDate: z
       .string()
       .trim()
@@ -1466,9 +1466,9 @@ export const payRollValidationSchema = (t: any) => {
       .trim()
       .min(2, t("payroll.account_holder_name_min"))
       .max(55, t("payroll.account_holder_name_max"))
-      // .regex(/^[A-Za-z\s]+$/, {
-      //   message: t("payroll.account_holder_name_alpha_only"),
-      // })
+      .regex(/^[A-Za-z\s]+$/, {
+        message: t("payroll.account_holder_name_alpha_only"),
+      })
       .refine(val => val !== '', {
         message: t("payroll.account_holder_name_required"),
       }),
