@@ -225,12 +225,12 @@ const NotificationViewModal: FC<Props> = ({
                 </div>
                 <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
             </div>
-            <div className="flex">
+            {/* <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
                     {t("notification.message")}
                 </div>
                 <div className="w-1/2">{notificationData?.message ?? "-"}</div>
-            </div>
+            </div> */}
             <div className="flex">
                 <div className="text-sm font-medium w-1/2 text-muted">
                     {t("notification.leave_type")}
