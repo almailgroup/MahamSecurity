@@ -391,7 +391,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                 {/* 30 Days Button - Only show when current year is selected */}
 
                 {/* Month Buttons */}
-                <div className="flex items-center gap-1 flex-wrap">
+                <div className="flex items-center gap-1 flex-wrap xxl:justify-end">
+
                   {isCurrentYear && (
                     <Button
                       size="sm"
@@ -404,6 +405,7 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       {t("attendance.30_days")}
                     </Button>
                   )}
+
                   {monthList.map((month) => (
                     <Button
                       size="sm"
@@ -419,6 +421,8 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                       {month.name}
                     </Button>
                   ))}
+
+                  {/* Year Selector */}
                   <Listbox value={selectYear} onChange={setSelectYear}>
                     <ListboxButton
                       className={clsx(
@@ -454,8 +458,6 @@ const AttendanceList = ({ t }: { t: TranslationFunction }) => {
                     </ListboxOptions>
                   </Listbox>
                 </div>
-
-                {/* Year Selector */}
               </div>
             </div>
           </div>
