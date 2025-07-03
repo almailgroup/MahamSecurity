@@ -12,12 +12,12 @@ import { createAndSubscribeNotification, createNotification, deleteAndUnsubscrib
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { User } from "../../models/userModel";
-import { emitNotificationCount } from "../../utils/helper/socketHelper";
+import { emitNotificationToUser } from "../../utils/helper/socketHelper";
 import moment from "moment";
 
 // Send notification
 export const sendNotification = async (data: any) => {
-  const { notificationType, recipientId, senderId, taskMongoId, userType, senderType, message, address, location, taskStatus, taskTitle,taskDescription, task, guardName, companyName, leaveId, schedulingId } = data;
+  const { notificationType, recipientId, senderId, taskMongoId, userType, senderType, message, address, location, taskStatus, taskTitle, taskDescription, task, guardName, companyName, leaveId, schedulingId } = data;
 
   let title = "";
   let body = "";
@@ -457,7 +457,12 @@ async function readNotification(req: Request, res: Response) {
 
     notification.isRead = true;
     await notification.save();
-    await emitNotificationCount(userId.toString());
+    await emitNotificationToUser({
+      userId: userId.toString(),
+      type: "read",
+      payload: { _id: notificationId },
+    });
+
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -480,8 +485,10 @@ async function readAllNotification(req: Request, res: Response) {
     const { _id: userId } = req.user as UserPayload;
 
     await Notification.updateMany({ userId }, { $set: { isRead: true } });
-    await emitNotificationCount(userId.toString());
-
+    await emitNotificationToUser({
+      userId: userId.toString(),
+      type: "readAll",
+    });
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -522,7 +529,12 @@ async function deleteNotification(req: Request, res: Response) {
         StatusCodes.NOT_FOUND
       );
     await Notification.findOneAndDelete({ _id: notificationId, userId });
-    await emitNotificationCount(userId.toString());
+    await emitNotificationToUser({
+      userId: userId.toString(),
+      type: "delete",
+      payload: { _id: notificationId },
+    });
+
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -545,7 +557,10 @@ async function deleteAllNotification(req: Request, res: Response) {
     const { _id: userId } = req.user as UserPayload;
 
     await Notification.deleteMany({ userId });
-    await emitNotificationCount(userId.toString());
+    await emitNotificationToUser({
+      userId: userId.toString(),
+      type: "deleteAll",
+    });
 
     return await prepareSuccessResponse(
       StatusCodes.OK,

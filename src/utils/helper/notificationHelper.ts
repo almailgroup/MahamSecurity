@@ -2,12 +2,13 @@ import { PushToken } from "../../models/pushTokenModel";
 import { Notification } from "../../models/notificationModel";
 import { NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
-import { emitNotificationCount } from "./socketHelper";
+import { emitNotificationToUser } from "./socketHelper";
 import { LeaveDecisionNotificationOptions, LeaveNotificationOptions, SchedulingNotificationOptions } from "../interface/notification";
 import { User } from "../../models/userModel";
 import { sendNotification } from "../../controllers/notification/notificationController";
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
+import mongoose from "mongoose";
 
 export async function firebaseNotification(
     title: string,
@@ -108,12 +109,251 @@ export async function createAndSubscribeNotification(userId: any, pushToken: str
     await subscribeNotificationTopic([pushToken], userId)
 }
 
+const getNotification = async (notificationId: any) => {
+    const [notifications] = await Notification.aggregate([
+        {
+            $match: {
+                _id: new mongoose.Types.ObjectId(notificationId),
+            },
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "senderId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            _id: 1,
+                            name: 1,
+                            profileImage: 1,
+                        },
+                    },
+                ],
+                as: "sender",
+            },
+        },
+        {
+            $unwind: {
+                path: "$sender",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "scheduledtasks",
+                localField: "taskId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "tasks",
+                            localField: "taskId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        title: 1,
+                                        description: 1,
+                                    },
+                                },
+                            ],
+                            as: "task",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$task",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "guardId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "guard",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$guard",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
+                        $project: {
+                            _id: 1,
+                            startDate: 1,
+                            endDate: 1,
+                            status: 1,
+                            task: 1,
+                            guard: 1,
+                        },
+                    },
+                ],
+                as: "scheduledTask",
+            },
+        },
+        {
+            $unwind: {
+                path: "$scheduledTask",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "schedulings",
+                localField: "schedulingId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "guardId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "guard",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$guard",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "siteId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "site",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$site",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
+                        $project: {
+                            fromDate: 1,
+                            toDate: 1,
+                            isCancel: 1,
+                            guard: 1,
+                            site: 1
+                        },
+                    },
+                ],
+                as: "schedulings",
+            },
+        },
+        {
+            $unwind: {
+                path: "$schedulings",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $lookup: {
+                from: "leaves",
+                localField: "leaveId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "userId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "guard",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$guard",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "approvedBy",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "approvedBy",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$approvedBy",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                ],
+                as: "leaves",
+            },
+        },
+        {
+            $unwind: {
+                path: "$leaves",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
+            $project: {
+                updatedAt: 0,
+                __v: 0,
+            },
+        },
+    ]);
+    return notifications
+}
+
 // Create notification
 export async function createNotification(data: any) {
     try {
         const notification = new Notification(data);
         await notification.save();
-        await emitNotificationCount(data?.userId.toString(), true);
+        const notificationPayloadData = await getNotification(notification?._id)
+        await emitNotificationToUser({
+            userId: data?.userId.toString(),
+            type: "new",
+            payload: notificationPayloadData,
+        });
         return notification;
     } catch (error) {
         console.error("Error creating notification:", error);
